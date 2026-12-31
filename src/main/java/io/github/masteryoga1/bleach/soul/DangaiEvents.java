@@ -251,9 +251,9 @@ public final class DangaiEvents {
 
     /**
      * The sky a crossing to Soul Society may come out in, the {@code n}th try: over a district picked at random, but for the
-     * whole of this soul's crossing, so that its land can be made ahead, then over the others in turn.
+     * whole of this soul's crossing, so that its land can be made ahead, then over the others in turn. Public for tests.
      */
-    private static Vec3 overDistrict(ServerPlayer player, TravelRecord.Crossing crossing, int n) {
+    public static Vec3 overDistrict(ServerPlayer player, TravelRecord.Crossing crossing, int n) {
         int first = RandomSource.create(crossing.kototsuAt() ^ player.getUUID().getLeastSignificantBits())
                 .nextInt(DangaiLogic.EXIT_DISTRICTS);
         return DangaiLogic.overDistrict(1 + (first + n) % DangaiLogic.EXIT_DISTRICTS, crossing.bearing());

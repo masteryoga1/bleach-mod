@@ -452,7 +452,7 @@ public final class DangaiTests {
 
     // ---- The land beyond the lane's end ----
 
-    /** A soul near the lane's end has the land of one district made ahead, and that is where it comes out. */
+    /** A soul near the lane's end has the land of the district it will come out over made ahead. */
     @GameTest(template = "empty", batch = "dangai", timeoutTicks = 1_200)
     public static void theLandBeyondTheLaneIsMadeAhead(GameTestHelper helper) {
         ServerLevel soulSociety = helper.getLevel().getServer().getLevel(BleachWorlds.SOUL_SOCIETY);
@@ -460,24 +460,16 @@ public final class DangaiTests {
         holdLane(helper, 247, 7);
         holdLane(helper, 247, 10);
         // A bearing no other test comes out on.
-        float bearing = 2.4F;
-        ServerPlayer soul = inLane(helper, shinigami(), 247, 120.5,
-                crossing(BleachWorlds.SOUL_SOCIETY, 247, bearing, HollowPlayerTests.now(helper) + 10_000L));
-        List<Vec3> ahead = new ArrayList<>();
-        helper.startSequence().thenWaitUntil(() -> {
-            ahead.clear();
-            for (int district = 1; district <= DangaiLogic.EXIT_DISTRICTS; district++) {
-                Vec3 over = DangaiLogic.overDistrict(district, bearing);
-                if (soulSociety.getChunkSource().getChunkNow(Mth.floor(over.x) >> 4, Mth.floor(over.z) >> 4) != null) {
-                    ahead.add(over);
-                }
-            }
-            helper.assertFalse(ahead.isEmpty(), "no land is made ahead of the soul");
-        }).thenExecute(() -> soul.teleportTo(soul.serverLevel(), DangaiPlan.laneX(247), DangaiPlan.FLOOR_Y, 160.5, 0.0F, 0.0F))
-                .thenExecuteAfter(5, () -> {
-                    helper.assertTrue(soul.level() == soulSociety && ahead.stream().anyMatch(over -> Math.hypot(soul.getX() - over.x,
-                            soul.getZ() - over.z) < 1.0), "the soul came out at " + TravelTests.where(soul) + ", not over " + ahead);
-                }).thenSucceed();
+        TravelRecord.Crossing crossing = new TravelRecord.Crossing(BleachWorlds.SOUL_SOCIETY, 247, 2.4F,
+                HollowPlayerTests.now(helper) + 10_000L);
+        ServerPlayer soul = inLane(helper, shinigami(), 247, 120.5, TravelRecord.NONE.withCrossing(Optional.of(crossing)));
+        Vec3 over = DangaiEvents.overDistrict(soul, crossing, 0);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(soulSociety.getChunkSource()
+                        .getChunkNow(Mth.floor(over.x) >> 4, Mth.floor(over.z) >> 4) != null, "the land at " + over + " is not made ahead"))
+                .thenExecute(() -> soul.teleportTo(soul.serverLevel(), DangaiPlan.laneX(247), DangaiPlan.FLOOR_Y, 160.5, 0.0F, 0.0F))
+                .thenExecuteAfter(5, () -> helper.assertTrue(soul.level() == soulSociety && Math.hypot(soul.getX() - over.x,
+                        soul.getZ() - over.z) < 1.0, "the soul came out at " + TravelTests.where(soul) + ", not over " + over))
+                .thenSucceed();
     }
 
     // ---- Test 5: the lane's end ----

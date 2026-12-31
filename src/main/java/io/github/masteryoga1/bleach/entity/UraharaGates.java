@@ -185,7 +185,7 @@ public final class UraharaGates {
                 Room room = roomUnder(keeper);
                 Refusal why = refusal(level, soul, gate, room);
                 if (why == null) {
-                    why = gate == NpcAction.SENKAIMON ? openSenkaimon(level, room, now)
+                    why = gate == NpcAction.SENKAIMON ? openSenkaimon(level, room, soul, now)
                             : openGarganta(keeper, level, room, soul, now);
                 }
                 if (why == null) {
@@ -248,14 +248,20 @@ public final class UraharaGates {
 
     /** Opens his Senkaimon in its cells, facing along the hall, with no blade turned: null, or why not. */
     @Nullable
-    private static Refusal openSenkaimon(ServerLevel level, Room room, long now) {
+    private static Refusal openSenkaimon(ServerLevel level, Room room, ServerPlayer soul, long now) {
         Vec3 foot = room.foot(SENKAIMON);
         Direction facing = room.facing();
         // Never added: a marker the gate's distance behind its foot, facing it, for the gate to stand before.
         Marker before = new Marker(EntityType.MARKER, level);
         before.moveTo(foot.x - facing.getStepX() * Senkaimon.DISTANCE, foot.y,
                 foot.z - facing.getStepZ() * Senkaimon.DISTANCE, facing.toYRot(), 0.0F);
-        return Senkaimon.open(level, before, null, now) != null ? null : Refusal.BLOCKED;
+        if (Senkaimon.open(level, before, null, now) == null) {
+            return Refusal.BLOCKED;
+        }
+        if (TravelLogic.guided(soul)) {
+            TravelEvents.makeAhead(BleachWorlds.level(level.getServer(), BleachWorlds.SOUL_SOCIETY), TravelLogic.COURT);
+        }
+        return null;
     }
 
     /**
