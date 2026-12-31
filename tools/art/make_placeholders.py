@@ -9,7 +9,8 @@ The check compares decoded pixels, not bytes, so a different zlib build does not
 belongs in no table here, so the check leaves it alone.
 
 This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks and
-hollows.py the beasts among the Hollows, with the tools of paint.py.
+hollows.py the beasts among the Hollows, gui.py the pages' frames and people.py those without a name, with the tools of
+paint.py; finish.py goes over plain clothes and sealed swords last, whatever draws them.
 
 Uses only the standard library.
 """
@@ -22,8 +23,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blocks  # noqa: E402
+import finish  # noqa: E402
 import gui  # noqa: E402
 import hollows  # noqa: E402
+import people  # noqa: E402
 from paint import CLEAR, Canvas, faces  # noqa: E402
 
 ASSETS = Path("src/main/resources/assets/bleach/textures")
@@ -332,7 +335,6 @@ HOPE_LIGHT, HOPE_HEART = rgb(255, 214, 96), rgb(255, 250, 214)
 MASK_BONE = rgb(234, 230, 218)
 MASK_SHADE = rgb(188, 182, 168)
 MASK_LINE = rgb(92, 88, 82)
-EYE_RED = rgb(230, 40, 40)
 VISORED_BONE = rgb(244, 242, 236)
 VISORED_SHADE = rgb(206, 202, 192)
 MASK_RED = rgb(176, 30, 36)
@@ -633,9 +635,6 @@ LILYNETTE_HAIR, LILYNETTE_HAIR_SHADE, LILYNETTE_EYE = rgb(188, 226, 166), rgb(15
 # A Shinigami on duty's warm skin and short dark hair.
 DUTY_SKIN = rgb(222, 184, 150)
 DUTY_HAIR = rgb(44, 34, 30)
-# The four faces of the divisions' officers: fair skin and black hair, brown and brown, tan and grey, pale and auburn.
-OFFICER_SKINS = [rgb(236, 204, 176), rgb(164, 118, 84), rgb(204, 160, 122), rgb(240, 214, 194)]
-OFFICER_HAIR = [rgb(26, 24, 30), rgb(58, 38, 26), rgb(136, 136, 140), rgb(118, 58, 36)]
 # Yamamoto: an old man's weathered skin and paler scars, and his white beard and brows with their grey strands.
 YAMAMOTO_SKIN, YAMAMOTO_SCAR = rgb(206, 164, 132), rgb(232, 200, 178)
 YAMAMOTO_BEARD, YAMAMOTO_STRAND = rgb(238, 236, 230), rgb(200, 198, 194)
@@ -6675,31 +6674,6 @@ def hole(c, x, y):
         c.put(x + dx, y + dy, CLEAR)
 
 
-def forearm(c, u, v, front):
-    """The lower half of an arm (or sleeve) whose net starts at u, v: dark all round, a bone plate on the front
-    and three claw tips on the front's last row. The columns used fit the wide and the slim arm alike."""
-    c.rect(u, v + 10, u + 16, v + 16, HOLLOW_BLACK)
-    mottle(c, u, v + 10, u + 16, v + 16, HOLLOW_SHADE, 5, seed=u)
-    c.rect(front, v + 10, front + 3, v + 13, BONE)
-    c.rect(front, v + 13, front + 3, v + 14, BONE_SHADE)
-    c.put(front, v + 15, BONE)
-    c.put(front + 1, v + 15, VOID)
-    c.put(front + 2, v + 15, BONE)
-
-
-def hollow_player():
-    """A Hollow player's body over its skin, in the player skin layout: a hole through the chest, front and back,
-    on the body and on the jacket layer; dark forearms with bone plates and claws, on the arms and the sleeves.
-    Everything else stays clear, so the skin shows through."""
-    c = Canvas(64, 64)
-    for x, y in ((22, 23), (34, 23), (22, 39), (34, 39)):  # body front, body back, jacket front, jacket back
-        hole(c, x, y)
-    # Right arm, right sleeve, left arm, left sleeve: where each net starts, and the first column of its front.
-    for u, v, front in ((40, 16, 44), (40, 32, 44), (32, 48, 36), (48, 48, 52)):
-        forearm(c, u, v, front)
-    return c
-
-
 def bone_plate(c, x0, y0, x1, y1):
     """A plate of bone over x0..x1-1, y0..y1-1, shaded along its bottom row."""
     c.rect(x0, y0, x1, y1 - 1, BONE)
@@ -6765,7 +6739,7 @@ def arrancar_digits():
 
 
 def arrancar_npc():
-    """The skin every Arrancar NPC wears under its uniform, in the player skin layout with wide arms: pale skin on the
+    """An Arrancar's skin that others here start from, in the player skin layout with wide arms: pale skin on the
     head, body, arms and legs, black hair over the top, back and sides of the head and down the face to its third row,
     and two dark eyes beneath, with no mouth. Every overlay layer (hat, jacket, sleeves, trousers) stays clear. The
     hole, the mask remnant and the tattoo are drawn over it by the renderer, so a bare chest shows them."""
@@ -7449,8 +7423,8 @@ def sternritter_darts():
 
 
 def duty_shinigami():
-    """The skin a Shinigami on duty wears under its Shihakushō, in the player skin layout with wide arms: warm skin on
-    the head, body, arms and legs, short dark hair over the top, back and sides of the head and two rows down the face,
+    """A Shinigami's skin that others here start from, in the player skin layout with wide arms: warm skin on the head,
+    body, arms and legs, short dark hair over the top, back and sides of the head and two rows down the face,
     and two dark eyes beneath. Every overlay layer (hat, jacket, sleeves, trousers) stays clear: the renderer draws the
     Shihakushō and the blade at the hip over it."""
     c = Canvas(64, 64)
@@ -7465,20 +7439,6 @@ def duty_shinigami():
     c.rect(9, 12, 11, 13, VOID)           # the eyes, two pixels wide, either side of the middle
     c.rect(13, 12, 15, 13, VOID)
     return c
-
-
-def division_officer(face, *hair):
-    """A skin a division's officer wears under his Shihakushō, one of four: the Shinigami on duty's in another skin and hair
-    colour, with this more hair on its face, each a rectangle in its hair's colour."""
-    base = recoloured(duty_shinigami, {DUTY_SKIN: OFFICER_SKINS[face], DUTY_HAIR: OFFICER_HAIR[face]})
-
-    def draw():
-        c = base()
-        for rect in hair:
-            c.rect(*rect, OFFICER_HAIR[face])
-        return c
-    draw.__name__ = "division_officer(%d)" % face
-    return draw
 
 
 def yamamoto():
@@ -9456,10 +9416,26 @@ def zabimaru_spirit():
     return c
 
 
-def hollow_player_mask():
-    """A Hollow player's mask (HollowMaskModel): a bone plate with dark eye holes, a ridge down the brow and gaps
-    between the teeth along its lower edge; a jaw with teeth along its top; fangs, horns and a beak for the
-    other three shapes."""
+# The Visored's own masks (VisoredMaskModel), each on a 64x32 net of its own, in whiter bone than a Hollow's. A face plate
+# is 9 wide and its front starts at x 1, y 1, the wearer's right first; x 5 is its middle. Each comes with the boxes that
+# lie across the middle of the face, whose right half a half mask leaves out.
+VISORED_PLATE, VISORED_FACE = (0, 0, 9, 7, 1), (0, 0, 9, 9, 1)
+
+
+def visored_plate(plate, *boxes):
+    """A canvas with this plate in bone, its rim and back in shade, and each of these further boxes in bone."""
+    c = Canvas(64, 32)
+    box(c, *plate, VISORED_SHADE)
+    x0, y0, x1, y1 = faces(*plate)[3]
+    c.rect(x0, y0, x1, y1, VISORED_BONE)
+    for each in boxes:
+        box(c, *each, VISORED_BONE)
+    return c
+
+
+def visored_skull_base():
+    """The visored skull before its colours, on HollowMaskModel's net: a plate with eye holes, a brow ridge and gaps between
+    the teeth; a jaw; and the fangs, horns and beak."""
     c = Canvas(64, 32)
     box(c, 0, 0, 9, 7, 1, BONE)          # plate: front x 1-9, y 1-7
     c.rect(11, 1, 20, 8, BONE_SHADE)     # the plate's back, against the face
@@ -9480,35 +9456,10 @@ def hollow_player_mask():
     return c
 
 
-def hollow_player_mask_eyes():
-    """The ravenous glow: the mask's eye holes in red, drawn emissive over the mask. The rest stays clear."""
-    c = Canvas(64, 32)
-    c.rect(2, 3, 4, 5, EYE_RED)
-    c.rect(7, 3, 9, 5, EYE_RED)
-    return c
-
-
-# The Visored's own masks (VisoredMaskModel), each on a 64x32 net of its own, in whiter bone than a Hollow's. A face plate
-# is 9 wide and its front starts at x 1, y 1, the wearer's right first; x 5 is its middle. Each comes with the boxes that
-# lie across the middle of the face, whose right half a half mask leaves out.
-VISORED_PLATE, VISORED_FACE = (0, 0, 9, 7, 1), (0, 0, 9, 9, 1)
-
-
-def visored_plate(plate, *boxes):
-    """A canvas with this plate in bone, its rim and back in shade, and each of these further boxes in bone."""
-    c = Canvas(64, 32)
-    box(c, *plate, VISORED_SHADE)
-    x0, y0, x1, y1 = faces(*plate)[3]
-    c.rect(x0, y0, x1, y1, VISORED_BONE)
-    for each in boxes:
-        box(c, *each, VISORED_BONE)
-    return c
-
-
 def visored_skull():
     """The plain skull, the plate and the shut jaw of a Hollow player's mask: eye holes at x 2-3 and 7-8, y 3-4, and the
     jaw's front at x 1-7, y 9-10, under the plate's x 2-8."""
-    return recoloured(hollow_player_mask, {BONE: VISORED_BONE, BONE_SHADE: VISORED_SHADE}, "visored_skull_base")()
+    return recoloured(visored_skull_base, {BONE: VISORED_BONE, BONE_SHADE: VISORED_SHADE})()
 
 
 def visored_striped():
@@ -11295,11 +11246,9 @@ TEXTURES = {
     "entity/full_hollow_mane.png": full_hollow_mane,
     "entity/hollow_crown.png": hollow_crown,
     "entity/ginto_cast.png": ginto_cast,
-    "entity/hollow_player.png": hollow_player,
     "entity/hollow_vasto_lorde.png": hollow_vasto_lorde,
     "entity/arrancar_hole.png": arrancar_hole,
     "entity/arrancar_digits.png": arrancar_digits,
-    "entity/arrancar.png": arrancar_npc,
     "entity/grimmjow.png": recoloured(arrancar_npc, {HOLLOW_BLACK: GRIMMJOW_HAIR}, "grimmjow"),
     "entity/grimmjow_look.png": grimmjow_look,
     "entity/aaroniero.png": aaroniero,
@@ -11394,11 +11343,6 @@ TEXTURES = {
     # A wolf of his pack: the hound without its hole, in grey-blue light half seen through.
     "entity/pack_wolf.png": recoloured(hound, {HOLLOW_BLACK: (108, 134, 176, 130), HOLLOW_SHADE: (164, 188, 222, 160),
                                                VOID: (108, 134, 176, 130)}, "pack_wolf"),
-    "entity/duty_shinigami.png": duty_shinigami,
-    "entity/division_officer_1.png": division_officer(0),
-    "entity/division_officer_2.png": division_officer(1, (8, 10, 9, 14), (15, 10, 16, 14)),  # a lock down each cheek
-    "entity/division_officer_3.png": division_officer(2, (8, 14, 16, 16)),                   # a beard
-    "entity/division_officer_4.png": division_officer(3, (12, 10, 16, 12), (15, 12, 16, 15)),  # a fringe swept to one side
     "entity/kirinji.png": kirinji,
     "entity/hikifune.png": hikifune,
     "entity/nimaiya.png": nimaiya,
@@ -11465,9 +11409,6 @@ TEXTURES = {
     "entity/kinshara_spirit.png": kinshara_spirit,
     "entity/tachikaze_spirit.png": tachikaze_spirit,
     "entity/tekken_tachikaze_bands.png": tekken_tachikaze_bands,
-    "entity/hollow_player_mask.png": hollow_player_mask,
-    "entity/hollow_player_mask_cracked.png": cracked(hollow_player_mask, [(8, 1), (6, 2), (6, 5), (5, 6)]),
-    "entity/hollow_player_mask_eyes.png": hollow_player_mask_eyes,
     **{"entity/visored_mask/%s.png" % name: draw for name, (draw, _) in VISORED_MASKS.items()},
     **{"entity/visored_mask/%s_half.png" % name: visored_half(*mask) for name, mask in VISORED_MASKS.items()},
     "misc/hollow_mask_edge.png": hollow_mask_edge,
@@ -11497,6 +11438,10 @@ for fx_part in ("outer", "core"):
                 lambda draw=fx_draw, frame=fx_frame, core=fx_part == "core": draw(frame, core))
     for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt)):
         TEXTURES["particle/%s_%s.png" % (fx_name, fx_part)] = lambda draw=fx_draw, core=fx_part == "core": draw(core)
+
+# Last, over what is drawn above.
+TEXTURES.update(finish.finish(TEXTURES, asauchi, (SHADE, STEEL, EDGE)))
+TEXTURES.update(people.finish(TEXTURES))
 
 
 def encode(canvas):
