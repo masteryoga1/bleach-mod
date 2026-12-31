@@ -219,8 +219,8 @@ public final class TravelEvents {
 
     /**
      * Where this gate takes this soul, or null, telling it why, when it may not pass: a field trial's gate where the trial
-     * says ({@code FieldTrialEvents.destination}), and a soul it does not guide into the Dangai ({@link DangaiEvents#into})
-     * unless its Hollow holds its body. Any soul is refused if nowhere on the far side will hold it, and the far side's
+     * says ({@code FieldTrialEvents.destination}), and a soul that no Jigokuchō guides, its own or that of the friend who opened
+     * the gate, into the Dangai ({@link DangaiEvents#into}) unless its Hollow holds its body. Any soul is refused if nowhere on the far side will hold it, and the far side's
      * chunks load here.
      */
     @Nullable
@@ -228,7 +228,7 @@ public final class TravelEvents {
         if (gate.trialFor() != null) {
             return FieldTrialEvents.destination(gate, passer);
         }
-        if (!TravelLogic.guided(passer)) {
+        if (!TravelLogic.guided(passer) && !gate.leads(passer)) {
             if (SoulLogic.hasSoul(passer) && VisoredLogic.takenOver(SoulLogic.get(passer))) {
                 passer.displayClientMessage(Component.translatable(TravelLogic.Refusal.TAKEN.messageKey())
                         .withStyle(ChatFormatting.GRAY), true);
@@ -253,13 +253,14 @@ public final class TravelEvents {
 
     /**
      * Where in Soul Society a guided soul comes out: a member that turned this gate itself in its division's yard, once its
-     * seat is high enough ({@link Gotei#home}), and anyone else on the court, as from another's gate or Urahara's. A yard
-     * that will not hold it, built over as it may be, leaves the court too.
+     * seat is high enough ({@link Gotei#home}), with its friends, and anyone else on the court, as from another's gate or
+     * Urahara's. A yard that will not hold it, built over as it may be, leaves the court too.
      */
     @Nullable
     private static Vec3 inward(Senkaimon gate, ServerPlayer passer, ServerLevel target) {
-        Vec3 yard = passer.getUUID().equals(gate.opener())
-                ? Gotei.home(SoulLogic.get(passer), passer.level().getGameTime()) : null;
+        ServerPlayer opener = passer.getUUID().equals(gate.opener()) ? passer
+                : gate.isFriendsOwn(passer) ? passer.server.getPlayerList().getPlayer(gate.opener()) : null;
+        Vec3 yard = opener == null || !SoulLogic.hasSoul(opener) ? null : Gotei.home(SoulLogic.get(opener), passer.level().getGameTime());
         Vec3 spot = yard == null ? null : landing(passer, target, yard);
         return spot != null ? spot : landing(passer, target, TravelLogic.COURT);
     }

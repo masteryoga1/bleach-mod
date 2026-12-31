@@ -1,22 +1,30 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.LeftBody;
+import io.github.masteryoga1.bleach.entity.Senkaimon;
 import io.github.masteryoga1.bleach.entity.SpiritProjectiles;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.friends.FriendsEvents;
+import io.github.masteryoga1.bleach.item.HellButterflyItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
+import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowPack;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.PowerPath;
+import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.TravelEvents;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,6 +41,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -196,5 +205,37 @@ public final class FriendsTests {
         arrow.setNoGravity(true);
         helper.getLevel().addFreshEntity(arrow);
         return arrow;
+    }
+
+    /** The gate of one whom a Jigokuchō leads takes its friends along, out where it comes out itself; a stranger goes by the Dangai. */
+    @GameTest(template = "field")
+    public static void aFriendsButterflyLeadsItsFriends(GameTestHelper helper) {
+        ServerPlayer one = soul(helper, 4.5, 4.5), friend = soul(helper, 6.5, 4.5), stranger = soul(helper, 8.5, 4.5);
+        friend.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 300.0F));
+        team(helper, one, friend);
+        Gotei.setRecord(SoulLogic.get(one), ShinigamiProgress.Gotei.NONE.at(Division.EIGHTH, 5));
+        long now = helper.getLevel().getGameTime();
+        Senkaimon unled = Senkaimon.open(helper.getLevel(), one, now);
+        HellButterflyItem.give(one);
+        Senkaimon led = Senkaimon.open(helper.getLevel(), one, now);
+        try {
+            helper.assertTrue(to(unled, friend).newLevel().dimension() == BleachWorlds.DANGAI, "a gate that nobody leads leads a friend");
+            DimensionTransition own = to(led, one), along = to(led, friend);
+            helper.assertTrue(own.newLevel().dimension() == BleachWorlds.SOUL_SOCIETY && along.newLevel() == own.newLevel() && along.pos().closerThan(own.pos(), 2.0),
+                    "the friend comes out at " + along.pos() + " of " + along.newLevel().dimension().location() + ", and not at " + own.pos());
+            helper.assertTrue(to(led, stranger).newLevel().dimension() == BleachWorlds.DANGAI, "a stranger is led too");
+            one.getInventory().clearContent();
+            helper.assertTrue(to(led, one).newLevel().dimension() == BleachWorlds.DANGAI, "one that gave its butterfly away is led still");
+            Friends.get(one.server).leave(friend.getUUID());
+            helper.assertTrue(to(led, friend).newLevel().dimension() == BleachWorlds.DANGAI, "one that left the team is led still");
+        } finally {
+            unled.discard();
+            led.discard();
+        }
+        helper.succeed();
+    }
+
+    private static DimensionTransition to(Senkaimon gate, ServerPlayer passer) {
+        return TravelEvents.destination(gate, passer);
     }
 }
