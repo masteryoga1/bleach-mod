@@ -1,12 +1,15 @@
 package io.github.masteryoga1.bleach.friends;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -49,6 +52,7 @@ public final class FriendsEvents {
         }
         tell(by, ChatFormatting.GRAY, "asked", of.getDisplayName());
         of.sendSystemMessage(words("ask", by.getDisplayName()).withStyle(ChatFormatting.AQUA).append(Asks.answers(FriendsCommand.NAME, by)));
+        of.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 1.0F, 1.2F);
         return true;
     }
 
@@ -75,9 +79,16 @@ public final class FriendsEvents {
             tell(mate, ChatFormatting.GREEN, "joined", of.getDisplayName());
         }
         tell(of, ChatFormatting.GREEN, "you_joined", host.getDisplayName());
+        Milestones.grant(of, Milestones.FRIENDS);
+        Milestones.grant(host, Milestones.FRIENDS);
         tell(of, ChatFormatting.GRAY, "what");
         tell(host, ChatFormatting.GRAY, "what");
         return true;
+    }
+
+    /** Whether the first has asked the second onto its team, and has no answer yet. */
+    static boolean asks(ServerPlayer by, ServerPlayer of) {
+        return ASKS.stands(by.getUUID(), of);
     }
 
     /** Takes this player off its team, and tells the rest. */

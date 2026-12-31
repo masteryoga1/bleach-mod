@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:cake"
+    },
+    "title": {
+      "translate": "advancements.bleach.friends.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.friends.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "friends": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "friends"
+      }
+    }
+  }
+}

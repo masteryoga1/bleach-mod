@@ -84,6 +84,7 @@ import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
+import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
@@ -1254,6 +1255,15 @@ public final class ClientSmokeTest {
                         && guide.rows().stream().anyMatch(row -> row.mark() == GuideRow.Mark.NOW),
                         "the guide's page never came");
                 shot(minecraft, "guide");
+                // The Friends page, with nobody else in the game, and two made-up friends in the corner behind it.
+                MatesHud.set(List.of(new FriendsPage.Mate(player.getUUID(), "Friend", 0.6F, 0.8F, player.level().dimension().location(), player.position().add(9.0, 0.0, 9.0).toVector3f()),
+                        new FriendsPage.Mate(UUID.randomUUID(), "Far", 0.2F, 0.1F, BleachMod.id("soul_society"), player.position().toVector3f())));
+                minecraft.setScreen(new FriendsScreen(null));
+            }
+            case 259 -> {
+                expect(minecraft, minecraft.screen instanceof FriendsScreen page && page.hasCome() && page.rows().isEmpty(), "the Friends page never came");
+                shot(minecraft, "friends");
+                MatesHud.set(List.of());
             }
             case 260 -> {
                 // Now a Shinigami, with a full reserve and nothing slowing them down.

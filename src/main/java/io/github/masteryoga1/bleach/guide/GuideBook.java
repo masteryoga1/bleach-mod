@@ -517,6 +517,7 @@ public final class GuideBook {
                 KarakuraTown.middle(soul.player().server) == null ? town.asExtra() : town,
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? guard.asExtra() : guard),
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? stories.asExtra() : stories),
+                GuideStep.of("friends", view -> view.has(Milestones.FRIENDS), key("soul_screen")).asExtra(),
                 // Those who never come for a Hollow or an Arrancar are no step on its way.
                 unless(arrancar, GuideStep.of("grand_fisher", view -> view.has(Milestones.GRAND_FISHER)).strength(120)),
                 unless(hollow || arrancar, GuideStep.of("shrieker", view -> view.has(Milestones.SHRIEKER)).strength(200)),
