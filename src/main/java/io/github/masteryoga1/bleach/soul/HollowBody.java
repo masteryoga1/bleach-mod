@@ -515,7 +515,7 @@ public final class HollowBody {
         }
         next.setHollow(hollow.withPurifiedOnDeath(false)
                 .withSatiety(HollowPlayerLogic.respawnSatiety(hollow))
-                .withSouls(hollow.souls() - HollowPlayerLogic.soulsLostOnDeath(hollow.souls())));
+                .withSouls(hollow.souls() - HollowPlayerLogic.soulsLostOnDeath(old)));
     }
 
     /** Whether this respawned soul was a Hollow that a purifying blow freed. Server side only. */

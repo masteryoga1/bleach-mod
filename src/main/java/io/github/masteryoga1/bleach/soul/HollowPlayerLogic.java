@@ -259,9 +259,15 @@ public final class HollowPlayerLogic {
         return (float) Math.max(had, BleachConfig.get(BleachConfig.SATIETY_RESPAWN_FLOOR));
     }
 
-    /** The souls a Hollow loses when it dies, rounded down: those its devourer takes, if anything devoured it. */
-    public static int soulsLostOnDeath(int souls) {
-        return (int) Math.floor(Math.max(0, souls) * BleachConfig.get(BleachConfig.DEATH_SOUL_LOSS_FRACTION));
+    /**
+     * The souls a Hollow loses when it dies, rounded down: those its devourer takes, if anything devoured it. A small one, which
+     * dies to nearly every Hollow it must eat, loses none: it would never have enough for a Gillian.
+     */
+    public static int soulsLostOnDeath(SoulData data) {
+        if (HollowTier.of(data) == HollowTier.HOLLOW && BleachConfig.get(BleachConfig.SMALL_HOLLOW_KEEPS_SOULS)) {
+            return 0;
+        }
+        return (int) Math.floor(Math.max(0, data.hollow().souls()) * BleachConfig.get(BleachConfig.DEATH_SOUL_LOSS_FRACTION));
     }
 
     /** The highest of {@link #SOUL_STIRRINGS} passed in going from {@code before} to {@code after} souls, or 0. */

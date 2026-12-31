@@ -23,6 +23,8 @@ import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
+import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -121,6 +123,14 @@ public final class HollowPlayerTests {
     }
 
     /** A soul whose first Hollow has come and gone, so Garganta may open for it. */
+    /** A Hollow of this form with so many souls inside. */
+    private static SoulData holding(HollowTier form, int souls) {
+        SoulData data = ShinigamiTests.soul(SoulState.HOLLOW, 90.0F);
+        data.setTier(PowerPath.HOLLOW, form.tier());
+        data.setHollow(data.hollow().withSouls(souls));
+        return data;
+    }
+
     private static SoulData hunted(SoulState state, float maxReiryoku) {
         SoulData data = ShinigamiTests.soul(state, maxReiryoku);
         data.setHunt(data.hunt().withFirstHollowDone(true));
@@ -583,10 +593,11 @@ public final class HollowPlayerTests {
                 "the respawn hunger from 12");
         assertClose(helper, HollowPlayerLogic.respawnSatiety(HollowProgress.NONE.withSatiety(75.0F)), 75.0,
                 "the respawn hunger from 75");
-        helper.assertTrue(HollowPlayerLogic.soulsLostOnDeath(40) == 10,
-                "a death costs " + HollowPlayerLogic.soulsLostOnDeath(40));
-        helper.assertTrue(HollowPlayerLogic.soulsLostOnDeath(3) == 0, "a death costs " + HollowPlayerLogic.soulsLostOnDeath(3)
-                + " of 3 souls");
+        helper.assertTrue(HollowPlayerLogic.soulsLostOnDeath(holding(HollowTier.GILLIAN, 40)) == 10 && HollowPlayerLogic.soulsLostOnDeath(holding(HollowTier.GILLIAN, 3)) == 0,
+                "a Gillian's death costs " + HollowPlayerLogic.soulsLostOnDeath(holding(HollowTier.GILLIAN, 40)));
+        helper.assertTrue(HollowPlayerLogic.soulsLostOnDeath(holding(HollowTier.HOLLOW, 40)) == 0, "a small Hollow's death costs it souls");
+        KidoTests.withConfig(BleachConfig.SMALL_HOLLOW_KEEPS_SOULS, false, () -> helper.assertTrue(
+                HollowPlayerLogic.soulsLostOnDeath(holding(HollowTier.HOLLOW, 40)) == 10, "the setting does nothing"));
         helper.assertTrue(HollowPlayerLogic.stirring(20, 26) == 25,
                 "20 to 26 souls stirs " + HollowPlayerLogic.stirring(20, 26));
         helper.assertTrue(HollowPlayerLogic.stirring(20, 120) == 100,
@@ -983,6 +994,8 @@ public final class HollowPlayerTests {
         victimData.setHollow(victimData.hollow().withSouls(40));
         victim.setHealth(4.0F);
         long now = now(helper);
+        helper.assertTrue(DevourLogic.meal(devourer, victim).stolenSouls() == 0, "a small Hollow, which keeps its souls, gave some up");
+        victimData.setTier(PowerPath.HOLLOW, HollowTier.GILLIAN.tier());
 
         DevourLogic.Meal meal = DevourLogic.meal(devourer, victim);
         helper.assertTrue(meal.prey() == DevourLogic.Prey.PLAYER && meal.stolenSouls() == 10 && meal.hollowLike(),
@@ -1014,8 +1027,8 @@ public final class HollowPlayerTests {
 
     @GameTest(template = "empty")
     public static void deathKeepsTheHollowAndCostsSouls(GameTestHelper helper) {
-        SoulData old = ShinigamiTests.soul(SoulState.HOLLOW, 90.0F);
-        old.setHollow(old.hollow().withSatiety(12.0F).withSouls(40).withPluses(2));
+        SoulData old = holding(HollowTier.GILLIAN, 40);
+        old.setHollow(old.hollow().withSatiety(12.0F).withPluses(2));
         SoulData next = SoulLogic.afterDeath(old);
         helper.assertTrue(next.state() == SoulState.HOLLOW, "a Hollow came back as " + next.state());
         assertClose(helper, next.hollow().satiety(), 30.0, "the hunger after dying at 12");
@@ -1128,6 +1141,16 @@ public final class HollowPlayerTests {
             helper.assertTrue(hollowChance > humanChance && humanChance > 0.0, "a Hollow, who can lay no bait, draws them with "
                     + hollowChance + " and a Human with " + humanChance + (night ? " at night" : " by day"));
         }
+        // A small one has nothing else to grow on: twice as often as for a Gillian of the same reiryoku, and after half the rest.
+        SoulData small = hunted(SoulState.HOLLOW, 90.0F), gillian = hunted(SoulState.HOLLOW, 90.0F);
+        gillian.setTier(PowerPath.HOLLOW, HollowTier.GILLIAN.tier());
+        assertClose(helper, (float) (HollowLogic.arrivalChancePerMinute(small, false) / HollowLogic.arrivalChancePerMinute(gillian, false)), 2.0,
+                "how much likelier a tear is for a small Hollow");
+        for (SoulData data : List.of(small, gillian)) {
+            data.setHunt(data.hunt().withLastArrivalAt(1_000L));
+        }
+        helper.assertTrue(!HollowLogic.arrivalCooledDown(small, 2_199L) && HollowLogic.arrivalCooledDown(small, 2_200L)
+                && !HollowLogic.arrivalCooledDown(gillian, 3_399L) && HollowLogic.arrivalCooledDown(gillian, 3_400L), "the rest between two tears");
         helper.assertTrue(HollowLogic.arrivalChancePerMinute(hunted(SoulState.ARRANCAR, 90.0F), true) == 0.0,
                 "a Garganta may open for an Arrancar");
 

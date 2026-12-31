@@ -561,7 +561,8 @@ public final class HollowTests {
                 "a Garganta may open for an Arrancar");
         // A Hollow player draws more Garganta than a Human of the same reiatsu, as it can lay no bait.
         assertClose(helper, HollowLogic.arrivalChancePerMinute(hunted(SoulState.HOLLOW, 40.0F), true),
-                Math.min(1.0, atForty * night * BleachConfig.get(BleachConfig.HOLLOW_ARRIVAL_MULTIPLIER)), "the chance for a Hollow");
+                Math.min(1.0, atForty * night * BleachConfig.get(BleachConfig.HOLLOW_ARRIVAL_MULTIPLIER) * BleachConfig.get(BleachConfig.SMALL_HOLLOW_HASTE)),
+                "the chance for a Hollow");
         helper.assertTrue(HollowLogic.arrivalChancePerMinute(ShinigamiTests.soul(SoulState.HUMAN, 40.0F), true) == 0.0,
                 "a Garganta may open before the first Hollow");
         helper.succeed();

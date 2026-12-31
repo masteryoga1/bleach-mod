@@ -163,7 +163,7 @@ public final class HollowLogic {
      * The chance a minute that a Garganta opens near this soul. It grows with the square root of
      * reiatsu up to a cap, then is likelier at night, for a Plus, while reiatsu is released, and for
      * a soul whose constant-release zanpakutō is out for good. A Hollow draws them as a Human does,
-     * times the server's multiplier for Hollow players. None for the unaware, for Arrancar, or before
+     * times the server's multiplier for Hollow players, and faster still for a small one ({@link #haste}). None for the unaware, for Arrancar, or before
      * the first Hollow.
      */
     public static double arrivalChancePerMinute(SoulData data, boolean night) {
@@ -186,7 +186,7 @@ public final class HollowLogic {
             chance *= BleachConfig.get(BleachConfig.ARRIVAL_PLUS_MULTIPLIER);
         }
         if (data.state() == SoulState.HOLLOW) {
-            chance *= BleachConfig.get(BleachConfig.HOLLOW_ARRIVAL_MULTIPLIER);
+            chance *= BleachConfig.get(BleachConfig.HOLLOW_ARRIVAL_MULTIPLIER) * haste(data);
         }
         return Math.min(1.0, chance);
     }
@@ -197,8 +197,13 @@ public final class HollowLogic {
     }
 
     /** Whether long enough has passed since the last Garganta opened for this soul. */
-    public static boolean arrivalCooledDown(HuntRecord hunt, long now) {
-        return now - hunt.lastArrivalAt() >= BleachConfig.get(BleachConfig.ARRIVAL_COOLDOWN_SECONDS) * 20L;
+    public static boolean arrivalCooledDown(SoulData data, long now) {
+        return now - data.hunt().lastArrivalAt() >= BleachConfig.get(BleachConfig.ARRIVAL_COOLDOWN_SECONDS) * 20L / haste(data);
+    }
+
+    /** How much faster than others' its Hollows come for a player who is a Hollow and no Gillian yet; 1 for anyone else. */
+    private static double haste(SoulData data) {
+        return data.state() == SoulState.HOLLOW && HollowTier.of(data) == HollowTier.HOLLOW ? BleachConfig.get(BleachConfig.SMALL_HOLLOW_HASTE) : 1.0;
     }
 
     /** Whether Garganta open in this world at all: turned on, in the Overworld, not Peaceful, with mob spawning on. */
