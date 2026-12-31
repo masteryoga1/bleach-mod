@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -21,6 +22,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -30,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -67,6 +70,8 @@ public final class TravelEvents {
     private static final float TORN_PITCH = 1.2F;
     /** Ticks after a turn is seen and heard begun before another is, so a key pressed again and again stays quiet. */
     private static final int TURN_SHOWN_TICKS = 20;
+    /** How many chunks each way are made ahead about where a way comes out, as vanilla's portals do. */
+    private static final int AHEAD_CHUNKS = 3;
 
     private TravelEvents() {
     }
@@ -120,6 +125,12 @@ public final class TravelEvents {
             return refusal;
         }
         data.senkaimonOpensAt = now + TravelLogic.turnTicks(gate);
+        // The way home leads to land the soul has seen before, and the lane of one unguided is the gate's to choose.
+        if (gate == TravelLogic.Gate.SENKAIMON && player instanceof ServerPlayer opener && TravelLogic.guided(opener)
+                && TravelLogic.leadsTo(level.dimension()) == BleachWorlds.SOUL_SOCIETY) {
+            Vec3 yard = yard(opener);
+            makeAhead(BleachWorlds.level(opener.server, BleachWorlds.SOUL_SOCIETY), yard != null ? yard : TravelLogic.COURT);
+        }
         // Those nearby see the turn and hear it at most once a second, however often the key goes down.
         if (data.senkaimonTurnShownAt == SoulData.NEVER || now - data.senkaimonTurnShownAt >= TURN_SHOWN_TICKS) {
             data.senkaimonTurnShownAt = now;
@@ -260,9 +271,26 @@ public final class TravelEvents {
     private static Vec3 inward(Senkaimon gate, ServerPlayer passer, ServerLevel target) {
         ServerPlayer opener = passer.getUUID().equals(gate.opener()) ? passer
                 : gate.isFriendsOwn(passer) ? passer.server.getPlayerList().getPlayer(gate.opener()) : null;
-        Vec3 yard = opener == null || !SoulLogic.hasSoul(opener) ? null : Gotei.home(SoulLogic.get(opener), passer.level().getGameTime());
+        Vec3 yard = opener == null ? null : yard(opener);
         Vec3 spot = yard == null ? null : landing(passer, target, yard);
         return spot != null ? spot : landing(passer, target, TravelLogic.COURT);
+    }
+
+    /** The yard this soul's own Senkaimon leads to, or null for the court. */
+    @Nullable
+    private static Vec3 yard(ServerPlayer opener) {
+        return SoulLogic.hasSoul(opener) ? Gotei.home(SoulLogic.get(opener), opener.level().getGameTime()) : null;
+    }
+
+    /**
+     * Has the land about this spot made in the background and kept for {@link TicketType#PORTAL}'s while, so that nobody
+     * waits for it who comes out there soon.
+     */
+    public static void makeAhead(@Nullable ServerLevel world, Vec3 at) {
+        if (world != null) {
+            BlockPos spot = BlockPos.containing(at);
+            world.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(spot), AHEAD_CHUNKS, spot);
+        }
     }
 
     /**
@@ -408,6 +436,11 @@ public final class TravelEvents {
             return null;
         }
         opener.swing(InteractionHand.MAIN_HAND, true);
+        if (to != Level.OVERWORLD) {
+            makeAhead(BleachWorlds.level(level.getServer(), to), to == BleachWorlds.HUECO_MUNDO
+                    ? TravelLogic.outsideLasNoches(opener.getX(), opener.getZ())
+                    : TravelLogic.rukongaiOnBearing(opener.getX(), opener.getZ()));
+        }
         return rift;
     }
 
@@ -621,9 +654,14 @@ public final class TravelEvents {
         }
     }
 
-    /** A turn does not follow its soul into another world: it is dropped, without a word. */
+    /**
+     * A turn does not follow its soul into another world: it is dropped, without a word. Nor does the block it stood on:
+     * vanilla keeps it, and on the next tick reads it in the new world, which holds the whole server until the chunk there
+     * is made, however far that is from where the soul came out.
+     */
     private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         Player player = event.getEntity();
+        player.mainSupportingBlockPos = Optional.empty();
         if (!player.level().isClientSide() && SoulLogic.hasSoul(player)) {
             SoulLogic.get(player).senkaimonOpensAt = SoulData.NEVER;
         }

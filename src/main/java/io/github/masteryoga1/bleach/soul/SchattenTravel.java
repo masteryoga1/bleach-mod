@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.entity.HellGate;
 import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SchattenPlan;
+import io.github.masteryoga1.bleach.world.WahrweltPlan;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -125,6 +126,16 @@ public final class SchattenTravel {
             tell(soul, "refused");
         }
         return false;
+    }
+
+    /** Has the land made that a pool of shadow here leads to; one in the city itself leads out to land seen before. */
+    public static void makeAhead(ServerLevel level, Vec3 pool, boolean onward) {
+        if (onward) {
+            TravelEvents.makeAhead(BleachWorlds.level(level.getServer(), BleachWorlds.WAHRWELT), WahrweltPlan.LANDING);
+        } else if (level.dimension() != BleachWorlds.SCHATTEN_BEREICH) {
+            TravelEvents.makeAhead(BleachWorlds.level(level.getServer(), BleachWorlds.SCHATTEN_BEREICH),
+                    SchattenPlan.landing(SchattenPlan.gate(pool.x, pool.z), 0));
+        }
     }
 
     public static void tell(Player soul, String line) {

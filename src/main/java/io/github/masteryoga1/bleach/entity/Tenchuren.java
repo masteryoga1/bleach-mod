@@ -2,6 +2,9 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ReiokyuTravel;
+import io.github.masteryoga1.bleach.soul.TravelEvents;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.ReiokyuPlan;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -162,6 +165,7 @@ public class Tenchuren extends Entity {
         from = ground;
         to = ground.add(0.0, SKY, 0.0);
         landed = there -> ReiokyuTravel.risen(there, ground);
+        TravelEvents.makeAhead(BleachWorlds.level(soul.server, BleachWorlds.REIOKYU), ReiokyuPlan.LANDING);
         age = flown = stay = 0;
         playSound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 0.7F);
         return true;
