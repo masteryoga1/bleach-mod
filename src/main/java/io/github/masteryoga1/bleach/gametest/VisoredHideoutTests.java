@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.world.BuildMark;
+import io.github.masteryoga1.bleach.world.RingHouse;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import io.github.masteryoga1.bleach.world.SiteStamp;
 import io.github.masteryoga1.bleach.world.UraharaShop;
@@ -112,13 +113,76 @@ public final class VisoredHideoutTests {
     }
 
     /**
+     * Given up at its first spot, the warehouse moves on: to the nearest of the places around it, past where players there count
+     * as near, whose chunks load with nobody by, and the stamp builds it there. The mark keeps the place over a restart. Given
+     * up at each in turn, it runs out of them and stays given up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theWarehouseMovesOnFromALivedInSpot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos first = new ChunkPos(420, 520);
+        List<ChunkPos> others = RingHouse.others(first);
+        for (ChunkPos other : others) {
+            helper.assertTrue(other.getChessboardDistance(first) >= 12 && others.stream().allMatch(each -> each == other
+                    || each.getChessboardDistance(other) >= 8), other + " is too near the first spot or another of " + others);
+        }
+        BuildMark mark = new BuildMark();
+        mark.giveUp();
+        ChunkPos at = VisoredWarehouse.HOUSE.moveOn(level, mark, first);
+        helper.assertTrue(others.get(0).equals(at) && at.equals(mark.spot()) && !mark.decided(),
+                "given up, it moved to " + at + ", not to " + others.get(0));
+        BuildMark read = BuildMark.load(mark.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+        helper.assertTrue(at.equals(read.spot()) && !read.decided(), "read again, the mark says " + read.spot());
+        SeireiteiPlan.Site site = VisoredWarehouse.HOUSE.site(level, at);
+        List<String> warned = new ArrayList<>();
+        SiteStamp stamp = VisoredWarehouse.HOUSE.stamp(site, mark, warned::add);
+        BoundingBox box = stamp.box(0, site.y());
+        RingHouse.look(level, at);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    for (ChunkPos chunk : ChunkPos.rangeClosed(at, 3).toList()) {
+                        GateTests.patiently(helper, level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null,
+                                "chunk " + chunk + " was not loaded for it");
+                    }
+                    UraharaShopTests.entitiesLoaded(helper, level, box);
+                })
+                .thenExecute(() -> {
+                    ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, level, at.x, at.z);
+                    UraharaShopTests.putBackAtEnd(held, level, box);
+                    held.atEnd(() -> {
+                        UraharaShopTests.forget(level, stamp, laid(level));
+                        TravelTests.discard(level.getEntitiesOfClass(VisoredMember.class, AABB.of(box)).toArray(new Entity[0]));
+                    });
+                    // As its server tick asks: the chunks are loaded already, so no load tells of them.
+                    stamp.recheck(level, at);
+                })
+                .thenWaitUntil(() -> GateTests.patiently(helper, mark.decided(), "nothing was asked where it moved to"))
+                .thenExecute(() -> {
+                    helper.assertTrue(mark.built() && warned.isEmpty() && level
+                            .getEntitiesOfClass(VisoredMember.class, AABB.of(box)).size() == Person.values().length,
+                            "it was not built where it moved to, or warned " + warned);
+                    mark.giveUp();
+                    helper.assertTrue(mark.built(), "what was built was given up");
+                    for (int next = 1; next < others.size(); next++) {
+                        read.giveUp();
+                        ChunkPos to = VisoredWarehouse.HOUSE.moveOn(level, read, first);
+                        helper.assertTrue(others.get(next).equals(to), "given up " + next + " times more it moved to " + to);
+                    }
+                    read.giveUp();
+                    helper.assertTrue(VisoredWarehouse.HOUSE.moveOn(level, read, first) == null && read.decided()
+                            && !read.built(), "with no place left it was not given up");
+                })
+                .thenSucceed();
+    }
+
+    /**
      * The stamp builds the warehouse in an untouched spot, once, with each of the eight in it, standing free on a floor with the UUID
      * of its spot; set down again, there are still eight. The sign over its gateway names it.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theWarehouseHoldsAllEight(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ChunkPos chunk = new ChunkPos(340, 420);
+        ChunkPos chunk = new ChunkPos(340, 500);
         ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, level, chunk.x, chunk.z);
         SeireiteiPlan.Site site = VisoredWarehouse.HOUSE.site(level, chunk);
         helper.assertTrue(site != null, "the warehouse lays out nothing in chunk " + chunk);

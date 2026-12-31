@@ -118,7 +118,7 @@ public final class XcutionTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theHouseHoldsAllSeven(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ChunkPos chunk = new ChunkPos(300, 420);
+        ChunkPos chunk = new ChunkPos(300, 500);
         ShakonmakuTests.Cleanup held = ShakonmakuTests.hold(helper, level, chunk.x, chunk.z);
         SeireiteiPlan.Site site = XcutionHouse.HOUSE.site(level, chunk);
         helper.assertTrue(site != null, "the house lays out nothing in chunk " + chunk);

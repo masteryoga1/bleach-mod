@@ -1,13 +1,18 @@
 package io.github.masteryoga1.bleach.world;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction8;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -15,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
@@ -25,6 +31,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -40,7 +47,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * A building of which there is one in each Overworld made with structures on, at the one spot its structure set's ring of one
  * gives, never at the world's centre, on dry, gentle land where the world has land near that spot; a default flat world has
  * no ring, so none. Worldgen builds it in chunks made since and a stamp in chunks made before, unless players have lived
- * there or the land will not hold it, when it is given up and logged once.
+ * there or the land will not hold it: then it moves on to another place around that spot, whose chunks are loaded for it,
+ * so an old world gets it too. Only where none of those will do is it given up.
  */
 public final class RingHouse {
     /**
@@ -50,6 +58,20 @@ public final class RingHouse {
     public static final long LIVED_IN_TICKS = 1200L;
     /** How far the land under a stamped house may lie below or above the level its floor rests on. */
     private static final int GROUND_STEP = 6;
+    /**
+     * How far out from its first spot the other places lie, in chunks, each distance in eight directions: the nearest past the
+     * 128 blocks within which a player counts as near.
+     */
+    private static final int[] FURTHER = {12, 20, 28, 40};
+    /** How many chunks at least another place keeps from the other houses. */
+    private static final int APART = 8;
+    /** Loads the chunks of another place, so that it is built or passed over with nobody there; it runs out by itself. */
+    private static final TicketType<ChunkPos> LOOK = TicketType.create("bleach_ring_house",
+            Comparator.comparingLong(ChunkPos::toLong), 2 * SiteStamp.SWEEP_TICKS);
+    /** How far the chunks so loaded reach: the widest house turned any way about its corner, and those beside it. */
+    private static final int LOOK_REACH = 3;
+    /** Every such house, so that none moves next to another. */
+    private static final List<RingHouse> ALL = new CopyOnWriteArrayList<>();
 
     private final String id, called, markName;
     private final ResourceKey<Structure> structure;
@@ -79,6 +101,7 @@ public final class RingHouse {
         this.size = size;
         this.door = door;
         this.keeps = keeps;
+        ALL.add(this);
     }
 
     public ResourceKey<Structure> structure() {
@@ -118,6 +141,82 @@ public final class RingHouse {
         return spots == null || spots.isEmpty() ? null : spots.get(0);
     }
 
+    /** Where it stands or is to stand in this world: the other place it was moved to, or its first spot; null for none. */
+    @Nullable
+    ChunkPos at(ServerLevel overworld) {
+        ChunkPos moved = mark(overworld).spot();
+        return moved != null ? moved : spot(overworld, overworld.getChunkSource().getGeneratorState());
+    }
+
+    /** The other places around this first spot, in the order they are tried: the nearest first. */
+    public static List<ChunkPos> others(ChunkPos first) {
+        List<ChunkPos> others = new ArrayList<>();
+        for (int far : FURTHER) {
+            for (Direction8 way : Direction8.values()) {
+                int x = 0, z = 0;
+                for (Direction part : way.getDirections()) {
+                    x += part.getStepX();
+                    z += part.getStepZ();
+                }
+                others.add(new ChunkPos(first.x + far * x, first.z + far * z));
+            }
+        }
+        return others;
+    }
+
+    /**
+     * After it was given up in this mark: moves it on to the next of the {@link #others} around this first spot that will do as
+     * far as the world's generator tells, where its stamp asks again. Null, and given up still, where none is left.
+     */
+    @Nullable
+    public ChunkPos moveOn(ServerLevel overworld, BuildMark mark, ChunkPos first) {
+        List<ChunkPos> others = others(first);
+        for (int next = mark.tried(); next < others.size(); next++) {
+            if (willDo(overworld, others.get(next))) {
+                mark.move(next + 1, others.get(next));
+                return others.get(next);
+            }
+        }
+        mark.move(others.size(), null);
+        return null;
+    }
+
+    /**
+     * Whether this chunk may be another place for it, told without making or loading it: in the world, away from the other
+     * houses, in a land its structure stands in, dry and gentle under its corners and centre.
+     */
+    private boolean willDo(ServerLevel overworld, ChunkPos spot) {
+        for (RingHouse other : ALL) {
+            ChunkPos theirs = other == this ? null : other.at(overworld);
+            if (theirs != null && theirs.getChessboardDistance(spot) < APART) {
+                return false;
+            }
+        }
+        Structure laid = overworld.registryAccess().registryOrThrow(Registries.STRUCTURE).get(structure);
+        SeireiteiPlan.Site site = overworld.getWorldBorder().isWithinBounds(spot) ? site(overworld, spot) : null;
+        if (laid == null || site == null) {
+            return false;
+        }
+        ChunkGenerator generator = overworld.getChunkSource().getGenerator();
+        RandomState random = overworld.getChunkSource().randomState();
+        BoundingBox box = box(site);
+        for (BlockPos column : columns(box)) {
+            int x = column.getX(), z = column.getZ();
+            int top = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, overworld, random);
+            if (top != generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, overworld, random)
+                    || Math.abs(top - site.y()) > GROUND_STEP || !laid.biomes().contains(generator.getBiomeSource()
+                    .getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(top), QuartPos.fromBlock(z), random.sampler()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Loads the chunks of this place, and those beside them, for some seconds. Public for tests. */
+    public static void look(ServerLevel overworld, ChunkPos spot) {
+        overworld.getChunkSource().addRegionTicket(LOOK, spot, LOOK_REACH, spot);
+    }
+
     /**
      * About where this server's stands or will stand, for the guide: its chunk's middle, which its floor covers. Null
      * where there is none: with structures off, in a default flat world, or once it has been given up.
@@ -129,7 +228,7 @@ public final class RingHouse {
         if (mark.decided() ? !mark.built() : !server.getWorldData().worldGenOptions().generateStructures()) {
             return null;
         }
-        ChunkPos spot = spot(overworld, overworld.getChunkSource().getGeneratorState());
+        ChunkPos spot = at(overworld);
         return spot == null ? null : spot.getMiddleBlockPosition(overworld.getSeaLevel());
     }
 
@@ -157,12 +256,23 @@ public final class RingHouse {
 
     /** The stamp for it at this site, keeping its choice in this mark and telling a refusal to this line. */
     public SiteStamp stamp(SeireiteiPlan.Site site, BuildMark mark, Consumer<String> warn) {
-        BlockPos corner = new BlockPos(site.x(), site.y(), site.z());
-        BoundingBox box = BoundingBox.fromCorners(corner,
-                corner.offset(new BlockPos(size.getX() - 1, size.getY() - 1, size.getZ() - 1).rotate(site.rotation())));
+        BoundingBox box = box(site);
         return new SiteStamp(Level.OVERWORLD, structure, called, List.of(site), size, List.of(),
                 (level, part) -> placed(level, part, box, site),
                 (level, bare) -> mayBuild(level, site, box, mark, warn, bare));
+    }
+
+    /** Its box at this site, turned about its corner. */
+    private BoundingBox box(SeireiteiPlan.Site site) {
+        BlockPos corner = new BlockPos(site.x(), site.y(), site.z());
+        return BoundingBox.fromCorners(corner,
+                corner.offset(new BlockPos(size.getX() - 1, size.getY() - 1, size.getZ() - 1).rotate(site.rotation())));
+    }
+
+    /** The columns its land is read at: its box's corners and centre. */
+    private static List<BlockPos> columns(BoundingBox box) {
+        return List.of(new BlockPos(box.minX(), 0, box.minZ()), new BlockPos(box.maxX(), 0, box.minZ()),
+                new BlockPos(box.minX(), 0, box.maxZ()), new BlockPos(box.maxX(), 0, box.maxZ()), box.getCenter());
     }
 
     /**
@@ -178,9 +288,8 @@ public final class RingHouse {
         String why = most >= LIVED_IN_TICKS ? "players have spent " + most + " ticks near where it would stand"
                 : badGround(level, site, box, bare);
         if (why != null) {
-            warn.accept(String.format(Locale.ROOT, "%s was not built in chunk %s, at %d, %d: %s. An operator"
-                    + " can build it with /place structure %s %d ~ %d, here or at another chunk", called, site.chunk(),
-                    site.x(), site.z(), why, structure.location(), site.x(), site.z()));
+            warn.accept(String.format(Locale.ROOT, "%s was not built in chunk %s, at %d, %d: %s", called, site.chunk(),
+                    site.x(), site.z(), why));
         }
         mark.decide(why == null);
         return why == null;
@@ -196,8 +305,7 @@ public final class RingHouse {
                              List<? extends ChunkAccess> bare) {
         int rests = site.y() - 1;
         int lowest = Math.max(level.getMinBuildHeight(), rests - GROUND_STEP);
-        for (BlockPos column : List.of(new BlockPos(box.minX(), 0, box.minZ()), new BlockPos(box.maxX(), 0, box.minZ()),
-                new BlockPos(box.minX(), 0, box.maxZ()), new BlockPos(box.maxX(), 0, box.maxZ()), box.getCenter())) {
+        for (BlockPos column : columns(box)) {
             // Only where it is still to be built, so a part worldgen made is never read as land.
             if (bare.stream().noneMatch(chunk -> chunk.getPos().equals(new ChunkPos(column)))) {
                 continue;
@@ -249,12 +357,26 @@ public final class RingHouse {
         }
     }
 
-    /** The further tries, one a tick, that a check asked for. */
+    /**
+     * The further tries, one a tick, that a check asked for; once it is given up where it was to stand, it moves on, and the
+     * chunks of the place it moved to are kept loaded until it is built there or given up again.
+     */
     public void onServerTick(ServerTickEvent.Post event) {
         Plan here = plan;
-        if (here != null && here.stamp() != null && !here.mark().decided()) {
-            here.stamp().onServerTick(event);
+        if (here == null || here.stamp() == null || here.mark().built()) {
+            return;
         }
+        if (here.mark().decided()) {
+            plan = planned(here.level());
+            return;
+        }
+        ChunkPos moved = here.mark().spot();
+        if (moved != null && event.getServer().getTickCount() % SiteStamp.SWEEP_TICKS == 0) {
+            look(here.level(), moved);
+            // Chunks loaded already, as about a player who sees far, tell of no load.
+            here.stamp().recheck(here.level(), moved);
+        }
+        here.stamp().onServerTick(event);
     }
 
     /** A world closed: the next is planned afresh. */
@@ -283,18 +405,28 @@ public final class RingHouse {
         }
     }
 
-    /** The plan for this Overworld, from its saved mark, its ring's spot and the site there. */
+    /** The plan for this Overworld, from its saved mark, moved on if it was given up, and the site where it is to stand. */
     private Plan planned(ServerLevel overworld) {
         BuildMark mark = mark(overworld);
-        if (mark.decided() || !overworld.getServer().getWorldData().worldGenOptions().generateStructures()) {
+        ChunkPos first = mark.built() || !overworld.getServer().getWorldData().worldGenOptions().generateStructures() ? null
+                : spot(overworld, overworld.getChunkSource().getGeneratorState());
+        if (first == null) {
             return new Plan(overworld, null, mark);
         }
-        ChunkPos spot = spot(overworld, overworld.getChunkSource().getGeneratorState());
-        SeireiteiPlan.Site site = spot == null ? null : site(overworld, spot);
+        if (mark.decided() && mark.tried() < others(first).size()) {
+            ChunkPos to = moveOn(overworld, mark, first);
+            if (to != null) {
+                BleachMod.LOGGER.info("{} is to stand in chunk {} instead", called, to);
+            } else {
+                BleachMod.LOGGER.warn("{} found no other place. An operator can build it with /place structure {}", called,
+                        structure.location());
+            }
+        }
+        SeireiteiPlan.Site site = mark.decided() ? null : site(overworld, at(overworld));
         return new Plan(overworld, site == null ? null : stamp(site, mark, BleachMod.LOGGER::warn), mark);
     }
 
-    /** This server's in its Overworld: no stamp with structures off, with no ring, or once its choice is made. */
+    /** This server's in its Overworld: no stamp with structures off, with no ring, or once it is built or given up. */
     private record Plan(ServerLevel level, @Nullable SiteStamp stamp, BuildMark mark) {
         /** Hands this chunk's load to the stamp while it is neither built nor given up. */
         void look(ChunkEvent.Load event) {
