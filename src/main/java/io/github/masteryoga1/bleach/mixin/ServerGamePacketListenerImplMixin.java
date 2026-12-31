@@ -1,11 +1,13 @@
 package io.github.masteryoga1.bleach.mixin;
 
 import io.github.masteryoga1.bleach.soul.ShakonmakuEvents;
+import java.util.Set;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,6 +19,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * A player's own moves, and its moves of what it steers, are judged against the Shakonmaku once the server has taken
  * them: from where it stood as the packet came in, on the server's thread, to where the server let it go.
+ *
+ * <p>And a fall is no flight. A server that does not allow flying throws out whoever hangs in the air for 80 ticks, and
+ * vanilla means to count no tick in which the player sinks, as it counts none for a vehicle; but it sets that measure to 0
+ * just before it reads it, so every long fall counts, and every Slow Falling of some 25 blocks. This mod sends souls down
+ * slowly from far higher (out of the Dangai, onto the Royal Realm), and into worlds that a client on a slow line needs
+ * longer than those 80 ticks to load.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
@@ -26,6 +34,8 @@ public abstract class ServerGamePacketListenerImplMixin {
     private boolean clientIsFloating;
     @Shadow
     private int aboveGroundTickCount;
+    @Shadow
+    private int tickCount;
     @Shadow
     private double vehicleLastGoodX;
     @Shadow
@@ -42,6 +52,12 @@ public abstract class ServerGamePacketListenerImplMixin {
     /** How far the player had fallen as its move packet came in. */
     @Unique
     private float bleach$fallenBefore;
+    /** Where the player was set down in the world it came into; null once its client has moved it from there. */
+    @Unique
+    private Vec3 bleach$arrivedAt;
+    /** The tick it was set down there. */
+    @Unique
+    private int bleach$arrivedTick;
     /** What the player steered as its vehicle's packet came in; null between packets. */
     @Unique
     private Entity bleach$steered;
@@ -51,6 +67,12 @@ public abstract class ServerGamePacketListenerImplMixin {
     /** How far that had fallen then. */
     @Unique
     private float bleach$steeredFallen;
+    /** A move down by more than this is a fall: vanilla's own measure for a vehicle, and the one it means for a player. */
+    @Unique
+    private static final double BLEACH$SINKS = 0.03125;
+    /** The ticks a client is given to load the world it came into, as long as its own loading screen waits. */
+    @Unique
+    private static final int BLEACH$LOADING_TICKS = 600;
 
     /** NeoForge's own step after it moves a vehicle back: the player is set on it again, keeping where it looks. */
     @Shadow
@@ -76,6 +98,33 @@ public abstract class ServerGamePacketListenerImplMixin {
             clientIsFloating = false;
             aboveGroundTickCount = 0;
         }
+        if (from != null && (player.getY() - from.y < -BLEACH$SINKS || bleach$stillArriving())) {
+            clientIsFloating = false;
+        }
+    }
+
+    /**
+     * Notes where a player is set down that joins or changes worlds. Its client answers at once, but moves only when it has
+     * the land there, so until then it does not fall, and what it did in the world it left says nothing about this one.
+     */
+    @Inject(method = "teleport(DDDFFLjava/util/Set;)V", at = @At("RETURN"))
+    private void bleach$noteArrival(double x, double y, double z, float yaw, float pitch, Set<RelativeMovement> relative,
+            CallbackInfo ci) {
+        if (player.isChangingDimension() || tickCount == 0) {
+            bleach$arrivedAt = player.position();
+            bleach$arrivedTick = tickCount;
+            clientIsFloating = false;
+        }
+    }
+
+    /** Whether the player's client has not moved it yet since it came into this world, and may still be loading it. */
+    @Unique
+    private boolean bleach$stillArriving() {
+        if (bleach$arrivedAt != null && (!player.position().equals(bleach$arrivedAt)
+                || tickCount - bleach$arrivedTick > BLEACH$LOADING_TICKS)) {
+            bleach$arrivedAt = null;
+        }
+        return bleach$arrivedAt != null;
     }
 
     /** Notes what the player steers, where, and how far it has fallen, before the server takes its move. */
