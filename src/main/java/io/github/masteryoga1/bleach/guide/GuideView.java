@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.UraharaCounter;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -61,8 +62,17 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
         return Math.round(data.maxReiryoku());
     }
 
-    /** Where this soul grows fastest, as strong as it is now and by what its kind can do. */
+    /** Whether it has a board of missions ({@link Missions}). */
+    boolean onMissions() {
+        return Missions.refusal(player, data) == null;
+    }
+
+    /** Where this soul grows fastest, as strong as it is now and by what its kind can do, and that its missions help. */
     Component grow() {
+        return onMissions() ? fastest().copy().append(" ").append(grow("missions")) : fastest();
+    }
+
+    private Component fastest() {
         SoulState state = data.state();
         boolean tears = state == SoulState.ARRANCAR || state == SoulState.HOLLOW && HollowTier.of(data) != HollowTier.HOLLOW;
         boolean baits = state != SoulState.HOLLOW && state != SoulState.ARRANCAR && SoulLogic.isAware(data)

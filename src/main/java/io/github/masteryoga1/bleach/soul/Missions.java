@@ -455,6 +455,7 @@ public final class Missions {
         player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, record.allFinished() ? 0.8F : 1.2F);
         // Last, as a level gained is told on the action bar.
         SoulLogic.addStatXp(player, data, mission.art(), BleachConfig.get(BleachConfig.MISSION_XP) * mission.worth());
+        Milestones.grant(player, Milestones.MISSION);
         Milestones.check(player, data);
         return true;
     }

@@ -246,6 +246,8 @@ public final class Milestones {
     public static final String FRIENDS = "friends";
     /** A trophy put up somewhere. */
     public static final String TROPHY = "trophy";
+    /** A mission done ({@link io.github.masteryoga1.bleach.soul.Missions}). */
+    public static final String MISSION = "mission";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */
     public static final String DUEL = "duel", DUEL_WON = "duel_won";
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */
