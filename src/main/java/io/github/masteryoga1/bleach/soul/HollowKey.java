@@ -27,7 +27,7 @@ public enum HollowKey {
     CERO_CANCEL,
     /**
      * The Cero key went down while an Arrancar sneaks: it starts gathering a Gran Rey Cero (see
-     * {@link GranReyCero#start}). It is let go or fizzles as a Cero is, by {@link #CERO_RELEASE} and {@link #CERO_CANCEL}.
+     * {@link GranReyCero#start}), or while a king of Hueco Mundo does, its Cero Astado ({@link HollowCrown}). It is let go or fizzles as a Cero is, by {@link #CERO_RELEASE} and {@link #CERO_CANCEL}.
      */
     GRAN_REY_CERO,
     /**

@@ -91,6 +91,8 @@ public class CeroBeam extends Entity {
     public static final int HOT_CORE = 0xFFE0E0;
     /** The pale green edge of a Cero Oscuras, which no other beam may have, as it says that the heart is black. */
     public static final int OSCURAS_EDGE = 0x8CFFB4;
+    /** The dark red edge of a Cero Astado, a king of Hueco Mundo's ({@link io.github.masteryoga1.bleach.soul.HollowCrown}): black hearted as well. */
+    public static final int ASTADO_EDGE = 0xB8081C;
     /** That heart. */
     public static final int BLACK_CORE = 0x060A08;
     /** The red edge of Ira's Cero, no other beam's either: it says so too. */
@@ -465,7 +467,7 @@ public class CeroBeam extends Entity {
 
     /** The heart of a beam of this colour, in its orb and along it: black in a Cero Oscuras's, Ira's and Mugetsu's, or hot. */
     public static int core(int colour) {
-        return colour == OSCURAS_EDGE || colour == IRA_EDGE || colour == MUGETSU_EDGE ? BLACK_CORE : HOT_CORE;
+        return colour == OSCURAS_EDGE || colour == IRA_EDGE || colour == MUGETSU_EDGE || colour == ASTADO_EDGE ? BLACK_CORE : HOT_CORE;
     }
 
     /** What a beam of this colour looks like where it bursts: with a black heart, or a hot one. */

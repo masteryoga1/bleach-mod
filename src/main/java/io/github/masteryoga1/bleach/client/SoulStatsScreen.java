@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.soul.MaskLesson;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.Hierro;
+import io.github.masteryoga1.bleach.soul.HollowCrown;
 import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowPack;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -410,6 +411,10 @@ public final class SoulStatsScreen extends Screen {
                     y += line;
                     if (HollowPack.leads(data)) {
                         text(graphics, HollowPack.screenLine(data, ZanpakutoKeys.TECHNIQUE.getTranslatedKeyMessage()), left + 12, y, GREY);
+                        y += line;
+                    }
+                    if (HollowTier.of(data) == HollowTier.VASTO_LORDE) {
+                        text(graphics, HollowCrown.screenLine(data, Component.keybind("key.sneak"), HollowKeys.CERO.getTranslatedKeyMessage()), left + 12, y, GREY);
                         y += line;
                     }
                     Component gift = HollowGifts.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage());

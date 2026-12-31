@@ -22,6 +22,8 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
+import io.github.masteryoga1.bleach.BleachMod;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.server.level.ServerPlayer;
 
 /** The milestone names advancements can ask for, and the checks that grant them. */
@@ -168,6 +170,8 @@ public final class Milestones {
     public static final String GIFT = "gift";
     /** Made a common Hollow kneel and follow it. Granted when it happens. */
     public static final String PACK = "pack";
+    /** Won the crown of Hueco Mundo, and fired its Cero ({@link io.github.masteryoga1.bleach.soul.HollowCrown}). */
+    public static final String CROWN = "crown", CERO_ASTADO = "cero_astado";
     /** Holds {@link HollowPlayerLogic#SOULS_WITHIN} devoured souls. */
     public static final String SOULS_WITHIN = "souls_within";
     /** A Hollow cleansed back into a soul, by the Academy's instructor or a Shinigami's blade. Granted when it happens. */
@@ -541,5 +545,11 @@ public final class Milestones {
 
     public static void grant(ServerPlayer player, String milestone) {
         BleachTriggers.SOUL_MILESTONE.get().trigger(player, milestone);
+    }
+
+    /** Whether it has the advancement of this name. */
+    public static boolean has(ServerPlayer player, String advancement) {
+        AdvancementHolder holder = player.server.getAdvancements().get(BleachMod.id(advancement));
+        return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
     }
 }

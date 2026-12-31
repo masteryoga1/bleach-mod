@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:vasto_lorde",
+  "display": {
+    "icon": {
+      "id": "minecraft:bone_block"
+    },
+    "title": {
+      "translate": "advancements.bleach.crown.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.crown.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "crown": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "crown"
+      }
+    }
+  }
+}

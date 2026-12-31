@@ -1,6 +1,6 @@
 package io.github.masteryoga1.bleach.guide;
 
-import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.Runuganga;
 import io.github.masteryoga1.bleach.soul.BossLedger;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -17,7 +17,6 @@ import io.github.masteryoga1.bleach.world.XcutionHouse;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -39,8 +38,7 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
 
     /** Whether this player has this advancement of the mod's. */
     boolean has(String advancement) {
-        AdvancementHolder holder = player.server.getAdvancements().get(BleachMod.id(advancement));
-        return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
+        return Milestones.has(player, advancement);
     }
 
     /** How many of these advancements it has. */

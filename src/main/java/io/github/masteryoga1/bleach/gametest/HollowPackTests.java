@@ -64,6 +64,10 @@ public final class HollowPackTests {
 
     private static void point(GameTestHelper helper, ServerPlayer player, Entity at) {
         player.lookAt(EntityAnchorArgument.Anchor.EYES, at.getBoundingBox().getCenter());
+        press(player, helper);
+    }
+
+    static void press(ServerPlayer player, GameTestHelper helper) {
         ArrancarEvents.onKey(player, soul(player), ZanpakutoKey.TECHNIQUE_PRESS, HollowPlayerTests.now(helper));
     }
 

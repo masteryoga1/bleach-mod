@@ -9,8 +9,8 @@ import net.minecraft.core.UUIDUtil;
 
 /**
  * The late powers of a soul that stays a Hollow, an Adjuchas or a Vasto Lorde: when its flesh may grow back at once again
- * ({@link Regrowth}), which of the powers it has eaten it bears ({@link HollowGifts}), and who follows it ({@link HollowPack}). Nested in {@link HollowProgress},
- * read leniently key by key, so a save from before them reads as {@link #NONE}. A purification ends them; an Arrancar keeps
+ * ({@link Regrowth}), which of the powers it has eaten it bears ({@link HollowGifts}), who follows it ({@link HollowPack}), and whether it is king
+ * ({@link HollowCrown}). Nested in {@link HollowProgress}, read leniently key by key, so a save from before them reads as {@link #NONE}. A purification ends them; an Arrancar keeps
  * them on its record, asleep, as its canon tells: it gave them up for its strength.
  *
  * @param regrowReadyAt no regrowth before this game time, or {@link HollowProgress#NEVER}
@@ -19,9 +19,13 @@ import net.minecraft.core.UUIDUtil;
  * @param giftReadyAt   no call on one before this game time: one wait for them all, so changing them does not dodge it
  * @param giftRest      how long that wait was, in ticks
  * @param pack          the Hollows that follow it ({@link HollowPack}), wherever they are
+ * @param crowned       whether it has won the crown of Hueco Mundo ({@link HollowCrown}), which only a Vasto Lorde wears
+ * @param astadoReadyAt no Cero Astado before this game time
  */
-public record HollowPowers(long regrowReadyAt, int regrowRest, Optional<HollowGift> gift, long giftReadyAt, int giftRest, List<UUID> pack) {
-    public static final HollowPowers NONE = new HollowPowers(HollowProgress.NEVER, 0, Optional.empty(), HollowProgress.NEVER, 0, List.of());
+public record HollowPowers(long regrowReadyAt, int regrowRest, Optional<HollowGift> gift, long giftReadyAt, int giftRest, List<UUID> pack,
+                           boolean crowned, long astadoReadyAt) {
+    public static final HollowPowers NONE = new HollowPowers(HollowProgress.NEVER, 0, Optional.empty(), HollowProgress.NEVER, 0, List.of(),
+            false, HollowProgress.NEVER);
 
     public static final Codec<HollowPowers> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.lenientOptionalFieldOf("regrow_ready_at", HollowProgress.NEVER).forGetter(HollowPowers::regrowReadyAt),
@@ -29,7 +33,9 @@ public record HollowPowers(long regrowReadyAt, int regrowRest, Optional<HollowGi
             Codec.lazyInitialized(() -> HollowGift.CODEC).lenientOptionalFieldOf("gift").forGetter(HollowPowers::gift),
             Codec.LONG.lenientOptionalFieldOf("gift_ready_at", HollowProgress.NEVER).forGetter(HollowPowers::giftReadyAt),
             Codec.INT.lenientOptionalFieldOf("gift_rest", 0).forGetter(HollowPowers::giftRest),
-            UUIDUtil.CODEC.listOf().lenientOptionalFieldOf("pack", List.of()).forGetter(HollowPowers::pack)
+            UUIDUtil.CODEC.listOf().lenientOptionalFieldOf("pack", List.of()).forGetter(HollowPowers::pack),
+            Codec.BOOL.lenientOptionalFieldOf("crowned", false).forGetter(HollowPowers::crowned),
+            Codec.LONG.lenientOptionalFieldOf("astado_ready_at", HollowProgress.NEVER).forGetter(HollowPowers::astadoReadyAt)
     ).apply(instance, HollowPowers::new));
 
     public HollowPowers {
@@ -40,24 +46,32 @@ public record HollowPowers(long regrowReadyAt, int regrowRest, Optional<HollowGi
 
     /** With a regrowth just used, and so long a wait until the next. */
     public HollowPowers regrown(long now, int rest) {
-        return new HollowPowers(now + rest, rest, gift, giftReadyAt, giftRest, pack);
+        return new HollowPowers(now + rest, rest, gift, giftReadyAt, giftRest, pack, crowned, astadoReadyAt);
     }
 
     public HollowPowers withGift(HollowGift value) {
-        return new HollowPowers(regrowReadyAt, regrowRest, Optional.of(value), giftReadyAt, giftRest, pack);
+        return new HollowPowers(regrowReadyAt, regrowRest, Optional.of(value), giftReadyAt, giftRest, pack, crowned, astadoReadyAt);
     }
 
     /** With a gift just called on, and so long a wait until the next call. */
     public HollowPowers called(long now, int rest) {
-        return new HollowPowers(regrowReadyAt, regrowRest, gift, now + rest, rest, pack);
+        return new HollowPowers(regrowReadyAt, regrowRest, gift, now + rest, rest, pack, crowned, astadoReadyAt);
     }
 
     public HollowPowers withPack(List<UUID> value) {
-        return new HollowPowers(regrowReadyAt, regrowRest, gift, giftReadyAt, giftRest, value);
+        return new HollowPowers(regrowReadyAt, regrowRest, gift, giftReadyAt, giftRest, value, crowned, astadoReadyAt);
+    }
+
+    public HollowPowers withCrown(boolean value) {
+        return new HollowPowers(regrowReadyAt, regrowRest, gift, giftReadyAt, giftRest, pack, value, astadoReadyAt);
+    }
+
+    public HollowPowers withAstadoReadyAt(long value) {
+        return new HollowPowers(regrowReadyAt, regrowRest, gift, giftReadyAt, giftRest, pack, crowned, value);
     }
 
     /** With no gift at rest. */
     public HollowPowers rested() {
-        return new HollowPowers(regrowReadyAt, regrowRest, gift, HollowProgress.NEVER, 0, pack);
+        return new HollowPowers(regrowReadyAt, regrowRest, gift, HollowProgress.NEVER, 0, pack, crowned, astadoReadyAt);
     }
 }

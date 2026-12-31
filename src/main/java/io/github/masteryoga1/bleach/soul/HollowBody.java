@@ -218,6 +218,7 @@ public final class HollowBody {
         HollowMutations.tick(player, data, now);
         Regrowth.tick(player, data);
         HollowGifts.tick(player, data, now);
+        HollowCrown.tick(player, data);
         if (!HollowPlayerLogic.survivalRules(player)) {
             data.hollowStarveTicks = 0;
             return;

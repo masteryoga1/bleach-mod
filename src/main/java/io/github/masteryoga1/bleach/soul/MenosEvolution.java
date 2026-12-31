@@ -58,7 +58,7 @@ public final class MenosEvolution {
      * What a meal does for the road as a Menos, at the end of {@link DevourEvents#reward}: a Hollow of any
      * sort but a morsel (see {@link HollowKind#isMorsel}) counts for the form and resets the regression clock, a Menos of the devourer's own class or above
      * counts as one, and the next form is then tried. A Vasto Lorde mob counts as {@code devour_count} Hollows toward a
-     * Gillian's or an Adjuchas's next form, and never as a Menos; a plain Hollow's rise counts the Hollows it has devoured
+     * Gillian's or an Adjuchas's next form, and never as a Menos for them; a plain Hollow's rise counts the Hollows it has devoured
      * in its life, one a meal, so there it counts once. The soul still rises one form at a time, and only where there is
      * room.
      */
@@ -115,12 +115,14 @@ public final class MenosEvolution {
         };
     }
 
-    /** Whether a meal of this kind counts as a Menos for this form: any Menos for a Gillian, only an Adjuchas for one. */
+    /** Whether a meal of this kind counts as a Menos for this form: any Menos for a Gillian, and for the others only one of their own. */
     private static boolean countsAsMenos(HollowTier devourer, @Nullable HollowKind kind) {
         return switch (devourer) {
             case GILLIAN -> kind == HollowKind.GILLIAN || kind == HollowKind.ADJUCHAS;
             case ADJUCHAS -> kind == HollowKind.ADJUCHAS;
-            case HOLLOW, VASTO_LORDE -> false;
+            case HOLLOW -> false;
+            // On the way to the crown (HollowCrown).
+            case VASTO_LORDE -> kind == HollowKind.VASTO_LORDE;
         };
     }
 

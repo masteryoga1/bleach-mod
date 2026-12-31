@@ -395,6 +395,8 @@ public final class SoulData {
     int ceroBeamId = -1;
     /** Game time the Cero being gathered started, or {@link #NEVER}. */
     long ceroStartedAt = NEVER;
+    /** Whether that Cero is a king's Cero Astado (see {@link HollowCrown}). */
+    boolean ceroAstado;
     /** Game time this Menos last fired a Cero, for the cooldown. */
     long lastCeroAt = NEVER;
     /** Game time a blow last cracked this Hollow's whole mask, or {@link #NEVER}: a fresh crack breaks a Cero's gather. */

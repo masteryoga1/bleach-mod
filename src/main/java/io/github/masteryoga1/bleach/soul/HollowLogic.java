@@ -92,7 +92,7 @@ public final class HollowLogic {
 
     /**
      * Whether this Hollow hunts this creature: anything Hollows hunt ({@link #isPrey}), or its rival ({@link #isRival});
-     * a practice Hollow hunts its own student alone.
+     * a practice Hollow hunts its own student alone, and no common one the king of Hueco Mundo ({@link HollowCrown}).
      */
     public static boolean isPreyFor(Hollow hunter, LivingEntity target) {
         if (hunter.isPractice()) {
@@ -100,6 +100,10 @@ public final class HollowLogic {
         }
         if (hunter.packOf() != null) {
             return HollowPack.fights(hunter, target);
+        }
+        if (hunter.kind().isCommon() && target instanceof Player player && SoulLogic.hasSoul(player) && HollowCrown.wears(SoulLogic.get(player))) {
+            // Its king.
+            return false;
         }
         return isPrey(target) || isRival(hunter, target);
     }

@@ -90,7 +90,7 @@ public final class MenosBody {
     static void reconcile(Player player, SoulData data) {
         HollowTier tier = HollowTier.of(data);
         double grown = grownScale(player) - 1.0;
-        HollowBody.setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, tier.healthBonus(),
+        HollowBody.setModifier(player, Attributes.MAX_HEALTH, HEALTH_ID, tier.healthBonus() + HollowCrown.health(data),
                 AttributeModifier.Operation.ADD_VALUE, true);
         HollowBody.setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, tier.speedMultiplier() - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
