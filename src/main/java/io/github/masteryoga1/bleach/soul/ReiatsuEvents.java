@@ -238,7 +238,7 @@ public final class ReiatsuEvents {
      * neither named nor tamed, nor a student's practice Hollow.
      */
     private static boolean withers(LivingEntity target) {
-        boolean small = target instanceof Hollow hollow ? hollow.kind().isCommon() && !hollow.isPractice()
+        boolean small = target instanceof Hollow hollow ? hollow.kind().isCommon() && !hollow.isPractice() && hollow.arenaFoe() == null
                 : target instanceof PlusSpirit;
         return small && !target.hasCustomName() && !(target instanceof OwnableEntity pet && pet.getOwnerUUID() != null);
     }
@@ -264,9 +264,10 @@ public final class ReiatsuEvents {
         return true;
     }
 
-    /** Whether one can be frightened off: a gatekeeper, what Hell keeps and the Wandenreich's own are weighed down as any, but stay. */
+    /** Whether one can be frightened off: a gatekeeper, what Hell keeps, the Wandenreich's own and a foe of the Hollow arena are weighed down as any, but stay. */
     private static boolean stirs(PathfinderMob mob) {
-        return !(mob instanceof GateKeeper) && !(mob instanceof HellBeing) && !(mob instanceof WandenreichQuincy);
+        return !(mob instanceof GateKeeper) && !(mob instanceof HellBeing) && !(mob instanceof WandenreichQuincy)
+                && !(mob instanceof Hollow hollow && hollow.arenaFoe() != null);
     }
 
     /** The creature drops its grudge against the releaser and runs (see {@link ReiatsuFleeGoal}); one of a pack stands by its leader ({@link HollowPack}). */

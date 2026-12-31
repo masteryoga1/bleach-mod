@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:arena",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond"
+    },
+    "title": {
+      "translate": "advancements.bleach.arena_ten.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.arena_ten.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "arena_ten": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "arena_ten"
+      }
+    }
+  }
+}

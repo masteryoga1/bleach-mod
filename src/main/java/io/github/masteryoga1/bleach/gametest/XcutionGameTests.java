@@ -102,7 +102,7 @@ public final class XcutionGameTests {
                 for (int z = -GameStage.HALF - 1; z <= GameStage.HALF + 1; z++) {
                     BlockPos floor = middle.offset(x, 0, z);
                     boolean wall = Math.max(Math.abs(x), Math.abs(z)) > GameStage.HALF;
-                    helper.assertTrue(level.getBlockState(floor.above(GameStage.TOP + 1)).is(Blocks.BARRIER) && level.getBlockState(floor.below(2)).is(Blocks.BARRIER)
+                    helper.assertTrue(level.getBlockState(floor.above(stage.top() + 1)).is(Blocks.BARRIER) && level.getBlockState(floor.below(2)).is(Blocks.BARRIER)
                             && !(level.getBlockState(floor.below()).getBlock() instanceof FallingBlock) && !(level.getBlockState(floor).getBlock() instanceof FallingBlock) && (wall ? level.getBlockState(floor.above(5)).is(Blocks.BARRIER)
                             : level.getBlockState(floor).isSolid() || level.getBlockState(floor.below()).isSolid()), stage + " is open at " + x + ", " + z);
                 }

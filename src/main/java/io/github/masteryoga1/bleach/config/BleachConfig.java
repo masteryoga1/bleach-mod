@@ -20,6 +20,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue DUEL_BODY;
     public static final ModConfigSpec.DoubleValue DUEL_MOST;
     public static final ModConfigSpec.IntValue DUEL_LESSON_XP;
+    public static final ModConfigSpec.BooleanValue ARENA;
+    public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
+    public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
     public static final ModConfigSpec.BooleanValue FRIENDS_SHARED_DEEDS;
     public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
     public static final ModConfigSpec.IntValue TOWN_PASSERS_BY;
@@ -1353,6 +1356,34 @@ public final class BleachConfig {
         DUEL_LESSON_XP = builder
                 .comment("Hakuda and Hohō xp, of each so much, that both learn from a duel fought to its end, once a day.")
                 .defineInRange("lesson_xp", 60, 0, 10_000);
+        builder.pop();
+
+        builder.push("arena");
+        ARENA = builder
+                .comment("Whether players may play the Hollow arena (/arena), alone or with their team: Hollows come in waves, each harder than"
+                        + " the last, on a stage in a world of its own, where nobody dies and all have what they came with back afterwards.")
+                .define("enabled", true);
+        ARENA_REST_SECONDS = builder
+                .comment("Seconds of rest between two waves.")
+                .defineInRange("rest_seconds", 8, 1, 600);
+        ARENA_WAVE_SECONDS = builder
+                .comment("Seconds a wave may take before the game is over.")
+                .defineInRange("wave_seconds", 600, 30, 7_200);
+        ARENA_BODY = builder
+                .comment("What the health of all that come there is multiplied by.")
+                .defineInRange("foe_health", 1.0, 0.05, 100.0);
+        ARENA_HARM = builder
+                .comment("What the damage of all that come there is multiplied by.")
+                .defineInRange("foe_damage", 1.0, 0.0, 100.0);
+        ARENA_GROWTH = builder
+                .comment("The share of the reiryoku that as many Hollows would have brought in the wild that a beaten wave brings.")
+                .defineInRange("growth", 0.5, 0.0, 100.0);
+        ARENA_GROWTH_MOST = builder
+                .comment("The most a beaten wave brings, as a share of a soul's maximum reiryoku (but never less than 6 for a strong enough wave).")
+                .defineInRange("growth_most", 0.03, 0.0, 10.0);
+        ARENA_PAY = builder
+                .comment("Emeralds for each wave beaten. A Hollow has none, as it has no use for any.")
+                .defineInRange("emeralds", 0.5, 0.0, 64.0);
         builder.pop();
 
         builder.push("reiryoku");

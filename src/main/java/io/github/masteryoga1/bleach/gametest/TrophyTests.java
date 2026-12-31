@@ -116,7 +116,10 @@ public final class TrophyTests {
         CompoundTag note = new CompoundTag();
         note.putBoolean("note", true);
         guest.setData(SoulAttachments.BEFORE_DUEL, note);
+        // By itself such a deed is none there, but whoever has it given has it.
         Milestones.grant(guest, Milestones.BANKAI);
+        helper.assertTrue(!Milestones.has(guest, Milestones.BANKAI), "a guest's Bankai counts");
+        guest.server.getCommands().performPrefixedCommand(guest.createCommandSourceStack().withPermission(2).withSuppressedOutput(), "advancement grant @s only bleach:" + Milestones.BANKAI);
         guest.removeData(SoulAttachments.BEFORE_DUEL);
         dead.setHealth(0.0F);
         Milestones.grant(dead, Milestones.BANKAI);

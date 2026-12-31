@@ -262,7 +262,13 @@ public final class DevourEvents {
             return false;
         }
         SoulData data = SoulLogic.get(devourer);
-        reward(devourer, data, meal, now);
+        if (prey instanceof Hollow foe && foe.arenaFoe() != null) {
+            // It fills and mends as any does, but makes nothing grow.
+            HollowBody.addSatiety(data, meal.satiety());
+            refresh(devourer, data);
+        } else {
+            reward(devourer, data, meal, now);
+        }
         SpiritSenses.play(prey, ModSounds.HOLLOW_DEVOUR.get(), SoundSource.PLAYERS, 1.0F,
                 0.8F + devourer.getRandom().nextFloat() * 0.2F, false);
         if (devourer.level() instanceof ServerLevel level) {
@@ -294,11 +300,7 @@ public final class DevourEvents {
         };
         data.setHollow(hollow.withLastMealAt(now));
 
-        float max = data.maxReiryoku();
-        double refill = SekkisekiLogic.held(data) || devourer.hasEffect(ModEffects.SAKETSU) ? 0.0
-                : max * BleachConfig.get(BleachConfig.DEVOUR_REIRYOKU_FRACTION);
-        data.setReiryoku((float) Math.min(max, data.reiryoku() + refill));
-        devourer.heal((float) (devourer.getMaxHealth() * BleachConfig.get(BleachConfig.DEVOUR_HEAL_FRACTION)));
+        refresh(devourer, data);
 
         // Growth after the refill, so the refill is measured on the maximum the devourer had.
         int gained = meal.stolenSouls();
@@ -341,6 +343,15 @@ public final class DevourEvents {
         if (fresh) {
             Missions.ate(devourer, meal);
         }
+    }
+
+    /** The reiryoku a meal gives back (none while Sekkiseki holds it) and the wounds it closes. */
+    private static void refresh(Player devourer, SoulData data) {
+        float max = data.maxReiryoku();
+        double refill = SekkisekiLogic.held(data) || devourer.hasEffect(ModEffects.SAKETSU) ? 0.0
+                : max * BleachConfig.get(BleachConfig.DEVOUR_REIRYOKU_FRACTION);
+        data.setReiryoku((float) Math.min(max, data.reiryoku() + refill));
+        devourer.heal((float) (devourer.getMaxHealth() * BleachConfig.get(BleachConfig.DEVOUR_HEAL_FRACTION)));
     }
 
     /**

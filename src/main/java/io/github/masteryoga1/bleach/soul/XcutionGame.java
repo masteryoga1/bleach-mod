@@ -144,9 +144,9 @@ public final class XcutionGame {
 
     /** Whether a soul fights on this stage now, or has yet to be let go from it. */
     public static boolean taken(MinecraftServer server, GameStage stage) {
-        ServerLevel level = GameStage.DUELS.contains(stage) ? BleachWorlds.level(server, BleachWorlds.DIGITAL_SPACE) : null;
+        ServerLevel level = stage.isPlayers() ? BleachWorlds.level(server, BleachWorlds.DIGITAL_SPACE) : null;
         if (level != null) {
-            return Duel.taken(level, stage);
+            return GameStage.ARENAS.contains(stage) ? WaveArena.taken(level, stage) : Duel.taken(level, stage);
         }
         Playing last = STAGES.get(stage);
         ServerPlayer soul = last == null ? null : server.getPlayerList().getPlayer(last.soul);
@@ -241,7 +241,7 @@ public final class XcutionGame {
 
     /** Each tick of a soul in the world: one that plays no more is let go in a moment, wherever it comes from. */
     static void tick(ServerPlayer soul) {
-        if (!plays(soul) || Bout.of(soul) != null || Duel.of(soul) != null) {
+        if (!plays(soul) || Bout.of(soul) != null || Duel.of(soul) != null || WaveArena.of(soul) != null) {
             LEAVING.remove(soul.getUUID());
             return;
         }
@@ -260,6 +260,7 @@ public final class XcutionGame {
         }
         Bout.end(soul, Bout.End.LEFT);
         Duel.lost(soul, true);
+        WaveArena.leaves(soul);
         LEAVING.remove(soul.getUUID());
         if (Duel.isGuest(soul)) {
             // It has all it had before again once it is out, so nothing that lies there is to come with it.
@@ -275,7 +276,7 @@ public final class XcutionGame {
         }
         // One that left the session under its game comes back to a stage that knows nobody any more: what lies there is its own.
         for (GameStage stage : GameStage.values()) {
-            if (!STAGES.containsKey(stage) && !GameStage.DUELS.contains(stage) && stage.room().contains(soul.position())) {
+            if (!STAGES.containsKey(stage) && !stage.isPlayers() && stage.room().contains(soul.position())) {
                 left.addAll(gather(soul, stage));
             }
         }
@@ -312,6 +313,7 @@ public final class XcutionGame {
             event.setNewDamage(0.0F);
             Bout.end(soul, Bout.End.LOST);
             Duel.lost(soul, false);
+            WaveArena.fell(soul);
         }
     }
 

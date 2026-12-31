@@ -150,6 +150,11 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> DuelRecord.NONE)
                     .serialize(DuelRecord.CODEC, record -> !record.equals(DuelRecord.NONE)).copyOnDeath().build());
 
+    /** How far a player has come in the Hollow arena ({@link WaveArena}). Kept through death. */
+    public static final Supplier<AttachmentType<ArenaRecord>> ARENA = ATTACHMENT_TYPES.register("arena",
+            () -> AttachmentType.builder(() -> ArenaRecord.NONE)
+                    .serialize(ArenaRecord.CODEC, record -> !record.equals(ArenaRecord.NONE)).copyOnDeath().build());
+
     /** Which trophies a player has been handed ({@code Trophies}). Kept through death; never sent. */
     public static final Supplier<AttachmentType<TrophyRecord>> TROPHIES = ATTACHMENT_TYPES.register("trophies",
             () -> AttachmentType.builder(() -> TrophyRecord.NONE)

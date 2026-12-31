@@ -507,9 +507,15 @@ public final class Missions {
         if (pay > 0) {
             gifts.add(reward("pay", pay));
         }
-        if (side == null || !BleachConfig.get(BleachConfig.MISSION_GIFTS)) {
-            return gifts;
+        if (side != null && BleachConfig.get(BleachConfig.MISSION_GIFTS)) {
+            gifts.addAll(gifts(data, side, worth));
         }
+        return gifts;
+    }
+
+    /** What a soul of this kind has of its own for something worth so much, in words. */
+    static List<Component> gifts(SoulData data, Side side, int worth) {
+        List<Component> gifts = new ArrayList<>();
         switch (side) {
             case HOLLOW -> gifts.add(reward("hollow", SOULS * worth));
             case ARRANCAR -> {
@@ -525,7 +531,7 @@ public final class Missions {
         return gifts;
     }
 
-    private static Component reward(String key, Object... about) {
+    static Component reward(String key, Object... about) {
         return Component.translatable("mission.bleach.reward." + key, about);
     }
 
@@ -545,9 +551,13 @@ public final class Missions {
                 player.spawnAtLocation(new ItemStack(Items.EMERALD, pay));
             }
         }
-        if (side == null || !BleachConfig.get(BleachConfig.MISSION_GIFTS)) {
-            return;
+        if (side != null && BleachConfig.get(BleachConfig.MISSION_GIFTS)) {
+            gift(player, data, side, worth);
         }
+    }
+
+    /** Hands that over, as {@link #gifts} says. */
+    static void gift(ServerPlayer player, SoulData data, Side side, int worth) {
         switch (side) {
             case HOLLOW -> {
                 HollowBody.addSatiety(data, SATIETY * worth);

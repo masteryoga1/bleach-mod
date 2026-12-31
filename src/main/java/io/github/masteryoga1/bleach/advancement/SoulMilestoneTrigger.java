@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.advancement;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.soul.Duel;
 import java.util.Optional;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.EntityPredicate;
@@ -19,7 +20,11 @@ public final class SoulMilestoneTrigger extends SimpleCriterionTrigger<SoulMiles
         return TriggerInstance.CODEC;
     }
 
+    /** What is done where all is put back afterwards ({@link Duel#isGuest}) counts for nothing, but for what is of there. */
     public void trigger(ServerPlayer player, String milestone) {
+        if (Duel.isGuest(player) && !Milestones.OF_THE_STAGES.contains(milestone)) {
+            return;
+        }
         trigger(player, instance -> instance.milestone().equals(milestone));
     }
 

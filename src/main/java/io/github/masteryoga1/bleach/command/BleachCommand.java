@@ -355,6 +355,7 @@ public final class BleachCommand {
 
     public static void register(RegisterCommandsEvent event) {
         MissionsCommand.register(event.getDispatcher());
+        ArenaCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("info")
