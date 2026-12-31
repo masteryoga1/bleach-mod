@@ -36,16 +36,13 @@ public final class TailoringScreen extends AbstractContainerScreen<TailoringMenu
     private static final int ARROW_WIDTH = 12;
     private static final int ARROW_HEIGHT = 9;
 
-    private static final int PANEL = 0xFFC6C6C6;
-    private static final int LIGHT = 0xFFFFFFFF;
-    private static final int SHADOW = 0xFF555555;
-    private static final int SLOT = 0xFF8B8B8B;
-    private static final int SLOT_SHADOW = 0xFF373737;
+    private static final int LIGHT = 0xFF5C5A70;
+    private static final int SLOT = 0xFF34344A;
+    private static final int SLOT_SHADOW = 0xFF0B0B12;
     private static final int SELECTED = 0xFF6FBF4F;
     private static final int HOVERED = 0xFFA8D8FF;
-    private static final int DIMMED = 0x90303030;
-    /** The colour vanilla writes a container's labels in. */
-    private static final int LABEL = 0xFF404040;
+    private static final int DIMMED = 0xA0101018;
+    private static final int LABEL = 0xFFE8D9B8;
 
     private int page;
 
@@ -96,11 +93,7 @@ public final class TailoringScreen extends AbstractContainerScreen<TailoringMenu
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int left = leftPos;
         int top = topPos;
-        graphics.fill(left, top, left + imageWidth, top + imageHeight, PANEL);
-        graphics.fill(left, top, left + imageWidth - 1, top + 1, LIGHT);
-        graphics.fill(left, top, left + 1, top + imageHeight - 1, LIGHT);
-        graphics.fill(left + 1, top + imageHeight - 1, left + imageWidth, top + imageHeight, SHADOW);
-        graphics.fill(left + imageWidth - 1, top + 1, left + imageWidth, top + imageHeight, SHADOW);
+        PageLook.sheet(graphics, left, top, left + imageWidth, top + imageHeight);
         for (Slot slot : menu.slots) {
             drawSlot(graphics, left + slot.x, top + slot.y);
         }
@@ -156,6 +149,12 @@ public final class TailoringScreen extends AbstractContainerScreen<TailoringMenu
     private boolean overArrow(double mouseX, double mouseY, int x) {
         int y = topPos + ARROWS_Y;
         return mouseX >= x && mouseX < x + ARROW_WIDTH && mouseY >= y && mouseY < y + ARROW_HEIGHT;
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, title, titleLabelX, titleLabelY, LABEL, false);
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LABEL, false);
     }
 
     @Override

@@ -120,10 +120,10 @@ public final class FriendsScreen extends Screen {
         int wide = team ? 98 : 200;
         if (team) {
             addRenderableWidget(Button.builder(Component.translatable("screen.bleach.friends.leave"), button -> act(Act.LEAVE, Util.NIL_UUID))
-                    .bounds(width / 2 - 100, height - BACK_TOP, wide, 20).build());
+                    .bounds(width / 2 - 100, height - BACK_TOP, wide, 20).build(PageLook.Plate::new));
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 + 100 - wide, height - BACK_TOP, wide, 20).build());
+                .bounds(width / 2 + 100 - wide, height - BACK_TOP, wide, 20).build(PageLook.Plate::new));
         if (!come) {
             act(Act.LOOK, Util.NIL_UUID);
         }
@@ -132,7 +132,7 @@ public final class FriendsScreen extends Screen {
     /** A button of a row's, in this place from the right. */
     private void button(String word, ChatFormatting colour, int place, int y, Act act, UUID about) {
         addRenderableWidget(Button.builder(Component.translatable("screen.bleach.friends." + word).withStyle(colour), button -> act(act, about))
-                .bounds(left() + panelWidth() - (place + 1) * (BUTTON + GAP), y + 1, BUTTON, ROW - 4).build());
+                .bounds(left() + panelWidth() - (place + 1) * (BUTTON + GAP), y + 1, BUTTON, ROW - 4).build(PageLook.Plate::new));
     }
 
     private static void act(Act act, UUID about) {
@@ -172,13 +172,13 @@ public final class FriendsScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left() - 4, 4, left() + panelWidth() + 4, height - BACK_TOP - 2, GuideScreen.SHEET);
+        PageLook.sheet(graphics, left() - 7, 3, left() + panelWidth() + 7, height - BACK_TOP - 2);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, 9, WHITE);
+        PageLook.title(graphics, font, title, width / 2, 9, panelWidth() / 2);
         for (int index = first; index < Math.min(rows.size(), first + shownRows()); index++) {
             row(graphics, rows.get(index), LIST_TOP + (index - first) * ROW);
         }

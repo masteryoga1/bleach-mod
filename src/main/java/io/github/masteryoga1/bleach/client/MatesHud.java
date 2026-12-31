@@ -27,7 +27,7 @@ public final class MatesHud {
     public static final ResourceLocation ID = BleachMod.id("mates");
 
     private static final int LEFT = 4, TOP = 4, ROW = 20, FACE = 8, BAR = 56, NAMED = 100;
-    private static final int BEHIND = 0x90000000, HEALTH = 0xFFD8403A, HURT = 0xFFFF8A3A, REIRYOKU = 0xFF8FD8FF;
+    private static final int HEALTH = 0xFFD8403A, HURT = 0xFFFF8A3A, REIRYOKU = 0xFF8FD8FF;
     private static final int NAME = 0xFFFFFF, FALLEN = 0xA05050, WAY = 0xC8C8C8;
     /** Under this share of its health a friend's bar and name warn. */
     private static final float LOW = 0.35F;
@@ -80,8 +80,7 @@ public final class MatesHud {
     }
 
     private static void bar(GuiGraphics graphics, int x, int y, int high, float share, int colour) {
-        graphics.fill(x, y, x + BAR, y + high, BEHIND);
-        graphics.fill(x, y, x + (share <= 0.0F ? 0 : Math.max(1, Math.round(BAR * share))), y + high, colour);
+        PageLook.bar(graphics, x + 1, y, BAR - 2, high, share, colour);
     }
 
     /** An arrow the way it is from where this player looks and the blocks to it, or the world it is in. */

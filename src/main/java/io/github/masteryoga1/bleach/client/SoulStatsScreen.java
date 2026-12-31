@@ -88,7 +88,7 @@ import net.minecraft.world.level.Level;
  * when others are in the game, to the friends' ({@link FriendsScreen}).
  */
 public final class SoulStatsScreen extends Screen {
-    private static final int PANEL_WIDTH = 240;
+    private static final int PANEL_WIDTH = 260;
     /** Where the title sits in the full and compact layouts, and in the tight one. */
     private static final int TOP = 16, TIGHT_TOP = 6;
     private static final int LINE = 12;
@@ -112,7 +112,6 @@ public final class SoulStatsScreen extends Screen {
     private static final int LETZT = 0xFFC890;
     private static final int VOLLSTANDIG = 0xFFD86A;
     private static final float TICKS_PER_SECOND = 20.0F;
-    private static final int XP_BACKGROUND = 0xFF303030;
     private static final int XP_FILL = 0xFF6FBF4F;
     /** The guide's button. */
     @Nullable
@@ -153,7 +152,7 @@ public final class SoulStatsScreen extends Screen {
     /** One of the buttons along the bottom, in this place from the left. */
     private Button button(Component label, int place, int count, int wide, Button.OnPress press) {
         return addRenderableWidget(Button.builder(label, press).bounds(width / 2 - rowWidth(count) / 2
-                + place * (wide + BUTTON_GAP), height - DONE_TOP, wide, 20).build());
+                + place * (wide + BUTTON_GAP), height - DONE_TOP, wide, 20).build(PageLook.Plate::new));
     }
 
     /** How wide the row of this many buttons is: four of them reach as far out as the sheet, for their words to fit. */
@@ -179,12 +178,11 @@ public final class SoulStatsScreen extends Screen {
         return body;
     }
 
-    /** The guide's dark sheet lies under the rows too, whatever they need of it: grey words are lost over snow or sky. */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         int left = width / 2 - PANEL_WIDTH / 2;
-        graphics.fill(left - 6, TIGHT_TOP - 4, left + PANEL_WIDTH + 6, height - DONE_TOP - 2, GuideScreen.SHEET);
+        PageLook.sheet(graphics, left - 8, TIGHT_TOP - 5, left + PANEL_WIDTH + 8, height - DONE_TOP - 2);
     }
 
     @Override
@@ -243,7 +241,7 @@ public final class SoulStatsScreen extends Screen {
         int y = top;
 
         if (graphics != null) {
-            graphics.drawCenteredString(font, title, width / 2, y, WHITE);
+            PageLook.title(graphics, font, title, width / 2, y, PANEL_WIDTH / 2);
         }
         y += line + gap;
         boolean visored = VisoredLogic.enabled() && VisoredLogic.isVisored(data);
@@ -361,7 +359,7 @@ public final class SoulStatsScreen extends Screen {
         y += gap;
 
         if (headers) {
-            text(graphics, Component.translatable("screen.bleach.soul.stats"), left, y, GOLD);
+            heading(graphics, "screen.bleach.soul.stats", left, y);
             y += line;
         }
         int maxLevel = SoulLogic.maxStatLevel();
@@ -373,15 +371,14 @@ public final class SoulStatsScreen extends Screen {
                 float progress = level >= maxLevel ? 1.0F : (float) data.xp(stat) / SoulData.xpToNextLevel(level);
                 int barLeft = left + 165;
                 int barWidth = PANEL_WIDTH - 165;
-                graphics.fill(barLeft, y + 2, barLeft + barWidth, y + 6, XP_BACKGROUND);
-                graphics.fill(barLeft, y + 2, barLeft + Math.round(barWidth * progress), y + 6, XP_FILL);
+                PageLook.bar(graphics, barLeft, y + 2, barWidth, 4, progress, XP_FILL);
             }
             y += line;
         }
         y += gap;
 
         if (headers) {
-            text(graphics, Component.translatable("screen.bleach.soul.powers"), left, y, GOLD);
+            heading(graphics, "screen.bleach.soul.powers", left, y);
             y += line;
         }
         boolean anyPower = false;
@@ -535,10 +532,17 @@ public final class SoulStatsScreen extends Screen {
         return StringUtil.formatTickDuration((int) Math.max(0L, Math.min(Integer.MAX_VALUE, ticks)), TICKS_PER_SECOND);
     }
 
-    /** Draws a row, unless only measuring. */
+    /** Draws a row, smaller if it is too long for the page, unless only measuring. */
     private void text(@Nullable GuiGraphics graphics, Component text, int x, int y, int color) {
         if (graphics != null) {
-            graphics.drawString(font, text, x, y, color);
+            PageLook.fitted(graphics, font, text, x, y, (width + PANEL_WIDTH) / 2 - x, color);
+        }
+    }
+
+    /** Draws a section's heading, unless only measuring. */
+    private void heading(@Nullable GuiGraphics graphics, String key, int x, int y) {
+        if (graphics != null) {
+            PageLook.heading(graphics, font, Component.translatable(key), x, y, PANEL_WIDTH, GOLD);
         }
     }
 

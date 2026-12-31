@@ -123,7 +123,7 @@ public final class KidoScreen extends Screen {
     @Override
     protected void init() {
         back = addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 - 100, height - BACK_TOP, 200, 20).build());
+                .bounds(width / 2 - 100, height - BACK_TOP, 200, 20).build(PageLook.Plate::new));
     }
 
     /** The Back button, or null before the page is shown (the smoke test presses it). */
@@ -154,11 +154,10 @@ public final class KidoScreen extends Screen {
         return false;
     }
 
-    /** The guide's dark sheet under the page, so its grey words are read over snow or sky as well. */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left() - 4, TITLE_Y - 4, left() + panelWidth() + 4, height - BACK_TOP - 2, GuideScreen.SHEET);
+        PageLook.sheet(graphics, left() - 7, TITLE_Y - 6, left() + panelWidth() + 7, height - BACK_TOP - 1);
     }
 
     /** Draws the page, keeping the rows as drawn for this frame's hover and the next click. */
@@ -178,8 +177,8 @@ public final class KidoScreen extends Screen {
         first = Mth.clamp(first, 0, Math.max(0, listed.size() - rows));
         // The rows as drawn, which this frame's hover and the next click read.
         frame = new Frame(listed, first, rows, footer, left, right, bottom);
-        graphics.drawCenteredString(font, title, width / 2, TITLE_Y, WHITE);
         Component level = Component.translatable("screen.bleach.soul.level", view.data().level(Stat.KIDO));
+        PageLook.title(graphics, font, title, width / 2, TITLE_Y, panelWidth() / 2 - font.width(level) - 6);
         graphics.drawString(font, level, right - font.width(level), TITLE_Y, GREY);
         Component status = status(view);
         if (status != null) {

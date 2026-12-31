@@ -34,8 +34,6 @@ public final class GuideScreen extends Screen {
     private static final int ASK_TICKS = 40;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, GREEN = 0x7FCF6F,
             WAY = 0x8FD8FF;
-    /** The dark sheet the page lies on, so that it reads over a bright sky. */
-    static final int SHEET = 0xA0101014;
     private static final int CHOSEN_FILL = 0x80305A30, HOVER_FILL = 0x40FFFFFF;
     private static final int RULE = 0xFF505050, BAR = 0xFF303030, THUMB = 0xFFA0A0A0, FILL = 0xFF6FBF4F;
     private static final Component ELLIPSIS = Component.literal("…");
@@ -102,7 +100,7 @@ public final class GuideScreen extends Screen {
     @Override
     protected void init() {
         back = addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 - 100, height - BACK_TOP, 200, 20).build());
+                .bounds(width / 2 - 100, height - BACK_TOP, 200, 20).build(PageLook.Plate::new));
         BleachNetwork.requestGuide();
     }
 
@@ -133,13 +131,18 @@ public final class GuideScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        PageLook.sheet(graphics, left() - 7, TITLE_Y - 6, left() + panelWidth() + 7, height - BACK_TOP - 2);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, TITLE_Y, WHITE);
+        PageLook.title(graphics, font, title, width / 2, TITLE_Y, panelWidth() / 2);
         if (rows.isEmpty()) {
             return;
         }
-        graphics.fill(left() - 4, LIST_TOP - 4, left() + panelWidth() + 4, bottom() + 1, SHEET);
         int left = left(), shown = shownRows(), hovered = rowAt(mouseX, mouseY);
         first = Mth.clamp(first, 0, Math.max(0, rows.size() - shown));
         int detailed = hovered >= 0 ? hovered : chosen >= 0 ? chosen : next();
@@ -199,8 +202,7 @@ public final class GuideScreen extends Screen {
         if (row.need() > 0) {
             Component count = Component.translatable("screen.bleach.guide.count", row.have(), row.need());
             int bar = wide - font.width(count) - 6;
-            graphics.fill(x, y + 2, x + bar, y + 6, BAR);
-            graphics.fill(x, y + 2, x + bar * row.have() / row.need(), y + 6, FILL);
+            PageLook.bar(graphics, x + 1, y + 2, bar - 1, 4, row.have() / (float) row.need(), FILL);
             graphics.drawString(font, count, x + bar + 6, y, GREY);
             y += LINE;
         }
