@@ -1,0 +1,37 @@
+{
+  "kind": "hado",
+  "number": 99,
+  "name": {
+    "translate": "kido.bleach.goryu_tenmetsu"
+  },
+  "shape": "dragons",
+  "level": 47,
+  "by_name_level": 47,
+  "chant_ticks": 0,
+  "gather_ticks": 40,
+  "incantations": [],
+  "cost_share": 0.5,
+  "min_cost": 48.0,
+  "cooldown_ticks": 900,
+  "xp": 25,
+  "look": {
+    "colour": "#FFE9A0",
+    "sound": "bleach:kido.dragons",
+    "pitch": 1.0,
+    "particle": "minecraft:end_rod"
+  },
+  "effect": {
+    "damage": 24.0,
+    "damage_per_root": 1.2,
+    "max_damage": 130.0,
+    "range": 40.0,
+    "radius": 0.5,
+    "blast_radius": 9.0
+  },
+  "lesson": {
+    "deed": "fell",
+    "with": "bleach:kurohitsugi",
+    "count": 15,
+    "xp": 1000
+  }
+}

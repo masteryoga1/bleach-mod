@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** What a great Kidō raises, drawn by its kind. The unaware never see it, as with every spirit (see {@code mixin.client}). */
@@ -29,6 +30,13 @@ public final class GreatKidoRenderer extends EntityRenderer<GreatKido> {
     private static final float SPEARS_WAIT = 7.0F;
     /** How long a lance is before it flies, in blocks. */
     private static final float LANCE = 2.2F;
+    /** The point of a katana, of flame. */
+    private static final ResourceLocation BLADE = BleachMod.id("textures/entity/kido_blade.png");
+    /** Cloth, the great weight's side and a bolt; and a dragon's scales, belly, mane and head. */
+    private static final ResourceLocation SEAL = BleachMod.id("textures/entity/kido_seal.png");
+    private static final ResourceLocation DRAGON = BleachMod.id("textures/entity/kido_dragon.png");
+    /** How many tongues of fire stand about the blade, how many bolts the second song drives, and how many pieces a dragon's body is. */
+    private static final int TONGUES = 9, BOLTS = 10, BODY = 16;
     private static int drawn;
 
     public GreatKidoRenderer(EntityRendererProvider.Context context) {
@@ -43,6 +51,9 @@ public final class GreatKidoRenderer extends EntityRenderer<GreatKido> {
             case PILLARS -> pillars(work, partialTick, poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(PILLAR)), packedLight);
             case COFFIN -> coffin(work, partialTick, poseStack, buffer);
             case LANCES -> lances(work, partialTick, poseStack, buffer);
+            case PYRE -> pyre(work, partialTick, poseStack, buffer);
+            case SEAL -> seal(work, partialTick, poseStack, buffer, packedLight);
+            case DRAGONS -> dragons(work, partialTick, poseStack, buffer);
         }
         drawn++;
         super.render(work, entityYaw, partialTick, poseStack, buffer, packedLight);
@@ -159,7 +170,7 @@ public final class GreatKidoRenderer extends EntityRenderer<GreatKido> {
     private void lances(GreatKido work, float partialTick, PoseStack poseStack, MultiBufferSource buffer) {
         float age = work.age(partialTick);
         Vector3f mark = work.mark().subtract(work.position()).toVector3f();
-        Vector3f eye = entityRenderDispatcher.camera.getPosition().subtract(work.getPosition(partialTick)).toVector3f();
+        Vector3f eye = eye(work, partialTick);
         Vector3f ahead = Vec3.directionFromRotation(0.0F, work.getYRot()).toVector3f(), right = Vec3.directionFromRotation(0.0F, work.getYRot() + 90.0F).toVector3f();
         PoseStack.Pose pose = poseStack.last();
         for (boolean core : new boolean[] {false, true}) {
@@ -183,6 +194,133 @@ public final class GreatKidoRenderer extends EntityRenderer<GreatKido> {
                 PowerLight.streak(out, pose, head, tail, eye, core ? 0.16F : 0.38F, core ? 0xFFFFFF : work.colour(), come * (core ? 0.95F : 0.8F));
             }
         }
+    }
+
+    /** A ring of light on the ground, and out of it the point of a blade of flame, turned to whoever looks, with fire about its foot. */
+    private void pyre(GreatKido work, float partialTick, PoseStack poseStack, MultiBufferSource buffer) {
+        float age = work.age(partialTick), size = work.size(), fade = Mth.clamp(work.left(partialTick) / GreatKido.PYRE_FADE, 0.0F, 1.0F);
+        PoseStack.Pose pose = poseStack.last();
+        ground(pose, buffer, size * (0.4F + 0.6F * Mth.clamp(age / GreatKido.PYRE_STRIKE, 0.0F, 1.0F)), age, work.colour(), fade);
+        float up = Mth.clamp((age - GreatKido.PYRE_STRIKE + 1.0F) / 4.0F, 0.0F, 1.0F);
+        if (up <= 0.0F) {
+            return;
+        }
+        Vector3f eye = eye(work, partialTick);
+        float risen = 1.0F - (1.0F - up) * (1.0F - up), tall = work.height() * risen * (0.6F + 0.4F * fade);
+        VertexConsumer fire = buffer.getBuffer(PowerLight.type(PowerLight.STREAK));
+        for (int i = 0; i < TONGUES; i++) {
+            // In a ring about its foot, and none still.
+            float angle = i * Mth.TWO_PI / TONGUES + age * 0.03F, high = tall * (0.32F + 0.12F * Mth.sin(age * 1.3F + i * 1.9F));
+            float x = Mth.cos(angle) * size * 0.7F, z = Mth.sin(angle) * size * 0.7F;
+            PowerLight.streak(fire, pose, new Vector3f(x * 0.6F, high, z * 0.6F), new Vector3f(x, -high * 0.4F, z), eye, size * 0.3F,
+                    i % 2 == 0 ? work.colour() : 0xFFC04A, 0.7F * fade);
+        }
+        PowerLight.streak(fire, pose, new Vector3f(0.0F, tall * 0.7F, 0.0F), new Vector3f(0.0F, -tall * 0.5F, 0.0F), eye, size * 1.2F, work.colour(), 0.5F * fade);
+        // Its flat to the eye, its edge and its flames never quite still.
+        Vector3f across = new Vector3f(-eye.z, 0.0F, eye.x);
+        across = across.lengthSquared() < 1.0E-6F ? new Vector3f(1.0F, 0.0F, 0.0F) : across.normalize();
+        float wide = size * 0.75F * (1.0F + 0.04F * Mth.sin(age * 1.7F)), sway = 0.15F * Mth.sin(age * 0.9F);
+        VertexConsumer blade = buffer.getBuffer(RenderType.entityTranslucent(BLADE));
+        int colour = FastColor.ARGB32.color(Math.round(245.0F * fade), 255, 255, 255);
+        PowerLight.corner(blade, pose, -across.x * wide, 0.0F, -across.z * wide, 0.0F, risen, colour);
+        PowerLight.corner(blade, pose, across.x * wide, 0.0F, across.z * wide, 1.0F, risen, colour);
+        PowerLight.corner(blade, pose, across.x * (wide + sway), tall, across.z * (wide + sway), 1.0F, 0.0F, colour);
+        PowerLight.corner(blade, pose, across.x * (sway - wide), tall, across.z * (sway - wide), 0.0F, 0.0F, colour);
+    }
+
+    /** The cloth, wound up from the feet; the bolts, driven through it from all sides; and the weight, out of the sky. */
+    private static void seal(GreatKido work, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int light) {
+        float age = work.age(partialTick), half = work.size(), height = work.height();
+        float sunk = 1.0F - Mth.clamp(work.left(partialTick) / GreatKido.SINK_TICKS, 0.0F, 1.0F);
+        VertexConsumer out = buffer.getBuffer(RenderType.entityCutoutNoCull(SEAL));
+        poseStack.pushPose();
+        poseStack.translate(0.0F, -height * 1.6F * sunk, 0.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(-work.getYRot()));
+        float wound = Mth.clamp(age / GreatKido.SEAL_CLOTH, 0.0F, 1.0F);
+        box(out, poseStack.last(), -half, 0.0F, -half, half, height * wound, half, 0.0F, 0.5F - 0.5F * wound, 0.5F, 0.5F, light, -1);
+        float driven = Mth.clamp((age - GreatKido.SEAL_BOLTS + 5.0F) / 5.0F, 0.0F, 1.0F);
+        if (driven > 0.0F) {
+            for (int i = 0; i < BOLTS; i++) {
+                poseStack.pushPose();
+                poseStack.translate(0.0F, height * (0.15F + 0.7F * (i % 5) / 4.0F), 0.0F);
+                poseStack.mulPose(Axis.YP.rotationDegrees(360.0F / BOLTS * i * 3.0F));
+                poseStack.translate(0.0F, 0.0F, half * 0.7F + 2.5F * (1.0F - driven * driven));
+                poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+                box(out, poseStack.last(), -0.07F, 0.0F, -0.07F, 0.07F, 0.7F + half * 0.4F, 0.07F, 0.0F, 0.5F, 0.125F, 1.0F, light, -1);
+                poseStack.popPose();
+            }
+        }
+        float falling = (age - GreatKido.SEAL_WEIGHT + GreatKido.SEAL_FALL) / GreatKido.SEAL_FALL;
+        if (falling > 0.0F) {
+            float wide = half * 1.9F + 0.35F, tall = height * 0.9F + 0.6F, from = DROP * (1.0F - Math.min(1.0F, falling * falling));
+            box(out, poseStack.last(), -wide, from, -wide, wide, from + tall, wide, 0.5F, 0.0F, 1.0F, 0.5F, light, -1);
+        }
+        poseStack.popPose();
+    }
+
+    /** Five long bodies that wind up out of a ring of light, head first, and turn about its middle as they climb. */
+    private void dragons(GreatKido work, float partialTick, PoseStack poseStack, MultiBufferSource buffer) {
+        float age = work.age(partialTick), size = work.size(), fade = Mth.clamp(work.left(partialTick) / GreatKido.DRAGONS_FADE, 0.0F, 1.0F);
+        ground(poseStack.last(), buffer, size * (0.3F + 0.7F * Mth.clamp(age / GreatKido.DRAGONS_STRIKE, 0.0F, 1.0F)), age, work.colour(), fade);
+        float up = Mth.clamp((age - GreatKido.DRAGONS_STRIKE + 2.0F) / 16.0F, 0.0F, 1.0F);
+        if (up <= 0.0F) {
+            return;
+        }
+        // Not the emissive type, which clouds behind it would be drawn over.
+        VertexConsumer out = buffer.getBuffer(RenderType.entityTranslucent(DRAGON));
+        int colour = FastColor.ARGB32.color(Math.round(255.0F * fade), 255, 255, 255);
+        float head = 1.0F - (1.0F - up) * (1.0F - up), turn = age * 0.02F;
+        for (int i = 0; i < GreatKido.DRAGONS; i++) {
+            float start = (float) (Math.toRadians(work.getYRot()) + Math.PI * 2.0 * i / GreatKido.DRAGONS);
+            for (int part = 0; part <= BODY; part++) {
+                float along = head - part * (0.9F / BODY);
+                if (along < 0.0F) {
+                    break;
+                }
+                Vector3f at = coil(start + turn, along, size, work.height()), next = coil(start + turn, along + 0.03F, size, work.height());
+                Vector3f way = next.sub(at, new Vector3f()).normalize();
+                float thick = part == 0 ? 0.75F : 0.62F * (1.0F - 0.6F * part / BODY);
+                poseStack.pushPose();
+                poseStack.translate(at.x, at.y, at.z);
+                poseStack.mulPose(new Quaternionf().rotationTo(new Vector3f(0.0F, 1.0F, 0.0F), way));
+                PoseStack.Pose pose = poseStack.last();
+                if (part == 0) {
+                    // The head: skull, snout, jaw and two horns, along the way it goes.
+                    box(out, pose, -thick, -0.6F, -thick, thick, 0.8F, thick, 0.5F, 0.5F, 1.0F, 1.0F, LightTexture.FULL_BRIGHT, colour);
+                    box(out, pose, -thick * 0.6F, 0.8F, -thick * 0.5F, thick * 0.6F, 1.9F, thick * 0.3F, 0.5F, 0.5F, 1.0F, 1.0F, LightTexture.FULL_BRIGHT, colour);
+                    box(out, pose, -thick * 0.5F, 0.6F, thick * 0.45F, thick * 0.5F, 1.6F, thick * 0.8F, 0.5F, 0.0F, 1.0F, 0.5F, LightTexture.FULL_BRIGHT, colour);
+                    for (int side = -1; side <= 1; side += 2) {
+                        box(out, pose, side * 0.45F - 0.12F, -1.9F, -thick - 0.25F, side * 0.45F + 0.12F, -0.2F, -thick, 0.0F, 0.5F, 0.5F, 1.0F, LightTexture.FULL_BRIGHT, colour);
+                    }
+                } else {
+                    float half = work.height() * 0.9F / BODY * 0.85F;
+                    box(out, pose, -thick, -half, -thick, thick, half, thick, 0.0F, 0.0F, 0.5F, 0.5F, LightTexture.FULL_BRIGHT, colour);
+                    // Its mane, down the back.
+                    box(out, pose, -0.08F, -half, -thick - 0.4F, 0.08F, half * 0.4F, -thick, 0.0F, 0.5F, 0.5F, 1.0F, LightTexture.FULL_BRIGHT, colour);
+                }
+                poseStack.popPose();
+            }
+        }
+    }
+
+    /** Where a dragon's body is, so far along its way: out of the ground, outwards, and round over the middle. */
+    private static Vector3f coil(float start, float along, float size, float height) {
+        float angle = start + along * 2.2F, out = size * ((float) GreatKido.DRAGONS_OUT + 0.3F * Mth.sin(along * Mth.PI) - 0.25F * along);
+        return new Vector3f(Mth.cos(angle) * out, height * along - 0.8F, Mth.sin(angle) * out);
+    }
+
+    /** Two rings of light on the ground that turn against each other, this wide. */
+    private static void ground(PoseStack.Pose pose, MultiBufferSource buffer, float size, float age, int colour, float alpha) {
+        VertexConsumer out = buffer.getBuffer(PowerLight.type(PowerLight.RING));
+        for (int i = 0; i < 2; i++) {
+            float turn = (i == 0 ? 0.05F : -0.08F) * age, wide = size * (i == 0 ? 1.0F : 0.6F);
+            Vector3f right = new Vector3f(Mth.cos(turn) * wide, 0.0F, Mth.sin(turn) * wide);
+            PowerLight.flat(out, pose, new Vector3f(0.0F, 0.06F + 0.02F * i, 0.0F), right, new Vector3f(-right.z, 0.0F, right.x), colour, 0.9F * alpha);
+        }
+    }
+
+    private Vector3f eye(GreatKido work, float partialTick) {
+        return entityRenderDispatcher.camera.getPosition().subtract(work.getPosition(partialTick)).toVector3f();
     }
 
     /**

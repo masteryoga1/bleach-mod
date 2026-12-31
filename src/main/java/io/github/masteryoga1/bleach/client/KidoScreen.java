@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.network.KidoKeyPayload;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import io.github.masteryoga1.bleach.soul.GreatHado;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
 import io.github.masteryoga1.bleach.soul.KidoLessons;
@@ -346,7 +347,8 @@ public final class KidoScreen extends Screen {
             case BEAM -> Component.translatable("screen.bleach.kido.does.beam", hearts, number(effect.range()));
             case GUST -> Component.translatable("screen.bleach.kido.does.gust", number(effect.angle()),
                     number(Math.min(effect.range(), KidoSpell.GUST_MAX_RANGE)), hearts);
-            case BIND -> Component.translatable(effect.boundSeconds() > 0 && effect.heldSeconds() > 0
+            case BIND -> spell.look().bind() == KidoSpell.BindStyle.SONGS ? Component.translatable("screen.bleach.kido.does.songs",
+                    number(effect.heldSeconds()), number(effect.range()), hearts) : Component.translatable(effect.boundSeconds() > 0 && effect.heldSeconds() > 0
                             ? "screen.bleach.kido.does.bind" : effect.boundSeconds() > 0
                             ? "screen.bleach.kido.does.bind.arms" : "screen.bleach.kido.does.bind.body",
                     number(Math.max(effect.boundSeconds(), effect.heldSeconds())), number(effect.range()));
@@ -360,6 +362,9 @@ public final class KidoScreen extends Screen {
             case COFFIN -> Component.translatable("screen.bleach.kido.does.coffin", hearts, number(effect.range()));
             case LANCES -> Component.translatable("screen.bleach.kido.does.lances", hearts, number(effect.blastRadius()),
                     number(effect.range()));
+            case PYRE -> Component.translatable("screen.bleach.kido.does.pyre", hearts, number(effect.blastRadius()), number(effect.range()),
+                    hearts(GreatHado.PYRE_PRICE * view.player().getMaxHealth()));
+            case DRAGONS -> Component.translatable("screen.bleach.kido.does.dragons", hearts, number(effect.blastRadius()), number(effect.range()));
             case NONE, HEAL -> null;
         };
     }

@@ -117,6 +117,10 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
     public static final ResourceKey<KidoSpell> KUROHITSUGI = ResourceKey.create(REGISTRY, BleachMod.id("kurohitsugi"));
     /** Hadō #91, the thousand hands' lances of light. */
     public static final ResourceKey<KidoSpell> SENJU_KOTEN_TAIHO = ResourceKey.create(REGISTRY, BleachMod.id("senju_koten_taiho"));
+    /** Hadō #96, the blade of fire paid for with the caster's own body. */
+    public static final ResourceKey<KidoSpell> ITTO_KASO = ResourceKey.create(REGISTRY, BleachMod.id("itto_kaso"));
+    /** Hadō #99, the five dragons. */
+    public static final ResourceKey<KidoSpell> GORYU_TENMETSU = ResourceKey.create(REGISTRY, BleachMod.id("goryu_tenmetsu"));
     /** Bakudō #1 Sai, which binds the arms behind the back. */
     public static final ResourceKey<KidoSpell> SAI = ResourceKey.create(REGISTRY, BleachMod.id("sai"));
     /** Bakudō #4 Hainawa, a rope that holds a creature where it stands. */
@@ -131,6 +135,8 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
     public static final ResourceKey<KidoSpell> RIKUJOKORO = ResourceKey.create(REGISTRY, BleachMod.id("rikujokoro"));
     /** Bakudō #75 Gochūtekkan, five iron pillars out of the sky that pin a creature where it stands. */
     public static final ResourceKey<KidoSpell> GOCHUTEKKAN = ResourceKey.create(REGISTRY, BleachMod.id("gochutekkan"));
+    /** Bakudō #99, the three songs. */
+    public static final ResourceKey<KidoSpell> BANKIN = ResourceKey.create(REGISTRY, BleachMod.id("bankin"));
     /** Bakudō #81 Dankū, a wall of light before the caster that stops what is shot at it. */
     public static final ResourceKey<KidoSpell> DANKU = ResourceKey.create(REGISTRY, BleachMod.id("danku"));
     /** Kaidō, the healing way: a heal channelled while the Kidō key is held. */
@@ -326,7 +332,11 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
          */
         COFFIN,
         /** Lances of light that gather about the caster, fly to one place and burst there (see GreatHado). */
-        LANCES;
+        LANCES,
+        /** A blade of fire out of the ground, which burns all about it and costs the caster health of its own (see GreatHado). */
+        PYRE,
+        /** Five dragons out of the ground in a ring, which strike all within it and throw them up (see GreatHado). */
+        DRAGONS;
 
         public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
 
@@ -351,7 +361,9 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
         /** Five iron pillars, chained together, come down about the body: Gochūtekkan's (see {@code GreatKido}). */
         PILLARS,
         /** Nothing but a crackle: the body stands in Kurohitsugi's box (see {@code GreatKido}). */
-        COFFIN;
+        COFFIN,
+        /** Cloth, bolts and a great weight, one after another: Bankin's songs (see {@code GreatKido}). */
+        SONGS;
 
         public static final Codec<BindStyle> CODEC = StringRepresentable.fromEnum(BindStyle::values);
 

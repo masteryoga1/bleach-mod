@@ -1,0 +1,41 @@
+{
+  "kind": "bakudo",
+  "number": 99,
+  "name": {
+    "translate": "kido.bleach.bankin"
+  },
+  "shape": "bind",
+  "level": 45,
+  "by_name_level": 49,
+  "chant_ticks": 80,
+  "incantations": [
+    "Shokyoku, Shiryū! Nikyoku, Hyakurensan! Shūkyoku, Bankin Taihō!",
+    "First song, the cloth that stops! Second song, a hundred bolts in a row! Last song, the great ban, and the great seal!"
+  ],
+  "cost_share": 0.35,
+  "min_cost": 46.0,
+  "cooldown_ticks": 700,
+  "xp": 20,
+  "look": {
+    "colour": "#E8DCC0",
+    "sound": "bleach:kido.songs",
+    "pitch": 1.0,
+    "particle": "minecraft:crit",
+    "bind": "songs"
+  },
+  "effect": {
+    "damage": 14.0,
+    "damage_per_root": 0.7,
+    "max_damage": 70.0,
+    "range": 24.0,
+    "radius": 0.5,
+    "bound_seconds": 10.0,
+    "held_seconds": 10.0
+  },
+  "lesson": {
+    "deed": "bind",
+    "with": "bleach:gochutekkan",
+    "count": 15,
+    "xp": 1000
+  }
+}

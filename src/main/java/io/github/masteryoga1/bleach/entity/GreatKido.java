@@ -29,7 +29,7 @@ import org.joml.Vector3f;
 
 /**
  * What a great Kidō raises in the world: Gochūtekkan's five pillars about the creature they pin, Kurohitsugi's black coffin,
- * Senjū Kōten Taihō's lances. One that strikes does so when its time has come ({@link GreatHado}). The server says what it is,
+ * Senjū Kōten Taihō's lances, Ittō Kasō's fire, Bankin's songs and Goryūtenmetsu's dragons. One that strikes does so when its time has come ({@link GreatHado}). The server says what it is,
  * how big, in what colour, since when and until when, and a client draws it from that. Never saved (its type is
  * {@code noSave}), and hidden from the unaware as a spirit ({@code #bleach:spirits}).
  */
@@ -41,19 +41,34 @@ public final class GreatKido extends Entity {
         /** Kurohitsugi's black box, which rises about whoever stands there, shuts, and is run through from every side. */
         COFFIN,
         /** Senjū Kōten Taihō's lances of light, which gather about the caster, fly to one place and burst there. */
-        LANCES;
+        LANCES,
+        /** Ittō Kasō's blade of fire, which breaks out of the ground after a ring of embers has shown where. */
+        PYRE,
+        /** Bankin's three songs about the creature it holds: the cloth, the bolts, and the great weight that falls on it. */
+        SEAL,
+        /** Goryūtenmetsu's five dragons, which break out of the ground in a ring after it has cracked and shone. */
+        DRAGONS;
 
         private static final IntFunction<Kind> BY_ID = ByIdMap.continuous(Kind::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
     }
 
     /** Ticks a pillar takes to fall, and how many later each comes than the one before; and those they all sink in at the end. */
     public static final int FALL_TICKS = 5, STAGGER_TICKS = 1, PILLARS = 5, SINK_TICKS = 6;
+    /** How far out of the ring's middle the dragons break out, as a share of how wide it is, and how hard they throw a body up. */
+    public static final double DRAGONS_OUT = 0.55;
+    private static final float DRAGONS_THROW = 1.1F;
     /** How far from the middle a creature has left them, in blocks. */
     private static final double STRAYED = 1.5;
     /** Ticks the coffin's walls take to rise, those until it is run through, and until it has gone; and those it goes in. */
     public static final int COFFIN_SHUT = 14, COFFIN_STRIKE = 20, COFFIN_GONE = 40, COFFIN_FADE = 12;
     /** How many lances gather; the ticks until they fly, and until they burst, when they are gone. */
     public static final int LANCES = 16, LANCES_FLY = 18, LANCES_BURST = 28;
+    /** Ticks the embers glow before the blade of fire breaks out, and until it has gone; and those it goes in. */
+    public static final int PYRE_STRIKE = 14, PYRE_GONE = 44, PYRE_FADE = 14;
+    /** The ticks of Bankin's songs: the cloth's end, the bolts, and the weight, which falls for the last few before it lands. */
+    public static final int SEAL_CLOTH = 14, SEAL_BOLTS = 26, SEAL_WEIGHT = 50, SEAL_FALL = 7;
+    /** How many dragons; the ticks the ground cracks before they break out, and until they have gone; and those they go in. */
+    public static final int DRAGONS = 5, DRAGONS_STRIKE = 20, DRAGONS_GONE = 64, DRAGONS_FADE = 14;
     /** How far a thing of its size is still seen: the box a client looks for it in, to its sides and up. */
     private static final double SEEN_ACROSS = 4.0, SEEN_UP = 18.0;
 
@@ -109,6 +124,29 @@ public final class GreatKido extends Entity {
         GreatKido made = make(level, Kind.LANCES, from, yaw, blow.spell().look().colour(), blow.spell().effect().blastRadius(), 1.0F,
                 LANCES_BURST + 2);
         made.entityData.set(DATA_REACH, mark.subtract(from).toVector3f());
+        made.target = target;
+        made.blow = blow;
+        return level.addFreshEntity(made) ? made : null;
+    }
+
+    /** Sets one here that strikes all about it once its time has come: this one's blade of fire or dragons. */
+    @Nullable
+    public static GreatKido erupting(ServerLevel level, Kind kind, Vec3 at, float yaw, GreatHado.Blow blow) {
+        GreatKido made = make(level, kind, at, yaw, blow.spell().look().colour(), blow.spell().effect().blastRadius(),
+                (float) GreatHado.TALL, kind == Kind.PYRE ? PYRE_GONE : DRAGONS_GONE);
+        made.blow = blow;
+        return level.addFreshEntity(made) ? made : null;
+    }
+
+    /** Sings Bankin over this creature, which a bind holds from now on. */
+    @Nullable
+    public static GreatKido seal(LivingEntity target, GreatHado.Blow blow) {
+        MobEffectInstance hold = target.getEffect(ModEffects.BAKUDO_HELD);
+        if (hold == null || !(target.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        GreatKido made = make(level, Kind.SEAL, target.position(), target.yBodyRot, blow.spell().look().colour(),
+                target.getBbWidth() * 0.5F + 0.15F, target.getBbHeight() + 0.1F, hold.getDuration());
         made.target = target;
         made.blow = blow;
         return level.addFreshEntity(made) ? made : null;
@@ -184,10 +222,14 @@ public final class GreatKido extends Entity {
             case PILLARS -> tickPillars(level, age);
             case COFFIN -> tickCoffin(level, age);
             case LANCES -> tickLances(level, age);
+            case PYRE -> tickPyre(level, age);
+            case SEAL -> tickSeal(level, age);
+            case DRAGONS -> tickDragons(level, age);
         }
     }
 
-    private void tickPillars(ServerLevel level, int age) {
+    /** Goes down with the creature it holds, and in good time once that is freed, or carried off. Returns whether it is there. */
+    private boolean staysWithIt(ServerLevel level) {
         boolean there = target != null && target.isAlive() && !target.isRemoved() && target.level() == level
                 && BakudoEffect.held(target) && target.position().subtract(position()).horizontalDistance() < STRAYED;
         if (there && target.getY() < getY()) {
@@ -198,6 +240,11 @@ public final class GreatKido extends Entity {
         if (!there && left(0.0F) > SINK_TICKS) {
             entityData.set(DATA_UNTIL, level.getGameTime() + SINK_TICKS);
         }
+        return there;
+    }
+
+    private void tickPillars(ServerLevel level, int age) {
+        staysWithIt(level);
         int landed = age - FALL_TICKS;
         if (landed >= 0 && landed < PILLARS * STAGGER_TICKS && landed % STAGGER_TICKS == 0) {
             int which = landed / STAGGER_TICKS;
@@ -240,6 +287,55 @@ public final class GreatKido extends Entity {
             blow = null;
             PowerLooks.blast(level, mark, PowerTint.of(colour()), size());
             SpiritSenses.particles(level, ParticleTypes.EXPLOSION, mark.x, mark.y, mark.z, 8, size() * 0.3, size() * 0.3, size() * 0.3, 0.0);
+        }
+    }
+
+    private void tickPyre(ServerLevel level, int age) {
+        double wide = size();
+        if (age < PYRE_STRIKE) {
+            SpiritSenses.particles(level, ParticleTypes.FLAME, getX(), getY() + 0.1, getZ(), 6, wide * 0.5, 0.05, wide * 0.5, 0.02);
+        } else if (age == PYRE_STRIKE) {
+            GreatHado.erupt(level, blow, position(), 0.0F);
+            blow = null;
+            PowerLooks.blast(level, position().add(0.0, 1.0, 0.0), PowerTint.of(colour()), (float) wide * 1.4F);
+            SpiritSenses.particles(level, ParticleTypes.LAVA, getX(), getY() + 0.5, getZ(), 40, wide * 0.4, 0.4, wide * 0.4, 0.0);
+        } else if (left(0.0F) > PYRE_FADE) {
+            SpiritSenses.particles(level, ParticleTypes.FLAME, getX(), getY() + 3.0, getZ(), 14, wide * 0.4, 3.0, wide * 0.4, 0.06);
+        }
+    }
+
+    private void tickSeal(ServerLevel level, int age) {
+        boolean there = staysWithIt(level);
+        double middle = getY() + height() * 0.5;
+        if (!there) {
+            // Free before the last song: that is not sung.
+            blow = null;
+        } else if (age == SEAL_BOLTS) {
+            SpiritSenses.play(level, getX(), getY(), getZ(), SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.5F, 0.6F, false);
+            SpiritSenses.play(level, getX(), getY(), getZ(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.5F, 1.5F, false);
+        } else if (age == SEAL_WEIGHT && blow != null) {
+            GreatHado.weigh(level, blow, target);
+            blow = null;
+            SpiritSenses.play(level, getX(), getY(), getZ(), SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.6F, 0.6F, false);
+            PowerLooks.blast(level, new Vec3(getX(), middle, getZ()), PowerTint.of(colour()), size() * 3.0F);
+            SpiritSenses.particles(level, ParticleTypes.CLOUD, getX(), getY() + 0.2, getZ(), 24, size(), 0.1, size(), 0.12);
+        }
+    }
+
+    private void tickDragons(ServerLevel level, int age) {
+        double wide = size();
+        if (age < DRAGONS_STRIKE) {
+            SpiritSenses.particles(level, ParticleTypes.END_ROD, getX(), getY() + 0.1, getZ(), 6, wide * 0.5, 0.05, wide * 0.5, 0.05);
+        } else if (age == DRAGONS_STRIKE) {
+            GreatHado.erupt(level, blow, position(), DRAGONS_THROW);
+            blow = null;
+            PowerLooks.blast(level, position().add(0.0, 1.0, 0.0), PowerTint.of(colour()), (float) wide);
+            for (int i = 0; i < DRAGONS; i++) {
+                double angle = Math.toRadians(getYRot()) + Math.PI * 2.0 * i / DRAGONS;
+                Vec3 from = position().add(Math.cos(angle) * wide * DRAGONS_OUT, 0.3, Math.sin(angle) * wide * DRAGONS_OUT);
+                SpiritSenses.particles(level, ParticleTypes.EXPLOSION, from.x, from.y, from.z, 3, 0.8, 0.3, 0.8, 0.0);
+                PowerLooks.blast(level, from, PowerTint.of(colour()), 2.5F);
+            }
         }
     }
 
