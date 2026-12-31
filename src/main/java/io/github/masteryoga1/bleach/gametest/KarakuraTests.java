@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -332,10 +333,20 @@ public final class KarakuraTests {
             helper.assertFalse(refused(level, EntityType.ZOMBIE, in, MobSpawnType.SPAWNER), "a spawner no longer works there");
             helper.assertFalse(refused(level, EntityType.COW, in, MobSpawnType.NATURAL), "a cow may not come up there");
             helper.assertFalse(refused(level, ModEntities.FISHBONE_D.get(), in, MobSpawnType.NATURAL), "a Hollow may not come there");
+            for (EntityType<? extends Mob> type : List.of(ModEntities.GILLIAN.get(), EntityType.CREEPER)) {
+                helper.assertFalse(breaks(level, type, in) || breaks(level, type, beside), "a " + type + " breaks the town");
+                helper.assertTrue(breaks(level, type, corner.offset(-80, 0, 74)), "a " + type + " breaks nothing far from it");
+            }
         } finally {
             KarakuraTown.found(level, null);
         }
         helper.succeed();
+    }
+
+    private static boolean breaks(ServerLevel level, EntityType<? extends Mob> type, BlockPos at) {
+        Mob mob = type.create(level);
+        mob.moveTo(at, 0.0F, 0.0F);
+        return EventHooks.canEntityGrief(level, mob);
     }
 
     private static boolean refused(ServerLevel level, EntityType<? extends Mob> type, BlockPos at, MobSpawnType reason) {

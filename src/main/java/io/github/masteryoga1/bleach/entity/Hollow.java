@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.SpawnSpots;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.UUID;
@@ -101,6 +102,9 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     /** Held for the Gate of Hell, which takes this body (see {@link #isHellbound}). A Shrieker's own are 16 and 32. */
     public static final int FLAG_HELLBOUND = 64;
 
+    /** How often a raider looks whether it is stuck, after how many looks it does something about it, and how far off its prey is then. */
+    private static final int STUCK_LOOK_TICKS = 20, STUCK_LOOKS = 6;
+    private static final double STUCK_NEAREST = 7.0;
     /** How long the white dissolve of a purified Hollow lasts, and the tick its soul rises from it. */
     public static final int DISSOLVE_TICKS = 24;
     public static final int ECHO_TICK = 8;
@@ -179,6 +183,9 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     private UUID packOf;
     /** Came to trouble Karakura Town. Not saved, as it is not. */
     private boolean raider;
+    /** Where a raider stood at its last look round, and how many looks in a row found it there with its prey out of reach. */
+    private Vec3 stoodAt = Vec3.ZERO;
+    private int stuck;
     /** The student whose field trial this practice Hollow belongs to; null for a real Hollow. Never saved. */
     @Nullable
     private UUID trialOf;
@@ -399,6 +406,9 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         if (student != null && canAttack(student)) {
             setTarget(student);
         }
+        if (raider && tickCount % STUCK_LOOK_TICKS == 0 && level() instanceof ServerLevel server) {
+            comeUnstuck(server);
+        }
         if (getTarget() != null) {
             idleTicks = 0;
             return;
@@ -598,6 +608,27 @@ public abstract class Hollow extends Monster implements OwnableEntity {
 
     public void setRaider() {
         raider = true;
+    }
+
+    /** A raider that stands caught in a tree or a yard, away from its prey, is through its own black smoke and near that prey. */
+    private void comeUnstuck(ServerLevel server) {
+        LivingEntity after = getTarget();
+        boolean caught = after != null && !kind().isMenos() && !closerThan(after, STUCK_NEAREST) && position().closerThan(stoodAt, 1.0);
+        stuck = caught ? stuck + 1 : 0;
+        stoodAt = position();
+        Vec3 to = stuck < STUCK_LOOKS ? null : SpawnSpots.openGround(server, after, getType(), getScale(), STUCK_NEAREST, 14.0, 20, 4);
+        if (to != null) {
+            stuck = 0;
+            smoke(server);
+            moveTo(to.x, to.y, to.z, getYRot(), 0.0F);
+            getNavigation().stop();
+            smoke(server);
+        }
+    }
+
+    private void smoke(ServerLevel server) {
+        SpiritSenses.particles(server, ParticleTypes.SQUID_INK, getX(), getY(0.5), getZ(), 14, getBbWidth() * 0.4, getBbHeight() * 0.3,
+                getBbWidth() * 0.4, 0.03);
     }
 
     /** Its trial is over: it fades into white ash only the aware see, and is gone, with no death and nothing counted. */

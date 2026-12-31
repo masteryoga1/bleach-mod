@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TownFavours;
 import io.github.masteryoga1.bleach.soul.TownRecord;
+import io.github.masteryoga1.bleach.soul.TownStories.Tale;
 import io.github.masteryoga1.bleach.world.KarakuraFolk;
 import io.github.masteryoga1.bleach.world.KarakuraFolk.Post;
 import java.util.ArrayList;
@@ -115,9 +116,20 @@ public final class KarakuraFolkTests {
             IntStream.rangeClosed(1, Citizen.LINES).forEach(line -> keys.add("message.bleach.karakura.passer." + kind + "." + line));
         }
         IntStream.rangeClosed(1, TownFavours.GOSSIP).forEach(line -> keys.add("screen.bleach.dialogue.karakura.gossip." + line));
-        Stream.of("no_errands", "tomorrow", "parcel", "hero", "guarded").forEach(line -> keys.add("screen.bleach.dialogue.karakura." + line));
+        Stream.of("no_errands", "tomorrow", "parcel", "hero", "guarded", "needed", "all_told").forEach(line -> keys.add("screen.bleach.dialogue.karakura." + line));
         Stream.of(NpcAction.values()).filter(action -> action.name().startsWith("TOWN_"))
                 .forEach(action -> keys.add("screen.bleach.dialogue.action." + action.key()));
+        for (Tale tale : Tale.values()) {
+            keys.add("message.bleach.karakura.karin.story." + tale.key());
+            IntStream.range(0, 4).forEach(part -> keys.add("event.bleach.karakura.story." + tale.key() + "." + part));
+        }
+        Stream.of("way", "girl", "boy", "parakeet", "show", "menos").forEach(line -> keys.add("event.bleach.karakura.story." + line));
+        Stream.of("broken", "lost", "konso", "bye", "told", "all", "girl.ghost", "girl.found", "girl.flowers", "girl.hunted", "girl.free", "girl.bye",
+                "boy.ghost", "boy.found", "boy.tag.1", "boy.tag.2", "boy.caught", "boy.hunted", "boy.free", "boy.bye", "parakeet.ghost",
+                "parakeet.bird", "parakeet.found", "parakeet.mishap", "parakeet.hunted", "parakeet.free", "parakeet.bye", "parakeet.keep",
+                "show.ghost", "show.hollow", "show.found", "show.cane", "show.hurts.1", "show.hurts.2", "show.hurts.3", "show.turned", "show.ball",
+                "show.after", "show.pupil", "menos.found", "menos.giant", "menos.after")
+                .forEach(line -> keys.add("message.bleach.karakura.story." + line));
         for (TownLook look : TownLook.values()) {
             keys.add("entity.bleach.karakura." + look.key());
             helper.assertTrue(KarakuraFolkTests.class.getResource("/assets/bleach/textures/entity/town/" + look.key() + ".png") != null,

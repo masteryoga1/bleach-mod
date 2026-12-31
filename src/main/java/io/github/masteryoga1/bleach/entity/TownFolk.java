@@ -92,11 +92,12 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
             return Stream.concat(Stream.of("plain"), words.stream()).toList();
         }
 
-        /** What this one offers that soul: a Hollow nothing, Ryūken Ishida only a Quincy, and Zennosuke only one that can fight. */
+        /** What this one offers that soul: a Hollow nothing, Ryūken Ishida only a Quincy, Zennosuke only one that can fight, and Karin more to such a one. */
         public DialogueView viewFor(SoulData visitor) {
             String greeting = greeting(visitor);
             return greeting.equals("hollow") || this == RYUKEN && !greeting.equals("quincy")
-                    || this == ZENNOSUKE && !TownTrouble.fights(visitor) ? DialogueView.TOWN : view;
+                    || this == ZENNOSUKE && !TownTrouble.fights(visitor) ? DialogueView.TOWN
+                    : this == KARIN && TownTrouble.fights(visitor) ? DialogueView.TOWN_HELPER : view;
         }
 
         public TownLook look() {

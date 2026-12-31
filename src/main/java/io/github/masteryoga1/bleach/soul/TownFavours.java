@@ -29,7 +29,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * What the people of Karakura Town do for a visitor: Isshin mends them, Yuzu feeds them, Tatsuki and Ryūken train them and
- * their teacher teaches them, and Zennosuke lends them his watch, each once a day; Karin tells them of the dead about, and Ikumi pays them to carry parcels.
+ * their teacher teaches them, and Zennosuke lends them his watch, each once a day; Karin tells them of the dead about, and who of them needs help ({@link TownStories}), and Ikumi pays them to carry parcels.
  */
 public final class TownFavours {
     /** How far Karin feels a Hollow or a Plus, in blocks. */
@@ -67,7 +67,10 @@ public final class TownFavours {
         List<NpcAction> unready = new ArrayList<>();
         for (NpcAction action : NpcAction.offeredIn(person.viewFor(SoulLogic.get(visitor)))) {
             String daily = daily(person, action);
-            if (daily != null && record.had(daily, day) || action == NpcAction.TOWN_WATCH && TownTrouble.active() != null
+            boolean family = action == NpcAction.TOWN_TREAT && TownStories.next(record) == null;
+            if (daily != null && !family && record.had(daily, day)
+                    || action == NpcAction.TOWN_WATCH && (TownTrouble.active() != null || TownStories.playing(visitor) != null)
+                    || action == NpcAction.TOWN_STORY && !TownStories.ready(visitor)
                     || action == NpcAction.TOWN_ERRAND && (!record.parcel().isEmpty() || !errandsLeft(record, day))) {
                 unready.add(action);
             }
@@ -90,13 +93,20 @@ public final class TownFavours {
             notes.add(whither(visitor, to).withStyle(ChatFormatting.AQUA));
         } else if (person == Person.IKUMI && !errandsLeft(record, day)) {
             notes.add(Component.translatable(said + "no_errands").withStyle(ChatFormatting.GRAY));
-        } else if (person.viewFor(SoulLogic.get(visitor)) != DialogueView.TOWN && record.had(person.key(), day)) {
+        } else if (person.viewFor(SoulLogic.get(visitor)) != DialogueView.TOWN && record.had(person.key(), day)
+                && !(person == Person.ISSHIN && TownStories.next(record) == null)) {
             notes.add(Component.translatable(said + "tomorrow").withStyle(ChatFormatting.GRAY));
         }
         if (person == Person.IKUMI && record.guarded() >= HERO) {
             notes.add(Component.translatable(said + "hero").withStyle(ChatFormatting.GREEN));
         } else if (person == Person.ZENNOSUKE && record.guarded() > 0) {
             notes.add(Component.translatable(said + "guarded", record.guarded(), record.saved()).withStyle(ChatFormatting.GREEN));
+        }
+        if (person.viewFor(SoulLogic.get(visitor)) == DialogueView.TOWN_HELPER) {
+            Component now = TownStories.line(visitor);
+            notes.add(now != null ? now.copy().withStyle(ChatFormatting.AQUA) : TownStories.next(record) == null
+                    ? Component.translatable(said + "all_told").withStyle(ChatFormatting.GREEN)
+                    : Component.translatable(said + "needed").withStyle(ChatFormatting.YELLOW));
         }
         if (person == Person.KEIGO || person == Person.MIZUIRO) {
             notes.add(Component.translatable(said + "gossip." + (1 + visitor.getRandom().nextInt(GOSSIP))));
@@ -130,6 +140,7 @@ public final class TownFavours {
             case TOWN_NEWS -> news(visitor);
             case TOWN_ERRAND -> errand(visitor);
             case TOWN_WATCH -> watch(visitor);
+            case TOWN_STORY -> story(visitor);
             default -> false;
         };
         String daily = daily(person, action);
@@ -217,6 +228,15 @@ public final class TownFavours {
         return true;
     }
 
+    /** Karin tells of the next who needs help, and the soul is in the middle of it. */
+    private static boolean story(ServerPlayer visitor) {
+        TownStories.Tale tale = TownStories.next(record(visitor));
+        if (tale != null && TownStories.begin(visitor, tale)) {
+            say(visitor, Person.KARIN, "story." + tale.key());
+        }
+        return true;
+    }
+
     // ---- Ikumi's parcels ----
 
     /** Gives this visitor a parcel for one of the others who is about now, and whom it can see. */
@@ -257,6 +277,7 @@ public final class TownFavours {
     /** Everything it had and did there, forgotten: for the command. False if there was nothing. */
     public static boolean forget(ServerPlayer visitor) {
         boolean known = !record(visitor).equals(TownRecord.NONE);
+        TownStories.leave(visitor);
         visitor.setData(SoulAttachments.TOWN, TownRecord.NONE);
         return known;
     }

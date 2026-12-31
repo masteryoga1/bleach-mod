@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:karakura",
+  "display": {
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancements.bleach.karakura_stories.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.karakura_stories.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "karakura_stories": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "karakura_stories"
+      }
+    }
+  }
+}

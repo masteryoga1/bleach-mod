@@ -73,12 +73,14 @@ public enum NpcAction {
     /** What those of Karakura Town do for a visitor ({@code TownFavours}), most of it once a day. */
     TOWN_TREAT(DialogueView.TOWN_DOCTOR),
     TOWN_MEAL(DialogueView.TOWN_COOK),
-    TOWN_NEWS(DialogueView.TOWN_SCOUT),
+    TOWN_NEWS(DialogueView.TOWN_SCOUT, DialogueView.TOWN_HELPER),
     TOWN_TRAIN(DialogueView.TOWN_COACH),
     TOWN_CLASS(DialogueView.TOWN_TEACHER),
     TOWN_ERRAND(DialogueView.TOWN_BROKER),
     /** His watch over the town, which brings Hollows ({@code TownTrouble}). */
-    TOWN_WATCH(DialogueView.TOWN_GUARD);
+    TOWN_WATCH(DialogueView.TOWN_GUARD),
+    /** The next of the town's little stories ({@code TownStories}). */
+    TOWN_STORY(DialogueView.TOWN_HELPER);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

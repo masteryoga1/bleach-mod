@@ -151,7 +151,7 @@ public class Gillian extends Menos {
     // Server-side state, not saved: a Gillian is never saved.
     private boolean descending;
     private long descendingSince = NEVER;
-    private boolean retreating;
+    private boolean retreating, drivenOff;
     private long retreatStart = NEVER;
     private long nextFeedAt = NEVER;
     @Nullable
@@ -232,6 +232,11 @@ public class Gillian extends Menos {
         return retreating;
     }
 
+    /** Whether it leaves, or has left, because it was beaten, and not of its own accord. */
+    public boolean isDrivenOff() {
+        return drivenOff;
+    }
+
     @Override
     public boolean isDescending() {
         return descending;
@@ -282,6 +287,7 @@ public class Gillian extends Menos {
         }
         long now = level.getGameTime();
         retreating = true;
+        drivenOff = beaten;
         retreatStart = now;
         setTarget(null);
         getNavigation().stop();

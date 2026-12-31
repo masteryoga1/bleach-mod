@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
+import io.github.masteryoga1.bleach.soul.TownStories;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -27,6 +28,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -119,6 +121,8 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder, Tow
     boolean nearShinigami;
     /** A Plus that wandered in near a player, rather than one a villager left: it despawns like a monster. */
     private boolean ambient;
+    /** One of a story of Karakura Town ({@code TownStories}): never saved, its chain holds, and nothing harms it but a Hollow of the same story. */
+    private boolean tale;
     /** Where the Plus stays, and how far from it it may wander. Vanilla does not save a mob's restriction. */
     @Nullable
     private BlockPos home;
@@ -296,6 +300,14 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder, Tow
         this.ambient = ambient;
     }
 
+    public boolean isTale() {
+        return tale;
+    }
+
+    public void setTale() {
+        tale = true;
+    }
+
     /**
      * Server side, every tick so it still happens with NoAI: the chain wears away, Encroachment pangs,
      * and a chain that runs out turns the Plus into a Hollow. Where none may form, the last link holds
@@ -313,7 +325,7 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder, Tow
             return;
         }
         SoulData soul = soul();
-        boolean wears = SoulLogic.chainWearsIn(server.dimension());
+        boolean wears = !tale && SoulLogic.chainWearsIn(server.dimension());
         if (tickCount % 20 == 0) {
             nearShinigami = ChainEvents.shinigamiNearby(this);
         }
@@ -418,12 +430,12 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder, Tow
     /** A villager's Plus stays where it was left; one that wandered in goes when no one is near. */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return ambient && !isPersistenceRequired();
+        return ambient && !tale && !isPersistenceRequired();
     }
 
     @Override
     public boolean shouldBeSaved() {
-        return !isDeparting() && super.shouldBeSaved();
+        return !isDeparting() && !tale && super.shouldBeSaved();
     }
 
     /** Falls as a mob does, then fades into soul wisps only the aware can see, without the usual puff of smoke. */
@@ -478,7 +490,8 @@ public class PlusSpirit extends PathfinderMob implements VillagerDataHolder, Tow
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return !isDeparting() && super.hurt(source, amount);
+        return !isDeparting() && (!tale || source.getEntity() instanceof Hollow hollow && TownStories.hunts(hollow, this) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
+                && super.hurt(source, amount);
     }
 
     /** A spirit's body: walls and crowds cannot crush it. */
