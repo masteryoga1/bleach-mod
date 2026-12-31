@@ -145,6 +145,8 @@ public final class HollowPack {
             }
         } else if (size(data) == 0) {
             tell(player, at instanceof Hollow hollow && mayJoin(hollow) ? "proud" : "none");
+        } else if (at != null && SpiritProjectiles.mayStrike(player, at) && ripe(player, at)) {
+            tell(player, "ripe", at.getDisplayName(), Component.keybind("key.bleach.devour"));
         } else if (at != null && SpiritProjectiles.mayStrike(player, at)) {
             data.packFoe = at;
             tell(player, "attack", at.getDisplayName());
@@ -214,9 +216,9 @@ public final class HollowPack {
         return data.packFoe;
     }
 
-    /** Whether its leader could devour it by now, which the pack leaves to it. */
+    /** Whether its leader could devour it by now, mask whole or not, which the pack leaves to it. */
     private static boolean ripe(Player leader, LivingEntity foe) {
-        return DevourLogic.weakEnough(foe) && DevourLogic.edible(leader, foe);
+        return foe.getHealth() <= foe.getMaxHealth() * BleachConfig.get(BleachConfig.DEVOUR_HEALTH_FRACTION) && DevourLogic.edible(leader, foe);
     }
 
     /** Whom its leader strikes, or is struck by, or whoever strikes one of the pack, is the pack's foe. A new one of the leader's own goes first. */
