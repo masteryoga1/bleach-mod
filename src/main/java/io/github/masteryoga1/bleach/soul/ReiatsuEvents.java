@@ -268,8 +268,11 @@ public final class ReiatsuEvents {
         return !(mob instanceof GateKeeper) && !(mob instanceof HellBeing) && !(mob instanceof WandenreichQuincy);
     }
 
-    /** The creature drops its grudge against the releaser and runs (see {@link ReiatsuFleeGoal}). */
+    /** The creature drops its grudge against the releaser and runs (see {@link ReiatsuFleeGoal}); one of a pack stands by its leader ({@link HollowPack}). */
     public static void frighten(PathfinderMob mob, LivingEntity from, long until) {
+        if (mob instanceof Hollow hollow && hollow.packOf() != null) {
+            return;
+        }
         if (mob.getTarget() == from) {
             mob.setTarget(null);
         }
