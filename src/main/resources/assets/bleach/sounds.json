@@ -2576,6 +2576,20 @@
       "bleach:kido/pillars2"
     ]
   },
+  "kido.coffin": {
+    "subtitle": "subtitles.bleach.kido.coffin",
+    "sounds": [
+      {"name": "bleach:kido/coffin1", "attenuation_distance": 64},
+      {"name": "bleach:kido/coffin2", "attenuation_distance": 64}
+    ]
+  },
+  "kido.lances": {
+    "subtitle": "subtitles.bleach.kido.lances",
+    "sounds": [
+      {"name": "bleach:kido/lances1", "attenuation_distance": 64},
+      {"name": "bleach:kido/lances2", "attenuation_distance": 64}
+    ]
+  },
   "kido.bind": {
     "subtitle": "subtitles.bleach.kido.bind",
     "sounds": [

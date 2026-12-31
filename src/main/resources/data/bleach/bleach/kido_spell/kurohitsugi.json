@@ -1,0 +1,41 @@
+{
+  "kind": "hado",
+  "number": 90,
+  "name": {
+    "translate": "kido.bleach.kurohitsugi"
+  },
+  "shape": "coffin",
+  "level": 38,
+  "by_name_level": 44,
+  "chant_ticks": 80,
+  "incantations": [
+    "Nijimidasu kondaku no monshō, fuson naru kyōki no utsuwa, wakiagari, hitei shi, shibire, matataki, nemuri o samatageru. Hakō suru tetsu no ōjo, taezu jikai suru doro no ningyō. Ketsugō seyo, hanpatsu seyo, chi ni michi, onore no muryoku o shire!",
+    "Crest of murk that seeps through, bold cup of madness: boil up, deny, grow numb, flicker, and keep all sleep away. Crawling princess of iron, doll of mud that falls to pieces for ever. Join, spring apart, fill the earth, and learn how weak you are!"
+  ],
+  "cost_share": 0.35,
+  "min_cost": 40.0,
+  "cooldown_ticks": 600,
+  "xp": 16,
+  "look": {
+    "colour": "#6A2FD0",
+    "sound": "bleach:kido.coffin",
+    "pitch": 1.0,
+    "particle": "minecraft:squid_ink",
+    "bind": "coffin"
+  },
+  "effect": {
+    "damage": 20.0,
+    "damage_per_root": 1.1,
+    "max_damage": 110.0,
+    "range": 24.0,
+    "radius": 3.0,
+    "held_seconds": 1.5,
+    "blind_seconds": 2.0
+  },
+  "lesson": {
+    "deed": "fell",
+    "count": 10,
+    "held": true,
+    "xp": 500
+  }
+}

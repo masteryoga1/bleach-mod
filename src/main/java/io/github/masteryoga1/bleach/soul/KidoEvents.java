@@ -657,6 +657,15 @@ public final class KidoEvents {
                 DankuWall.raise(level, player, spell, share, now);
                 yield List.of();
             }
+            // These strike when their time comes (GreatHado), so nothing is struck yet.
+            case COFFIN -> {
+                GreatHado.coffin(level, player, data, spell, form, share, now);
+                yield List.of();
+            }
+            case LANCES -> {
+                GreatHado.lances(level, player, data, spell, form, share);
+                yield List.of();
+            }
             // Never reached: a spell of no shape is not castable, and a heal is refused above.
             case NONE, HEAL -> List.of();
         };
@@ -752,8 +761,7 @@ public final class KidoEvents {
         }
         trace(level, player, shot, spec.radius(), look);
         player.swing(InteractionHand.MAIN_HAND, true);
-        look.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> SpiritSenses.play(level,
-                from.x, from.y, from.z, sound, SoundSource.PLAYERS, 1.0F, look.pitch(), false));
+        sound(level, spell, from);
         flash(level, from, look);
         SimpleParticleType particle = particleOf(look);
         for (Vec3 at : met(shot)) {
@@ -767,6 +775,12 @@ public final class KidoEvents {
             }
         }
         return shot;
+    }
+
+    /** The spell's own sound at this place, if it has one, for those who see spirits. */
+    static void sound(ServerLevel level, KidoSpell spell, Vec3 at) {
+        spell.look().sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional).ifPresent(sound -> SpiritSenses.play(level,
+                at.x, at.y, at.z, sound, SoundSource.PLAYERS, 1.0F, spell.look().pitch(), false));
     }
 
     /** The beam as it is seen: one, or for a twin two side by side, half as wide each, from one hand and the other. */
@@ -942,7 +956,11 @@ public final class KidoEvents {
      * nothing. Public for tests.
      */
     public static BindAim aim(Player caster, KidoSpell spell, Predicate<LivingEntity> may) {
-        float margin = spell.effect().radius();
+        return aim(caster, spell, spell.effect().radius(), may);
+    }
+
+    /** The same, this far to either side of the ray. */
+    static BindAim aim(Player caster, KidoSpell spell, float margin, Predicate<LivingEntity> may) {
         Vec3 eye = caster.getEyePosition();
         Vec3 look = caster.getViewVector(1.0F);
         Vec3 end = eye.add(look.scale(spell.effect().range()));

@@ -742,7 +742,7 @@ public final class KidoTests {
     }
 
     /** Raises this caster's Dankū now at a share of 1, as the key would, 2 blocks east of {@link #LANE}; it must stand. */
-    private static DankuWall raiseWall(GameTestHelper helper, Player caster, KidoSpell danku, long now) {
+    static DankuWall raiseWall(GameTestHelper helper, Player caster, KidoSpell danku, long now) {
         DankuWall wall = DankuWall.raise(helper.getLevel(), caster, danku, 1.0F, now);
         helper.assertTrue(wall != null && wall.standing(), "Dankū raised no wall");
         return wall;
@@ -814,9 +814,9 @@ public final class KidoTests {
                 .toList();
         // Every Hadō before every Bakudō, each kind by its number, and Kaidō last.
         helper.assertTrue(shipped.equals(List.of(KidoSpell.SHO, KidoSpell.BYAKURAI, KidoSpell.SHAKKAHO, KidoSpell.SOKATSUI,
-                KidoSpell.TENRAN, KidoSpell.RAIKOHO, KidoSpell.SOREN_SOKATSUI, KidoSpell.RAIHO, KidoSpell.SAI, KidoSpell.HAINAWA,
-                KidoSpell.GEKI, KidoSpell.SEKIENTON, KidoSpell.ENKOSEN, KidoSpell.RIKUJOKORO, KidoSpell.GOCHUTEKKAN, KidoSpell.DANKU,
-                KidoSpell.KAIDO)), "the mod's spells sort as " + shipped);
+                KidoSpell.TENRAN, KidoSpell.RAIKOHO, KidoSpell.SOREN_SOKATSUI, KidoSpell.RAIHO, KidoSpell.KUROHITSUGI, KidoSpell.SENJU_KOTEN_TAIHO,
+                KidoSpell.SAI, KidoSpell.HAINAWA, KidoSpell.GEKI, KidoSpell.SEKIENTON, KidoSpell.ENKOSEN, KidoSpell.RIKUJOKORO,
+                KidoSpell.GOCHUTEKKAN, KidoSpell.DANKU, KidoSpell.KAIDO)), "the mod's spells sort as " + shipped);
 
         KidoSpell sho = spell(helper, KidoSpell.SHO).value();
         assertShipped(helper, sho, "Shō", "kido.bleach.sho", 1, 0, 0xCFE6FF, KidoSpell.Kind.HADO, KidoSpell.Shape.BEAM);

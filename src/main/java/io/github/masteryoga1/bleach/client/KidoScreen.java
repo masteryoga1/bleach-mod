@@ -357,6 +357,9 @@ public final class KidoScreen extends Screen {
             case WALL -> Component.translatable("screen.bleach.kido.does.wall",
                     number(2.0 * Mth.clamp(effect.radius(), DankuWall.MIN_SIZE, DankuWall.MAX_HALF_WIDTH)),
                     number(Mth.clamp(effect.range(), 1.0, DankuWall.MAX_DISTANCE)), number(ward.seconds()));
+            case COFFIN -> Component.translatable("screen.bleach.kido.does.coffin", hearts, number(effect.range()));
+            case LANCES -> Component.translatable("screen.bleach.kido.does.lances", hearts, number(effect.blastRadius()),
+                    number(effect.range()));
             case NONE, HEAL -> null;
         };
     }

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.GreatKido;
 import io.github.masteryoga1.bleach.entity.Hollow;
@@ -28,11 +29,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -83,6 +86,17 @@ public final class GreatKidoTests {
         return hollow;
     }
 
+    private static boolean unhurt(LivingEntity creature) {
+        return creature.isAlive() && creature.getHealth() == creature.getMaxHealth();
+    }
+
+    /** A sequence that begins once the field ticks its creatures. */
+    private static GameTestSequence shown(GameTestHelper helper) {
+        Vec3 middle = helper.absoluteVec(new Vec3(8.0, 2.0, 8.0));
+        return helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper,
+                HollowBaitTests.allTicking(helper.getLevel(), middle, 7.0), "the field does not tick creatures"));
+    }
+
     private static int done(Player player) {
         return SoulLogic.get(player).shinigami().kido().great().done();
     }
@@ -114,7 +128,7 @@ public final class GreatKidoTests {
         Registry<KidoSpell> spells = KidoTests.spells(helper);
         List<Holder.Reference<KidoSpell>> great = KidoLessons.all(spells);
         helper.assertTrue(great.stream().map(Holder.Reference::key).toList().containsAll(List.of(KidoSpell.SOREN_SOKATSUI,
-                KidoSpell.GOCHUTEKKAN, KidoSpell.RAIHO)), "the great spells are " + great);
+                KidoSpell.GOCHUTEKKAN, KidoSpell.RAIHO, KidoSpell.KUROHITSUGI, KidoSpell.SENJU_KOTEN_TAIHO)), "the great spells are " + great);
         int last = 0;
         for (Holder.Reference<KidoSpell> each : great) {
             KidoSpell spell = each.value();
@@ -240,9 +254,7 @@ public final class GreatKidoTests {
         GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
         List<GreatKido> made = new ArrayList<>();
         List<Hollow> held = new ArrayList<>();
-        Vec3 middle = helper.absoluteVec(new Vec3(8.0, 2.0, 8.0));
-        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(helper.getLevel(), middle, 7.0),
-                "the field does not tick creatures")).thenExecute(() -> {
+        shown(helper).thenExecute(() -> {
                     Hollow hollow = HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 8, 8);
                     held.add(hollow);
                     hollow.setPos(hollow.position().add(0.0, 1.5, 0.0));
@@ -261,6 +273,90 @@ public final class GreatKidoTests {
                     helper.assertTrue(made.getFirst().isRemoved(), "they stand about nobody");
                     held.getFirst().discard();
                 }).thenSucceed();
+    }
+
+    /**
+     * Test GK8. Kurohitsugi holds whom it is aimed at and strikes nothing till its box is shut; then all in it, who are as many
+     * as twice the room holds when its words are said; and what falls there while a Bakudō holds it counts for a task of that.
+     */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theCoffinShutsBeforeItStrikes(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
+        List<Hollow> row = new ArrayList<>();
+        Player player = master(helper);
+        shown(helper).thenExecute(() -> {
+            onTask(helper, player, KidoSpell.KUROHITSUGI);
+            row.add(weak(helper, 8));
+            row.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 10, 8));
+            cast(helper, player, KidoSpell.KUROHITSUGI, KidoLogic.Form.CHANT, row.getFirst());
+            helper.assertTrue(row.getFirst().hasEffect(ModEffects.BAKUDO_HELD), "it is free to walk out");
+        }).thenIdle(GreatKido.COFFIN_SHUT).thenExecute(() -> helper.assertTrue(row.getFirst().isAlive() && unhurt(row.getLast()),
+                "it struck before it was shut")).thenIdle(GreatKido.COFFIN_STRIKE - GreatKido.COFFIN_SHUT + 2).thenExecute(() -> {
+                    helper.assertTrue(!row.getFirst().isAlive() && !unhurt(row.getLast()), "shut, it did not strike all in it");
+                    DamageSource blow = row.getLast().getLastDamageSource();
+                    helper.assertTrue(blow != null && blow.is(KidoEvents.HADO) && blow.getEntity() == player, "it struck as " + blow);
+                    helper.assertTrue(done(player) == 1, "the task stands at " + done(player));
+                    helper.assertTrue(SoulLogic.get(player).shinigami().kido().great().task().equals(Optional.of(KidoSpell.KUROHITSUGI.location())),
+                            "the task is another");
+                }).thenIdle(GreatKido.COFFIN_GONE - GreatKido.COFFIN_STRIKE + 2).thenExecute(() -> {
+                    helper.assertTrue(helper.getLevel().getEntitiesOfClass(GreatKido.class, helper.getBounds()).isEmpty(), "it stands on");
+                    row.forEach(Entity::discard);
+                    // By its name alone it is half as wide: the second stands clear of it.
+                    row.set(0, weak(helper, 8));
+                    row.set(1, HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 11, 8));
+                    cast(helper, player, KidoSpell.KUROHITSUGI, KidoLogic.Form.NAME, row.getFirst());
+                }).thenIdle(GreatKido.COFFIN_STRIKE + 2).thenExecute(() -> {
+                    helper.assertTrue(!row.getFirst().isAlive() && unhurt(row.getLast()), "by its name it took in the second");
+                    row.forEach(Entity::discard);
+                }).thenSucceed();
+    }
+
+    /** Test GK9. Who walks out of the rising box is spared, and a caster who is gone by then strikes nobody. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theCoffinSparesWhoIsOutOfIt(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> sweep(helper));
+        List<Hollow> one = new ArrayList<>();
+        Player player = master(helper);
+        shown(helper).thenExecute(() -> {
+            one.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 7, 8));
+            cast(helper, player, KidoSpell.KUROHITSUGI, KidoLogic.Form.NAME, one.getFirst());
+            one.getFirst().setPos(one.getFirst().position().add(5.0, 0.0, 0.0));
+        }).thenIdle(GreatKido.COFFIN_STRIKE + 2).thenExecute(() -> {
+            helper.assertTrue(unhurt(one.getFirst()), "it struck one that had left");
+            cast(helper, player, KidoSpell.KUROHITSUGI, KidoLogic.Form.NAME, one.getFirst());
+            player.discard();
+        }).thenIdle(GreatKido.COFFIN_STRIKE + 2).thenExecute(() -> {
+            helper.assertTrue(unhurt(one.getFirst()), "it struck for a caster who is gone");
+            one.getFirst().discard();
+        }).thenSucceed();
+    }
+
+    /** Test GK10. Senjū Kōten Taihō's lances go with whom they are aimed at till they fly, burst on all about it, and pass a Dankū. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void theLancesFlyWhereItStands(GameTestHelper helper) {
+        GrimmjowFallTests.Ends.atEnd(helper, () -> {
+            sweep(helper);
+            helper.getLevel().getEntitiesOfClass(DankuWall.class, helper.getBounds().inflate(1.0)).forEach(Entity::discard);
+        });
+        List<Hollow> two = new ArrayList<>();
+        Player player = master(helper);
+        shown(helper).thenExecute(() -> {
+            two.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 7, 8));
+            two.add(HollowPlayerTests.placed(helper, ModEntities.SPIDER_HOLLOW.get(), 13, 8));
+            cast(helper, player, KidoSpell.SENJU_KOTEN_TAIHO, KidoLogic.Form.CHANT, two.getFirst());
+            two.getFirst().setPos(two.getFirst().position().add(4.0, 0.0, 0.0));
+        }).thenIdle(GreatKido.LANCES_FLY + 2).thenExecute(() -> {
+            GreatKido lances = helper.getLevel().getEntitiesOfClass(GreatKido.class, helper.getBounds()).getFirst();
+            helper.assertTrue(lances.mark().distanceTo(two.getFirst().getBoundingBox().getCenter()) < 0.1, "they are aimed at " + lances.mark());
+            helper.assertTrue(unhurt(two.getFirst()), "they struck before they flew");
+            // Raised by somebody else, between the caster and those it strikes.
+            Player other = master(helper);
+            KidoTests.raiseWall(helper, other, spell(helper, KidoSpell.DANKU), helper.getLevel().getGameTime());
+        }).thenIdle(GreatKido.LANCES_BURST - GreatKido.LANCES_FLY).thenExecute(() -> {
+            helper.assertTrue(!unhurt(two.getFirst()) && !unhurt(two.getLast()), "they did not burst about it");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "they struck their own caster");
+            two.forEach(Entity::discard);
+        }).thenSucceed();
     }
 
     // ---- Tessai ----

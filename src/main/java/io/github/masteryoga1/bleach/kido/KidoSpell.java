@@ -113,6 +113,10 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
     public static final ResourceKey<KidoSpell> SOREN_SOKATSUI = ResourceKey.create(REGISTRY, BleachMod.id("soren_sokatsui"));
     /** Hadō #88 Hiryū Gekizoku Shinten Raihō, a beam of lightning as wide as a house that nothing on its way stops. */
     public static final ResourceKey<KidoSpell> RAIHO = ResourceKey.create(REGISTRY, BleachMod.id("raiho"));
+    /** Hadō #90, the black coffin. */
+    public static final ResourceKey<KidoSpell> KUROHITSUGI = ResourceKey.create(REGISTRY, BleachMod.id("kurohitsugi"));
+    /** Hadō #91, the thousand hands' lances of light. */
+    public static final ResourceKey<KidoSpell> SENJU_KOTEN_TAIHO = ResourceKey.create(REGISTRY, BleachMod.id("senju_koten_taiho"));
     /** Bakudō #1 Sai, which binds the arms behind the back. */
     public static final ResourceKey<KidoSpell> SAI = ResourceKey.create(REGISTRY, BleachMod.id("sai"));
     /** Bakudō #4 Hainawa, a rope that holds a creature where it stands. */
@@ -315,7 +319,14 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
          * A heal channelled while the Kidō key is held: the first creature in reach and sight, or from Kidō 40 the
          * healer itself, a pulse a second (see KidoHeal).
          */
-        HEAL;
+        HEAL,
+        /**
+         * A black box that rises about the creature in the caster's sight, shuts, and is then run through: twice as wide when
+         * chanted, and it strikes all who are in it then (see GreatHado).
+         */
+        COFFIN,
+        /** Lances of light that gather about the caster, fly to one place and burst there (see GreatHado). */
+        LANCES;
 
         public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
 
@@ -338,7 +349,9 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
         /** Six rods of light struck into the waist: Rikujōkōrō's. */
         RODS,
         /** Five iron pillars, chained together, come down about the body: Gochūtekkan's (see {@code GreatKido}). */
-        PILLARS;
+        PILLARS,
+        /** Nothing but a crackle: the body stands in Kurohitsugi's box (see {@code GreatKido}). */
+        COFFIN;
 
         public static final Codec<BindStyle> CODEC = StringRepresentable.fromEnum(BindStyle::values);
 
