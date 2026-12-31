@@ -1,1 +1,7 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"bleach:item/academy_kosode_red"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bleach:item/academy_kosode_red"
+  },
+  "overrides": [{"predicate": {"bleach:dressed": 1}, "model": "bleach:item/closet/academy_kosode_red"}]
+}

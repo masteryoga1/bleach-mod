@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,half=lower": {"model": "bleach:block/closet_bottom"},
+    "facing=north,half=upper": {"model": "bleach:block/closet_top"},
+    "facing=east,half=lower": {"model": "bleach:block/closet_bottom", "y": 90},
+    "facing=east,half=upper": {"model": "bleach:block/closet_top", "y": 90},
+    "facing=south,half=lower": {"model": "bleach:block/closet_bottom", "y": 180},
+    "facing=south,half=upper": {"model": "bleach:block/closet_top", "y": 180},
+    "facing=west,half=lower": {"model": "bleach:block/closet_bottom", "y": 270},
+    "facing=west,half=upper": {"model": "bleach:block/closet_top", "y": 270}
+  }
+}

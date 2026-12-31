@@ -130,6 +130,8 @@ public final class BleachClient {
         modEventBus.addListener(DigitalEffects::register);
         modEventBus.addListener(BleachClient::registerClientExtensions);
         modEventBus.addListener(BleachClient::onClientSetup);
+        modEventBus.addListener(ClothesTextures::onItemColours);
+        modEventBus.addListener(ClothesTextures::onReloadListeners);
         PowerParticles.register(modEventBus);
         PowerTrails.register();
         PowerShake.register();
@@ -232,6 +234,7 @@ public final class BleachClient {
         ClampedItemPropertyFunction spun = (stack, level, holder, seed) ->
                 holder != null && PairedBlades.isSpun(holder, stack) ? 1.0F : 0.0F;
         event.enqueueWork(() -> ItemProperties.register(ModItems.ASAUCHI.get(), BleachMod.id("spun"), spun));
+        event.enqueueWork(ClothesTextures::addProperties);
     }
 
     /**

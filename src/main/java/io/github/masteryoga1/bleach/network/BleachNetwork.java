@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.network;
 
+import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,8 +88,9 @@ public final class BleachNetwork {
      * 66: the Missions page.
      * 67: the way to where a mission is done, on its card.
      * 68: the Hollow arena's page, and three more trophies and a mission.
+     * 69: the closet's page, and the look of clothes on the item.
      */
-    private static final String VERSION = "68";
+    private static final String VERSION = "69";
 
     private BleachNetwork() {
     }
@@ -128,6 +131,8 @@ public final class BleachNetwork {
                 .playToClient(MissionPagePayload.TYPE, MissionPagePayload.STREAM_CODEC, MissionPagePayload::handle)
                 .playToServer(ArenaActPayload.TYPE, ArenaActPayload.STREAM_CODEC, ArenaActPayload::handle)
                 .playToClient(ArenaPagePayload.TYPE, ArenaPagePayload.STREAM_CODEC, ArenaPagePayload::handle)
+                .playToServer(ClosetActPayload.TYPE, ClosetActPayload.STREAM_CODEC, ClosetActPayload::handle)
+                .playToClient(ClosetPagePayload.TYPE, ClosetPagePayload.STREAM_CODEC, ClosetPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle);
     }
 
@@ -222,6 +227,16 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the Hollow arena's page, with the wave to begin with or the friend to join. */
     public static void requestArenaAct(ArenaPage.Act act, int wave, UUID friend) {
         PacketDistributor.sendToServer(new ArenaActPayload(act, wave, friend));
+    }
+
+    /** Opens the page of the closet here for a player. */
+    public static void sendCloset(ServerPlayer player, BlockPos closet) {
+        PacketDistributor.sendToPlayer(player, new ClosetPagePayload(closet));
+    }
+
+    /** Tells the server what looks were chosen at the closet here for what the player has on. */
+    public static void requestClosetAct(BlockPos closet, List<Closet.Piece> pieces) {
+        PacketDistributor.sendToServer(new ClosetActPayload(closet, pieces));
     }
 
     /** Sends a player the Missions page as it stands for it. */

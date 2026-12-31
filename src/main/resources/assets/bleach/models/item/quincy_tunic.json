@@ -2,5 +2,6 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "bleach:item/quincy_tunic"
-  }
+  },
+  "overrides": [{"predicate": {"bleach:dressed": 1}, "model": "bleach:item/closet/quincy_tunic"}]
 }

@@ -84,6 +84,8 @@ import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
+import io.github.masteryoga1.bleach.closet.Closet;
+import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
@@ -1312,6 +1314,8 @@ public final class ClientSmokeTest {
                 command(minecraft, "item replace entity @s armor.legs with bleach:shihakusho_hakama");
                 command(minecraft, "item replace entity @s armor.feet with bleach:waraji");
                 command(minecraft, "setblock ~2 ~ ~ bleach:tailoring_table");
+                command(minecraft, "setblock ~ ~ ~2 bleach:closet");
+                command(minecraft, "setblock ~ ~1 ~2 bleach:closet[half=upper]");
                 command(minecraft, "summon bleach:academy_instructor ~-2 ~ ~");
                 command(minecraft, "summon bleach:wounded_shinigami ~-2 ~ ~3");
             }
@@ -1320,6 +1324,23 @@ public final class ClientSmokeTest {
                 expect(minecraft, minecraft.screen instanceof ArenaScreen page && page.board().beginnings().size() == 1 && page.startButton().visible, "the Hollow arena's page never came");
                 shot(minecraft, "arena");
                 minecraft.setScreen(null);
+                BlockPos closet = BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2.0);
+                minecraft.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(closet), Direction.NORTH, closet, false));
+            }
+            case 288 -> {
+                expect(minecraft, minecraft.screen instanceof ClosetScreen, "the closet's page never came");
+                if (minecraft.screen instanceof ClosetScreen page) {
+                    page.pick(15);
+                    page.pick(ClothesLook.Picture.FLAMES);
+                }
+            }
+            case 296 -> {
+                ItemStack kosode = player.getItemBySlot(EquipmentSlot.CHEST);
+                expect(minecraft, Closet.look(kosode).picture() == ClothesLook.Picture.FLAMES, "the closet did not dress the kosode");
+                expect(minecraft, ClothesTextures.of(kosode, ShihakushoLayer.OUTER, false) != ShihakushoLayer.OUTER, "the dressed kosode has no texture of its own");
+                shot(minecraft, "closet");
+                minecraft.setScreen(null);
+                command(minecraft, "setblock ~ ~ ~2 air");
             }
             case 300 -> {
                 expect(minecraft, soul.state() == SoulState.SHINIGAMI && soul.tier(PowerPath.SHINIGAMI) >= 1,

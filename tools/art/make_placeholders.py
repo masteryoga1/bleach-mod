@@ -9,7 +9,7 @@ The check compares decoded pixels, not bytes, so a different zlib build does not
 belongs in no table here, so the check leaves it alone.
 
 This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks, furniture.py a house's furniture and
-hollows.py the beasts among the Hollows, gui.py the pages' frames and people.py those without a name, with the tools of
+hollows.py the beasts among the Hollows, closet.py what the closet dyes and sews on, gui.py the pages' frames and people.py those without a name, with the tools of
 paint.py; finish.py goes over plain clothes and sealed swords last, whatever draws them.
 
 Uses only the standard library.
@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blocks  # noqa: E402
+import closet  # noqa: E402
 import finish  # noqa: E402
 import furniture  # noqa: E402
 import gui  # noqa: E402
@@ -11440,6 +11441,27 @@ for fx_part in ("outer", "core"):
                 lambda draw=fx_draw, frame=fx_frame, core=fx_part == "core": draw(frame, core))
     for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt)):
         TEXTURES["particle/%s_%s.png" % (fx_name, fx_part)] = lambda draw=fx_draw, core=fx_part == "core": draw(core)
+
+# What the closet may dye on the clothes: cloth, edges (the brightest colour first) and folds. A kosode's hems and a hakama's ties are of the
+# folds' colour.
+SEWN = {
+    "shihakusho": closet.Clothes(
+        closet.sewn((BLACK,), (WHITE, FOLD)), closet.sewn((BLACK,), (), (FOLD,)), closet.sewn((), (FOLD,)), closet.sewn((WHITE,), (STRAW, STRAW_DARK)),
+        {"shihakusho_kosode": "top", "shihakusho_hakama": "legs", "waraji": "feet"}),
+    "quincy_garb": closet.Clothes(closet.sewn((QUINCY_WHITE,), (QUINCY_BLUE,), (QUINCY_FOLD,)),
+                                  items={"quincy_tunic": "top", "quincy_trousers": "legs", "quincy_shoes": "feet"}),
+    "wandenreich": closet.Clothes(closet.sewn((WANDENREICH_WHITE,), (WANDENREICH_BLACK,), (WANDENREICH_FOLD,)),
+                                  items={"wandenreich_cap": "top", "wandenreich_coat": "top", "wandenreich_trousers": "legs", "wandenreich_boots": "feet"}),
+    "arrancar_uniform": closet.Clothes(
+        closet.sewn((ARRANCAR_WHITE,), (ARRANCAR_BLACK,), (ARRANCAR_FOLD,)), feet=closet.sewn((ARRANCAR_BLACK,), (ARRANCAR_WHITE,)),
+        items={"arrancar_jacket": "top", "arrancar_hakama": "legs", "arrancar_zori": "feet"}),
+}
+for red, trim, trim_fold in (("", ACADEMY_BLUE, ACADEMY_BLUE_FOLD), ("_red", ACADEMY_RED, ACADEMY_RED_FOLD)):
+    SEWN["academy_uniform" + red] = closet.Clothes(
+        closet.sewn((ACADEMY_WHITE,), (trim, ACADEMY_FOLD)), closet.sewn((trim,), (), (trim_fold,)), closet.sewn((), (trim_fold,)),
+        items={"academy_kosode" + red: "top", "academy_hakama" + red: "legs"})
+TEXTURES.update(closet.clothes(TEXTURES, SEWN, finish.STRAIGHT))
+TEXTURES.update(closet.TEXTURES)
 
 # Last, over what is drawn above.
 TEXTURES.update(finish.finish(TEXTURES, asauchi, (SHADE, STEEL, EDGE)))

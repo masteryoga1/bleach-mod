@@ -2,5 +2,6 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "bleach:item/waraji"
-  }
+  },
+  "overrides": [{"predicate": {"bleach:dressed": 1}, "model": "bleach:item/closet/waraji"}]
 }

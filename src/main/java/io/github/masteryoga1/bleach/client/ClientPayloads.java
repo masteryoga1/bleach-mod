@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.ArenaPagePayload;
+import io.github.masteryoga1.bleach.network.ClosetPagePayload;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.network.MatesPayload;
@@ -93,6 +94,11 @@ public final class ClientPayloads {
         } else if (payload.open()) {
             Minecraft.getInstance().setScreen(new ArenaScreen(payload.board()));
         }
+    }
+
+    /** Opens the page of the closet this player stands by. */
+    public static void closet(ClosetPagePayload payload) {
+        Minecraft.getInstance().setScreen(new ClosetScreen(payload.closet()));
     }
 
     /** How this player's friends are, for the corner of the screen. */
