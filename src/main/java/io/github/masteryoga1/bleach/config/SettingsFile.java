@@ -17,25 +17,28 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * moves to this build's default, and one the owner changed is kept. NeoForge alone keeps every value it finds, so without this
  * a default changed later would never reach a world that has its file already.
  *
- * <p>A value counts as unchanged if it equals the default its own comment in the file names. NeoForge rewrites those comments
- * at each load, so files from before this class, whose comments may name a newer default than their values, are read once
- * against {@link #FORMER} too.
+ * <p>A number counts as unchanged if it equals the default its own comment in the file names. NeoForge names none for a switch, a
+ * word or a list, and it rewrites the comments at each load, so files from before this class may name a newer default than they
+ * hold. Those are read once against {@link #FORMER}.
  */
 public final class SettingsFile implements IConfigSpec {
-    /** The key that says a file was read by a build with this class; it is always written, as any setting is. */
+    /** The key that says which of the {@link #FORMER} defaults a file was read against; it is written as any setting is. */
     static final String VERSION = "settings_version";
+    /** The last version there is an entry for. */
+    static final int NOW = 1;
     /** What the line of a comment that names a value's default starts with, as {@link ModConfigSpec} writes it. */
     private static final String DEFAULT = "Default: ";
     /**
-     * The defaults that changed before this class, as they were. Later changes need no entry: the comments tell of them.
+     * Defaults as they were, by the setting's path, each with the version that moved it. A number whose default changes needs no
+     * entry, as the comments tell of it; anything else does, with a new version, that then is {@link #NOW}.
      */
-    private static final Map<String, Object> FORMER = Map.of(
-            "academy.graduation_kido_level", 2,
-            "hollow_evolution.vasto_destined_share", 0.25,
-            "xcution.game_health", 1.4,
-            "xcution.game_blow", 1.0,
-            "visored.spar.health", 2.0,
-            "visored.spar.blow", 1.0);
+    private static final Map<String, Former> FORMER = Map.of(
+            "academy.graduation_kido_level", new Former(1, 2),
+            "hollow_evolution.vasto_destined_share", new Former(1, 0.25),
+            "xcution.game_health", new Former(1, 1.4),
+            "xcution.game_blow", new Former(1, 1.0),
+            "visored.spar.health", new Former(1, 2.0),
+            "visored.spar.blow", new Former(1, 1.0));
 
     private final ModConfigSpec spec;
 
@@ -46,22 +49,23 @@ public final class SettingsFile implements IConfigSpec {
     /** The values of this file to move, each by its path with the default it moves to. */
     public Map<String, Object> toMove(UnmodifiableCommentedConfig file) {
         Map<String, Object> moves = new TreeMap<>();
-        gather(spec.getSpec(), file, "", !file.contains(VERSION), moves);
+        gather(spec.getSpec(), file, "", file.get(VERSION) instanceof Number version ? version.intValue() : 0, moves);
         return moves;
     }
 
-    private static void gather(UnmodifiableConfig section, UnmodifiableCommentedConfig file, String path, boolean before,
+    private static void gather(UnmodifiableConfig section, UnmodifiableCommentedConfig file, String path, int read,
                                Map<String, Object> moves) {
         section.valueMap().forEach((key, known) -> {
             Object value = file.valueMap().get(key);
             if (known instanceof UnmodifiableConfig inner) {
                 if (value instanceof UnmodifiableCommentedConfig there) {
-                    gather(inner, there, path + key + ".", before, moves);
+                    gather(inner, there, path + key + ".", read, moves);
                 }
             } else if (value != null && known instanceof ModConfigSpec.ValueSpec setting) {
                 String now = String.valueOf(setting.getDefault()), is = String.valueOf(value);
+                Former former = FORMER.get(path + key);
                 if (!is.equals(now) && (is.equals(named(file.getComment(key)))
-                        || before && is.equals(String.valueOf(FORMER.get(path + key))))) {
+                        || former != null && read < former.version && is.equals(String.valueOf(former.was)))) {
                     moves.put(path + key, setting.getDefault());
                 }
             }
@@ -108,5 +112,9 @@ public final class SettingsFile implements IConfigSpec {
     /** The former defaults' paths. Public for tests. */
     public static List<String> former() {
         return FORMER.keySet().stream().sorted().toList();
+    }
+
+    /** What a default was before this version of the settings. */
+    private record Former(int version, Object was) {
     }
 }

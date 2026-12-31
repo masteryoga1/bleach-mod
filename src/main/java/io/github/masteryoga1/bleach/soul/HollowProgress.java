@@ -58,7 +58,8 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
 
     // Every field is read leniently, so one bad value falls back to its default on its own, and a save
     // from before Hollow players has no "hollow" at all and reads as NONE. Twelve of the builder's sixteen.
-    // The mutations are always written, so that none is a save from before them, whose meals still count.
+    // The mutations are always written, so that a Hollow with none is a save from before them, whose meals still count. One that
+    // starts anew has no hunger yet, and keeps its count of meals but no part.
     public static final Codec<HollowProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.FLOAT.lenientOptionalFieldOf("satiety", UNSET).forGetter(HollowProgress::satiety),
             Codec.INT.lenientOptionalFieldOf("souls", 0).forGetter(HollowProgress::souls),
@@ -74,7 +75,8 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
             HollowPowers.CODEC.lenientOptionalFieldOf("powers", HollowPowers.NONE).forGetter(HollowProgress::powers)
     ).apply(instance, (satiety, souls, pluses, hollows, players, sight, lastMealAt, purified, evolution, arrancar, mutations,
                        powers) -> new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purified,
-            evolution, arrancar, mutations.orElseGet(() -> Mutations.before(hollows)), powers)));
+            evolution, arrancar, mutations.orElseGet(() -> satiety < 0.0F ? Mutations.NONE : Mutations.before(hollows)),
+            powers)));
 
     /** The record on its own, for a payload that needs it; the soul itself travels whole (see SyncSoulPayload). */
     public static final StreamCodec<ByteBuf, HollowProgress> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);

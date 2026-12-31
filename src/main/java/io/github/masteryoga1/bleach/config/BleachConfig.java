@@ -1294,7 +1294,7 @@ public final class BleachConfig {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
         builder.comment("Written by the mod, which reads by it whether it has seen this file before. Leave it as it is.")
-                .defineInRange(SettingsFile.VERSION, 1, 1, 1);
+                .defineInRange(SettingsFile.VERSION, SettingsFile.NOW, SettingsFile.NOW, SettingsFile.NOW);
         builder.push("guide");
         GUIDE_CHAT = builder
                 .comment("Whether chat tells each player, once each, how to open the guide's page and what its next step is"

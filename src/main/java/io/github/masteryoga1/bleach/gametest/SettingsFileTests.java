@@ -5,7 +5,6 @@ import com.electronwill.nightconfig.toml.TomlFormat;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.config.SettingsFile;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,7 +41,7 @@ public final class SettingsFileTests {
         builder.comment("Changed.").defineInRange("blow", 0.75, 0.0, 10.0);
         builder.comment("Already so.").defineInRange("rounds", 5, 0, 100);
         builder.comment("No comment left.").defineInRange("rest", 9, 0, 100);
-        builder.comment("A list.").defineList("words", List.of("a", "b"), () -> "", word -> word instanceof String);
+        builder.comment("A switch, whose default no comment names.").define("open", true);
         builder.pop();
         SettingsFile settings = new SettingsFile(builder.build());
         CommentedConfig file = read("""
@@ -60,17 +59,16 @@ public final class SettingsFileTests {
                 \t# Default: 2
                 \trounds = 5
                 \trest = 4
-                \t#A list.
-                \t# Default: [a]
-                \twords = ["a"]
+                \t#A switch, whose default no comment names.
+                \topen = false
                 """);
-        helper.assertTrue(settings.toMove(file).equals(Map.of("fight.health", 2.0, "fight.words", List.of("a", "b"))),
+        helper.assertTrue(settings.toMove(file).equals(Map.of("fight.health", 2.0)),
                 "it would move " + settings.toMove(file));
         settings.correct(file);
         CommentedConfig after = read(file);
         helper.assertTrue(after.get("fight.health").equals(2.0) && after.get("fight.blow").equals(3.5)
                 && after.get("fight.rounds").equals(5) && after.get("fight.rest").equals(4)
-                && after.get("fight.words").equals(List.of("a", "b")), "the file reads " + after);
+                && after.get("fight.open").equals(false), "the file reads " + after);
         helper.assertTrue(settings.isCorrect(after) && settings.toMove(after).isEmpty(), "read again it is still to correct");
         // Set back by its owner to what once was the default, now under a comment that names today's: a choice, and kept.
         after.set("fight.health", 1.4);
