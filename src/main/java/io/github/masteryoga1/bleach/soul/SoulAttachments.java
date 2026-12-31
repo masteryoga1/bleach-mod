@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -137,6 +138,15 @@ public final class SoulAttachments {
      */
     public static final Supplier<AttachmentType<KidoSmoke.Lost>> LOST = ATTACHMENT_TYPES.register("kido_lost",
             () -> AttachmentType.builder(() -> KidoSmoke.Lost.NONE).build());
+
+    /** How a player's practice duels have gone ({@link Duel}). Kept through death. */
+    public static final Supplier<AttachmentType<DuelRecord>> DUELS = ATTACHMENT_TYPES.register("duels",
+            () -> AttachmentType.builder(() -> DuelRecord.NONE)
+                    .serialize(DuelRecord.CODEC, record -> !record.equals(DuelRecord.NONE)).copyOnDeath().build());
+
+    /** All that a player had and was before the duel it is in, to be put back after it ({@link Duel#noteDown}). Only a player in one has it. */
+    public static final Supplier<AttachmentType<CompoundTag>> BEFORE_DUEL = ATTACHMENT_TYPES.register("before_duel",
+            () -> AttachmentType.builder(() -> new CompoundTag()).serialize(CompoundTag.CODEC, note -> !note.isEmpty()).copyOnDeath().build());
 
     /** Server side only: who struck a creature, whom it struck and who healed it, for {@link TookPart}. Never saved. */
     public static final Supplier<AttachmentType<TookPart.Memory>> TOOK_PART = ATTACHMENT_TYPES.register("took_part",

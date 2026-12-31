@@ -177,7 +177,8 @@ public final class FullHollow {
             return;
         }
         SoulData data = SoulLogic.get(player);
-        if (!ripe(data) || !player.isAlive() || !(event.getNewDamage() > 0.0F)) {
+        // Nor in a duel, which it would end, and which its soul keeps nothing of.
+        if (!ripe(data) || Duel.isGuest(player) || !player.isAlive() || !(event.getNewDamage() > 0.0F)) {
             return;
         }
         float left = player.getHealth() + player.getAbsorptionAmount() - event.getNewDamage();

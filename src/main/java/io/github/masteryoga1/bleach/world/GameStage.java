@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import java.util.Arrays;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -354,7 +355,35 @@ public enum GameStage {
         private static BlockState beam(Direction.Axis axis) {
             return Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
         }
+    },
+    /** Four more for two players who practise on each other ({@link io.github.masteryoga1.bleach.soul.Duel}), each the like of one above. */
+    DUEL_HALL(null) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            return GOTEI.at(x, y, z);
+        }
+    },
+    DUEL_CAVERN(null) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            return VISORED.at(x, y, z);
+        }
+    },
+    DUEL_MACHINE(null) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            return YUKIO.at(x, y, z);
+        }
+    },
+    DUEL_BOOK(null) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            return TSUKISHIMA.at(x, y, z);
+        }
     };
+
+    /** Those that players duel on. */
+    public static final List<GameStage> DUELS = List.of(DUEL_HALL, DUEL_CAVERN, DUEL_MACHINE, DUEL_BOOK);
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */
     public static final int HALF = 24, TOP = 14, POOL = 3;

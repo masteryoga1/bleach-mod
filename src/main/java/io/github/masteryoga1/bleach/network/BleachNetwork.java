@@ -75,8 +75,9 @@ public final class BleachNetwork {
      * 61: {@code DialogueView.TOWN_GUARD} and {@code NpcAction.TOWN_WATCH}.
      * 62: {@code DialogueView.TOWN_HELPER} and {@code NpcAction.TOWN_STORY}.
      * 63: the Friends page and how the friends are.
+     * 64: who asks whom for a duel on it, and {@code Act.DUEL}, DUEL_YES and DUEL_NO.
      */
-    private static final String VERSION = "63";
+    private static final String VERSION = "64";
 
     private BleachNetwork() {
     }

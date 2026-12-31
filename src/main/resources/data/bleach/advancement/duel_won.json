@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:duel",
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_sword"
+    },
+    "title": {
+      "translate": "advancements.bleach.duel_won.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.duel_won.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "duel_won": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "duel_won"
+      }
+    }
+  }
+}

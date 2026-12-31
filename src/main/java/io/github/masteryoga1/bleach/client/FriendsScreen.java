@@ -3,8 +3,10 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.friends.FriendsPage.Act;
 import io.github.masteryoga1.bleach.friends.FriendsPage.Bond;
+import io.github.masteryoga1.bleach.friends.FriendsPage.Dare;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -20,7 +22,7 @@ import net.minecraft.util.Mth;
 
 /**
  * The Friends page, opened from the soul screen when others are in the game: everybody there, and the buttons for what this
- * player may ask of each, onto its team, off it, or a yes or no to who asks. The server says who stands on it
+ * player may ask of each, onto its team, off it, to a duel, or a yes or no to who asks. The server says who stands on it
  * ({@link FriendsPage}) and is asked again while the page is open.
  */
 public final class FriendsScreen extends Screen {
@@ -89,6 +91,16 @@ public final class FriendsScreen extends Screen {
         for (int index = first; index < Math.min(rows.size(), first + shownRows()); index++) {
             FriendsPage.Row row = rows.get(index);
             int y = LIST_TOP + (index - first) * ROW;
+            // One question at a time: the one for a duel comes second.
+            if (row.dare() == Dare.ASKS && row.bond() != Bond.ASKS) {
+                button("yes", ChatFormatting.GREEN, 1, y, Act.DUEL_YES, row.soul());
+                button("no", ChatFormatting.RED, 0, y, Act.DUEL_NO, row.soul());
+                continue;
+            }
+            int duelAt = row.bond() == Bond.FREE || row.bond() == Bond.MATE && leads ? 1 : 0;
+            if (row.dare() == Dare.NONE && row.bond() != Bond.ASKS && row.bond() != Bond.AWAY) {
+                button("duel", ChatFormatting.GOLD, duelAt, y, Act.DUEL, row.soul());
+            }
             switch (row.bond()) {
                 case ASKS -> {
                     button("yes", ChatFormatting.GREEN, 1, y, Act.YES, row.soul());
@@ -183,9 +195,10 @@ public final class FriendsScreen extends Screen {
         }
         x += FACE + 5;
         boolean mate = row.bond() == Bond.MATE || row.bond() == Bond.AWAY;
-        graphics.drawString(font, mate && row.leads() ? row.name() + " ★" : row.name(), x, y, row.bond() == Bond.MATE ? GREEN : row.bond() == Bond.ASKS ? GOLD
+        graphics.drawString(font, mate && row.leads() ? row.name() + " ★" : row.name(), x, y, row.asks() ? GOLD : row.bond() == Bond.MATE ? GREEN
                 : row.bond() == Bond.FREE || row.bond() == Bond.ASKED ? WHITE : GREY);
-        graphics.drawString(font, Component.translatable("screen.bleach.friends.is." + row.bond().name().toLowerCase(java.util.Locale.ROOT)), x, y + 10, GREY);
+        String is = row.bond() == Bond.ASKS || row.dare() == Dare.NONE ? row.bond().name() : "duel_" + row.dare().name();
+        graphics.drawString(font, Component.translatable("screen.bleach.friends.is." + is.toLowerCase(Locale.ROOT)), x, y + 10, GREY);
     }
 
     private void words(GuiGraphics graphics, String word, int y) {

@@ -150,7 +150,8 @@ public final class SegundaEtapa {
             return;
         }
         SoulData data = SoulLogic.get(player);
-        if (!ArrancarLogic.released(data) || !ripe(data) || !player.isAlive() || SealEngine.undoes(player)) {
+        // Not in a duel, which its soul keeps nothing of.
+        if (!ArrancarLogic.released(data) || !ripe(data) || Duel.isGuest(player) || !player.isAlive() || SealEngine.undoes(player)) {
             return;
         }
         float left = player.getHealth() + player.getAbsorptionAmount() - event.getNewDamage();

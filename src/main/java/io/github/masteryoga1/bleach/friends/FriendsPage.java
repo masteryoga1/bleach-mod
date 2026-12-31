@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -53,18 +54,30 @@ public final class FriendsPage {
         static final StreamCodec<ByteBuf, Bond> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Bond::ordinal);
     }
 
+    /** Whether one on the page and the player who looks at it have asked each other for a duel ({@link DuelCommand}). */
+    public enum Dare {
+        NONE, ASKS, ASKED;
+
+        static final StreamCodec<ByteBuf, Dare> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Dare::ordinal);
+    }
+
     /** What a press on the page asks for. Sent by ordinal, so new ones go last. */
     public enum Act {
-        LOOK, INVITE, YES, NO, REMOVE, LEAVE;
+        LOOK, INVITE, YES, NO, REMOVE, LEAVE, DUEL, DUEL_YES, DUEL_NO;
 
         public static final StreamCodec<ByteBuf, Act> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Act::ordinal);
     }
 
     /** One on the page; {@code leads} is whether it leads the team it is on. */
-    public record Row(UUID soul, String name, Bond bond, boolean leads) {
+    public record Row(UUID soul, String name, Bond bond, boolean leads, Dare dare) {
         public static final StreamCodec<ByteBuf, Row> STREAM_CODEC = StreamCodec.composite(
                 UUIDUtil.STREAM_CODEC, Row::soul, ByteBufCodecs.stringUtf8(MAX_NAME), Row::name, Bond.STREAM_CODEC, Row::bond,
-                ByteBufCodecs.BOOL, Row::leads, Row::new);
+                ByteBufCodecs.BOOL, Row::leads, Dare.STREAM_CODEC, Row::dare, Row::new);
+
+        /** Whether it waits for an answer, of either kind. */
+        public boolean asks() {
+            return bond == Bond.ASKS || dare == Dare.ASKS;
+        }
     }
 
     /** How a friend is now: its health and its reiryoku, each of its whole, and where it is. */
@@ -86,21 +99,26 @@ public final class FriendsPage {
         Map<UUID, String> team = friends.team(viewer.getUUID());
         team.forEach((soul, name) -> {
             if (!soul.equals(viewer.getUUID())) {
-                rows.add(row(friends, soul, name, viewer.server.getPlayerList().getPlayer(soul) != null ? Bond.MATE : Bond.AWAY));
+                ServerPlayer mate = viewer.server.getPlayerList().getPlayer(soul);
+                rows.add(row(friends, soul, name, mate != null ? Bond.MATE : Bond.AWAY, dare(viewer, mate)));
             }
         });
         for (ServerPlayer each : viewer.server.getPlayerList().getPlayers()) {
             if (each != viewer && !team.containsKey(each.getUUID())) {
                 rows.add(row(friends, each.getUUID(), each.getGameProfile().getName(), FriendsEvents.asks(each, viewer) ? Bond.ASKS
-                        : !friends.team(each.getUUID()).isEmpty() ? Bond.TAKEN : FriendsEvents.asks(viewer, each) ? Bond.ASKED : Bond.FREE));
+                        : !friends.team(each.getUUID()).isEmpty() ? Bond.TAKEN : FriendsEvents.asks(viewer, each) ? Bond.ASKED : Bond.FREE, dare(viewer, each)));
             }
         }
-        rows.sort(Comparator.comparing(Row::bond));
+        rows.sort(Comparator.comparing((Row row) -> !row.asks()).thenComparing(Row::bond));
         return rows;
     }
 
-    private static Row row(Friends friends, UUID soul, String name, Bond bond) {
-        return new Row(soul, shown(name), bond, friends.leads(soul));
+    private static Row row(Friends friends, UUID soul, String name, Bond bond, Dare dare) {
+        return new Row(soul, shown(name), bond, friends.leads(soul), dare);
+    }
+
+    private static Dare dare(ServerPlayer viewer, @Nullable ServerPlayer other) {
+        return other == null ? Dare.NONE : DuelCommand.asks(other, viewer) ? Dare.ASKS : DuelCommand.asks(viewer, other) ? Dare.ASKED : Dare.NONE;
     }
 
     private static String shown(String name) {
@@ -122,6 +140,13 @@ public final class FriendsPage {
             case NO -> FriendsEvents.answer(player, about, false);
             case REMOVE -> FriendsEvents.sendAway(player, about);
             case LEAVE -> FriendsEvents.leave(player);
+            case DUEL -> {
+                if (other != null) {
+                    DuelCommand.challenge(player, other);
+                }
+            }
+            case DUEL_YES -> DuelCommand.answer(player, about, true);
+            case DUEL_NO -> DuelCommand.answer(player, about, false);
         }
         BleachNetwork.sendFriendsPage(player, rows(player), Friends.get(player.server).leads(player.getUUID()));
     }

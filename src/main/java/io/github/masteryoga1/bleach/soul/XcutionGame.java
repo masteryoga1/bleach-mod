@@ -44,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -143,6 +144,10 @@ public final class XcutionGame {
 
     /** Whether a soul fights on this stage now, or has yet to be let go from it. */
     public static boolean taken(MinecraftServer server, GameStage stage) {
+        ServerLevel level = GameStage.DUELS.contains(stage) ? BleachWorlds.level(server, BleachWorlds.DIGITAL_SPACE) : null;
+        if (level != null) {
+            return Duel.taken(level, stage);
+        }
         Playing last = STAGES.get(stage);
         ServerPlayer soul = last == null ? null : server.getPlayerList().getPlayer(last.soul);
         return soul != null && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE && plays(soul) && stage.room().contains(soul.position());
@@ -216,7 +221,12 @@ public final class XcutionGame {
 
     /** Shows this across a soul's screen for a moment. */
     static void title(ServerPlayer soul, Component title, Component under) {
-        soul.connection.send(new ClientboundSetTitlesAnimationPacket(4, SENT_HOME_TICKS - 20, 10));
+        title(soul, title, under, SENT_HOME_TICKS - 20);
+    }
+
+    /** The same, for so many ticks. */
+    static void title(ServerPlayer soul, Component title, Component under, int ticks) {
+        soul.connection.send(new ClientboundSetTitlesAnimationPacket(4, ticks, 10));
         soul.connection.send(new ClientboundSetSubtitleTextPacket(under));
         soul.connection.send(new ClientboundSetTitleTextPacket(title));
     }
@@ -224,13 +234,13 @@ public final class XcutionGame {
     // ---- Out ----
 
     /** Whether this soul is one the world keeps only while it plays: not an operator who looks round. */
-    private static boolean plays(Player soul) {
+    static boolean plays(Player soul) {
         return soul.isAlive() && !soul.isSpectator() && !soul.isCreative();
     }
 
     /** Each tick of a soul in the world: one that plays no more is let go in a moment, wherever it comes from. */
     static void tick(ServerPlayer soul) {
-        if (!plays(soul) || Bout.of(soul) != null) {
+        if (!plays(soul) || Bout.of(soul) != null || Duel.of(soul) != null) {
             LEAVING.remove(soul.getUUID());
             return;
         }
@@ -248,7 +258,13 @@ public final class XcutionGame {
             return false;
         }
         Bout.end(soul, Bout.End.LEFT);
+        Duel.lost(soul, true);
         LEAVING.remove(soul.getUUID());
+        if (Duel.isGuest(soul)) {
+            // It has all it had before again once it is out, so nothing that lies there is to come with it.
+            Duel.strip(soul);
+            return TravelEvents.letBack(soul, soul.getData(SoulAttachments.TRAVEL).game()) && Duel.putBack(soul);
+        }
         List<ItemStack> left = new ArrayList<>();
         for (Map.Entry<GameStage, Playing> on : List.copyOf(STAGES.entrySet())) {
             if (on.getValue().soul.equals(soul.getUUID())) {
@@ -258,7 +274,7 @@ public final class XcutionGame {
         }
         // One that left the session under its game comes back to a stage that knows nobody any more: what lies there is its own.
         for (GameStage stage : GameStage.values()) {
-            if (!STAGES.containsKey(stage) && stage.room().contains(soul.position())) {
+            if (!STAGES.containsKey(stage) && !GameStage.DUELS.contains(stage) && stage.room().contains(soul.position())) {
                 left.addAll(gather(soul, stage));
             }
         }
@@ -294,6 +310,7 @@ public final class XcutionGame {
                 && soul.getHealth() - Math.max(0.0F, event.getNewDamage() - soul.getAbsorptionAmount()) < 1.0F) {
             event.setNewDamage(0.0F);
             Bout.end(soul, Bout.End.LOST);
+            Duel.lost(soul, false);
         }
     }
 
@@ -307,6 +324,15 @@ public final class XcutionGame {
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer soul && soul.level().dimension() == BleachWorlds.DIGITAL_SPACE) {
             tick(soul);
+        }
+    }
+
+    /** No ender pearl takes anybody into this world or out of it: it falls after the one who threw it has gone. */
+    @SubscribeEvent
+    static void onPearl(EntityTeleportEvent.EnderPearl event) {
+        if (event.getPlayer().level() != event.getPearlEntity().level() && (event.getPlayer().level().dimension() == BleachWorlds.DIGITAL_SPACE
+                || event.getPearlEntity().level().dimension() == BleachWorlds.DIGITAL_SPACE)) {
+            event.setCanceled(true);
         }
     }
 

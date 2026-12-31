@@ -290,7 +290,8 @@ public final class FieldTrialEvents {
     public static void step(ServerPlayer student, long now) {
         FieldTrial trial = trial(student);
         if (!trial.running()) {
-            if (trial.gatesHome() > 0) {
+            // One away for a duel is back where it was, and is owed them still.
+            if (trial.gatesHome() > 0 && !Duel.isGuest(student)) {
                 tendGateHome(student, now);
             }
             return;
@@ -493,7 +494,7 @@ public final class FieldTrialEvents {
     /** Out of the Human World, a student is owed no gate home, and its trial under way fails. */
     private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer student && event.getFrom() == Level.OVERWORLD) {
-            if (trial(student).gatesHome() > 0) {
+            if (trial(student).gatesHome() > 0 && !Duel.isGuest(student)) {
                 student.setData(SoulAttachments.FIELD_TRIAL, trial(student).cameHome());
             }
             if (running(student)) {
