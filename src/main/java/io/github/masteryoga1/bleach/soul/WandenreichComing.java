@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,9 +78,13 @@ public final class WandenreichComing {
         return !SternritterKeeper.stands(server, "yhwach");
     }
 
-    /** Whether this soul has a fight like theirs about it already: an invasion, Grimmjow's raid, or the Exequias after it. */
+    /**
+     * Whether this soul has a fight like theirs about it already: an invasion, Grimmjow's raid, or the Exequias after it, or
+     * the trouble or a story of Karakura Town.
+     */
     public static boolean busy(ServerPlayer soul) {
-        return Invasion.at(soul.serverLevel(), soul.position(), Invasion.REACH * 2.0) != null
+        return TownStories.playing(soul) != null || TownTrouble.active() != null && KarakuraTown.contains(soul.level(), soul.blockPosition())
+                || Invasion.at(soul.serverLevel(), soul.position(), Invasion.REACH * 2.0) != null
                 || GrimmjowRaid.at(soul.serverLevel(), soul.position(), GrimmjowRaid.REACH * 2.0) != null || Exequias.of(soul) != null;
     }
 
