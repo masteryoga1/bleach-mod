@@ -8,7 +8,7 @@ Run from the repository root:
 The check compares decoded pixels, not bytes, so a different zlib build does not trip it. A texture drawn by hand
 belongs in no table here, so the check leaves it alone.
 
-This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks and
+This file began as the placeholders and still draws whatever has no better sheet: blocks.py paints the blocks, furniture.py a house's furniture and
 hollows.py the beasts among the Hollows, gui.py the pages' frames and people.py those without a name, with the tools of
 paint.py; finish.py goes over plain clothes and sealed swords last, whatever draws them.
 
@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blocks  # noqa: E402
 import finish  # noqa: E402
+import furniture  # noqa: E402
 import gui  # noqa: E402
 import hollows  # noqa: E402
 import people  # noqa: E402
@@ -11501,6 +11502,7 @@ def decode(data):
 
 # What has a sheet of its own.
 TEXTURES.update(blocks.TEXTURES)
+TEXTURES.update(furniture.TEXTURES)
 TEXTURES.update(gui.TEXTURES)
 TEXTURES.update(hollows.TEXTURES)
 TEXTURES.update(trophies.TEXTURES)

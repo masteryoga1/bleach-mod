@@ -1,12 +1,15 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
+import io.github.masteryoga1.bleach.block.PaperLanternBlock;
 import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
 import io.github.masteryoga1.bleach.block.ScreenBlock;
+import io.github.masteryoga1.bleach.block.SlidingDoorBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.TailoringTableBlock;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
@@ -131,10 +134,20 @@ public final class ModBlocks {
      */
     public static final DeferredBlock<DoorBlock> SHOJI_DOOR = BLOCKS.register("shoji_door",
             () -> new DoorBlock(BlockSetType.register(SHOJI_SET), paper(2.0F).pushReaction(PushReaction.DESTROY)));
+    /** The sliding shōji door, of the shōji door's own set. */
+    public static final DeferredBlock<SlidingDoorBlock> SLIDING_DOOR = BLOCKS.register("sliding_door",
+            () -> new SlidingDoorBlock(SHOJI_SET, paper(2.0F).pushReaction(PushReaction.DESTROY)));
     /** Tatami, a straw mat laid as a block, its weave turned along the look of whoever laid it. */
     public static final DeferredBlock<GlazedTerracottaBlock> TATAMI = BLOCKS.register("tatami",
             () -> new GlazedTerracottaBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND)
                     .instrument(NoteBlockInstrument.BANJO).strength(0.5F).sound(SoundType.GRASS).ignitedByLava()));
+    /** A round paper lantern, as bright as a lantern, to hang or to stand. */
+    public static final DeferredBlock<PaperLanternBlock> PAPER_LANTERN = BLOCKS.register("paper_lantern",
+            () -> new PaperLanternBlock(paper(0.5F).mapColor(MapColor.COLOR_YELLOW).forceSolidOn().lightLevel(state -> 15).pushReaction(PushReaction.DESTROY)));
+    /** A cushion for the floor, to sit on. */
+    public static final DeferredBlock<CushionBlock> CUSHION = BLOCKS.register("cushion",
+            () -> new CushionBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.3F).sound(SoundType.WOOL)
+                    .noOcclusion().ignitedByLava().pushReaction(PushReaction.DESTROY)));
     /** A division's banner: cloth hung on the side of a block, as a wall banner is, with cloth's colour and sound. */
     public static final DeferredBlock<DivisionBannerBlock> DIVISION_BANNER = BLOCKS.register("division_banner",
             () -> new DivisionBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).forceSolidOn()
@@ -235,6 +248,9 @@ public final class ModBlocks {
             fire.setFlammable(SHOJI.get(), 30, 60);
             fire.setFlammable(SHOJI_DOOR.get(), 30, 60);
             fire.setFlammable(DIVISION_BANNER.get(), 30, 60);
+            fire.setFlammable(SLIDING_DOOR.get(), 30, 60);
+            fire.setFlammable(PAPER_LANTERN.get(), 30, 60);
+            fire.setFlammable(CUSHION.get(), 30, 60);
             fire.setFlammable(TATAMI.get(), 60, 20);
         });
     }

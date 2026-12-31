@@ -85,6 +85,11 @@ public final class SeireiteiBlocksTests {
                     Items.STICK, Items.STICK, Items.PAPER, Items.STICK, Items.STICK, Items.PAPER, Items.STICK), 6, 0),
             "shoji_door", new Kin(Set.of("mineable/axe", "wooden_doors", "doors", "mob_interactable_doors"), 30, 60,
                     "redstone", 2, Collections.nCopies(6, ModItems.SHOJI), 3, 0),
+            "sliding_door", new Kin(Set.of("mineable/axe", "wooden_doors", "doors", "mob_interactable_doors"), 30, 60, "redstone", 2,
+                    List.of(ModItems.SHOJI, ModItems.SHOJI, ModItems.SHOJI, ModItems.SHOJI, Items.DARK_OAK_SLAB, Items.OAK_SLAB), 2, 0),
+            "paper_lantern", new Kin(Set.of("mineable/axe"), 30, 60, "decorations", 3, List.of(Items.AIR, Items.PAPER, Items.AIR,
+                    Items.PAPER, Items.TORCH, Items.PAPER, Items.AIR, Items.PAPER, Items.AIR), 2, 0),
+            "cushion", new Kin(Set.of(), 30, 60, "decorations", 2, List.of(Items.RED_WOOL, Items.WHITE_WOOL, Items.FEATHER, Items.FEATHER), 2, 0),
             // A wool carpet of any colour edges a bale of straw, through vanilla's tag.
             "tatami", new Kin(Set.of("mineable/hoe"), 60, 20, "building_blocks", 2,
                     List.of(Items.HAY_BLOCK, Items.RED_CARPET), 2, 0),

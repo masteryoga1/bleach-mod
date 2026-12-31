@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "bleach:block/cushion", "cushion": "bleach:block/cushion"},
+  "elements": [
+    {"from": [1, 0, 1], "to": [15, 2, 15], "faces": {"north": {"uv": [1, 12, 15, 14], "texture": "#cushion"}, "east": {"uv": [1, 12, 15, 14], "texture": "#cushion"}, "south": {"uv": [1, 12, 15, 14], "texture": "#cushion"}, "west": {"uv": [1, 12, 15, 14], "texture": "#cushion"}, "up": {"uv": [1, 1, 15, 15], "texture": "#cushion"}, "down": {"uv": [1, 1, 15, 15], "texture": "#cushion", "cullface": "down"}}},
+    {"from": [2, 2, 2], "to": [14, 3, 14], "faces": {"north": {"uv": [2, 13, 14, 14], "texture": "#cushion"}, "east": {"uv": [2, 13, 14, 14], "texture": "#cushion"}, "south": {"uv": [2, 13, 14, 14], "texture": "#cushion"}, "west": {"uv": [2, 13, 14, 14], "texture": "#cushion"}, "up": {"uv": [2, 2, 14, 14], "texture": "#cushion"}, "down": {"uv": [2, 2, 14, 14], "texture": "#cushion"}}}
+  ]
+}

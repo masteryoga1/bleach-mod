@@ -119,7 +119,11 @@ public final class ModItems {
     /** The shōji door's item, which sets both halves down, as a door's does. */
     public static final DeferredItem<DoubleHighBlockItem> SHOJI_DOOR = ITEMS.register("shoji_door",
             () -> new DoubleHighBlockItem(ModBlocks.SHOJI_DOOR.get(), new Item.Properties()));
+    public static final DeferredItem<DoubleHighBlockItem> SLIDING_DOOR = ITEMS.register("sliding_door",
+            () -> new DoubleHighBlockItem(ModBlocks.SLIDING_DOOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> TATAMI = ITEMS.registerSimpleBlockItem(ModBlocks.TATAMI);
+    public static final DeferredItem<BlockItem> CUSHION = ITEMS.registerSimpleBlockItem(ModBlocks.CUSHION);
+    public static final DeferredItem<BlockItem> PAPER_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.PAPER_LANTERN);
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",
             () -> new BlockItem(ModBlocks.DIVISION_BANNER.get(), new Item.Properties()
