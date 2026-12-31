@@ -39,6 +39,8 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
     private static final double NEAR = 200.0;
     /** How far above or below, in blocks, a way says so. */
     private static final double STOREY = 8.0;
+    /** So near the chunk of a house, in blocks, one can see it. */
+    private static final double AT_HOUSE = 24.0;
     /** From this much maximum reiryoku on the big Hollows make a soul grow fastest, and from this much the Espada do. */
     private static final int MENOS_GROWTH = 250, ESPADA_GROWTH = 800;
     /** The Quincy tier that can fill the Gintō a Hollow Bait takes. */
@@ -162,13 +164,19 @@ record GuideView(ServerPlayer player, SoulData data, GuideRecord record, long no
     @Nullable
     Component mission(Mission mission) {
         return switch (mission.deed()) {
-            case GAME -> xcution();
-            case SPAR -> warehouse();
+            case GAME -> atHouse(XcutionHouse.HOUSE) ? null : xcution();
+            case SPAR -> atHouse(VisoredWarehouse.HOUSE) ? null : warehouse();
             case TOWN -> KarakuraTown.contains(player.level(), player.blockPosition()) ? null : karakura();
             case THERE -> in(BleachWorlds.HUECO_MUNDO) && player.position().subtract(GuideBook.CENTRE).horizontalDistance() > HuecoMundoPlan.DOME_INNER_RADIUS
                     ? way(GuideBook.CENTRE) : null;
             default -> null;
         };
+    }
+
+    /** Whether the player stands before this house, in it or in what lies below it. */
+    private boolean atHouse(RingHouse house) {
+        BlockPos at = in(Level.OVERWORLD) ? house.whereabouts(player.server) : null;
+        return at != null && Vec3.atBottomCenterOf(at).subtract(player.position()).horizontalDistance() < AT_HOUSE;
     }
 
     private Component house(RingHouse house, String none) {

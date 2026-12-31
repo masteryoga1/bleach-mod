@@ -6146,7 +6146,7 @@ public final class BleachConfig {
         MISSION_NEXT_SECONDS = builder
                 .comment("The same, but once nothing of the kind is left near the soul: the next then comes this soon after the last came,"
                         + " if that is sooner. A Menos always takes tear_seconds.")
-                .defineInRange("next_seconds", 15, 0, 3_600);
+                .defineInRange("next_seconds", 20, 0, 3_600);
         builder.pop();
 
         builder.push("xcution");

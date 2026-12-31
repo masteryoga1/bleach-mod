@@ -76,8 +76,8 @@ public final class MissionTests {
     private static final Vec3 HERE = new Vec3(4.5, 1.0, 4.5);
     /** So far below none, no mission is done in a test that asks only whether its deed counts. */
     static final int LONG_WAY = -100;
-    /** How long after what a mission brought the next may come, by the config's 45 seconds, and its 15 once none is left. */
-    private static final long WAIT = 900L, NEXT = 300L;
+    /** How long after what a mission brought the next may come, by the config's 45 seconds, and its 20 once none is left. */
+    private static final long WAIT = 900L, NEXT = 400L;
 
     private MissionTests() {
     }
