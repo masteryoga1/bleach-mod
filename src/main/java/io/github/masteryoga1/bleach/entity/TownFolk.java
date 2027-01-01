@@ -20,9 +20,11 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -157,6 +159,22 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
     @Override
     protected Component getTypeName() {
         return person().title();
+    }
+
+    /** Whoever has a line out looks round at a visitor, but stays turned to the water. */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                if (look().stance() == TownLook.Stance.FISHES) {
+                    yBodyRot = getYRot();
+                    yHeadRot = Mth.rotateIfNecessary(yHeadRot, yBodyRot, getMaxHeadYRot());
+                } else {
+                    super.clientTick();
+                }
+            }
+        };
     }
 
     // ---- What they say ----

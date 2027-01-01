@@ -271,7 +271,7 @@ public final class TownFavours {
         // Those of his own river first.
         List<SpiritFish> here = small.stream().filter(fish -> fish.land() == FishLand.TOWN).toList();
         SpiritFish fish = Util.getRandom(!here.isEmpty() ? here : !small.isEmpty() ? small : missing, visitor.getRandom());
-        return Component.translatable("screen.bleach.dialogue.karakura.nagi.hint", fish.title(), fish.land().title(), fish.when().title()).withStyle(ChatFormatting.AQUA);
+        return Component.translatable("screen.bleach.dialogue.karakura.nagi.hint", fish.title(), fish.land().title(), fish.hours()).withStyle(ChatFormatting.AQUA);
     }
 
     // ---- Ikumi's parcels ----

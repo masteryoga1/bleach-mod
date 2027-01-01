@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.FishingHookRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -39,6 +40,21 @@ final class SpiritFloatRenderer extends FishingHookRenderer {
             float hop = Mth.abs(Mth.sin((thrown.tickCount + partialTicks) * 0.45F));
             picture(entityRenderDispatcher, pose, buffer.getBuffer(NOW), 1.35F + 0.2F * hop, MARK, LightTexture.FULL_BRIGHT);
         }
+    }
+
+    /** One that is pulled down into sand is as light as what lies over it, and not as dark as the sand's inside. */
+    @Override
+    protected int getBlockLightLevel(FishingHook hook, BlockPos pos) {
+        return super.getBlockLightLevel(hook, open(hook, pos));
+    }
+
+    @Override
+    protected int getSkyLightLevel(FishingHook hook, BlockPos pos) {
+        return super.getSkyLightLevel(hook, open(hook, pos));
+    }
+
+    private static BlockPos open(FishingHook hook, BlockPos pos) {
+        return hook.level().getBlockState(pos).canOcclude() ? pos.above() : pos;
     }
 
     /** The line and float of somebody who only seems to fish, from the tip of the rod to the water, both seen from the pose's place. */

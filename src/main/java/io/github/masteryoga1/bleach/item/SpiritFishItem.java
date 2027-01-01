@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,6 +38,15 @@ public final class SpiritFishItem extends Item {
 
     public SpiritFish fish() {
         return fish;
+    }
+
+    /** A Hollow's food bar is always full, its hunger being another: it may eat all the same. */
+    @Nullable
+    @Override
+    public FoodProperties getFoodProperties(ItemStack stack, @Nullable LivingEntity eater) {
+        FoodProperties food = super.getFoodProperties(stack, eater);
+        return food != null && eater instanceof Player player && HollowPlayerLogic.isHollowPlayer(player)
+                ? new FoodProperties(food.nutrition(), food.saturation(), true, food.eatSeconds(), food.usingConvertsTo(), food.effects()) : food;
     }
 
     @Override

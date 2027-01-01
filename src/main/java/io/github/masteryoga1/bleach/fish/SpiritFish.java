@@ -166,6 +166,11 @@ public enum SpiritFish implements StringRepresentable {
         return most;
     }
 
+    /** When it bites, in words that fit after "it bites": a king's hour is only the one it likes best. */
+    public MutableComponent hours() {
+        return isKing() && when != When.ANY ? Component.translatable("fish.bleach.when.best", when.title()) : when.title();
+    }
+
     public MutableComponent title() {
         return Component.translatable("item.bleach." + getSerializedName());
     }
