@@ -1,0 +1,6 @@
+{
+  "parent": "bleach:item/own/spear_none",
+  "textures": {
+    "layer3": "bleach:item/own/guard_square_far"
+  }
+}

@@ -5,12 +5,14 @@ import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.soul.Crests;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.KuroiGetsuga;
+import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.Sogyo;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Whirl;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
+import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
@@ -88,7 +90,23 @@ public final class ZanpakutoItem extends SwordItem {
                 spirit.isConstant(), spirit.colour()));
         stack.set(DataComponents.ITEM_NAME, spirit.name().copy().withColor(spirit.colour()));
         stack.remove(DataComponents.CUSTOM_NAME);
+        stack.remove(ModComponents.SWORD_COLOURS.get());
         applyForm(stack, released ? spirit.shikai() : spirit.sealed());
+        SwordColours colours = OwnSwords.colours(owner.level(), id);
+        if (colours != null) {
+            look(stack, spirit, colours);
+        }
+    }
+
+    /** Gives a blade that its owner made up the name and the colours it has: nothing is written that is so already. */
+    public static void look(ItemStack stack, ZanpakutoSpirit spirit, SwordColours colours) {
+        stack.set(ModComponents.SWORD_COLOURS.get(), colours);
+        stack.set(DataComponents.ITEM_NAME, spirit.name().copy().withColor(spirit.colour()));
+        ZanpakutoBlade blade = blade(stack);
+        if (blade.isBound() && blade.colour() != spirit.colour()) {
+            stack.set(ModComponents.ZANPAKUTO_BLADE.get(), new ZanpakutoBlade(blade.owner(), blade.ownerName(), blade.spirit(),
+                    blade.stage(), blade.constant(), spirit.colour()));
+        }
     }
 
     /** Makes the blade a nameless Asauchi again: its owner, name, model and stats all go back to the item's own. */
@@ -99,6 +117,7 @@ public final class ZanpakutoItem extends SwordItem {
         stack.remove(ModComponents.ZANPAKUTO_BLADE.get());
         stack.remove(DataComponents.ITEM_NAME);
         stack.remove(DataComponents.CUSTOM_MODEL_DATA);
+        stack.remove(ModComponents.SWORD_COLOURS.get());
         restoreAttributes(stack);
     }
 

@@ -200,7 +200,8 @@ public final class ZanpakutoEvents {
             ZanpakutoItem.bind(stack, player, id, spirit, constant && bond.firstReleaseDone());
         }
         Component name = spirit.name().copy().withColor(spirit.colour());
-        boolean first = !bond.named();
+        // A soul with two swords, this and one of its own making, grew as it learnt the first name.
+        boolean first = !bond.named() && OwnSwords.asleep(player).filter(ZanpakutoBond::named).isEmpty();
         data.setZanpakuto(bond.withSpirit(Optional.of(id)).asNamed(name, constant).withWhispered(4));
         if (first) {
             SoulLogic.grow(data, BleachConfig.get(BleachConfig.NAME_GROWTH));
@@ -260,6 +261,7 @@ public final class ZanpakutoEvents {
                 } else if (spirit.isPresent()) {
                     // Puts back a model or stats something else changed.
                     ZanpakutoItem.applyForm(stack, ZanpakutoLogic.form(spirit.get(), blade.stage()));
+                    OwnSwords.refresh(stack, player, id.get());
                 }
             } else if (blade.released() && !blade.constant()) {
                 ShikaiEvents.sealStack(stack, player.level());

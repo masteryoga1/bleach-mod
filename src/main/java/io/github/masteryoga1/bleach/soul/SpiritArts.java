@@ -41,6 +41,7 @@ public final class SpiritArts {
             case SCENT -> Sakanade.ART;
             case WHIP -> Kinshara.ART;
             case GALE -> Tachikaze.ART;
+            case DESIGNED -> OwnArt.ART;
             case NONE, GETSUGA_TENSHO, SEGMENT_LASH, SAME_SIDE -> null;
         };
     }
@@ -58,6 +59,8 @@ public final class SpiritArts {
         } else if (ability == ZanpakutoSpirit.Ability.FLAMES && touches(wielder, target)
                 && !BankaiForms.remnantFlame(wielder, SoulLogic.get(wielder))) {
             Ryujin.lights(target);
+        } else if (ability == ZanpakutoSpirit.Ability.DESIGNED && touches(wielder, target)) {
+            OwnArt.struck(wielder, target);
         } else if (ability == ZanpakutoSpirit.Ability.GALE) {
             Tekken.lands(wielder, target);
         }

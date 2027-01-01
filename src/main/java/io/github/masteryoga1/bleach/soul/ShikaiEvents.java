@@ -130,12 +130,14 @@ public final class ShikaiEvents {
         bus.addListener(ShikaiEvents::onDeath);
         bus.addListener(ShikaiEvents::onLoggedOut);
         bus.addListener(ShikaiEvents::onServerStopping);
+        bus.addListener(OwnArt::onIncomingDamage);
         // What a soul has out in one world is lost with it: its place means nothing in another.
         bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, event -> {
             SoulData data = SoulLogic.get(event.getEntity());
             Cloud.end(data, event.getEntity().level().getGameTime(), Cloud.REST_TICKS);
             data.net = null;
             data.ring = null;
+            data.own = null;
             data.solidAt = null;
         });
     }
@@ -847,6 +849,7 @@ public final class ShikaiEvents {
         Enma.mind(level, player, data, now);
         Fusagari.mind(level, player, data, now);
         Butodan.mind(level, player, data, now);
+        OwnArt.mind(level, player, data, now);
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {

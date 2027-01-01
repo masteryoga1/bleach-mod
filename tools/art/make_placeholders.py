@@ -27,6 +27,7 @@ import closet  # noqa: E402
 import extras  # noqa: E402
 import finish  # noqa: E402
 import fish  # noqa: E402
+import own_sword  # noqa: E402
 import festival  # noqa: E402
 import food  # noqa: E402
 import furniture  # noqa: E402
@@ -6350,6 +6351,18 @@ def rime_icon():
     return c
 
 
+def shade_icon():
+    """The icon of a shadow left by a sword of a player's own making: a dark cloud with a pale moon behind it."""
+    c = Canvas(18, 18)
+    for y in range(18):
+        for x in range(18):
+            if (x - 11.5) ** 2 + (y - 6.0) ** 2 <= 22.0:
+                c.put(x, y, EDGE)
+            if any((x - cx) ** 2 + (y - cy) ** 2 <= far for cx, cy, far in ((5.0, 11.0, 14.0), (9.5, 10.0, 18.0), (13.0, 12.5, 9.0))):
+                c.put(x, y, SHADE if y > 11 else (58, 46, 82, 255))
+    return c
+
+
 def weight_icon():
     """The icon of Wabisuke's weight: a block of slate with a ring to lift it by."""
     c = Canvas(18, 18)
@@ -11315,6 +11328,7 @@ TEXTURES = {
     "mob_effect/senescencia.png": senescencia_icon,
     "mob_effect/rime.png": rime_icon,
     "mob_effect/weight.png": weight_icon,
+    "mob_effect/shade.png": shade_icon,
     "mob_effect/fear.png": fear_icon,
     "mob_effect/lethal_dose.png": dose_icon,
     "mob_effect/brittle.png": brittle_icon,
@@ -11616,6 +11630,7 @@ TEXTURES.update(hollows.TEXTURES)
 TEXTURES.update(pets.TEXTURES)
 TEXTURES.update(rides.TEXTURES)
 TEXTURES.update(fish.TEXTURES)
+TEXTURES.update(own_sword.TEXTURES)
 TEXTURES.update(tank.TEXTURES)
 TEXTURES.update(trophies.TEXTURES)
 TEXTURES.update(food.TEXTURES)
@@ -11644,13 +11659,13 @@ def main(argv):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(encode(canvas))
             print("wrote", path)
-    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES, **treasure.FILES, **fish.FILES, **tank.FILES}.items():
+    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES, **treasure.FILES, **fish.FILES, **tank.FILES, **own_sword.FILES}.items():
         path, text = ASSETS.parent / name, write()
         if not check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
         elif not path.is_file() or path.read_text(encoding="utf-8") != text:
-            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py, ornaments.py, treasure.py, fish.py or tank.py writes" % path)
+            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py, ornaments.py, treasure.py, fish.py, tank.py or own_sword.py writes" % path)
     if stale:
         print("Placeholder textures are out of date. Run python3 tools/art/make_placeholders.py", file=sys.stderr)
         for line in stale:

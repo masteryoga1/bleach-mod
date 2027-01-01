@@ -39,6 +39,7 @@ import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.item.FireworkShellItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModBlockEntities;
+import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -47,6 +48,7 @@ import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.Rides;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
+import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.IntStream;
@@ -231,10 +233,14 @@ public final class BleachClient {
         event.register(RideKeys.WHISTLE);
     }
 
-    /** A firework bears the two colours it bursts into. */
+    /** A firework bears the two colours it bursts into, and a sword of a player's own making those it was given. */
     private static void registerItemColours(RegisterColorHandlersEvent.Item event) {
         event.register((stack, layer) -> layer == 0 ? -1 : 0xFF000000 | (layer == 1 ? FireworkShellItem.kind(stack).colour() : FireworkShellItem.kind(stack).second()),
                 ModItems.FIREWORK_SHELL.get());
+        event.register((stack, layer) -> {
+            SwordColours own = stack.get(ModComponents.SWORD_COLOURS.get());
+            return own == null ? -1 : own.layer(layer);
+        }, ModItems.ASAUCHI.get());
     }
 
     /**

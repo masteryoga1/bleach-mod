@@ -1,6 +1,8 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.soul.OwnSwords;
 import javax.annotation.Nullable;
+import net.minecraft.util.FastColor;
 
 /**
  * How a sheathed zanpakutō looks, chosen by the model number of the blade (its
@@ -68,6 +70,11 @@ public record SheathLook(boolean onBack, int saya, int fitting, int tsuka, float
     public static SheathLook forModel(int model) {
         if (model < 0) {
             return null;
+        }
+        int hilt = OwnSwords.sheathedColour(model, true);
+        if (hilt >= 0) { // One its owner made up: its saya is a darker shade of its power.
+            int power = OwnSwords.sheathedColour(model, false);
+            return new SheathLook(false, FastColor.ARGB32.lerp(0.62F, power, 0x0A0A10) & 0xFFFFFF, 0xC49C3A, hilt, 0.72F, 0.09F);
         }
         return switch (model) {
             case 1 -> ZANGETSU;

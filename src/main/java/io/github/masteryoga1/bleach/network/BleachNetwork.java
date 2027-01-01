@@ -122,8 +122,9 @@ public final class BleachNetwork {
      * 83: which of the passers-by dance along.
      * 86: the fish book.
      * 87: what Grandpa Nagi does.
+     * 88: the colours of a sword somebody made up.
      */
-    private static final String VERSION = "87";
+    private static final String VERSION = "88";
 
     private BleachNetwork() {
     }
