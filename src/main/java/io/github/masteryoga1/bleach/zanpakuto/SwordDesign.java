@@ -125,6 +125,11 @@ public record SwordDesign(String name, String call, String bankai, int blade, in
                 && might == other.might;
     }
 
+    /** The same to look at and to call, but it does all that the other does. */
+    public SwordDesign doing(SwordDesign other) {
+        return with(other.element).with(other.first).with(other.second).with(other.feel).with(other.might);
+    }
+
     /** The same with this part in place of the one of its kind. */
     public SwordDesign with(Part part) {
         return new SwordDesign(name, call, bankai, blade, power, hilt, metal, part instanceof Shape to ? to : shape,

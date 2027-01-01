@@ -150,6 +150,8 @@ public final class OwnSwordTests {
             SwordDesign any = SwordDesign.random(helper.getLevel().random);
             helper.assertTrue(SwordNames.clean(any.name(), "").equals(any.name()) && any.bankai().endsWith(any.name()),
                     "one by chance is " + any);
+            SwordDesign does = ONE.doing(any);
+            helper.assertTrue(does.fightsAs(any) && does.doing(ONE).equals(ONE) && any.doing(any).equals(any), "one that does as " + any + " is " + does);
         }
         helper.succeed();
     }
