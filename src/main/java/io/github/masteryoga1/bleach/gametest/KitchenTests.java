@@ -5,6 +5,8 @@ import com.mojang.serialization.JsonOps;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
+import io.github.masteryoga1.bleach.block.FridgeBlock;
+import io.github.masteryoga1.bleach.block.FridgeBlockEntity;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlockEntity;
 import io.github.masteryoga1.bleach.block.StoveBlock;
@@ -36,9 +38,11 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -46,6 +50,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -53,6 +58,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -379,6 +386,104 @@ public final class KitchenTests {
             helper.assertTrue(helper.getBlockState(pot).isAir() && dropped.size() == (whole ? 1 : 0) && dropped.stream().allMatch(Cooked::isYummy), (whole ? "a whole" : "a begun") + " pot leaves " + dropped);
             helper.getEntities(EntityType.ITEM).forEach(ItemEntity::discard);
         }
+        helper.succeed();
+    }
+
+    private static FridgeBlockEntity fridge(GameTestHelper helper, BlockPos at) {
+        BlockState lower = ModBlocks.FRIDGE.get().defaultBlockState();
+        helper.setBlock(at, lower);
+        helper.setBlock(at.above(), lower.setValue(FridgeBlock.HALF, DoubleBlockHalf.UPPER));
+        return helper.getBlockEntity(at);
+    }
+
+    /** A stove cooks of the cook's bag and of every fridge near it, not of one far off. */
+    @GameTest(template = "field")
+    public static void theFridgeCounts(GameTestHelper helper) {
+        ServerPlayer cook = FriendsTests.soul(helper, 4.5, 6.5);
+        stove(helper, STOVE);
+        BlockPos at = helper.absolutePos(STOVE);
+        helper.assertFalse(Kitchen.board(cook, at).fridge(), "a fridge is there before one is");
+        cook.getInventory().clearContent();
+        List<ItemStack> things = new ArrayList<>(List.of(new ItemStack(Items.WHEAT, 2), new ItemStack(Items.SUGAR), new ItemStack(Items.HONEY_BOTTLE)));
+        FridgeBlockEntity near = fridge(helper, STOVE.east(2)), other = fridge(helper, STOVE.west(3));
+        near.setItem(5, things.removeFirst());
+        helper.assertTrue(Kitchen.board(cook, at).fridge() && times(cook, at, Dish.TAIYAKI) == 0, "half of it is enough");
+        for (int i = 0; i < things.size(); i++) {
+            other.setItem(i, things.get(i));
+        }
+        helper.assertTrue(times(cook, at, Dish.TAIYAKI) == 1, "two fridges hold enough for " + times(cook, at, Dish.TAIYAKI));
+        Kitchen.act(cook, at, Optional.of(id(Dish.TAIYAKI)), 1);
+        helper.assertTrue(helper.<StoveBlockEntity>getBlockEntity(STOVE).dish().is(item(Dish.TAIYAKI)), "nothing is cooked of it");
+        helper.assertTrue(near.isEmpty() && other.isEmpty() && cook.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "left are " + near.stacks() + ", " + other.stacks() + " and " + cook.getInventory().items);
+        List<FridgeBlockEntity> all = FridgeBlockEntity.near(helper.getLevel(), at.east(2 + FridgeBlockEntity.NEAR)), up = FridgeBlockEntity.near(helper.getLevel(), at.above(FridgeBlockEntity.NEAR_UP + 1));
+        helper.assertTrue(all.contains(near) && !all.contains(other) && !up.contains(near), "it reaches too far");
+        helper.succeed();
+    }
+
+    private static int times(ServerPlayer cook, BlockPos stove, Dish dish) {
+        return Kitchen.board(cook, stove).cards().stream().filter(card -> card.recipe().equals(id(dish))).findFirst().orElseThrow().times();
+    }
+
+    /** Either half opens both doors, all of it is saved, and it lies there once the fridge is broken. */
+    @GameTest(template = "field")
+    public static void aFridgeKeepsThings(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 6.5);
+        FridgeBlockEntity fridge = fridge(helper, STOVE);
+        use(helper, player, STOVE.above());
+        helper.assertTrue(player.containerMenu instanceof ChestMenu menu && menu.getContainer() == fridge, "it does not open");
+        helper.assertTrue(helper.getBlockState(STOVE).getValue(FridgeBlock.OPEN) && helper.getBlockState(STOVE.above()).getValue(FridgeBlock.OPEN), "its doors stay shut");
+        player.closeContainer();
+        helper.assertFalse(helper.getBlockState(STOVE).getValue(FridgeBlock.OPEN) || helper.getBlockState(STOVE.above()).getValue(FridgeBlock.OPEN), "its doors stay open");
+        fridge.setItem(3, new ItemStack(Items.COD, 7));
+        BlockEntity read = BlockEntity.loadStatic(helper.absolutePos(STOVE), helper.getBlockState(STOVE), fridge.saveWithFullMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+        helper.assertTrue(read instanceof FridgeBlockEntity other && other.getItem(3).is(Items.COD) && other.getItem(3).getCount() == 7, "it forgets what is in it");
+        helper.getLevel().destroyBlock(helper.absolutePos(STOVE.above()), true);
+        List<ItemStack> lie = helper.getEntities(EntityType.ITEM).stream().map(ItemEntity::getItem).toList();
+        helper.assertTrue(helper.getBlockState(STOVE).isAir() && lie.stream().filter(stack -> stack.is(ModItems.FRIDGE)).count() == 1 && lie.stream().filter(stack -> stack.is(Items.COD)).mapToInt(ItemStack::getCount).sum() == 7, "broken it leaves " + lie);
+        helper.succeed();
+    }
+
+    /** What a family has in its fridge: food, there for the stove as much as for who opens it. */
+    @GameTest(template = "field")
+    public static void aFamilysFridgeIsStocked(GameTestHelper helper) {
+        for (int i = 1; i <= 20; i++) {
+            FridgeBlockEntity fridge = fridge(helper, STOVE);
+            fridge.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, BleachMod.id("chests/karakura_fridge")), i);
+            List<ItemStack> in = FridgeBlockEntity.near(helper.getLevel(), helper.absolutePos(STOVE)).getFirst().stacks().stream().filter(stack -> !stack.isEmpty()).toList();
+            helper.assertTrue(in.size() >= 3 && fridge.getLootTable() == null, "in it are " + in);
+            fridge.clearContent();
+            helper.setBlock(STOVE, Blocks.AIR);
+            helper.setBlock(STOVE.above(), Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    /** It makes ice of a bucket of water, and none where there is no room or no water. */
+    @GameTest(template = "field", timeoutTicks = FridgeBlockEntity.FREEZES * 2 + 40)
+    public static void itMakesIce(GameTestHelper helper) {
+        FridgeBlockEntity wet = fridge(helper, STOVE), dry = fridge(helper, STOVE.east(2)), full = fridge(helper, STOVE.west(2));
+        wet.setItem(0, new ItemStack(Items.WATER_BUCKET));
+        for (int i = 0; i < full.getContainerSize(); i++) {
+            full.setItem(i, new ItemStack(Items.WATER_BUCKET));
+        }
+        helper.succeedWhen(() -> helper.assertTrue(wet.getItem(0).is(Items.WATER_BUCKET) && wet.getItem(1).is(Items.ICE) && wet.getItem(1).getCount() == 2 && wet.getItem(2).isEmpty() && dry.isEmpty() && full.countItem(Items.ICE) == 0,
+                "in it are " + wet.stacks()));
+    }
+
+    /** One thing stands on a counter, and comes back to an empty hand. */
+    @GameTest(template = "field")
+    public static void aCounterShowsOneThing(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 6.5);
+        helper.setBlock(STOVE, ModBlocks.COUNTER.get());
+        ItemStack held = new ItemStack(item(Dish.MOCHI), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        BlockPos at = helper.absolutePos(STOVE);
+        player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        DisplayBlockEntity counter = helper.getBlockEntity(STOVE);
+        helper.assertTrue(held.getCount() == 1 && counter.items().size() == 1 && counter.items().getFirst().is(item(Dish.MOCHI)), "on it stands " + counter.items());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        use(helper, player, STOVE);
+        helper.assertTrue(counter.items().getFirst().isEmpty() && player.getInventory().countItem(item(Dish.MOCHI)) == 1, "it does not come back");
         helper.succeed();
     }
 

@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 /**
- * A dish cooked on a stove from so many of each thing, out of the cook's own bag. In a data pack:
+ * A dish cooked on a stove from so many of each thing, out of the cook's own bag and the fridges by it. In a data pack:
  * <pre>
  * {"type": "bleach:kitchen", "ingredients": [{"item": "minecraft:wheat_seeds", "count": 4}, {"item": "minecraft:dried_kelp"}],
  *  "result": {"id": "bleach:onigiri", "count": 2}}

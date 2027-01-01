@@ -1,5 +1,7 @@
 package io.github.masteryoga1.bleach.world.gen;
 
+import io.github.masteryoga1.bleach.block.FridgeBlock;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
@@ -13,11 +15,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
@@ -207,6 +210,28 @@ public final class Brush {
     /** A chest that is filled from this table as it is first opened. */
     public void chest(int x, int y, int z, Direction facing, ResourceKey<LootTable> table, long seed) {
         set(x, y, z, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing));
+        stock(x, y, z, table, seed);
+    }
+
+    /** A fridge, both its halves, that is filled from this table as it is first opened or cooked from. */
+    public void fridge(int x, int y, int z, Direction facing, ResourceKey<LootTable> table, long seed) {
+        BlockState lower = facing(ModBlocks.FRIDGE.get(), facing);
+        set(x, y, z, lower);
+        set(x, y + 1, z, lower.setValue(FridgeBlock.HALF, DoubleBlockHalf.UPPER));
+        // All is in the lower half: a chunk being made would look for more in the upper one, and complain.
+        pos.set(worldX(x, z), this.y + y + 1, worldZ(x, z));
+        if (chunk.equals(new ChunkPos(pos))) {
+            level.getChunk(pos).removeBlockEntity(pos);
+        }
+        stock(x, y, z, table, seed);
+    }
+
+    /** A stove, a counter or another thing with a front, turned this way. */
+    public static BlockState facing(Block block, Direction facing) {
+        return block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing);
+    }
+
+    private void stock(int x, int y, int z, ResourceKey<LootTable> table, long seed) {
         pos.set(worldX(x, z), this.y + y, worldZ(x, z));
         if (chunk.equals(new ChunkPos(pos)) && level.getBlockEntity(pos) instanceof RandomizableContainer container) {
             container.setLootTable(table, seed);

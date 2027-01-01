@@ -138,7 +138,9 @@ public final class ModItems {
     public static final DeferredItem<TemariItem> TEMARI = ITEMS.register("temari", () -> new TemariItem(new Item.Properties().stacksTo(1).fireResistant()));
     public static final DeferredItem<BlockItem> TROPHY_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.TROPHY_SHELF);
     public static final DeferredItem<BlockItem> STOVE = ITEMS.registerSimpleBlockItem(ModBlocks.STOVE);
-    /** What is cooked on it. */
+    public static final DeferredItem<DoubleHighBlockItem> FRIDGE = ITEMS.register("fridge", () -> new DoubleHighBlockItem(ModBlocks.FRIDGE.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> COUNTER = ITEMS.registerSimpleBlockItem(ModBlocks.COUNTER);
+    /** What is cooked on the stove. */
     public static final Map<Dish, DeferredItem<DishItem>> DISHES = new EnumMap<>(Dish.class);
 
     static {

@@ -5,11 +5,14 @@ import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.item.Cooked;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.recipe.KitchenRecipe;
+import io.github.masteryoga1.bleach.registry.BleachTags;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -225,7 +228,11 @@ public final class KitchenScreen extends Screen {
         int under = TOP + rowsSeen() * CELL + 3;
         long yummy = board.cards().stream().filter(Kitchen.Card::yummy).map(card -> dish(card).getItem()).distinct().count();
         PageLook.fitted(graphics, font, Component.translatable("screen.bleach.kitchen.stars", yummy, Kitchen.menu().size()).withColor(GOLD), left(), under, ACROSS * CELL, GOLD);
-        for (FormattedCharSequence line : font.split(Component.translatable("screen.bleach.kitchen.stir"), ACROSS * CELL)) {
+        List<FormattedCharSequence> hints = new ArrayList<>(font.split(Component.translatable("screen.bleach.kitchen.stir"), ACROSS * CELL));
+        if (board.fridge()) {
+            hints.addAll(0, font.split(Component.translatable("screen.bleach.kitchen.fridge").withStyle(ChatFormatting.AQUA), ACROSS * CELL));
+        }
+        for (FormattedCharSequence line : hints) {
             under += LINE;
             if (under + LINE > bottom()) {
                 break;
@@ -278,8 +285,12 @@ public final class KitchenScreen extends Screen {
         List<FormattedCharSequence> lines = new ArrayList<>();
         if (dish.getItem() instanceof Cooked item) {
             lines.addAll(font.split(item.words(false).getLast(), x + wide - beside));
-            if (minecraft.player != null && HollowPlayerLogic.isHollowPlayer(minecraft.player) && HollowPlayerLogic.cannotConsume(dish, minecraft.player)) {
-                lines = new ArrayList<>(font.split(Component.translatable("screen.bleach.kitchen.ash"), x + wide - beside));
+            if (minecraft.player != null && HollowPlayerLogic.isHollowPlayer(minecraft.player)) {
+                if (HollowPlayerLogic.cannotConsume(dish, minecraft.player)) {
+                    lines = new ArrayList<>(font.split(Component.translatable("screen.bleach.kitchen.ash"), x + wide - beside));
+                } else if (dish.is(BleachTags.HOLLOW_EDIBLE) || dish.is(ModItems.HOT_POT)) {
+                    lines.addAll(0, font.split(Component.translatable("screen.bleach.kitchen.fills_hollow"), x + wide - beside));
+                }
             }
         }
         for (FormattedCharSequence line : lines) {

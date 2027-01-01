@@ -3,9 +3,11 @@ package io.github.masteryoga1.bleach.registry;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.ArcadeMachineBlock;
 import io.github.masteryoga1.bleach.block.ClosetBlock;
+import io.github.masteryoga1.bleach.block.CounterBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
+import io.github.masteryoga1.bleach.block.FridgeBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
 import io.github.masteryoga1.bleach.block.LowTableBlock;
@@ -172,6 +174,10 @@ public final class ModBlocks {
     public static final DeferredBlock<StoveBlock> STOVE = BLOCKS.register("stove", () -> new StoveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
             .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(2.0F, 6.0F).noOcclusion().forceSolidOn()
             .lightLevel(state -> state.getValue(StoveBlock.PHASE).isHot() ? StoveBlock.LIGHT : 0)));
+    /** A fridge, two blocks high, whose things a stove near it cooks with. */
+    public static final DeferredBlock<FridgeBlock> FRIDGE = BLOCKS.register("fridge", () -> new FridgeBlock(display(MapColor.SNOW).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
+    /** A kitchen counter, with one thing on it. */
+    public static final DeferredBlock<CounterBlock> COUNTER = BLOCKS.register("counter", () -> new CounterBlock(display(MapColor.COLOR_BROWN)));
     /** A hot pot on its burner, for friends to eat of. */
     public static final DeferredBlock<HotPotBlock> HOT_POT = BLOCKS.register("hot_pot", () -> new HotPotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
             .strength(0.5F).sound(SoundType.DECORATED_POT).noOcclusion().lightLevel(state -> 5).pushReaction(PushReaction.DESTROY)));

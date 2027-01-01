@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/counter"
+    },
+    "facing=east": {
+      "model": "bleach:block/counter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/counter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/counter",
+      "y": 270
+    }
+  }
+}
