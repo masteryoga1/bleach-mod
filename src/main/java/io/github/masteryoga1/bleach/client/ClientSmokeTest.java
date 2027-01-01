@@ -1316,8 +1316,11 @@ public final class ClientSmokeTest {
                 expect(minecraft, minecraft.screen instanceof FriendsScreen page && page.hasCome() && page.rows().isEmpty(), "the Friends page never came");
                 shot(minecraft, "friends");
                 MatesHud.set(List.of());
+                minecraft.setScreen(new KeysScreen(null));
             }
             case 260 -> {
+                expect(minecraft, minecraft.screen instanceof KeysScreen page && page.lines().stream().anyMatch(line -> line.id().equals("devour") && line.now()), "the page of keys does not tell a Hollow how to eat");
+                shot(minecraft, "keys");
                 // Now a Shinigami, with a full reserve and nothing slowing them down.
                 minecraft.setScreen(null);
                 if (soul.isReiatsuReleased()) {
