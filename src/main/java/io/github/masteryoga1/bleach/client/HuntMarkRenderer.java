@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.HuntMark;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
@@ -26,6 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** What a treasure hunt has led to: a note that sways in the air, a cross of red boards with the ground dug up about it, or the chest, which rises out of that. */
 public final class HuntMarkRenderer extends EntityRenderer<HuntMark> {
     private static final BlockState BOARD = Blocks.RED_CONCRETE.defaultBlockState();
+    /** The least light the cross and the chest are seen in. */
+    private static final int LIT = 13;
     /** How long the cross's boards are, how wide and how thick. */
     private static final float LONG = 1.5F, BROAD = 0.3F, THICK = 0.06F;
     /** Where the clumps of earth come to lie, one after the other, and how big each is. */
@@ -57,11 +60,11 @@ public final class HuntMarkRenderer extends EntityRenderer<HuntMark> {
             case NOTE -> note(mark, mark.tickCount + partialTick, pose, buffer);
             case CROSS -> {
                 clumps(mark, mark.dug(), pose, buffer, light);
-                cross(mark.dug(), pose, buffer, light);
+                cross(mark.dug(), pose, buffer, lit(light));
             }
             case CHEST -> {
                 clumps(mark, 1.0F, pose, buffer, light);
-                chest(mark, partialTick, pose, buffer, light);
+                chest(mark, partialTick, pose, buffer, lit(light));
             }
         }
         super.render(mark, entityYaw, partialTick, pose, buffer, light);
@@ -77,6 +80,11 @@ public final class HuntMarkRenderer extends EntityRenderer<HuntMark> {
         pose.scale(0.9F, 0.9F, 0.9F);
         items.renderStatic(note, ItemDisplayContext.FIXED, 0xF000F0, OverlayTexture.NO_OVERLAY, pose, buffer, mark.level(), mark.getId());
         pose.popPose();
+    }
+
+    /** It can be seen by night and in the shade: a red cross that looks brown is hard to find. */
+    private static int lit(int light) {
+        return LightTexture.pack(Math.max(LightTexture.block(light), LIT), LightTexture.sky(light));
     }
 
     /** Two boards, which go down as it is dug at. */

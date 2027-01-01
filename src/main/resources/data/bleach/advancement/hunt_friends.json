@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hunt",
+  "display": {
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancements.bleach.hunt_friends.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hunt_friends.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "hunt_friends": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "hunt_friends"
+      }
+    }
+  }
+}

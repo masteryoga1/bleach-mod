@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.item;
 
+import io.github.masteryoga1.bleach.hunt.HuntPage;
 import io.github.masteryoga1.bleach.hunt.Hunts;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -16,8 +17,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * The map of a treasure hunt ({@link Hunts}). In hand it shows the clue there is now and how warm it is; used, it begins a hunt, or
- * says the clue once more; used as one sneaks, it helps. What it shows is its holder's own hunt, so any map does, and a lost one is no loss.
+ * The map of a treasure hunt ({@link Hunts}). In hand it shows the clue there is now and how warm it is; used, it takes what
+ * is hidden right by, or opens the page where a hunt begins ({@link HuntPage}); used as one sneaks, it helps. What it shows is its holder's own hunt, so any map does, and a lost one is no loss.
  */
 public final class TreasureMapItem extends Item {
     private static final int REST = 20;
@@ -35,7 +36,11 @@ public final class TreasureMapItem extends Item {
             }
             player.getCooldowns().addCooldown(this, REST);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8F, 1.1F);
-            Component not = player.isSecondaryUseActive() ? Hunts.help(hunter) : Hunts.read(hunter) ? null : Hunts.begin(hunter, false);
+            if (!player.isSecondaryUseActive()) {
+                HuntPage.open(hunter);
+                return InteractionResultHolder.sidedSuccess(held, false);
+            }
+            Component not = Hunts.help(hunter);
             if (not != null) {
                 hunter.sendSystemMessage(not.copy().withStyle(ChatFormatting.RED));
             }

@@ -65,7 +65,7 @@ public final class HuntHud {
         RenderSystem.enableBlend();
         graphics.blitSprite(PAPER, x, TOP, wide, high);
         int left = x + EDGE, y = TOP + EDGE;
-        graphics.drawString(font, view.clue() < Hunt.STOPS ? Component.translatable("hud.bleach.hunt.clue", view.clue(), Hunt.STOPS) : Component.translatable("hud.bleach.hunt.last"), left, y, view.clue() < Hunt.STOPS ? FAINT : RED, false);
+        graphics.drawString(font, view.clue() < Hunt.STOPS ? Component.translatable("hud.bleach.hunt.clue", view.clue(), Hunt.STOPS) : Component.translatable(view.clue() == Hunt.STOPS ? "hud.bleach.hunt.last" : "hud.bleach.hunt.open"), left, y, view.clue() < Hunt.STOPS ? FAINT : RED, false);
         if (view.clue() < Hunt.STOPS) {
             Component land = view.land().title();
             graphics.drawString(font, land, left + room - font.width(land), y, FAINT, false);
@@ -85,9 +85,9 @@ public final class HuntHud {
             int warmth = HuntView.warmth(view.heat());
             PageLook.bar(graphics, left + 1, y + 2, room - 2, 5, (float) view.heat() / HuntView.HOTTEST, WARMTH[warmth]);
             y += 10;
-            graphics.drawString(font, Component.translatable("hud.bleach.hunt.warmth." + warmth), left, y, warmth < 2 ? RED : INK, false);
-            if (view.trend() != 0) {
-                Component trend = Component.translatable("hud.bleach.hunt." + (view.trend() > 0 ? "warmer" : "colder"));
+            Component words = Component.translatable("hud.bleach.hunt.warmth." + warmth), trend = Component.translatable("hud.bleach.hunt." + (view.trend() > 0 ? "warmer" : "colder"));
+            graphics.drawString(font, words, left, y, warmth < 2 ? RED : INK, false);
+            if (view.trend() != 0 && font.width(words) + font.width(trend) + 4 <= room) {
                 graphics.drawString(font, trend, left + room - font.width(trend), y, view.trend() > 0 ? GREEN : FAINT, false);
             }
             y += LINE;

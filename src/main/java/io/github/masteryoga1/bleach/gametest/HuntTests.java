@@ -1,17 +1,20 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.HuntMark;
 import io.github.masteryoga1.bleach.hunt.Curio;
 import io.github.masteryoga1.bleach.hunt.Hunt;
 import io.github.masteryoga1.bleach.hunt.HuntLand;
+import io.github.masteryoga1.bleach.hunt.HuntPage;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
 import io.github.masteryoga1.bleach.hunt.HuntRecord;
 import io.github.masteryoga1.bleach.hunt.HuntStop;
 import io.github.masteryoga1.bleach.hunt.HuntView;
 import io.github.masteryoga1.bleach.hunt.Hunts;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -19,9 +22,12 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -181,7 +187,9 @@ public final class HuntTests {
     public static void aHuntLeadsFromNoteToTreasure(GameTestHelper helper) {
         ServerPlayer player = soul(helper, 3.5, 3.5, SoulState.SHINIGAMI), other = soul(helper, 6.5, 3.5, SoulState.SHINIGAMI);
         Hunt hunt = Hunts.begin(player, HuntLand.WILD, at(helper, 4, 9));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         Hunts.giveMap(player);
+        helper.assertTrue(player.getMainHandItem().is(ModItems.TREASURE_MAP) && player.getInventory().selected != 0 && player.getInventory().getItem(0).is(Items.STICK), "it does not hold the map it got");
         Hunts.giveMap(player);
         helper.assertTrue(player.getInventory().countItem(ModItems.TREASURE_MAP.get()) == 1, "it has " + player.getInventory().countItem(ModItems.TREASURE_MAP.get()) + " maps");
         helper.assertTrue("not.already".equals(key(Hunts.begin(player, false))), "it began another");
@@ -234,6 +242,7 @@ public final class HuntTests {
             had[1] = player.totalExperience;
             helper.assertTrue(player.getInventory().countItem(ModItems.CURIOS.get(curio).get()) == 1 && had[0] == BleachConfig.get(BleachConfig.HUNT_PAY) + BleachConfig.get(BleachConfig.HUNT_CLEVER_PAY) && had[1] > 0, "it was paid " + had[0]);
             helper.assertTrue(Hunts.of(player) == null && !chest.isRemoved(), "the hunt is not over, or the chest is gone at once");
+            helper.assertTrue(DangaiTests.earned(player, Milestones.HUNT) && DangaiTests.earned(player, Milestones.HUNT_CLEVER) && !DangaiTests.earned(player, Milestones.HUNT_FRIENDS) && !DangaiTests.earned(player, Milestones.HUNT_ALL), "it has earned the wrong things");
             chest.interact(player, InteractionHand.MAIN_HAND);
             helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == had[0], "it was paid twice");
         }).thenIdle(70).thenExecute(() -> helper.assertTrue(hunt.mark() == null, "the empty chest still stands there")).thenSucceed();
@@ -276,9 +285,16 @@ public final class HuntTests {
             helper.assertTrue(second.getInventory().countItem(Items.EMERALD) == 0 && SoulLogic.get(second).hollow().souls() > souls, "a Hollow got no souls for it");
             helper.assertTrue(first.getInventory().countItem(Items.EMERALD) == BleachConfig.get(BleachConfig.HUNT_PAY), "who had help was paid as one without");
             helper.assertTrue(Hunts.of(first) == null && Hunts.of(third) == hunt && "not.friend_none".equals(key(Hunts.join(first, third))), "it is over for the wrong one");
+            helper.assertTrue(DangaiTests.earned(first, Milestones.HUNT_FRIENDS) && !DangaiTests.earned(first, Milestones.HUNT_CLEVER), "a hunt with friends and with help earned the wrong things");
+            // The third has had its big treasures for today, and eleven of the twelve there are.
+            List<String> most = Arrays.stream(Curio.values()).filter(curio -> curio != HuntLand.SANDS.curios().getFirst()).map(Curio::getSerializedName).toList();
+            third.setData(SoulAttachments.HUNTS, new HuntRecord(most, 0, 0, KidoLogic.lessonDay(helper.getLevel().getGameTime(), third.server.overworld().getDayTime()), BleachConfig.get(BleachConfig.HUNTS_A_DAY)));
             hunt.openedAt(hunt.mark().level().getGameTime() - 20 * 60 * 20);
-        }).thenWaitUntil(() -> helper.assertTrue(Hunts.record(third).hunts() == 1 && Hunts.of(third) == null, "the treasure was not kept for who did not come")).thenExecute(() ->
-                helper.assertTrue(Hunts.record(first).hunts() == 1, "one was paid twice")).thenSucceed();
+        }).thenWaitUntil(() -> helper.assertTrue(Hunts.record(third).hunts() == 1 && Hunts.of(third) == null, "the treasure was not kept for who did not come")).thenExecute(() -> {
+            helper.assertTrue(Hunts.record(first).hunts() == 1, "one was paid twice");
+            helper.assertTrue(Hunts.record(third).had() == Curio.values().length && DangaiTests.earned(third, Milestones.HUNT_ALL), "the last of the twelve was not in it");
+            helper.assertTrue(third.getInventory().countItem(Items.EMERALD) == 0 && Hunts.record(third).todayOn(Hunts.record(third).day()) == BleachConfig.get(BleachConfig.HUNTS_A_DAY) + 1, "a fourth big treasure on one day");
+        }).thenSucceed();
     }
 
     /** One that leaves has no more of it, and the last to leave ends it; help comes in two parts where there is a riddle. */
@@ -293,6 +309,40 @@ public final class HuntTests {
             HuntMark mark = hunt.mark();
             helper.assertTrue(mark.isCurrentlyGlowing() && Hunts.leave(player) && Hunts.of(player) == null && mark.isRemoved(), "what was hidden is still there");
         }).thenSucceed();
+    }
+
+    /** The page shows where one is, whose hunt one may come to and the clue there is, and does what its buttons say. */
+    @GameTest(template = "field", skyAccess = true)
+    public static void thePageKnowsTheHunt(GameTestHelper helper) {
+        ServerPlayer first = soul(helper, 3.5, 3.5, SoulState.SHINIGAMI), second = soul(helper, 6.5, 3.5, SoulState.HUMAN);
+        FriendsTests.team(helper, first, second);
+        HuntPage.Board board = HuntPage.of(first);
+        helper.assertTrue(board.land().equals(Optional.of(HuntLand.WILD)) && board.not().isEmpty() && board.now().isEmpty() && board.had() == 0 && !board.map(), "before a hunt the page says " + board);
+        first.setData(SoulAttachments.HUNTS, new HuntRecord(List.of(Curio.values()[4].getSerializedName()), 1, 0, 0L, 0));
+        HuntPage.act(first, HuntPage.Act.MAP, first.getUUID());
+        helper.assertTrue(first.getInventory().countItem(ModItems.TREASURE_MAP.get()) == 0, "one in no hunt got a map");
+        Hunt hunt = Hunts.begin(first, HuntLand.TOWN, new HuntStop("swings", helper.absolutePos(new BlockPos(4, 2, 8)), 0, 0));
+        HuntPage.act(first, HuntPage.Act.MAP, first.getUUID());
+        HuntPage.act(first, HuntPage.Act.HELP, first.getUUID());
+        board = HuntPage.of(first);
+        HuntPage.Now now = board.now().orElseThrow();
+        helper.assertTrue(board.map() && board.has(Curio.values()[4]) && !board.has(Curio.values()[3]) && now.clue() == 1 && now.help() == 1 && now.hint().isPresent() && now.names().size() == 1, "in a hunt the page says " + board);
+        helper.assertTrue(HuntPage.of(second).mates().stream().noneMatch(mate -> mate.id().equals(first.getUUID())), "it may come to one that hunts alone");
+        HuntPage.act(first, HuntPage.Act.FRIENDS, first.getUUID());
+        helper.assertTrue("not.asked".equals(key(Hunts.call(first))), "friends can be asked again at once");
+        helper.assertTrue(HuntPage.of(second).mates().getFirst().id().equals(first.getUUID()), "its friend's hunt is not the first it is shown");
+        HuntPage.act(second, HuntPage.Act.JOIN, UUID.randomUUID());
+        helper.assertTrue(Hunts.of(second) == null, "it came to nobody's hunt");
+        HuntPage.act(second, HuntPage.Act.JOIN, first.getUUID());
+        helper.assertTrue(Hunts.of(second) == hunt && HuntPage.of(second).now().orElseThrow().names().size() == 2 && HuntPage.of(second).mates().isEmpty(), "it did not come along");
+        HuntPage.act(first, HuntPage.Act.STOP, first.getUUID());
+        HuntPage.act(second, HuntPage.Act.STOP, first.getUUID());
+        helper.assertTrue(Hunts.of(first) == null && Hunts.of(second) == null && HuntPage.of(first).now().isEmpty(), "it goes on though both have stopped");
+        for (int way = 0; way < 8; way++) {
+            BlockPos there = new BlockPos(List.of(0, 1, 1, 1, 0, -1, -1, -1).get(way) * 50, 0, List.of(-1, -1, 0, 1, 1, 1, 0, -1).get(way) * 50);
+            helper.assertTrue(HuntStop.towards(BlockPos.ZERO, there) == way && HuntStop.towards(BlockPos.ZERO, there.offset(5, 9, -5)) == way, "the way " + way + " is told as " + HuntStop.towards(BlockPos.ZERO, there));
+        }
+        helper.succeed();
     }
 
     /** What goes on is kept with the world, and what can't be read is left out without harm to the rest. */
