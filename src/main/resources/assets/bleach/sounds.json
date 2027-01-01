@@ -2670,5 +2670,108 @@
       "bleach:festival/music1",
       "bleach:festival/music2"
     ]
+  },
+  "dance.count": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:festival/ka1",
+      "bleach:festival/ka2"
+    ]
+  },
+  "dance.disco1": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/disco1"
+    ]
+  },
+  "dance.disco2": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/disco2"
+    ]
+  },
+  "dance.disco3": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/disco3"
+    ]
+  },
+  "dance.disco4": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/disco4"
+    ]
+  },
+  "dance.bounce1": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/bounce1"
+    ]
+  },
+  "dance.bounce2": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/bounce2"
+    ]
+  },
+  "dance.bounce3": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/bounce3"
+    ]
+  },
+  "dance.bounce4": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/bounce4"
+    ]
+  },
+  "dance.lantern1": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/lantern1"
+    ]
+  },
+  "dance.lantern2": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/lantern2"
+    ]
+  },
+  "dance.lantern3": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/lantern3"
+    ]
+  },
+  "dance.lantern4": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/lantern4"
+    ]
+  },
+  "dance.rock1": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/rock1"
+    ]
+  },
+  "dance.rock2": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/rock2"
+    ]
+  },
+  "dance.rock3": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/rock3"
+    ]
+  },
+  "dance.rock4": {
+    "subtitle": "subtitles.bleach.dance",
+    "sounds": [
+      "bleach:dance/rock4"
+    ]
   }
 }

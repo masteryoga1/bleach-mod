@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,8 +16,9 @@ import net.minecraft.util.Mth;
  * {@code emote.bleach.<name>}, and what the body does in the client's {@code EmoteMoves}. The order is that of the page, poses first.
  */
 public enum Emote {
-    READY(false), POWER_UP(false), COOL(false), POINT(false), VICTORY(false), ARCHER(false), MASK(false), KNEEL(false), THINK(false), FLOAT(false), NAP(false), HELLO(false),
-    SHUFFLE(true), STOMP(true), CHICKEN(true), ROBOT(true), SPIN(true), LANTERNS(true), STARS(true), WIGGLE(true), OCEAN(true), DISCO(true), KICKS(true), GUITAR(true);
+    READY, POWER_UP, COOL, POINT, VICTORY, ARCHER, MASK, KNEEL, THINK, FLOAT, NAP, HELLO,
+    SHUFFLE(Tune.DISCO), STOMP(Tune.ROCK), CHICKEN(Tune.BOUNCE), ROBOT(Tune.DISCO), SPIN(Tune.LANTERN), LANTERNS(Tune.LANTERN), STARS(Tune.BOUNCE), WIGGLE(Tune.BOUNCE), OCEAN(Tune.LANTERN),
+    DISCO(Tune.DISCO), KICKS(Tune.ROCK), GUITAR(Tune.ROCK);
 
     /** How long a beat is, in ticks: every dance keeps the same time, so that all who dance are in step. */
     public static final int BEAT = 10;
@@ -24,15 +26,20 @@ public enum Emote {
     public static final int ROUND = 8;
     public static final StreamCodec<ByteBuf, Emote> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Emote::ordinal);
 
-    private final boolean dance;
+    @Nullable
+    private final Tune tune;
 
-    Emote(boolean dance) {
-        this.dance = dance;
+    Emote() {
+        this(null);
+    }
+
+    Emote(@Nullable Tune tune) {
+        this.tune = tune;
     }
 
     /** All the dances, or all the poses. */
     public static List<Emote> all(boolean dances) {
-        return Arrays.stream(values()).filter(each -> each.dance == dances).toList();
+        return Arrays.stream(values()).filter(each -> each.isDance() == dances).toList();
     }
 
     public static Optional<Emote> named(String key) {
@@ -41,7 +48,13 @@ public enum Emote {
 
     /** Whether it is a dance, or else a pose. */
     public boolean isDance() {
-        return dance;
+        return tune != null;
+    }
+
+    /** What is played to it, or null for a pose. */
+    @Nullable
+    public Tune tune() {
+        return tune;
     }
 
     public String key() {

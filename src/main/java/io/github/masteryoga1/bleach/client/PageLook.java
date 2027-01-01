@@ -18,6 +18,9 @@ final class PageLook {
             BleachMod.id("page/button_over"), BleachMod.id("page/button_off"));
     static final int TITLE = 0xFFE9C0;
     private static final int BRASS = 0xC9A45C, EDGE = 0xFF09090E, HOLLOW = 0xC0101018;
+    /** How high the top of a key is, and its colours, for one that does something now and one that does not. */
+    static final int CAP = 13;
+    private static final int CAP_EDGE = 0xFF0C0C10, CAP_TOP = 0xFFE8E4D8, CAP_FOOT = 0xFFA8A294, CAP_INK = 0xFF202028, ASLEEP_TOP = 0xFF6A6A72, ASLEEP_FOOT = 0xFF48484E, ASLEEP_INK = 0xFFC8C8D0;
     /** How many steps a rule fades away in. */
     private static final int STEPS = 12;
     /** A small diamond: how far each of its rows reaches to both sides. */
@@ -113,6 +116,21 @@ final class PageLook {
             graphics.fill(x + 1, top, x + 2, foot, lit(colour, 0.35F));
             graphics.fill(x + 1, top, x + wide - 1, top + 1, lit(colour, 0.55F));
         }
+    }
+
+    /** A key as on a keyboard, as wide as its words need, and no wider than there is room for. Returns where it ends. */
+    static int key(GuiGraphics graphics, Font font, Component words, int x, int y, int room, boolean awake) {
+        int wide = Mth.clamp(font.width(words) + 8, CAP + 1, room);
+        graphics.fill(x, y, x + wide, y + CAP + 2, CAP_EDGE);
+        graphics.fill(x + 1, y + 1, x + wide - 1, y + CAP + 1, awake ? CAP_FOOT : ASLEEP_FOOT);
+        graphics.fill(x + 1, y + 1, x + wide - 1, y + CAP - 1, awake ? CAP_TOP : ASLEEP_TOP);
+        float scale = Math.min(1.0F, (wide - 5) / (float) font.width(words));
+        graphics.pose().pushPose();
+        graphics.pose().translate(x + (wide - font.width(words) * scale) / 2.0F + 0.5F, y + 3 + font.lineHeight * (1.0F - scale) / 2.0F, 0.0F);
+        graphics.pose().scale(scale, scale, 1.0F);
+        graphics.drawString(font, words, 0, 0, awake ? CAP_INK : ASLEEP_INK, false);
+        graphics.pose().popPose();
+        return x + wide;
     }
 
     /** A colour this much nearer white, or, below 0, nearer black. */

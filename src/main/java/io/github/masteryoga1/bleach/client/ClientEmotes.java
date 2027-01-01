@@ -110,7 +110,7 @@ final class ClientEmotes {
         if (minecraft.level == null || player == null) {
             return;
         }
-        double behind = minecraft.level.getGameTime() - clock;
+        double before = clock, behind = minecraft.level.getGameTime() - clock;
         if (Math.abs(behind) > FAR) {
             clock += behind;
         } else if (!minecraft.isPaused() && minecraft.level.tickRateManager().runsNormally()) {
@@ -119,6 +119,17 @@ final class ClientEmotes {
         if (of(player) != null && moves(minecraft, player)) {
             stop(player);
         }
+        DanceParty.tick(minecraft, minecraft.level, player, before, clock);
+    }
+
+    /** Whether the camera is out to look at its player. */
+    static boolean isOutside() {
+        return outside;
+    }
+
+    /** The time all dances go by, in ticks. */
+    static double clock(float partialTick) {
+        return clock + partialTick;
     }
 
     /** Whether the player wants to do something else: go, jump, sneak, strike or use what it holds. */
@@ -150,6 +161,7 @@ final class ClientEmotes {
     /** Out of the world, and into another body: whatever it did is over. */
     static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
         ACTS.clear();
+        DanceParty.clear();
         look(false);
     }
 

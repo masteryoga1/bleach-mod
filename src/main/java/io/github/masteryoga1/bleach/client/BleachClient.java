@@ -159,6 +159,10 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onLeave);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onNewBody);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onTick);
+        NeoForge.EVENT_BUS.addListener(DanceParty::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(DanceMusic::onPlay);
+        NeoForge.EVENT_BUS.addListener(DanceCamera::onAngles);
+        NeoForge.EVENT_BUS.addListener(DanceCamera::onDistance);
         NeoForge.EVENT_BUS.addListener(RaceHud::onFov);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderStage);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderPlayer);
@@ -191,6 +195,7 @@ public final class BleachClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, MatesHud.ID, MatesHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, RaceHud.ID, RaceHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, HuntHud.ID, HuntHud::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, DanceParty.ID, DanceParty::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, JinzenOverlay.ID, JinzenOverlay::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, QuincyClient.POISON_LAYER_ID, QuincyClient::renderPoison);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, YearsOverlay.ID, YearsOverlay::render);

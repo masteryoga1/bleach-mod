@@ -23,7 +23,7 @@ import net.minecraft.util.Mth;
  * page for changing them.
  */
 public final class KeysScreen extends Screen {
-    private static final int MAX_PANEL = 400, TITLE_Y = 8, TOP = 24, LINE = 10, GAP = 6, CAP = 13, BAR_ROOM = 6;
+    private static final int MAX_PANEL = 400, TITLE_Y = 8, TOP = 24, LINE = 10, GAP = 6, CAP = PageLook.CAP, BAR_ROOM = 6;
     /** How wide the keys' column is, and how far above the bottom the buttons' top edge is, as the soul screen's Done. */
     private static final int KEYS = 74, BACK_TOP = 28, BUTTON = 20;
     /** How high a row of the game's own list of keys is. */
@@ -33,7 +33,6 @@ public final class KeysScreen extends Screen {
     /** So many lines every soul has: its page, feeling for others, letting its power out, and poses and dances. */
     private static final int FEW = 4;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, DARK = 0x8A8A94, TEXT = 0xD8D8D8, GOLD = 0xFFD27F;
-    private static final int CAP_EDGE = 0xFF0C0C10, CAP_TOP = 0xFFE8E4D8, CAP_FOOT = 0xFFA8A294, CAP_INK = 0xFF202028, ASLEEP_TOP = 0xFF6A6A72, ASLEEP_FOOT = 0xFF48484E;
 
     @Nullable
     private final Screen parent;
@@ -152,13 +151,13 @@ public final class KeysScreen extends Screen {
     private int line(GuiGraphics graphics, KeyBook.Line line, int left, int y, int wide) {
         int x = left;
         if (line.press().sneaks()) {
-            x = cap(graphics, Component.translatable("screen.bleach.keys.sneak"), x, y, KEYS - CAP - 14, line.now());
+            x = PageLook.key(graphics, font, Component.translatable("screen.bleach.keys.sneak"), x, y, KEYS - CAP - 14, line.now());
             graphics.drawString(font, "+", x + 2, y + 3, GREY);
             x += 10;
         }
         // A key that was taken off its button says so in place of a letter.
         KeyMapping mapping = minecraft == null ? null : Arrays.stream(minecraft.options.keyMappings).filter(each -> each.getName().equals(line.key())).findFirst().orElse(null);
-        cap(graphics, mapping == null || mapping.isUnbound() ? Component.literal("?") : mapping.getTranslatedKeyMessage(), x, y, left + KEYS - 6 - x, line.now());
+        PageLook.key(graphics, font, mapping == null || mapping.isUnbound() ? Component.literal("?") : mapping.getTranslatedKeyMessage(), x, y, left + KEYS - 6 - x, line.now());
         int from = left + KEYS, room = wide - KEYS;
         Component name = line.title();
         PageLook.fitted(graphics, font, name, from, y, room, line.now() ? WHITE : GREY);
@@ -174,21 +173,6 @@ public final class KeysScreen extends Screen {
             y += LINE;
         }
         return y + GAP;
-    }
-
-    /** A key as on a keyboard, as wide as its words need, and no wider than there is room for. Returns where it ends. */
-    private int cap(GuiGraphics graphics, Component words, int x, int y, int room, boolean awake) {
-        int wide = Mth.clamp(font.width(words) + 8, CAP + 1, room);
-        graphics.fill(x, y, x + wide, y + CAP + 2, CAP_EDGE);
-        graphics.fill(x + 1, y + 1, x + wide - 1, y + CAP + 1, awake ? CAP_FOOT : ASLEEP_FOOT);
-        graphics.fill(x + 1, y + 1, x + wide - 1, y + CAP - 1, awake ? CAP_TOP : ASLEEP_TOP);
-        float scale = Math.min(1.0F, (wide - 5) / (float) font.width(words));
-        graphics.pose().pushPose();
-        graphics.pose().translate(x + (wide - font.width(words) * scale) / 2.0F + 0.5F, y + 3 + font.lineHeight * (1.0F - scale) / 2.0F, 0.0F);
-        graphics.pose().scale(scale, scale, 1.0F);
-        graphics.drawString(font, words, 0, 0, awake ? CAP_INK : 0xFFC8C8D0, false);
-        graphics.pose().popPose();
-        return x + wide;
     }
 
     @Override

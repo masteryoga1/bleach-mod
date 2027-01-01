@@ -13,6 +13,7 @@ public final class BleachClientConfig {
     public static final ModConfigSpec.DoubleValue CAMERA_SHAKE;
     public static final ModConfigSpec.BooleanValue SHOW_FRIENDS;
     public static final ModConfigSpec.BooleanValue EMOTE_CAMERA;
+    public static final ModConfigSpec.BooleanValue DANCE_MUSIC;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -33,6 +34,9 @@ public final class BleachClientConfig {
         EMOTE_CAMERA = builder
                 .comment("Whether you see yourself from outside while you strike a pose or dance.")
                 .define("emote_camera", true);
+        DANCE_MUSIC = builder
+                .comment("Whether you hear music where players dance. It is as loud as jukeboxes are set.")
+                .define("dance_music", true);
         SPEC = builder.build();
     }
 
@@ -57,6 +61,11 @@ public final class BleachClientConfig {
     /** Whether the camera steps out to look at a player that poses or dances, or the default before the config has loaded. */
     public static boolean emoteCamera() {
         return SPEC.isLoaded() ? EMOTE_CAMERA.get() : EMOTE_CAMERA.getDefault();
+    }
+
+    /** Whether there is music to a dance, or the default before the config has loaded. */
+    public static boolean danceMusic() {
+        return SPEC.isLoaded() ? DANCE_MUSIC.get() : DANCE_MUSIC.getDefault();
     }
 
     /** How much great powers shake the screen, from 0 to 1, or the default before the config has loaded. */
