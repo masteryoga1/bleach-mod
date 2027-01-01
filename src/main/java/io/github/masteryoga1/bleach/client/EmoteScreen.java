@@ -51,8 +51,8 @@ public final class EmoteScreen extends Screen {
     /** The one shown in the middle, and since when. */
     private Emote shown = last != null ? last : Emote.SHUFFLE;
     private long since = Util.getMillis();
-    /** Whether the key that opened it was let go since, and was struck again: one held down goes on being struck. */
-    private boolean letGo, struck;
+    /** Whether the key that opened it has been let go, and was struck again: one held down goes on being struck. */
+    private boolean letGo = !BleachClient.EMOTE_KEY.isDown(), struck;
 
     public EmoteScreen(@Nullable Screen parent) {
         super(Component.translatable("screen.bleach.emote"));

@@ -30,10 +30,10 @@ public record EmoteActPayload(Optional<Emote> emote) implements CustomPacketPayl
         if (context.player() instanceof ServerPlayer player) {
             payload.emote().ifPresentOrElse(emote -> {
                 // No hand is so quick, and all who see it are told of each.
-                if (player.getData(SoulAttachments.EMOTE_ASKED) + LEAST > player.level().getGameTime()) {
+                if (player.getData(SoulAttachments.EMOTE_ASKED) + LEAST > player.server.getTickCount()) {
                     return;
                 }
-                player.setData(SoulAttachments.EMOTE_ASKED, player.level().getGameTime());
+                player.setData(SoulAttachments.EMOTE_ASKED, player.server.getTickCount());
                 Component not = Emotes.start(player, emote);
                 if (not != null) {
                     player.displayClientMessage(not, true);
