@@ -32,6 +32,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -435,6 +436,12 @@ public final class Pets {
         if (event.getEntity() instanceof ServerPlayer player) {
             dismiss(player);
         }
+    }
+
+    /** A stopping server saves the players without a word of their leaving, so what the pets carry is given back before that. */
+    @SubscribeEvent
+    static void onServerStopping(ServerStoppingEvent event) {
+        event.getServer().getPlayerList().getPlayers().forEach(Pets::dismiss);
     }
 
     @SubscribeEvent

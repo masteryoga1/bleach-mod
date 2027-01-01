@@ -177,6 +177,16 @@ public final class PetScreen extends Screen {
         ask(PetPage.Act.LOOK, "");
     }
 
+    /** Whoever is writing goes on writing in a window of another size. */
+    @Override
+    protected void repositionElements() {
+        boolean writing = name != null && name.isFocused();
+        super.repositionElements();
+        if (writing && name.visible) {
+            setFocused(name);
+        }
+    }
+
     private void ask(PetPage.Act act, String words) {
         BleachNetwork.requestPetAct(act, chosen, words);
     }
