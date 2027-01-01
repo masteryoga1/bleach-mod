@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.world.gen.LasNochesStructure;
 import io.github.masteryoga1.bleach.world.gen.PalacePiece;
 import io.github.masteryoga1.bleach.world.gen.PalaceStructure;
 import io.github.masteryoga1.bleach.world.gen.RadialDensity;
+import io.github.masteryoga1.bleach.world.gen.PondFeature;
 import io.github.masteryoga1.bleach.world.gen.ReiokyuFeature;
 import io.github.masteryoga1.bleach.world.gen.SchattenCityFeature;
 import io.github.masteryoga1.bleach.world.gen.WahrweltFeature;
@@ -56,6 +57,9 @@ public final class ModWorldgen {
     /** {@code bleach:dangai_lane}, which the Dangai's biome places. */
     public static final DeferredHolder<Feature<?>, DangaiLaneFeature> DANGAI_LANE =
             FEATURES.register("dangai_lane", DangaiLaneFeature::new);
+    /** {@code bleach:pond}, which the Rukongai's biomes place. */
+    public static final DeferredHolder<Feature<?>, PondFeature> POND = FEATURES.register("pond", PondFeature::new);
+
     /** {@code bleach:hell_chain} and {@code bleach:hell_bones}, which Hell's biome places. */
     public static final DeferredHolder<Feature<?>, HellChainFeature> HELL_CHAIN =
             FEATURES.register("hell_chain", HellChainFeature::new);

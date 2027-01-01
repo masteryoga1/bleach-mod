@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:fish",
+  "display": {
+    "icon": {
+      "id": "bleach:sand_skipper"
+    },
+    "title": {
+      "translate": "advancements.bleach.fish_sand.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.fish_sand.description"
+    }
+  },
+  "criteria": {
+    "fish_sand": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "fish_sand"
+      }
+    }
+  }
+}

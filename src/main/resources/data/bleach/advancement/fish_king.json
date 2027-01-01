@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:fish",
+  "display": {
+    "icon": {
+      "id": "bleach:king_catfish"
+    },
+    "title": {
+      "translate": "advancements.bleach.fish_king.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.fish_king.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "fish_king": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "fish_king"
+      }
+    }
+  }
+}

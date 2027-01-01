@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "/": [
+      {
+        "item": "minecraft:stick"
+      },
+      {
+        "item": "minecraft:bone"
+      }
+    ],
+    "S": {
+      "item": "minecraft:string"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "pattern": [
+    "  /",
+    " /S",
+    "/ P"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bleach:spirit_rod"
+  }
+}

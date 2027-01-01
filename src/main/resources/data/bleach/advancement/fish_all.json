@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:fish_king",
+  "display": {
+    "icon": {
+      "id": "bleach:lava_dragon"
+    },
+    "title": {
+      "translate": "advancements.bleach.fish_all.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.fish_all.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "fish_all": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "fish_all"
+      }
+    }
+  }
+}

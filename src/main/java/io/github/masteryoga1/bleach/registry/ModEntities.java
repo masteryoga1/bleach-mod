@@ -137,6 +137,7 @@ import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.entity.Sphere;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.SpiritFloat;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.entity.SplitStaff;
 import io.github.masteryoga1.bleach.entity.SpunBlade;
@@ -1667,6 +1668,18 @@ public final class ModEntities {
                     .eyeHeight(0.2F)
                     .clientTrackingRange(4)
                     .build(BleachMod.id("koi").toString()));
+
+    /** The float of a spirit rod. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SpiritFloat>> SPIRIT_FLOAT =
+            ENTITY_TYPES.register("spirit_float", () -> EntityType.Builder
+                    .<SpiritFloat>of(SpiritFloat::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build(BleachMod.id("spirit_float").toString()));
 
     /** A little spirit, wild or a player's: no creature, and never saved, as what one is lives with its friend. */
     public static final DeferredHolder<EntityType<?>, EntityType<SpiritPet>> SPIRIT_PET =

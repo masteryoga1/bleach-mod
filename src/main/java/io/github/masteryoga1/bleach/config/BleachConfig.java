@@ -47,6 +47,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue RIDES;
     public static final ModConfigSpec.DoubleValue RIDE_MINUTES, RIDE_SPEED;
     public static final ModConfigSpec.IntValue RIDE_REST;
+    public static final ModConfigSpec.BooleanValue FISHING;
+    public static final ModConfigSpec.DoubleValue FISHING_WAIT;
     public static final ModConfigSpec.DoubleValue MEAL_MINUTES;
     public static final ModConfigSpec SPEC;
 
@@ -6273,6 +6275,15 @@ public final class BleachConfig {
                         + " it has no friend of a kind that lives there; three times as often for one that has none at all. Not with"
                         + " mob spawning off. 0 for never.")
                 .defineInRange("wild_minutes", 6.0, 0.0, 100_000.0);
+        builder.pop();
+
+        builder.push("fishing");
+        FISHING = builder
+                .comment("Whether players may catch spirit fish with a spirit rod.")
+                .define("enabled", true);
+        FISHING_WAIT = builder
+                .comment("How long one waits for a bite: 1 is some nine seconds, 2 nearly twice as long.")
+                .defineInRange("wait", 1.0, 0.1, 20.0);
         builder.pop();
 
         builder.push("rides");

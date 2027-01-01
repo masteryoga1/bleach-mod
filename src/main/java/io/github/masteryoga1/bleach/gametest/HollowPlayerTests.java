@@ -762,9 +762,9 @@ public final class HollowPlayerTests {
                 new ItemStack(Items.TOTEM_OF_UNDYING))) {
             helper.assertFalse(HollowPlayerLogic.cannotConsume(other, player), "a Hollow cannot have " + other);
         }
-        // One thing in the mod's own data: a pack may add to it.
-        helper.assertTrue(BuiltInRegistries.ITEM.getTag(BleachTags.HOLLOW_EDIBLE).filter(set -> set.size() == 1).isPresent()
-                && !HollowPlayerLogic.cannotConsume(new ItemStack(ModItems.DISHES.get(Dish.BONE_BROTH).get()), player), "a Hollow can eat more or less than a broth of bones");
+        // A broth and the spirit fish but for their kings in the mod's own data: a pack may add to it.
+        helper.assertTrue(BuiltInRegistries.ITEM.getTag(BleachTags.HOLLOW_EDIBLE).filter(set -> set.size() == 16).isPresent()
+                && !HollowPlayerLogic.cannotConsume(new ItemStack(ModItems.DISHES.get(Dish.BONE_BROTH).get()), player), "a Hollow can eat more or less than a broth of bones and raw spirit fish");
 
         // A cake straight from the block: a hungry Hollow takes no bite, where a hungry Human does.
         BlockPos cake = helper.absolutePos(new BlockPos(8, 2, 8));

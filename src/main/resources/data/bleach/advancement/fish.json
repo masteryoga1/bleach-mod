@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:spirit_rod"
+    },
+    "title": {
+      "translate": "advancements.bleach.fish.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.fish.description"
+    }
+  },
+  "criteria": {
+    "fish": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "fish"
+      }
+    }
+  }
+}

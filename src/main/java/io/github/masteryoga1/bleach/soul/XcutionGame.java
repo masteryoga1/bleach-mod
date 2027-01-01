@@ -222,7 +222,7 @@ public final class XcutionGame {
     }
 
     /** Shows this across a soul's screen for a moment. */
-    static void title(ServerPlayer soul, Component title, Component under) {
+    public static void title(ServerPlayer soul, Component title, Component under) {
         title(soul, title, under, SENT_HOME_TICKS - 20);
     }
 
