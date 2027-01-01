@@ -30,7 +30,7 @@ public enum FunThing {
     HUNT("treasure", true, ModItems.TREASURE_MAP, "treasure_map"),
     PET("pets", true, ModItems.TEMARI, "temari"),
     RIDE("rides", true, () -> Items.SADDLE),
-    FISH("fish", true, ModItems.SPIRIT_ROD, "spirit_rod"),
+    FISH("fish", true, ModItems.SPIRIT_ROD, "spirit_rod", "fish_tank"),
     EMOTE("emote", true, () -> Items.JUKEBOX),
     FESTIVAL("festival", false, ModItems.RED_FESTIVAL_LANTERN, "festival_poster", "firework_tube", "firework_shell_star", "sparkler"),
     COOK("", false, ModItems.STOVE, "stove", "fridge", "counter"),

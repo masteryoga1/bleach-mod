@@ -4,6 +4,7 @@
     "minecraft:salmon",
     "minecraft:cooked_cod",
     "minecraft:cooked_salmon",
-    "minecraft:tropical_fish"
+    "minecraft:tropical_fish",
+    "#bleach:kitchen/spirit_fish"
   ]
 }

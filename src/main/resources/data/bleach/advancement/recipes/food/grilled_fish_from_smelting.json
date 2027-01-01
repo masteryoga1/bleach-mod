@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "bleach:grilled_fish_from_smelting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_fish": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#bleach:kitchen/spirit_fish"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_fish"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "bleach:grilled_fish_from_smelting"
+    ]
+  }
+}

@@ -26,7 +26,7 @@ public final class ModBlockEntities {
 
     /** What stands on a sword rack, a trophy shelf, a low table or a counter. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DisplayBlockEntity>> DISPLAY = BLOCK_ENTITIES.register("display",
-            () -> BlockEntityType.Builder.of(DisplayBlockEntity::new, ModBlocks.SWORD_RACK.get(), ModBlocks.TROPHY_SHELF.get(), ModBlocks.LOW_TABLE.get(), ModBlocks.COUNTER.get()).build(null));
+            () -> BlockEntityType.Builder.of(DisplayBlockEntity::new, ModBlocks.SWORD_RACK.get(), ModBlocks.TROPHY_SHELF.get(), ModBlocks.LOW_TABLE.get(), ModBlocks.COUNTER.get(), ModBlocks.FISH_TANK.get()).build(null));
 
     /** What cooks on a stove. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StoveBlockEntity>> STOVE = BLOCK_ENTITIES.register("stove",

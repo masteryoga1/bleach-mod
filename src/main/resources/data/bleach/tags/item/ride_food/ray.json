@@ -8,6 +8,7 @@
     "minecraft:kelp",
     "minecraft:dried_kelp",
     "minecraft:seagrass",
-    "minecraft:sea_pickle"
+    "minecraft:sea_pickle",
+    "#bleach:kitchen/spirit_fish"
   ]
 }

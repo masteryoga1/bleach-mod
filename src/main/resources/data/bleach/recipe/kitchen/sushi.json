@@ -2,7 +2,7 @@
   "type": "bleach:kitchen",
   "ingredients": [
     {"tag": "bleach:kitchen/rice", "count": 2},
-    {"tag": "minecraft:fishes"},
+    {"tag": "bleach:kitchen/any_fish"},
     {"item": "minecraft:dried_kelp"}
   ],
   "result": {"id": "bleach:sushi", "count": 2}

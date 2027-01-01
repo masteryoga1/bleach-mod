@@ -1,0 +1,8 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/spirit_fish", "count": 2},
+    {"item": "minecraft:kelp"}
+  ],
+  "result": {"id": "bleach:sashimi", "count": 2}
+}
