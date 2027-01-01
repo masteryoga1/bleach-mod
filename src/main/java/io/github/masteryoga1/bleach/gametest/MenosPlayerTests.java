@@ -4,12 +4,15 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.entity.HuntMark;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.network.HollowKeyPayload;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.HollowBody;
@@ -633,6 +636,11 @@ public final class MenosPlayerTests {
             helper.assertFalse(entityRefused(player, instructor), "a mindless Gillian may not deal with a Shinigami");
             helper.assertFalse(entityRefused(player, kisuke) || entityPartRefused(player, kisuke),
                     "a mindless Gillian may not deal with Kisuke Urahara, who can make it a soul again");
+            for (Entity toy : List.of(new HuntMark(ModEntities.HUNT_MARK.get(), helper.getLevel()), new FestivalProp(ModEntities.FESTIVAL_PROP.get(), helper.getLevel()))) {
+                helper.assertFalse(entityRefused(player, toy) || entityPartRefused(player, toy), "a mindless Gillian may not play with " + toy);
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.TREASURE_MAP.toStack());
+            helper.assertFalse(itemRefused(player) || blockRefused(player, onFloor), "a mindless Gillian may not use its treasure map");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             helper.assertFalse(blockRefused(player, onFloor), "a mindless Gillian's bare hand may not use a block");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT));

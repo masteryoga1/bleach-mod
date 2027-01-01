@@ -7,12 +7,14 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.HuntMark;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HuntPay;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -70,6 +72,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
@@ -95,6 +98,8 @@ public final class Hunts extends SavedData {
     private static final int SHORTEST = 24, TRIES = 160;
     /** How much higher or lower a clue over land may lead, and how uneven it may be about what is hidden, a step off and four. */
     private static final int STEEP = 24, STEP = 1, SLOPE = 5;
+    /** How far under it what somebody built may be hollow for it to be the roof of something. */
+    private static final int STOREY = 7;
     /** How far what is hidden at a place may stand from where it should, where that is built over. */
     private static final int ASIDE = 8, UP_AND_DOWN = 4;
     /** How soon one may dig again, and how long the chest is only looked at: a button held down would open it before anybody has seen it. */
@@ -359,7 +364,8 @@ public final class Hunts extends SavedData {
                 continue;
             }
             BlockPos at = ground(level, x, z, from.getY(), i < TRIES / 2);
-            if (at != null) {
+            // The town has hunts of its own, and fences and roofs in the way of these.
+            if (at != null && !(land == HuntLand.WILD && KarakuraTown.contains(level, at))) {
                 return new HuntStop("", at, far, way);
             }
         }
@@ -370,7 +376,7 @@ public final class Hunts extends SavedData {
     @Nullable
     private static BlockPos ground(ServerLevel level, int x, int z, int about, boolean bare) {
         BlockPos at = top(level, x, z);
-        if (at == null || Math.abs(at.getY() - about) > STEEP || !level.getWorldBorder().isWithinBounds(at) || !stands(level, at) || level.getBlockState(at.below()).is(BlockTags.LOGS)) {
+        if (at == null || Math.abs(at.getY() - about) > STEEP || !level.getWorldBorder().isWithinBounds(at) || !stands(level, at) || level.getBlockState(at.below()).is(BlockTags.LOGS) || roof(level, at)) {
             return null;
         }
         for (Direction way : Direction.Plane.HORIZONTAL) {
@@ -386,6 +392,20 @@ public final class Hunts extends SavedData {
             }
         }
         return at;
+    }
+
+    /** Whether this is on top of a house, of a village or of a player's own, where nobody without wings comes up: it is no soil, and hollow under it. */
+    private static boolean roof(ServerLevel level, BlockPos at) {
+        BlockState under = level.getBlockState(at.below());
+        if (under.is(BlockTags.DIRT) || under.is(BlockTags.SAND) || under.is(BlockTags.TERRACOTTA) || under.is(BlockTags.BASE_STONE_OVERWORLD) || under.is(Tags.Blocks.GRAVELS) || under.is(ModBlocks.WHITE_SAND)) {
+            return false;
+        }
+        for (int down = 2; down <= STOREY; down++) {
+            if (level.getBlockState(at.below(down)).getCollisionShape(level, at.below(down)).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** What is over the highest block here that stops one, leaves left out; null where the land is not held. */
@@ -447,8 +467,9 @@ public final class Hunts extends SavedData {
                 continue;
             }
             BlockPos at = hunt.stop().at();
-            List<ServerPlayer> there = players(server, hunt).filter(each -> each.level() == level && each.isAlive() && !each.isSpectator()).toList();
-            double nearest = there.stream().mapToDouble(each -> flat(each.blockPosition(), at)).min().orElse(Double.MAX_VALUE);
+            // Whoever has had its treasure still stands by the open chest, and looks at it.
+            double nearest = hunt.members.keySet().stream().map(server.getPlayerList()::getPlayer).filter(each -> each != null && each.level() == level && each.isAlive() && !each.isSpectator())
+                    .mapToDouble(each -> flat(each.blockPosition(), at)).min().orElse(Double.MAX_VALUE);
             if (hunt.opened() && Math.abs(level.getServer().overworld().getGameTime() - hunt.openedAt) > WAITS_TICKS) {
                 end(server, hunt);
                 continue;
@@ -499,10 +520,10 @@ public final class Hunts extends SavedData {
     private static void show(ServerPlayer player, ServerLevel level, Hunt hunt, boolean second) {
         UUID soul = player.getUUID();
         HuntView view;
-        if (hunt.opened()) {
-            view = new HuntView(hunt.land, Hunt.STOPS + 1, words("waits"), Optional.empty(), -1, player.level() == level ? HuntView.heat(Math.sqrt(flat(player.blockPosition(), hunt.stop().at()))) : -1, 0, Optional.of(hunt.stop().at()));
-        } else if (player.level() != level) {
-            view = new HuntView(hunt.land, hunt.clue(), words("elsewhere", hunt.land.title()), Optional.empty(), -1, -1, 0, Optional.empty());
+        if (player.level() != level) {
+            view = new HuntView(hunt.land, hunt.opened() ? Hunt.STOPS + 1 : hunt.clue(), words("elsewhere", hunt.land.title()), Optional.empty(), -1, -1, 0, Optional.empty());
+        } else if (hunt.opened()) {
+            view = new HuntView(hunt.land, Hunt.STOPS + 1, words("waits"), Optional.empty(), -1, HuntView.heat(Math.sqrt(flat(player.blockPosition(), hunt.stop().at()))), 0, Optional.of(hunt.stop().at()));
         } else {
             double far = Math.sqrt(flat(player.blockPosition(), hunt.stop().at()));
             if (second || !hunt.far.containsKey(soul)) {

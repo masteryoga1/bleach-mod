@@ -53,6 +53,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -89,6 +90,8 @@ public final class Race {
     private static final int CALM_TICKS = 15;
     /** How fast a soul goes on after a step, in blocks a tick: as it runs, and a little up, so that it does not drop at once. */
     private static final double ONWARD = 0.3, LIFT = 0.15;
+    /** How long one is not rung for again by the same soul: who goes home and begins anew would else ring for all the world each time. */
+    private static final int CALL_AGAIN_TICKS = 15 * SECOND_TICKS;
     /** How often it is looked at who is ahead. */
     private static final int PLACE_TICKS = 5;
     /** What is noted down for the way home: how many races it has been through to the end, and whether it was in one with others. */
@@ -101,6 +104,12 @@ public final class Race {
     public static final ResourceLocation STANDS = BleachMod.id("race_start");
     /** Those that go on now. Server thread only. */
     private static final List<Race> RACES = new ArrayList<>();
+    /** When somebody was last rung for by somebody, in ticks of the server. */
+    private static final Map<Call, Integer> CALLED = new HashMap<>();
+
+    /** Who was called to a race, and by whom. */
+    private record Call(UUID by, UUID whom) {
+    }
 
     /** One who races. */
     private static final class Racer {
@@ -260,11 +269,19 @@ public final class Race {
     private void call(ServerPlayer soul) {
         List<ServerPlayer> friends = Friends.mates(soul);
         List<ServerPlayer> all = (friends.isEmpty() ? level.getServer().getPlayerList().getPlayers() : friends).stream().filter(each -> each != soul && of(each) != this).toList();
+        int ticks = level.getServer().getTickCount();
         for (ServerPlayer each : all) {
+            awaited.add(each.getUUID());
+            Call call = new Call(soul.getUUID(), each.getUUID());
+            Integer before = CALLED.get(call);
+            // The word it has from a moment ago brings it to this race as well.
+            if (before != null && ticks - before < CALL_AGAIN_TICKS) {
+                continue;
+            }
+            CALLED.put(call, ticks);
             each.sendSystemMessage(words("calls", soul.getDisplayName(), track.title()).withStyle(ChatFormatting.GOLD).append(" ")
                     .append(click("click.join", "join " + soul.getGameProfile().getName())));
             each.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.7F, 1.2F);
-            awaited.add(each.getUUID());
         }
         if (all.isEmpty()) {
             soonest(level.getGameTime() + COUNT_TICKS);
@@ -721,6 +738,7 @@ public final class Race {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         RACES.clear();
+        CALLED.clear();
     }
 
     // ---- What it gives ----

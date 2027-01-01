@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.guide.FunBook;
 import io.github.masteryoga1.bleach.guide.FunThing;
 import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.network.FunPagePayload;
+import io.github.masteryoga1.bleach.soul.MenosBody;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.netty.buffer.Unpooled;
@@ -39,10 +40,14 @@ public final class FunTests {
     @GameTest(template = "empty")
     public static void everySoulHasFunThingsWithWordsForAllOfThem(GameTestHelper helper) {
         ServerPlayer player = GuideTests.joined(helper);
+        int[] fogs = new int[1];
         GuideTests.souls().forEach((who, soul) -> {
             player.setData(SoulAttachments.SOUL, soul);
             List<FunBook.Row> rows = FunBook.page(player);
             // A Hollow wears no clothes; all else is there for everybody.
+            long foggy = rows.stream().filter(row -> row.notes().stream().anyMatch(note -> GuideTests.key(note).equals("guide.bleach.fun.fog"))).count();
+            helper.assertTrue(foggy == (MenosBody.mindless(player) ? 4 : 0), who + " is told of a foggy head " + foggy + " times");
+            fogs[0] += foggy > 0 ? 1 : 0;
             int all = FunThing.values().length - (soul.state() == SoulState.HOLLOW ? 1 : 0);
             helper.assertTrue(rows.size() == all, who + " has " + rows.size() + " fun things, not " + all);
             for (FunBook.Row row : rows) {
@@ -66,6 +71,7 @@ public final class FunTests {
                 buffer.release();
             }
         });
+        helper.assertTrue(fogs[0] > 0, "no Gillian was looked at");
         helper.succeed();
     }
 

@@ -34,6 +34,7 @@ import java.util.Set;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
@@ -46,8 +47,12 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.behavior.HarvestFarmland;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +61,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -156,6 +162,31 @@ public final class GardenTests {
             }
             GardenRecord record = player.getData(SoulAttachments.GARDEN);
             helper.assertTrue(GardenRecord.CODEC.encodeStart(NbtOps.INSTANCE, record).flatMap(tag -> GardenRecord.CODEC.parse(NbtOps.INSTANCE, tag)).getOrThrow().equals(record), "the record came back changed");
+        } finally {
+            clear(helper);
+        }
+        helper.succeed();
+    }
+
+    /** A farmer of a village harvests wheat, but lets the garden's plants stand, which it could not sow again. */
+    @GameTest(template = "field")
+    public static void farmersLeaveTheGardenAlone(GameTestHelper helper) {
+        try {
+            lay(helper, Blocks.FARMLAND, Blocks.WHEAT);
+            Villager farmer = helper.spawn(EntityType.VILLAGER, SPOT);
+            farmer.setNoAi(true);
+            farmer.setVillagerData(farmer.getVillagerData().setProfession(VillagerProfession.FARMER));
+            farmer.getBrain().setMemory(MemoryModuleType.SECONDARY_JOB_SITE, List.of(GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(SPOT))));
+            long now = helper.getLevel().getGameTime();
+            for (GardenPlant plant : GardenPlant.values()) {
+                for (BlockPos at : BlockPos.betweenClosed(SPOT.offset(-2, 0, -2), SPOT.offset(2, 0, 2))) {
+                    helper.setBlock(at, block(plant).getStateForAge(block(plant).getMaxAge()));
+                }
+                helper.assertFalse(new HarvestFarmland().tryStart(helper.getLevel(), farmer, now), "a farmer goes for the " + plant);
+            }
+            helper.setBlock(SPOT, ((CropBlock) Blocks.WHEAT).getStateForAge(CropBlock.MAX_AGE));
+            helper.assertTrue(new HarvestFarmland().tryStart(helper.getLevel(), farmer, now), "a farmer leaves ripe wheat alone");
+            farmer.discard();
         } finally {
             clear(helper);
         }

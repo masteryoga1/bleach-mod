@@ -271,6 +271,10 @@ public final class RaceTests {
             RacePage.Board page = RacePage.of(late);
             helper.assertTrue(page.not().isEmpty() && page.mates().getFirst().track() == track && page.mates().getFirst().id().equals(one.getUUID()) && RacePage.of(two).racing(), "its page has no way in to its own team's race: " + page);
             helper.assertTrue(page.mates().stream().anyMatch(each -> each.id().equals(other.getUUID())) && XcutionGame.leave(other), "nor to the others'");
+            // Who goes home and calls at once anew rings for nobody, but is waited for all the same.
+            int before = TestPlayers.chat(mate).size();
+            helper.assertTrue(before > 0 && RacePage.start(other, track, true) == null && TestPlayers.chat(mate).size() == before, "it rings again at once");
+            helper.assertTrue(RacePage.of(mate).mates().stream().anyMatch(each -> each.id().equals(other.getUUID())) && XcutionGame.leave(other), "its second race is open to nobody");
             helper.assertTrue(RacePage.again(mate) == null && !Duel.isGuest(mate), "one who is home does not get the page");
         }).thenExecuteAfter(5, () -> helper.assertTrue(!Race.of(one).running() && Race.go(two), "it begins without the one that was called"))
         .thenWaitUntil(() -> helper.assertTrue(Race.of(one).running(), "it does not begin")).thenExecute(() ->

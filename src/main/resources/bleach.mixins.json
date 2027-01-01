@@ -12,6 +12,7 @@
     "FireworkRocketEntityAccessor",
     "FoodDataMixin",
     "GameTestServerMixin",
+    "HarvestFarmlandMixin",
     "ItemEntityAccessor",
     "LivingEntityAccessor",
     "PlayerAccessor",
