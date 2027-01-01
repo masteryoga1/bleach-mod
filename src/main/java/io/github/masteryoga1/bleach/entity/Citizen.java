@@ -50,6 +50,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Citizen extends PathfinderMob implements TownLook.Wearer {
     private static final EntityDataAccessor<Byte> LOOK = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DANCES = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.BOOLEAN);
     /** How many lines each kind of them has: {@code message.bleach.karakura.passer.<kind>.N}. */
     public static final int LINES = 5;
     /** How many a passer-by has for a festival night, which has more to talk about. */
@@ -86,6 +87,12 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(LOOK, (byte) TownLook.MAN.ordinal());
+        builder.define(DANCES, false);
+    }
+
+    /** Whether it has stopped to dance along with somebody near; known to the client, which does the rest. */
+    public boolean dances() {
+        return entityData.get(DANCES);
     }
 
     @Override
@@ -121,10 +128,10 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         goalSelector.addGoal(2, new PanicGoal(this, 1.3));
         goalSelector.addGoal(3, new Stop());
         goalSelector.addGoal(3, new Gaze());
-        goalSelector.addGoal(3, new Dance());
-        goalSelector.addGoal(4, new Walk());
-        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F, 0.02F));
-        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(4, new Dance());
+        goalSelector.addGoal(5, new Walk());
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F, 0.02F));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
     /** A soul that looks a Hollow, which the living feel though they do not see it. */
@@ -326,12 +333,18 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
 
         @Override
         public boolean canContinueToUse() {
-            return home == null && !staysOut && --left > 0 && Emotes.dancerNear(Citizen.this, STAYS) != null;
+            if (home != null || staysOut || --left <= 0) {
+                return false;
+            }
+            // Where one of many stops, it turns to the next.
+            dancer = Emotes.dancerNear(Citizen.this, STAYS);
+            return dancer != null;
         }
 
         @Override
         public void start() {
             left = adjustedTickDelay(400 + random.nextInt(400));
+            entityData.set(DANCES, true);
             getNavigation().stop();
         }
 
@@ -343,6 +356,7 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         @Override
         public void stop() {
             dancer = null;
+            entityData.set(DANCES, false);
             // Gone on its way, it does not stop again at the next step.
             rests = left > 0 ? 0 : adjustedTickDelay(300);
         }

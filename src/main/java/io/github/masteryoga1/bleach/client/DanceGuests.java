@@ -4,12 +4,16 @@ import com.google.common.collect.MapMaker;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.emote.Emote;
+import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
+import io.github.masteryoga1.bleach.entity.StallKeeper;
+import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.StreamSupport;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -41,12 +45,15 @@ final class DanceGuests {
     }
 
     private static final Map<Entity, Guest> GUESTS = new MapMaker().weakKeys().makeMap();
+    private static boolean festival;
 
     private DanceGuests() {
     }
 
     static void tick(ClientLevel level, List<AbstractClientPlayer> dancers, boolean looksAbout) {
-        if (looksAbout) {
+        if (looksAbout && !dancers.isEmpty()) {
+            // The client is not told of a festival, but only then there are stalls.
+            festival = StreamSupport.stream(level.entitiesForRendering().spliterator(), false).anyMatch(each -> each instanceof StallKeeper);
             for (AbstractClientPlayer dancer : dancers) {
                 level.getEntities(dancer, dancer.getBoundingBox().inflate(NEAR), each -> each instanceof TownLook.Wearer || each instanceof SpiritPet).forEach(each -> GUESTS.computeIfAbsent(each, key -> new Guest()));
             }
@@ -65,13 +72,14 @@ final class DanceGuests {
     }
 
     private static boolean stands(Entity one) {
-        return one instanceof SpiritPet pet ? !pet.isAsleep() && pet.walk.speed() < STILL
+        // The server knows which of the passers-by have stopped for it, and not to talk.
+        return one instanceof Citizen citizen && !citizen.dances() ? false : one instanceof SpiritPet pet ? !pet.isAsleep() && pet.walk.speed() < STILL
                 : one instanceof LivingEntity body && body.isAlive() && !body.isSleeping() && !body.isPassenger() && body.hurtTime == 0 && body.walkAnimation.speed() < STILL;
     }
 
-    /** The living see no soul that is out of its body. */
+    /** Most of the living see no soul that is out of its body, but at the festival. */
     private static boolean sees(Entity one, AbstractClientPlayer dancer) {
-        return one instanceof SpiritPet || one.getType().is(SoulLogic.SPIRITS) || !ClientSouls.appearance(dancer).isSpirit();
+        return !ClientSouls.appearance(dancer).isSpirit() || festival || one instanceof SpiritPet || one.getType().is(SoulLogic.SPIRITS) || one instanceof TownFolk folk && folk.person().seesSpirits();
     }
 
     @Nullable
@@ -111,5 +119,6 @@ final class DanceGuests {
 
     static void clear() {
         GUESTS.clear();
+        festival = false;
     }
 }

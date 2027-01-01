@@ -114,8 +114,10 @@ public final class BleachNetwork {
      * 79: how a treasure hunt stands.
      * 80: the page of the treasure hunts, one more trophy and one more fun thing.
      * 81: the poses and dances, one more fun thing.
+     * 82: to join somebody in one.
+     * 83: which of the passers-by dance along.
      */
-    private static final String VERSION = "82";
+    private static final String VERSION = "83";
 
     private BleachNetwork() {
     }
