@@ -134,7 +134,9 @@ public final class ExequiasTests {
     public static void heHarvestsSoldiers(GameTestHelper helper) {
         FormerEspadaTests.onShownField(helper, () -> {
             Rudbornn his = (Rudbornn) FormerEspadaTests.ready(helper, ModEntities.RUDBORNN.get(), Rudbornn.COSECHA);
-            LivingEntity foe = MenosTests.husk(helper, 8, 8);
+            // In the middle: those shaken out beside the field run about its edge, and may stand still for ever where no land is held.
+            his.setPos(helper.absoluteVec(new Vec3(8.5, 2.0, 7.5)));
+            LivingEntity foe = MenosTests.husk(helper, 8, 12);
             FormerEspadaTests.foe(his, foe);
             FormerEspada.ArtGoal harvest = FormerEspadaTests.goal(his, Rudbornn.COSECHA);
             his.addEffect(new MobEffectInstance(ModEffects.RIME, 100, 0));
