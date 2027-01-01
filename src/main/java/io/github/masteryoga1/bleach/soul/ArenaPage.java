@@ -53,6 +53,8 @@ public final class ArenaPage {
      * @param not why it may not play now, in words, or empty
      */
     public record Board(Own own, List<Mate> mates, List<Line> best, Optional<Component> not) {
+        /** What a page opened before the server has said anything shows. */
+        public static final Board EMPTY = new Board(new Own(0, 0, ArenaWaves.GREAT_EVERY, false), List.of(), List.of(), Optional.of(Component.empty()));
         public static final StreamCodec<RegistryFriendlyByteBuf, Board> STREAM_CODEC = StreamCodec.composite(Own.STREAM_CODEC, Board::own,
                 Mate.STREAM_CODEC.apply(ByteBufCodecs.list()), Board::mates, Line.STREAM_CODEC.apply(ByteBufCodecs.list()), Board::best,
                 ComponentSerialization.OPTIONAL_STREAM_CODEC, Board::not, Board::new);

@@ -17,6 +17,8 @@ public record GuideRecord(Set<String> marks) {
     static final String WELCOMED = "welcomed";
     /** Looked at by the guide where chat is to be quiet, and so not welcomed yet. */
     static final String QUIET = "quiet";
+    /** Told, once, of the page of fun things. */
+    static final String FUN = "fun";
     /** Opened a Senkaimon or a Garganta of its own. */
     public static final String GATE = "gate";
     /** Talked with Kisuke Urahara. */

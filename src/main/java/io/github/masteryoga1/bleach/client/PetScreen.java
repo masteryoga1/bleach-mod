@@ -31,7 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Quaternionf;
 
 /**
- * The Little Friends page, opened from the guide's or by {@code /pets}: the six kinds down the left, those not met yet as
+ * The Little Friends page, opened from the page of fun things or by {@code /pets}: the six kinds down the left, those not met yet as
  * shadows, and down the right the one last clicked, to look at and to tickle: how fond it is, how full, what it does, its name to
  * write over and a button to have it come along. The server says how each is ({@link PetPage}) and is asked again while the page is open.
  */

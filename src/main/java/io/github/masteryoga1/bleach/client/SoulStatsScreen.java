@@ -84,8 +84,8 @@ import net.minecraft.world.level.Level;
  * a Hollow has devoured and what they were, Quincy blood (its reishi and Blut, the Hollow poison in it,
  * souls destroyed and how rich the reishi is here, how far its arts have come, and the Quincy Elder's
  * lessons), stats with training progress, awakened powers (an Arrancar's with the form it rose from and its
- * rank) and what comes next, and buttons to the guide ({@link GuideScreen}) and, for a soul that may use Kidō, to its page, and,
- * when others are in the game, to the friends' ({@link FriendsScreen}), and always to the trophies' ({@link TrophyScreen}).
+ * rank) and what comes next, and buttons to the guide ({@link GuideScreen}), to the fun things ({@link FunScreen}) and, for a
+ * soul that may use Kidō, to its page.
  */
 public final class SoulStatsScreen extends Screen {
     private static final int PANEL_WIDTH = 260;
@@ -116,9 +116,9 @@ public final class SoulStatsScreen extends Screen {
     /** The guide's button. */
     @Nullable
     private Button guide;
-    /** The Trophies page's button. */
+    /** The button to the page of fun things. */
     @Nullable
-    private Button trophies;
+    private Button fun;
     /** The Kidō page's button, or null for a soul that may not use Kidō. */
     @Nullable
     private Button kido;
@@ -136,44 +136,34 @@ public final class SoulStatsScreen extends Screen {
         SoulData data = minecraft == null || minecraft.player == null ? null : minecraft.player.getData(SoulAttachments.SOUL);
         boolean spells = data != null && KidoLogic.trained(data);
         boolean parts = data != null && !spells && HollowBodyScreen.offered(data);
-        boolean others = minecraft != null && FriendsScreen.offered(minecraft);
         // The buttons share the panel's width, the guide's first and Done last.
-        int count = (spells || parts ? 4 : 3) + (others ? 1 : 0), wide = (rowWidth(count) - gap(count) * (count - 1)) / count;
+        int count = spells || parts ? 4 : 3, wide = (rowWidth(count) - BUTTON_GAP * (count - 1)) / count;
         guide = button(Component.translatable("screen.bleach.guide").withStyle(ChatFormatting.GOLD), 0, count, wide,
                 pressed -> minecraft.setScreen(new GuideScreen(this)));
-        body = parts ? button(Component.translatable("screen.bleach.body"), 1, count, wide,
+        fun = button(Component.translatable("screen.bleach.fun").withStyle(ChatFormatting.GREEN), 1, count, wide,
+                pressed -> minecraft.setScreen(new FunScreen(this)));
+        body = parts ? button(Component.translatable("screen.bleach.body"), 2, count, wide,
                 pressed -> minecraft.setScreen(new HollowBodyScreen(this))) : null;
-        kido = spells ? button(Component.translatable("screen.bleach.kido"), 1, count, wide,
+        kido = spells ? button(Component.translatable("screen.bleach.kido"), 2, count, wide,
                 pressed -> minecraft.setScreen(new KidoScreen(this))) : null;
-        trophies = button(Component.translatable("screen.bleach.trophies"), spells || parts ? 2 : 1, count, wide,
-                pressed -> minecraft.setScreen(new TrophyScreen(this)));
-        if (others) {
-            button(Component.translatable("screen.bleach.friends").withStyle(ChatFormatting.GREEN), count - 2, count, wide,
-                    pressed -> minecraft.setScreen(new FriendsScreen(this)));
-        }
         button(CommonComponents.GUI_DONE, count - 1, count, wide, pressed -> onClose());
     }
 
     /** One of the buttons along the bottom, in this place from the left. */
     private Button button(Component label, int place, int count, int wide, Button.OnPress press) {
         return addRenderableWidget(Button.builder(label, press).bounds(width / 2 - rowWidth(count) / 2
-                + place * (wide + gap(count)), height - DONE_TOP, wide, 20).build(PageLook.Plate::new));
+                + place * (wide + BUTTON_GAP), height - DONE_TOP, wide, 20).build(PageLook.Plate::new));
     }
 
-    /** How wide the row of this many buttons is: four of them reach as far out as the sheet, and five further, for their words to fit. */
+    /** How wide the row of this many buttons is: four of them reach as far out as the sheet. */
     private static int rowWidth(int count) {
-        return PANEL_WIDTH + (count > 4 ? 48 : count > 3 ? 12 : 0);
+        return PANEL_WIDTH + (count > 3 ? 12 : 0);
     }
 
-    /** How far apart the buttons of a row are. */
-    private static int gap(int count) {
-        return count > 4 ? 2 : BUTTON_GAP;
-    }
-
-    /** The Trophies page's button, or null before the screen is shown (the smoke test presses it). */
+    /** The button to the page of fun things, or null before the screen is shown (the smoke test presses it). */
     @Nullable
-    public Button trophiesButton() {
-        return trophies;
+    public Button funButton() {
+        return fun;
     }
 
     /** The guide's button, or null before the screen is shown (the smoke test presses it). */

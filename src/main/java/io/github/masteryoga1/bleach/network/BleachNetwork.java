@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
+import io.github.masteryoga1.bleach.guide.FunBook;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.PetPage;
@@ -99,8 +100,9 @@ public final class BleachNetwork {
      * 73: the stove, its page and the dishes.
      * 74: the fridge in the stove's page.
      * 75: a firework on its way up.
+     * 76: the page of fun things.
      */
-    private static final String VERSION = "75";
+    private static final String VERSION = "76";
 
     private BleachNetwork() {
     }
@@ -133,6 +135,8 @@ public final class BleachNetwork {
                 .playToClient(SensedPayload.TYPE, SensedPayload.STREAM_CODEC, SensedPayload::handle)
                 .playToServer(GuideRequestPayload.TYPE, GuideRequestPayload.STREAM_CODEC, GuideRequestPayload::handle)
                 .playToClient(GuidePayload.TYPE, GuidePayload.STREAM_CODEC, GuidePayload::handle)
+                .playToServer(FunRequestPayload.TYPE, FunRequestPayload.STREAM_CODEC, FunRequestPayload::handle)
+                .playToClient(FunPagePayload.TYPE, FunPagePayload.STREAM_CODEC, FunPagePayload::handle)
                 .playToServer(FriendsActPayload.TYPE, FriendsActPayload.STREAM_CODEC, FriendsActPayload::handle)
                 .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
                 .playToServer(TrophyActPayload.TYPE, TrophyActPayload.STREAM_CODEC, TrophyActPayload::handle)
@@ -207,6 +211,16 @@ public final class BleachNetwork {
     /** Asks the server what the guide's page says now. */
     public static void requestGuide() {
         PacketDistributor.sendToServer(GuideRequestPayload.INSTANCE);
+    }
+
+    /** Sends a player the page of fun things as it stands for it. */
+    public static void sendFun(ServerPlayer player, List<FunBook.Row> rows) {
+        PacketDistributor.sendToPlayer(player, new FunPagePayload(rows));
+    }
+
+    /** Asks the server how the page of fun things stands now. */
+    public static void requestFun() {
+        PacketDistributor.sendToServer(FunRequestPayload.INSTANCE);
     }
 
     /** Sends a player the Friends page as it stands for it, cut short past what the payload carries. */

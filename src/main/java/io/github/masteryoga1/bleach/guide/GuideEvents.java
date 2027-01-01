@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -23,12 +24,15 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * The guide speaking up in chat: once, how to open it, and once for each step that becomes the next one, its title; and now
- * and then why a blow did so little. All else it knows waits on its page.
+ * The guide speaking up in chat: once, how to open it, once, a while later, the page of fun things, and once for each step
+ * that becomes the next one, its title; and now and then why a blow did so little. All else it knows waits on its page.
  */
 public final class GuideEvents {
     /** How often a player's goals are looked at, and how long it has been in the game before the first look, in ticks. */
     private static final int LOOK_TICKS = 100, SETTLE_TICKS = 200;
+
+    /** How long one has played in this world before it is told of the page of fun things, in ticks: not all at once. */
+    private static final int FUN_TICKS = 6000;
 
     /** A blow of which this share or less gets through is explained, once in this many ticks to each player. */
     private static final float WEAK_SHARE = 0.6F;
@@ -124,6 +128,11 @@ public final class GuideEvents {
                         goal.title().copy().withStyle(ChatFormatting.WHITE), GuideBook.key("soul_screen"))
                         .withStyle(ChatFormatting.GRAY));
             }
+        }
+        if (!view.record().has(GuideRecord.FUN) && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) >= FUN_TICKS) {
+            mark(player, GuideRecord.FUN);
+            said.add(Component.translatable("guide.bleach.fun_page", GuideBook.key("soul_screen"),
+                    Component.translatable("screen.bleach.fun").withStyle(ChatFormatting.GREEN)).withStyle(ChatFormatting.AQUA));
         }
         said.forEach(player::sendSystemMessage);
         return said;

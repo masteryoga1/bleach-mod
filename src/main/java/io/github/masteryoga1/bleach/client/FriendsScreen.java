@@ -21,7 +21,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 /**
- * The Friends page, opened from the soul screen when others are in the game: everybody there, and the buttons for what this
+ * The Friends page, opened from the page of fun things: everybody there, and the buttons for what this
  * player may ask of each, onto its team, off it, to a duel, or a yes or no to who asks. The server says who stands on it
  * ({@link FriendsPage}) and is asked again while the page is open.
  */
@@ -42,11 +42,6 @@ public final class FriendsScreen extends Screen {
     public FriendsScreen(Screen parent) {
         super(Component.translatable("screen.bleach.friends"));
         this.parent = parent;
-    }
-
-    /** Whether anybody else is in the game, so that the soul screen shows the way here. */
-    static boolean offered(net.minecraft.client.Minecraft minecraft) {
-        return minecraft.getConnection() != null && minecraft.getConnection().getOnlinePlayers().size() > 1 || !MatesHud.mates().isEmpty();
     }
 
     /** What the server says the page holds now. */

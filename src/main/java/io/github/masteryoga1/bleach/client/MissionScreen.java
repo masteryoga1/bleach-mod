@@ -18,7 +18,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 /**
- * The Missions page, opened from the guide's: today's down the left, with how far each is, and down the right the one last
+ * The Missions page, opened from the page of fun things or by {@code /missions}: today's down the left, with how far each is, and down the right the one last
  * clicked: how it is done, what it gives, and a button to start it or to let it rest. The server says how each stands ({@link
  * MissionPage}) and is asked again while the page is open.
  */
@@ -32,7 +32,7 @@ public final class MissionScreen extends Screen {
     private static final int ASK_TICKS = 20;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, GREEN = 0x7FCF6F, STARS = 0xFFE35C, PAY = 0x8FD8FF;
     private static final int ROW_FILL = 0x38B0B0D0, RUNNING_FILL = 0x70806020, HOVER_FILL = 0x40FFFFFF, CHOSEN_EDGE = 0xFFFFD27F;
-    private static final int BAR = 0xFF303030, THUMB = 0xFFA0A0A0, FILL = 0xFFC9A45C, DONE_FILL = 0xFF6FBF4F;
+    private static final int FILL = 0xFFC9A45C, DONE_FILL = 0xFF6FBF4F;
 
     @Nullable
     private final Screen parent;
@@ -231,15 +231,8 @@ public final class MissionScreen extends Screen {
             }
         }
         if (cards.size() > shown) {
-            scrollBar(graphics, left + wide + 2, LIST_TOP, LIST_TOP + shown * ROW - 2, shown / (float) cards.size(), first / (float) (cards.size() - shown));
+            PageLook.scrollBar(graphics, left + wide + 2, LIST_TOP, LIST_TOP + shown * ROW - 2, shown / (float) cards.size(), first / (float) (cards.size() - shown));
         }
-    }
-
-    /** A bar two pixels wide: how much of the whole is seen, and how far down that is. */
-    private static void scrollBar(GuiGraphics graphics, int x, int top, int bottom, float seen, float down) {
-        int track = bottom - top, thumb = Math.max(8, Math.round(track * seen)), at = top + Math.round((track - thumb) * down);
-        graphics.fill(x, top, x + 2, bottom, BAR);
-        graphics.fill(x, at, x + 2, at + thumb, THUMB);
     }
 
     /** The chosen one's name, how to do it, the way there and what it gives; more than fits is scrolled to. */
@@ -260,7 +253,7 @@ public final class MissionScreen extends Screen {
         int fit = Math.max(1, (bottom() - BUTTON - GAP - y) / LINE);
         firstLine = Mth.clamp(firstLine, 0, Math.max(0, lines.size() - fit));
         if (lines.size() > fit) {
-            scrollBar(graphics, x + wide + 2, y, y + fit * LINE, fit / (float) lines.size(), firstLine / (float) (lines.size() - fit));
+            PageLook.scrollBar(graphics, x + wide + 2, y, y + fit * LINE, fit / (float) lines.size(), firstLine / (float) (lines.size() - fit));
         }
         for (int index : IntStream.range(firstLine, Math.min(lines.size(), firstLine + fit)).toArray()) {
             graphics.drawString(font, lines.get(index), x, y, index < how ? TEXT : index < way ? GOLD : PAY);
