@@ -104,6 +104,7 @@ public final class FunScreen extends Screen {
             case RACE -> new RaceScreen(this);
             case HUNT -> new HuntScreen(this);
             case PET -> new PetScreen(this);
+            case EMOTE -> new EmoteScreen(this);
             case TROPHY -> new TrophyScreen(this);
             case FRIENDS -> new FriendsScreen(this);
             case FESTIVAL, COOK, GARDEN, CLOSET, HOUSE -> null;

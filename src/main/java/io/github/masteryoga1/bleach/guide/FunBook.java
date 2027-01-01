@@ -116,6 +116,7 @@ public final class FunBook {
                         hunt != null ? Component.translatable("guide.bleach.fun.hunt.now", hunt.clue(), Hunt.STOPS) : not != null ? not : Component.translatable("guide.bleach.fun.hunt.here", HuntLand.at(player).title()));
             }
             case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length, fog(player)) : null;
+            case EMOTE -> row(thing, view.has(Milestones.EMOTE), 0, 0);
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());
             case COOK -> {

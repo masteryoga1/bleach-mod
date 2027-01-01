@@ -107,5 +107,6 @@ public final class GillianModel<T extends LivingEntity> extends HierarchicalMode
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = Mth.clamp(headPitch, -HEAD_PITCH_LIMIT, HEAD_PITCH_LIMIT) * Mth.DEG_TO_RAD
                 - (MenosPlayerRenderer.chargingCero(gillian) ? CERO_TILT : 0.0F);
+        EmotePose.of(gillian).forEach(part -> part.stance().poseGiant(head, rightArm, leftArm, rightFoot, leftFoot, part.share()));
     }
 }

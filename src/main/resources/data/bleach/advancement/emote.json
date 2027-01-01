@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:jukebox"
+    },
+    "title": {
+      "translate": "advancements.bleach.emote.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.emote.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "emote": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "emote"
+      }
+    }
+  }
+}

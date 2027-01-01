@@ -114,6 +114,10 @@ public final class BleachClient {
     public static final KeyMapping ADVANCED_ART_KEY = new KeyMapping("key.bleach.advanced_art",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, KEY_CATEGORY);
 
+    /** Opens the page of poses and dances. */
+    public static final KeyMapping EMOTE_KEY = new KeyMapping("key.bleach.emote",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, KEY_CATEGORY);
+
     /** The inner Hollow's placeholder skin, drawn by the art script: its host's white double, unmasked. */
     private static final ResourceLocation INNER_HOLLOW_TEXTURE = BleachMod.id("textures/entity/inner_hollow.png");
 
@@ -152,6 +156,9 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
+        NeoForge.EVENT_BUS.addListener(ClientEmotes::onLeave);
+        NeoForge.EVENT_BUS.addListener(ClientEmotes::onNewBody);
+        NeoForge.EVENT_BUS.addListener(ClientEmotes::onTick);
         NeoForge.EVENT_BUS.addListener(RaceHud::onFov);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderStage);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderPlayer);
@@ -210,6 +217,7 @@ public final class BleachClient {
         event.register(KidoKeys.CAST);
         event.register(GateKeys.OPEN);
         event.register(SenseKeys.SENSE);
+        event.register(EMOTE_KEY);
     }
 
     /** A firework bears the two colours it bursts into. */
@@ -670,6 +678,8 @@ public final class BleachClient {
             BleachNetwork.requestAdvancedArt();
         }
         advancedArtKeyWasDown = ADVANCED_ART_KEY.isDown();
+
+        EmoteScreen.tick(minecraft);
 
         ZanpakutoKeys.tick(minecraft);
         QuincyClient.tick(minecraft);
