@@ -28,6 +28,7 @@
     "client.ElytraLayerMixin",
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin",
+    "client.GuiMixin",
     "client.HumanoidArmorLayerMixin",
     "client.ItemInHandLayerMixin",
     "client.ItemInHandRendererMixin",
