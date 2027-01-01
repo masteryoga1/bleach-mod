@@ -39,6 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.DyeColor;
@@ -571,6 +572,22 @@ public final class RideTests {
                     "a " + kind + " stood at " + feet + " and is at " + (Rides.bodyOf(player) == null ? "home" : Rides.bodyOf(player).getY()));
             Rides.putAway(player);
         }
+        helper.succeed();
+    }
+
+    /** One taken out of the saddle to another place is not put back in it there, also if the land its beast stood in is let go at once. */
+    @GameTest(template = "field")
+    public static void whoIsTakenElsewhereStandsThere(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 7.5, 7.5);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        player.startRiding(body);
+        Rides.look(player);
+        helper.assertTrue(Rides.record(player).riding(), "it is not noted down that it rides");
+        player.stopRiding();
+        body.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        Rides.look(player);
+        helper.assertTrue(!player.isPassenger(), "it is back in the saddle");
+        Rides.putAway(player);
         helper.succeed();
     }
 }

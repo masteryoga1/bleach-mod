@@ -525,14 +525,21 @@ public final class Rides {
         }
     }
 
+    /** Whoever got off, or was taken out of the saddle, is not put back in it, also if its beast is gone before it is next looked at. */
+    public static void gotOff(ServerPlayer player, RideBeast body) {
+        if (bodyOf(player) == body && record(player).riding()) {
+            set(player, record(player).withRiding(false));
+        }
+    }
+
     /** One that leaves the game on its beast sits on it again when it comes back. */
     public static void leaves(ServerPlayer player) {
         RideBeast body = bodyOf(player);
         if (body != null) {
             boolean sits = player.isAlive() && player.getVehicle() == body;
-            set(player, record(player).withOut(body.kind(), spot(body)).withRiding(sits));
             Vec3 saddle = player.position();
             player.stopRiding();
+            set(player, record(player).withOut(body.kind(), spot(body)).withRiding(sits));
             if (sits) {
                 // Saved where it sat, not where it gets off, its beast stands under it again on the very spot.
                 player.setPos(saddle);
