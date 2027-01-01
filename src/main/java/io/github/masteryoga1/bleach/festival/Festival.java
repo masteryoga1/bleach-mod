@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.StallKeeper;
 import io.github.masteryoga1.bleach.item.SparklerItem;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
@@ -30,6 +31,8 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
@@ -38,8 +41,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -86,7 +91,24 @@ public final class Festival {
                 event.getEntity().stopUsingItem();
             }
         });
+        bus.addListener(EventPriority.LOWEST, Festival::reachPast);
         bus.addListener((ServerStoppedEvent event) -> forget());
+    }
+
+    /**
+     * A hand held out to a stall gets there past another player who stands before it, unless it does something to that one: an offer
+     * made or accepted comes first, as this is asked last, and a cube that shuts others in is let be. On both sides, so that what is in the hand is not used too.
+     */
+    private static void reachPast(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        if (event.getHand() != InteractionHand.MAIN_HAND || player.isSpectator() || !(event.getTarget() instanceof Player) || player.getMainHandItem().is(ModItems.CAJA_NEGACION)) {
+            return;
+        }
+        FestivalProp stall = FestivalProp.behindOthers(player, false);
+        if (stall != null) {
+            event.setCancellationResult(stall.interact(player, event.getHand()));
+            event.setCanceled(true);
+        }
     }
 
     private static void forget() {

@@ -22,7 +22,9 @@ import io.github.masteryoga1.bleach.festival.FestivalThing;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulOffer;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.soul.WandenreichComing;
@@ -45,6 +47,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -293,9 +296,18 @@ public final class FestivalTests {
         player.setPos(player.position().add(-2.0, 0.0, 0.0));
         helper.assertTrue(FestivalProp.behindOthers(player, true) == null, "one plays from further off than it can reach");
         player.setPos(player.position().add(2.0, 0.0, 0.0));
-        stall.show(0L, 1);
+        stall.handleEntityEvent(FestivalProp.LEFT);
         helper.assertTrue(FestivalProp.behindOthers(player, true) == null, "one plays on when the round is over");
+        // A hand held out past a friend is the stall's, but what one friend offers the other comes first.
+        ServerPlayer friend = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(5.6, 2.0, 8.0));
+        helper.assertTrue(player.interactOn(friend, InteractionHand.MAIN_HAND).consumesAction(), "a friend stands in the way of a hand");
+        friend.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 200.0F));
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 150.0F));
+        helper.assertTrue(ShinigamiEvents.offer(friend, player, SoulOffer.Kind.POWER) && player.interactOn(friend, InteractionHand.MAIN_HAND).consumesAction()
+                && ShinigamiEvents.pendingOffer(player) == null, "a stall takes the hand that accepts an offer");
         stall.discard();
+        player.getInventory().clearContent();
+        helper.assertTrue(player.interactOn(friend, InteractionHand.MAIN_HAND) == InteractionResult.PASS, "a friend alone takes a hand");
         helper.succeed();
     }
 

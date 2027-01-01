@@ -36,8 +36,8 @@ public final class FestivalProp extends Entity {
     private static final EntityDataAccessor<Integer> SEED = SynchedEntityData.defineId(FestivalProp.class, EntityDataSerializers.INT);
     /** What the server tells of a drum that was beaten. */
     private static final byte BEATEN = 64;
-    /** And what it tells somebody who plays at this stall, that one alone. Public for tests. */
-    public static final byte PLAYED = 65;
+    /** And what it tells somebody who begins to play at this stall, and who no longer does, that one alone. Public for tests. */
+    public static final byte PLAYED = 65, LEFT = 66;
     /** How far off it is still drawn. */
     private static final double SEEN = 160.0;
     /** How far about a look a stall is looked for: half of the widest, and more. */
@@ -147,9 +147,9 @@ public final class FestivalProp extends Entity {
         return entityData.get(BEGINS);
     }
 
-    /** Lets this one's client know that it plays here. */
-    public void tellPlayed(ServerPlayer player) {
-        player.connection.send(new ClientboundEntityEventPacket(this, PLAYED));
+    /** Lets this one's client know that it plays here, or no longer does. */
+    public void tellPlayed(ServerPlayer player, boolean plays) {
+        player.connection.send(new ClientboundEntityEventPacket(this, plays ? PLAYED : LEFT));
     }
 
     /**
@@ -204,8 +204,6 @@ public final class FestivalProp extends Entity {
         super.onSyncedDataUpdated(key);
         if (THING.equals(key)) {
             setBoundingBox(makeBoundingBox());
-        } else if (BEGINS.equals(key) && begins() == 0L) {
-            played = false;
         }
     }
 
@@ -266,8 +264,8 @@ public final class FestivalProp extends Entity {
     public void handleEntityEvent(byte event) {
         if (event == BEATEN) {
             beaten = tickCount;
-        } else if (event == PLAYED) {
-            played = true;
+        } else if (event == PLAYED || event == LEFT) {
+            played = event == PLAYED;
         } else {
             super.handleEntityEvent(event);
         }

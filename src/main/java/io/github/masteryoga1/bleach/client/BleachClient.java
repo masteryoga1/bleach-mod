@@ -68,7 +68,6 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.monster.Enemy;
@@ -706,19 +705,18 @@ public final class BleachClient {
             event.setSwingHand(false);
             event.setCanceled(true);
         } else if (player != null && (event.isAttack() || event.isUseItem()) && Minecraft.getInstance().hitResult instanceof EntityHitResult met
-                && !(met.getEntity() instanceof Enemy)) {
-            playThrough(event, player, met.getEntity());
+                && !(met.getEntity() instanceof Enemy) && !(met.getEntity() instanceof FestivalProp)) {
+            playThrough(event, player);
         }
     }
 
     /**
-     * Who plays at a stall of the festival's plays on, whoever steps in between: the click goes to the game, and hurts no friend. And a hand
-     * held out to any stall gets there past another player, to whom it would do nothing.
+     * Who plays at a stall of the festival's plays on, whoever steps in between: the click goes to the game, and hurts no friend.
      */
-    private static void playThrough(InputEvent.InteractionKeyMappingTriggered event, Player player, Entity between) {
-        FestivalProp stall = FestivalProp.behindOthers(player, !(between instanceof Player && event.isUseItem()));
+    private static void playThrough(InputEvent.InteractionKeyMappingTriggered event, Player player) {
+        FestivalProp stall = FestivalProp.behindOthers(player, true);
         MultiPlayerGameMode hands = Minecraft.getInstance().gameMode;
-        if (stall == null || stall == between || hands == null) {
+        if (stall == null || hands == null) {
             return;
         }
         if (event.isAttack()) {

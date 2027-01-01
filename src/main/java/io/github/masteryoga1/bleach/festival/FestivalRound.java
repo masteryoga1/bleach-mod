@@ -152,6 +152,7 @@ public final class FestivalRound {
         hand.bar.removeAllPlayers();
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
         if (player != null) {
+            stall.tellPlayed(player, false);
             player.connection.send(new ClientboundClearTitlesPacket(true));
             player.displayClientMessage(Component.translatable("message.bleach.festival.game.left").withStyle(ChatFormatting.YELLOW), true);
         }
@@ -167,6 +168,9 @@ public final class FestivalRound {
         hands.forEach((id, hand) -> {
             hand.bar.removeAllPlayers();
             PLAYS.remove(id, this);
+            if (level.getServer().getPlayerList().getPlayer(id) instanceof ServerPlayer player) {
+                stall.tellPlayed(player, false);
+            }
         });
     }
 
@@ -183,7 +187,7 @@ public final class FestivalRound {
         hands.put(player.getUUID(), hand);
         write(hand, time());
         hand.bar.addPlayer(player);
-        stall.tellPlayed(player);
+        stall.tellPlayed(player, true);
         if (FestivalStalls.isNew(player, game)) {
             player.sendSystemMessage(Component.translatable("message.bleach.festival.game.how." + game.key()).withStyle(ChatFormatting.YELLOW));
         }
