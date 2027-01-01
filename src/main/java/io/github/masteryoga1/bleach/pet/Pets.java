@@ -32,6 +32,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -44,8 +45,8 @@ public final class Pets {
     /** How often a player's is looked at, and how many of those looks make the minute its bond grows by. */
     public static final int LOOK_TICKS = 10;
     private static final int MINUTE_LOOKS = 120;
-    /** What its bond grows by with a meal, a stroke, which counts twice a minute, and a minute side by side. */
-    public static final int FED = 12, STROKED = 3, TOGETHER = 1;
+    /** What its bond grows by with a meal, a stroke or a ball brought back, which count twice a minute, and a minute side by side. */
+    public static final int FED = 12, STROKED = 3, PLAYED = 6, TOGETHER = 1;
     public static final long STROKE_REST = 600L;
     /** The hearts from which it helps, and from which it brings things, a Minecraft day apart. */
     public static final int HELPS = 2, BRINGS = 3;
@@ -286,6 +287,27 @@ public final class Pets {
         }
     }
 
+    /** Sends the one that is along after this player's ball, and tells it why none goes. */
+    public static void fetch(ServerPlayer player, ItemEntity ball) {
+        SpiritPet body = bodyOf(player);
+        if (body == null) {
+            say(player, words(record(player).kinds().isEmpty() ? "ball.none" : "ball.alone"));
+        } else {
+            body.fetch(ball);
+        }
+    }
+
+    /** It gave its friend the ball back. */
+    public static void played(ServerPlayer player, SpiritPet body) {
+        body.beGlad();
+        long now = player.level().getGameTime();
+        Pet pet = record(player).pet(body.kind());
+        if (pet != null && Math.abs(now - pet.strokedAt()) >= STROKE_REST) {
+            change(player, body.kind(), played -> played.withStroked(now));
+            grow(player, body.kind(), PLAYED);
+        }
+    }
+
     private static void feed(ServerPlayer player, SpiritPet body, ItemStack held) {
         long now = player.level().getGameTime();
         Pet pet = record(player).pet(body.kind());
@@ -382,13 +404,18 @@ public final class Pets {
             return;
         }
         SpiritPet body = bodyOf(player);
-        if (pet.hearts() >= BRINGS && body != null && !body.isShy() && Math.abs(now - pet.giftAt()) >= GIFT_REST && player.getRandom().nextInt(GIFT_ODDS) == 0) {
+        if (mayBring(pet, now) && body != null && !body.isShy() && player.getRandom().nextInt(GIFT_ODDS) == 0) {
             bring(player, body);
         }
         PetHelp.tick(player, kind, pet.hearts());
     }
 
-    /** It lays something it has found at its friend's feet. */
+    /** Whether it is fond enough to bring something, and a day is over since it last did. */
+    public static boolean mayBring(Pet pet, long now) {
+        return pet.hearts() >= BRINGS && Math.abs(now - pet.giftAt()) >= GIFT_REST;
+    }
+
+    /** It lays something it has found at its friend's feet, for that one alone. */
     public static void bring(ServerPlayer player, SpiritPet body) {
         LootParams params = new LootParams.Builder(player.serverLevel()).withParameter(LootContextParams.ORIGIN, body.position())
                 .withParameter(LootContextParams.THIS_ENTITY, body).create(LootContextParamSets.GIFT);
@@ -398,6 +425,7 @@ public final class Pets {
             player.sendSystemMessage(words("gift", body.getName(), stack.getDisplayName()).withStyle(ChatFormatting.LIGHT_PURPLE));
             ItemEntity item = new ItemEntity(player.level(), body.getX(), body.getY() + 0.3, body.getZ(), stack);
             item.setDeltaMovement(player.position().subtract(body.position()).multiply(0.1, 0.0, 0.1).add(0.0, 0.2, 0.0));
+            item.setTarget(player.getUUID());
             player.level().addFreshEntity(item);
         }
         body.beGlad();
@@ -408,6 +436,12 @@ public final class Pets {
         if (event.getEntity() instanceof ServerPlayer player) {
             dismiss(player);
         }
+    }
+
+    /** A stopping server saves the players without a word of their leaving, so what the pets carry is given back before that. */
+    @SubscribeEvent
+    static void onServerStopping(ServerStoppingEvent event) {
+        event.getServer().getPlayerList().getPlayers().forEach(Pets::dismiss);
     }
 
     @SubscribeEvent

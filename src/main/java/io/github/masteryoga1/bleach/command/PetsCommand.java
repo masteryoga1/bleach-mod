@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.masteryoga1.bleach.pet.Pet;
 import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.pet.PetRecord;
 import io.github.masteryoga1.bleach.pet.Pets;
 import java.util.function.Function;
@@ -19,7 +20,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
-/** {@code /pets}, for every player and no operator's: its little spirits, how each is, and words to click to call one or send it home. */
+/** {@code /pets}, for every player and no operator's: opens the page of its little spirits. {@code /pets list} says the same in the chat, with words to click to call one or send it home. */
 public final class PetsCommand {
     private static final String NAME = "pets", CALLED = "name";
 
@@ -35,9 +36,12 @@ public final class PetsCommand {
                     .executes(context -> done(context, player -> Pets.rename(player, kind, StringArgumentType.getString(context, CALLED))))));
         }
         dispatcher.register(Commands.literal(NAME).executes(context -> {
+            PetPage.open(context.getSource().getPlayerOrException());
+            return 1;
+        }).then(Commands.literal("list").executes(context -> {
             list(context.getSource().getPlayerOrException());
             return 1;
-        }).then(call).then(name).then(Commands.literal("home").executes(context -> done(context, Pets::sendHome))));
+        })).then(call).then(name).then(Commands.literal("home").executes(context -> done(context, Pets::sendHome))));
     }
 
     /** Does this for whoever typed it, and tells it why not where it can't be done. */

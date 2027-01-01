@@ -62,7 +62,7 @@ public final class WildPets {
     /** The kinds that live where this soul is, now, and that it has no friend of. */
     public static List<PetKind> strangers(ServerPlayer player) {
         PetRecord record = Pets.record(player);
-        return Arrays.stream(PetKind.values()).filter(kind -> !record.has(kind) && kind.livesIn(player.level())).toList();
+        return Arrays.stream(PetKind.values()).filter(kind -> !record.has(kind) && kind.livesIn(player.level(), player.blockPosition())).toList();
     }
 
     /** One comes to this soul, if any may and there is a place for it: that one, or null. */

@@ -2,6 +2,8 @@
 sheet of its own, drawn two pixels to the model's one. Each has three: awake, its eyes shut, and what shines of it in the dark.
 Their ribbon is grey, for the game to tint. And the bubble that says what one would love to eat.
 """
+import math
+
 from hollows import BACK, BOTTOM, BONE, FINE, FRONT, LEFT, RIGHT, TOP, bone, corner, cover, fur, hide, hole, noise, sheet
 from paint import Canvas, mix, pick, scatter, tones
 
@@ -262,6 +264,24 @@ def toad_glow():
     return c
 
 
+def temari():
+    """A ball of wool wound with thread: a flower of eight petals in gold and white on red, with a blue band about it."""
+    c = Canvas(16, 16)
+    red, gold, white, blue = tones("8e1f35", "b52a43", "d63c55", "ee6478"), tones("b98a2a", "e0b040", "f8d870"), tones("cfc8d8", "ffffff"), tones("274c8f", "3b6dbd", "6a9be0")
+    for y in range(16):
+        for x in range(16):
+            over, down = x - 7.5, y - 7.5
+            far = (over * over + down * down) ** 0.5
+            if far > 7.4:
+                continue
+            light = 0.62 - 0.05 * (over + down) - (0.25 if far > 6.5 else 0)
+            turn = math.atan2(down, over) * 8 / math.pi
+            petal = abs((turn + 0.5) % 2 - 1)
+            row = blue if 5.2 < far <= 6.4 else gold if far < 1.3 or petal < 0.34 and far < 5.2 else white if petal < 0.62 and far < 4.2 else red
+            c.put(x, y, pick(row, light))
+    return c
+
+
 BUBBLE = [(15.5, 9.5, 7.6), (9.0, 11.5, 6.4), (22.0, 11.5, 6.4), (11.0, 15.5, 5.6), (20.0, 15.5, 5.6), (15.5, 16.5, 5.6)]
 BUBBLE_TRAIL = [(14.5, 25.0, 2.6), (17.5, 29.5, 1.7)]
 
@@ -296,4 +316,5 @@ TEXTURES = {
     "entity/pet/sparrow_glow.png": sparrow_glow,
     "entity/pet/toad_glow.png": toad_glow,
     "entity/pet/bubble.png": bubble,
+    "item/temari.png": temari,
 }

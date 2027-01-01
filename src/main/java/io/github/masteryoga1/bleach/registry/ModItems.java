@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.item.GigaiItem;
 import io.github.masteryoga1.bleach.item.GintoItem;
 import io.github.masteryoga1.bleach.item.HellButterflyItem;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
+import io.github.masteryoga1.bleach.item.OkenItem;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.item.QuincyGarbItem;
 import io.github.masteryoga1.bleach.item.SanreiGloveItem;
@@ -22,9 +23,9 @@ import io.github.masteryoga1.bleach.item.ShineiyakuItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.item.StillSilverItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
-import io.github.masteryoga1.bleach.item.TenshintaiItem;
-import io.github.masteryoga1.bleach.item.OkenItem;
 import io.github.masteryoga1.bleach.item.SunKeyItem;
+import io.github.masteryoga1.bleach.item.TemariItem;
+import io.github.masteryoga1.bleach.item.TenshintaiItem;
 import io.github.masteryoga1.bleach.item.WarDeclarationItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.trophy.Trophy;
@@ -129,6 +130,8 @@ public final class ModItems {
     public static final DeferredItem<DoubleHighBlockItem> ARCADE_MACHINE = ITEMS.register("arcade_machine",
             () -> new DoubleHighBlockItem(ModBlocks.ARCADE_MACHINE.get(), new Item.Properties()));
     public static final DeferredItem<DoubleHighBlockItem> CLOSET = ITEMS.register("closet", () -> new DoubleHighBlockItem(ModBlocks.CLOSET.get(), new Item.Properties()));
+    /** A ball for the little spirits to fetch. */
+    public static final DeferredItem<TemariItem> TEMARI = ITEMS.register("temari", () -> new TemariItem(new Item.Properties().stacksTo(1).fireResistant()));
     public static final DeferredItem<BlockItem> TROPHY_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.TROPHY_SHELF);
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",

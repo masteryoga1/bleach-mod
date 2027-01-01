@@ -1,10 +1,11 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.pet.Pet;
-import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.PetKind.Gait;
+import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpawnSpots;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
@@ -35,10 +36,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.WalkAnimationState;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
@@ -78,6 +81,9 @@ public final class SpiritPet extends Entity {
     private static final double FOLLOWS = 4.5, NEAR = 2.2, LOST = 18.0;
     /** The ticks it may be held up on its way before it is set down beside its friend. */
     private static final int HELD_UP = 40;
+    /** How near a ball it takes it, and its friend it gives it back; how far it goes for one; and the ticks after which it has it by magic. */
+    private static final double TAKES = 1.0, GIVES = 2.1, FETCHES = 48.0;
+    private static final int FETCH_TICKS = 160, FLIES = 12;
     /** Its speeds in blocks a tick: strolling, and the most as it catches up. */
     private static final double STROLL = 0.09, RUN = 0.42;
     private static final double GRAVITY = 0.08, LEAP = 0.42, HOP = 0.3;
@@ -91,6 +97,11 @@ public final class SpiritPet extends Entity {
     // Server side, never saved.
     private int snacks, chewing, restless, resting, heldUp, age, growledAt = -10_000;
     private boolean staying, following;
+    /** The ball it was thrown, which it fetches, carries to its friend and gives back; and whether it had it a tick ago. */
+    @Nullable
+    private ItemEntity ball;
+    private boolean carries;
+    private int fetching;
     /** Who gave it the snacks it has had so far. */
     @Nullable
     private UUID feeder;
@@ -293,6 +304,38 @@ public final class SpiritPet extends Entity {
         return staying;
     }
 
+    /** Runs after this ball and brings it back; false where it has other cares. */
+    public boolean fetch(ItemEntity thrown) {
+        if (isShy()) {
+            return false;
+        }
+        wake();
+        if (ball != null && ball.getVehicle() == this) {
+            // One mouth holds one ball.
+            ball.stopRiding();
+        }
+        ball = thrown;
+        carries = false;
+        fetching = heldUp = 0;
+        return true;
+    }
+
+    /** Whatever takes it away, the ball in its mouth goes back into its friend's bag, or stays there where that one cannot have it now. */
+    @Override
+    public void remove(RemovalReason reason) {
+        ItemEntity held = ball;
+        ball = null;
+        if (held != null && held.getVehicle() == this && level() instanceof ServerLevel server) {
+            held.stopRiding();
+            ServerPlayer friend = entityData.get(DATA_FRIEND).map(server.getServer().getPlayerList()::getPlayer).orElse(null);
+            if (friend != null && friend.isAlive() && !friend.isSpectator() && !Duel.isGuest(friend) && !held.isRemoved()) {
+                friend.getInventory().placeItemBackInInventory(held.getItem().copy());
+                held.discard();
+            }
+        }
+        super.remove(reason);
+    }
+
     /** Goes home in a puff. */
     public void leave() {
         puff();
@@ -431,6 +474,10 @@ public final class SpiritPet extends Entity {
     /** Keeps by its friend: after that one if it is far, else about it, and by and by it sits down. */
     private void keepNear(ServerPlayer friend) {
         double far = distanceTo(friend);
+        if (ball != null) {
+            play(friend, ball, far);
+            return;
+        }
         if (staying && far < LOST * 1.5) {
             go(null, 0.0);
             if (++resting > SLEEPS_AFTER) {
@@ -457,6 +504,58 @@ public final class SpiritPet extends Entity {
         Vec3 before = position();
         go(friend.position(), Mth.clamp((far - NEAR) * 0.09, STROLL, RUN));
         heldUp = far > FOLLOWS && position().distanceToSqr(before) < 1.0E-3 ? heldUp + 1 : Math.max(0, heldUp - 1);
+    }
+
+    /** After the ball, and back with it: it is never lost, whatever lies between. Whoever touches it on the way has it, its friend as good as from its mouth. */
+    private void play(ServerPlayer friend, ItemEntity thrown, double far) {
+        flag(SITS, false);
+        boolean has = thrown.getVehicle() == this;
+        if (thrown.isRemoved() || !friend.isAlive() || isShy() || !has && (thrown.isPassenger() || distanceToSqr(thrown) > FETCHES * FETCHES)) {
+            if (thrown.isRemoved() && carries && far < FOLLOWS) {
+                Pets.played(friend, this);
+            }
+            thrown.stopRiding();
+            playsNoMore();
+        } else if (!has) {
+            // Not out of the air before its friend's nose.
+            boolean near = thrown.tickCount >= FLIES && new Vec3(thrown.getX() - getX(), 0.0, thrown.getZ() - getZ()).lengthSqr() < TAKES * TAKES && Math.abs(thrown.getY() - getY()) < 1.5;
+            if (near || ++fetching > FETCH_TICKS) {
+                fetching = 0;
+                thrown.setNoPickUpDelay();
+                carries = thrown.startRiding(this, true);
+                sound(kind().happy(), 0.5F, kind().pitch());
+            } else {
+                go(thrown.position(), RUN);
+            }
+        } else if (far <= GIVES) {
+            thrown.stopRiding();
+            playsNoMore();
+            if (friend.getMainHandItem().isEmpty()) {
+                // Back into the hand, for the next throw.
+                friend.take(thrown, 1);
+                friend.setItemInHand(InteractionHand.MAIN_HAND, thrown.getItem().copy());
+                thrown.discard();
+            } else {
+                thrown.playerTouch(friend);
+            }
+            Pets.played(friend, this);
+        } else if (far > LOST || ++fetching > FETCH_TICKS) {
+            catchUp(friend);
+        } else {
+            go(friend.position(), RUN);
+        }
+    }
+
+    private void playsNoMore() {
+        ball = null;
+        carries = false;
+        wake();
+    }
+
+    /** What it carries it has before it, in its mouth. */
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
+        return new Vec3(0.0, 0.05, 0.5).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
     /** Is beside its friend at once, as soon as there is a floor for it there. */
@@ -565,6 +664,28 @@ public final class SpiritPet extends Entity {
         }
         headYaw = Mth.lerp(0.2F, headYaw, yaw);
         headPitch = Mth.lerp(0.2F, headPitch, pitch);
+    }
+
+    /** One that is in no world, for a page to show; only a client's. */
+    public static SpiritPet picture(Level level, PetKind kind, int ribbon) {
+        SpiritPet pet = new SpiritPet(ModEntities.SPIRIT_PET.get(), level);
+        pet.entityData.set(DATA_KIND, kind.ordinal());
+        pet.entityData.set(DATA_RIBBON, ribbon);
+        return pet;
+    }
+
+    /** A picture's tick: it breathes, blinks and does its trick. */
+    public void tickPicture() {
+        tickCount++;
+        trick = Math.max(0, trick - 1);
+    }
+
+    /** Turns a picture this way, and its head so from there. */
+    public void lookAs(float yaw, float headTurn, float headTilt) {
+        setYRot(yaw);
+        yRotO = yaw;
+        headYaw = headYawO = headTurn;
+        headPitch = headPitchO = headTilt;
     }
 
     @Override

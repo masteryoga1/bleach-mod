@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,6 +18,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
@@ -138,16 +140,19 @@ public enum PetKind implements StringRepresentable {
         return names;
     }
 
-    /** Whether one may be met in this world now. */
-    public boolean livesIn(Level level) {
+    /**
+     * Whether one may be met at this place now. Not every soul finds a way into Soul Society or Hell, so those two kinds live in
+     * a second place as well, where each can go.
+     */
+    public boolean livesIn(Level level, BlockPos place) {
         ResourceKey<Level> world = level.dimension();
         return switch (this) {
             case WISP -> world == Level.OVERWORLD && level.isNight();
             case CAT -> world == Level.OVERWORLD && level.isDay();
             case SPARROW -> world == Level.OVERWORLD && level.isDay() || world == BleachWorlds.SCHATTEN_BEREICH;
-            case FOX -> world == BleachWorlds.SOUL_SOCIETY;
+            case FOX -> world == BleachWorlds.SOUL_SOCIETY || world == Level.OVERWORLD && level.getBiome(place).is(BiomeTags.SPAWNS_SNOW_FOXES);
             case PUP -> world == BleachWorlds.HUECO_MUNDO;
-            case TOAD -> world == BleachWorlds.HELL;
+            case TOAD -> world == BleachWorlds.HELL || world == Level.NETHER;
         };
     }
 }

@@ -5,25 +5,26 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
+import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
+import io.github.masteryoga1.bleach.soul.AspectLogic;
+import io.github.masteryoga1.bleach.soul.AspectRecord;
 import io.github.masteryoga1.bleach.soul.CaptainGame;
-import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.DeathAspect;
 import io.github.masteryoga1.bleach.soul.FullHollow;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.FullbringShare;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HollowGift;
 import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
+import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
-import io.github.masteryoga1.bleach.soul.AspectLogic;
-import io.github.masteryoga1.bleach.soul.AspectRecord;
-import io.github.masteryoga1.bleach.soul.DeathAspect;
-import io.github.masteryoga1.bleach.soul.FullbringShare;
-import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SchriftRecord;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
@@ -40,9 +41,9 @@ import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.SilbernPlan;
 import io.github.masteryoga1.bleach.world.SternritterKeeper;
-import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.UraharaShop;
 import io.github.masteryoga1.bleach.world.VisoredWarehouse;
 import io.github.masteryoga1.bleach.world.XcutionHouse;
@@ -538,6 +539,7 @@ public final class GuideBook {
                 unless(!BleachConfig.get(BleachConfig.ARENA), GuideStep.of("arena", view -> view.has(Milestones.ARENA)).asExtra()),
                 // A Hollow's hide bears no clothes.
                 unless(hollow, GuideStep.of("closet", view -> view.has(Milestones.CLOSET)).asExtra()),
+                unless(!Pets.enabled(), GuideStep.of("pet", view -> view.has(Milestones.PET)).asExtra()),
                 GuideStep.of("friends", view -> view.has(Milestones.FRIENDS), key("soul_screen")).asExtra(),
                 GuideStep.of("trophy", view -> view.has(Milestones.TROPHY), Trophy.values().length, key("soul_screen")).asExtra(),
                 // Those who never come for a Hollow or an Arrancar are no step on its way. They come only by luck, a Shrieker
