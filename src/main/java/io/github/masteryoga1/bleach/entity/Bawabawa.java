@@ -9,8 +9,6 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import io.github.masteryoga1.bleach.world.NelCompany;
-import java.util.ArrayList;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -57,10 +55,8 @@ public class Bawabawa extends Mob {
     private static final float REIRYOKU = 700.0F;
     /** Blocks a second for each point of a ridden creature's speed over common ground. */
     private static final double PACE = 43.17;
-    private static final int STEPS = 240;
 
-    /** Where the head has been, the latest first; on both sides. */
-    private final List<Vec3> way = new ArrayList<>();
+    private final BodyTrail trail = new BodyTrail();
     private Vec3 before = Vec3.ZERO;
 
     public Bawabawa(EntityType<? extends Bawabawa> type, Level level) {
@@ -91,50 +87,15 @@ public class Bawabawa extends Mob {
     @Override
     public void tick() {
         super.tick();
-        follow();
+        trail.follow(this, LENGTHS * GAP);
         if (level() instanceof ServerLevel server) {
             swims(server);
         }
     }
 
-    /** The way the head has come grows by this tick; one put somewhere else lies straight out behind it. */
-    private void follow() {
-        Vec3 here = position();
-        if (!way.isEmpty() && way.getFirst().distanceToSqr(here) > 25.0) {
-            way.clear();
-        }
-        if (way.isEmpty()) {
-            Vec3 back = Vec3.directionFromRotation(0.0F, getYRot()).scale(-1.0);
-            for (int i = 0; i <= LENGTHS * 2; i++) {
-                way.add(here.add(back.scale(i)));
-            }
-        } else if (way.getFirst().distanceToSqr(here) > 0.0025) {
-            way.addFirst(here);
-            while (way.size() > STEPS) {
-                way.removeLast();
-            }
-        }
-    }
-
     /** The place on the ground so far behind the head, along the way it came. */
     public Vec3 behind(double back, float partialTick) {
-        Vec3 from = getPosition(partialTick);
-        if (way.isEmpty()) {
-            return from.subtract(Vec3.directionFromRotation(0.0F, getYRot()).scale(back));
-        }
-        double left = back + from.distanceTo(way.getFirst()); // Between two ticks the head is not yet where it last was.
-        Vec3 at = way.getFirst(), last = Vec3.directionFromRotation(0.0F, getYRot()).scale(-1.0);
-        for (int i = 1; i < way.size(); i++) {
-            Vec3 step = way.get(i).subtract(at);
-            double length = step.length();
-            if (length >= left) {
-                return at.add(step.scale(left / length));
-            }
-            left -= length;
-            at = way.get(i);
-            last = length > 1.0E-4 ? step.scale(1.0 / length) : last;
-        }
-        return at.add(last.scale(left));
+        return trail.behind(this, back, partialTick);
     }
 
     /** All of him, so that he is drawn while any of him is in view. */

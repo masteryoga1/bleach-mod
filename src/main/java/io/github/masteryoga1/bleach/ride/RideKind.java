@@ -35,7 +35,11 @@ import net.neoforged.neoforge.common.Tags;
 /** The beasts a soul can make friends with and ride: how fast each is, what it eats, where it is met, and how it is called at first. */
 public enum RideKind implements StringRepresentable {
     /** A great red-brown boar of the Rukongai, such as the Shiba and their friends ride. */
-    BOAR(12.0, 0.58F, 2, 1.28, 0.05, Items.APPLE, 0xC2332B, ModSounds.BOAR_GRUNTS, ModSounds.BOAR_SQUEALS, List.of("Botan", "Truffle", "Rumble", "Kuri", "Tank", "Momo"));
+    BOAR(12.0, 0.58F, 2, 1.28, 0.05, Items.APPLE, 0xC2332B, ModSounds.BOAR_GRUNTS, ModSounds.BOAR_SQUEALS, List.of("Botan", "Truffle", "Rumble", "Kuri", "Tank", "Momo")),
+    /** An eel of the dunes, small beside Bawabawa: it swims through sand, with three on its back. */
+    EEL(16.0, 0.62F, 3, 0.7, 0.0, Items.CACTUS, 0x9A55D6, ModSounds.EEL_CALLS, ModSounds.EEL_GIGGLES, List.of("Noodle", "Sandy", "Wiggle", "Churro", "Slinky", "Unagi")),
+    /** A ray of the sky, of Minazuki's kind: it flies and swims. */
+    RAY(13.0, 0.0F, 2, 0.72, 0.15, Items.COD, 0xF2B632, ModSounds.RAY_SINGS, ModSounds.RAY_CHIRPS, List.of("Breeze", "Kite", "Pancake", "Nami", "Cloud", "Sora"));
 
     public static final StreamCodec<ByteBuf, RideKind> STREAM_CODEC = ByteBufCodecs.idMapper(RideKind::byId, RideKind::ordinal);
     private static final Map<String, RideKind> BY_NAME = Arrays.stream(values()).collect(Collectors.toMap(RideKind::getSerializedName, Function.identity()));
@@ -148,6 +152,11 @@ public enum RideKind implements StringRepresentable {
         return names;
     }
 
+    /** Whether it goes along to this world: none flies between the islands of the Soul King Palace, or up the castle that was made of them. */
+    public boolean goesTo(Level level) {
+        return this != RAY || level.dimension() != BleachWorlds.REIOKYU && level.dimension() != BleachWorlds.WAHRWELT;
+    }
+
     /** Whether one may be met at this place. Not every soul finds a way into Soul Society, so each kind has a home elsewhere too. */
     public boolean livesIn(Level level, BlockPos place) {
         ResourceKey<Level> world = level.dimension();
@@ -155,6 +164,9 @@ public enum RideKind implements StringRepresentable {
         return switch (this) {
             case BOAR -> world == BleachWorlds.SOUL_SOCIETY || world == Level.OVERWORLD
                     && (land.is(BiomeTags.IS_FOREST) || land.is(BiomeTags.IS_TAIGA) || land.is(BiomeTags.IS_JUNGLE) || land.is(BiomeTags.IS_SAVANNA) || land.is(Tags.Biomes.IS_PLAINS));
+            case EEL -> world == BleachWorlds.HUECO_MUNDO || world == Level.OVERWORLD && (land.is(Tags.Biomes.IS_DESERT) || land.is(BiomeTags.IS_BADLANDS));
+            case RAY -> world == BleachWorlds.SOUL_SOCIETY || world == Level.OVERWORLD
+                    && (land.is(BiomeTags.IS_BEACH) || land.is(BiomeTags.IS_OCEAN) || land.is(BiomeTags.IS_RIVER) || land.is(Tags.Biomes.IS_MOUNTAIN_PEAK));
         };
     }
 }

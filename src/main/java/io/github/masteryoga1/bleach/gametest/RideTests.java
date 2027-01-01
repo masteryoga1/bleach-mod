@@ -6,6 +6,8 @@ import com.mojang.serialization.JsonOps;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.RideBeast;
+import io.github.masteryoga1.bleach.entity.RideEel;
+import io.github.masteryoga1.bleach.entity.RideRay;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.ride.Ride;
@@ -18,6 +20,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -30,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.DyeColor;
@@ -37,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -392,6 +397,125 @@ public final class RideTests {
             one.setGameMode(GameType.SURVIVAL);
             Rides.look(one);
             helper.assertTrue(Rides.bodyOf(one) != null, "it is not back");
+        }).thenSucceed();
+    }
+
+    /** Three sit on an eel, one behind the other along its body, and it is fast on sand alone. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void threeRideAnEel(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 8.5, 4.5), second = FriendsTests.soul(helper, 4.5, 8.5), third = FriendsTests.soul(helper, 8.5, 8.5), fourth = FriendsTests.soul(helper, 12.5, 8.5);
+        for (int x = 4; x < 14; x++) {
+            for (int z = 2; z < 14; z++) {
+                // Sand falls with nothing under it.
+                helper.setBlock(x, 0, z, Blocks.STONE);
+                helper.setBlock(x, 1, z, x < 9 ? Blocks.SAND : Blocks.STONE);
+            }
+        }
+        RideEel eel = (RideEel) beside(helper, player, RideKind.EEL);
+        Vec3 start = helper.absoluteVec(new Vec3(6.5, 2.0, 7.5));
+        eel.moveTo(start.x, start.y, start.z, -90.0F, 0.0F);
+        player.startRiding(eel);
+        helper.startSequence().thenExecuteAfter(3, () -> {
+            touch(second, eel, ItemStack.EMPTY);
+            touch(third, eel, ItemStack.EMPTY);
+            touch(fourth, eel, ItemStack.EMPTY);
+            helper.assertTrue(eel.getPassengers().equals(List.of(player, second, third)) && told(fourth, "full"), "they sit otherwise: " + eel.getPassengers());
+            // Its rider's own game finds the ground under it.
+            eel.setOnGround(true);
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(player.distanceTo(second) > 0.7 && second.distanceTo(third) > 0.7 && player.distanceTo(third) > 1.5, "they sit in each other's laps");
+            player.setSprinting(true);
+            helper.assertTrue(Math.abs(eel.paceOf(player) - RideKind.EEL.speed()) < 0.01, "on sand it makes " + eel.paceOf(player) + " on " + eel.getBlockStateOn() + ", on ground " + eel.onGround() + " at " + helper.relativeVec(eel.position()));
+            eel.moveTo(start.x + 5.0, start.y, start.z, -90.0F, 0.0F);
+            eel.setOnGround(true);
+        }).thenExecuteAfter(3, () -> helper.assertTrue(eel.paceOf(player) < RideKind.EEL.speed() * 0.6, "on stone it makes " + eel.paceOf(player))).thenSucceed();
+    }
+
+    /** In the air a ray holds on to its riders, whatever they do with the sneak key, and lets them off near the ground; gone in the air, it leaves them to sail down. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void nobodyFallsOffARay(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 7.5, 7.5), behind = FriendsTests.soul(helper, 4.5, 7.5);
+        RideRay ray = (RideRay) beside(helper, player, RideKind.RAY);
+        player.startRiding(ray);
+        behind.startRiding(ray);
+        Vec3 high = helper.absoluteVec(new Vec3(7.5, 8.0, 7.5)), low = helper.absoluteVec(new Vec3(7.5, 2.6, 7.5));
+        ray.moveTo(high.x, high.y, high.z, 0.0F, 0.0F);
+        ray.setOnGround(false);
+        helper.startSequence().thenExecuteAfter(2, () -> {
+            helper.assertTrue(ray.isNoGravity() && ray.getGravity() == 0.0, "a server would throw its rider out for floating");
+            player.setShiftKeyDown(true);
+            behind.setShiftKeyDown(true);
+        }).thenExecuteAfter(5, () -> {
+            helper.assertTrue(player.getVehicle() == ray && behind.getVehicle() == ray && ray.holdsOn(), "they fell off");
+            ray.moveTo(low.x, low.y, low.z, 0.0F, 0.0F);
+            ray.setOnGround(false);
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(!player.isPassenger() && !behind.isPassenger(), "they can't get off");
+            player.setShiftKeyDown(false);
+            behind.setShiftKeyDown(false);
+            player.startRiding(ray);
+            behind.startRiding(ray);
+            ray.moveTo(high.x, high.y, high.z, 0.0F, 0.0F);
+            ray.setOnGround(false);
+            Rides.goesHome(ray, true);
+            helper.assertTrue(ray.isRemoved() && !player.isPassenger() && player.hasEffect(MobEffects.SLOW_FALLING) && behind.hasEffect(MobEffects.SLOW_FALLING), "they fall like stones");
+        }).thenSucceed();
+    }
+
+    /** A fight frightens a ray for a while, whoever strikes whom; and it goes to no island of the Soul King Palace. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aFightFrightensARay(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 7.5, 7.5);
+        RideRay ray = (RideRay) beside(helper, player, RideKind.RAY);
+        player.startRiding(ray);
+        Husk foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(12.5, 2.0, 12.5));
+        helper.assertFalse(ray.fliesLow(), "it is afraid of nothing");
+        foe.hurt(helper.getLevel().damageSources().playerAttack(player), 2.0F);
+        helper.startSequence().thenExecuteAfter(2, () -> helper.assertTrue(ray.fliesLow() && told(player, "low"), "it is not afraid as its friend strikes")).thenExecuteAfter(110, () -> {
+            helper.assertFalse(ray.fliesLow(), "it is still afraid");
+            player.hurt(helper.getLevel().damageSources().mobAttack(foe), 1.0F);
+        }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(ray.fliesLow(), "it is not afraid as its friend is struck");
+            ServerLevel palace = helper.getLevel().getServer().getLevel(BleachWorlds.REIOKYU);
+            helper.assertTrue(palace != null && !RideKind.RAY.goesTo(palace) && RideKind.BOAR.goesTo(palace) && RideKind.RAY.goesTo(helper.getLevel()), "it flies about the palace");
+        }).thenSucceed();
+    }
+
+    /** Whose friend is taken off a ray in the air sails down with it; and a low roof hurts nobody that rides. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aGuestSailsDownAlone(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 7.5, 7.5), behind = FriendsTests.soul(helper, 4.5, 7.5);
+        RideRay ray = (RideRay) beside(helper, player, RideKind.RAY);
+        player.startRiding(ray);
+        behind.startRiding(ray);
+        Vec3 high = helper.absoluteVec(new Vec3(7.5, 8.0, 7.5));
+        ray.moveTo(high.x, high.y, high.z, 0.0F, 0.0F);
+        ray.setOnGround(false);
+        float whole = behind.getHealth();
+        helper.assertFalse(behind.hurt(helper.getLevel().damageSources().inWall(), 1.0F) || behind.getHealth() < whole, "a roof hurts one that rides");
+        helper.startSequence().thenExecuteAfter(2, () -> {
+            player.stopRiding();
+            helper.assertTrue(player.hasEffect(MobEffects.SLOW_FALLING), "its friend falls");
+        }).thenExecuteAfter(3, () -> helper.assertTrue(!behind.isPassenger() && behind.hasEffect(MobEffects.SLOW_FALLING), "the guest falls")).thenSucceed();
+    }
+
+    /** Set down with its back to a wall, an eel lies along it. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void anEelLiesClearOfAWall(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 7.5, 7.5);
+        RideEel eel = (RideEel) beside(helper, player, RideKind.EEL);
+        for (int z = 2; z < 14; z++) {
+            helper.setBlock(5, 2, z, Blocks.STONE);
+            helper.setBlock(5, 3, z, Blocks.STONE);
+        }
+        // Its trail begins anew more than five blocks off.
+        eel.setNoAi(true);
+        Vec3 far = helper.absoluteVec(new Vec3(13.5, 2.0, 7.5)), there = helper.absoluteVec(new Vec3(7.0, 2.0, 7.5));
+        eel.moveTo(far.x, far.y, far.z, -90.0F, 0.0F);
+        helper.startSequence().thenExecuteAfter(2, () -> eel.moveTo(there.x, there.y, there.z, -90.0F, 0.0F)).thenExecuteAfter(2, () -> {
+            for (int back = 1; back <= 4; back++) {
+                helper.assertTrue(helper.relativeVec(eel.behind(back, 1.0F)).x > 6.0, "its body is in the wall: " + helper.relativeVec(eel.behind(back, 1.0F)));
+            }
         }).thenSucceed();
     }
 }

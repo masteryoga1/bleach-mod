@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.ride;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.RideBeast;
+import io.github.masteryoga1.bleach.entity.RideRay;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.Duel;
@@ -26,6 +27,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
@@ -34,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -194,7 +199,7 @@ public final class Rides {
         if (rests > 0L) {
             return words("rests", called(ride), (rests + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
         }
-        if (!mayBeWith(player)) {
+        if (!mayBeWith(player) || !kind.goesTo(player.level())) {
             return words(MenosBody.isGiant(player) ? "too_big" : "not_here", called(ride));
         }
         RideBeast body = bodyOf(player);
@@ -365,7 +370,7 @@ public final class Rides {
         RideRecord record = record(player);
         RideKind kind = record.company();
         RideBeast body = bodyOf(player);
-        if (kind == null || !mayBeWith(player)) {
+        if (kind == null || !mayBeWith(player) || !kind.goesTo(player.level())) {
             putAway(player);
             return;
         }
@@ -452,6 +457,26 @@ public final class Rides {
         }
     }
 
+    /** A fight frightens one that flies, whoever strikes. */
+    @SubscribeEvent
+    static void onHurt(LivingDamageEvent.Post event) {
+        if (event.getSource().getEntity() != null && event.getSource().getEntity() != event.getEntity()) {
+            for (Entity one : new Entity[] {event.getEntity(), event.getSource().getEntity()}) {
+                if (one.getVehicle() instanceof RideRay ray) {
+                    ray.frighten();
+                }
+            }
+        }
+    }
+
+    /** Under a low roof the head of one that rides is in the blocks for a moment: that hurts nobody. */
+    @SubscribeEvent
+    static void onIncomingHurt(LivingIncomingDamageEvent event) {
+        if (event.getSource().is(DamageTypes.IN_WALL) && event.getEntity().getVehicle() instanceof RideBeast) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -465,6 +490,7 @@ public final class Rides {
         if (body != null) {
             boolean sits = player.isAlive() && player.getVehicle() == body;
             set(player, record(player).withOut(body.kind(), spot(body)).withRiding(sits));
+            player.stopRiding();
         }
         dismiss(player);
         WHISTLED.remove(player.getUUID());

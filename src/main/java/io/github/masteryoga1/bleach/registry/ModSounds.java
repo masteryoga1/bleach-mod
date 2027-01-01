@@ -294,6 +294,12 @@ public final class ModSounds {
     /** A great boar of the Rukongai: at ease, and glad or hurt. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BOAR_GRUNTS = variable("entity.ride_boar.grunts");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOAR_SQUEALS = variable("entity.ride_boar.squeals");
+    /** A dune eel, and a sky ray: the same. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EEL_CALLS = variable("entity.ride_eel.calls");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EEL_GIGGLES = variable("entity.ride_eel.giggles");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_SINGS = variable("entity.ride_ray.sings");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_CHIRPS = variable("entity.ride_ray.chirps");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RAY_FLAPS = variable("entity.ride_ray.flaps");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

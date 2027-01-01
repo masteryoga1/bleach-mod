@@ -128,7 +128,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation LUPPI = layer("luppi");
     /** Bawabawa's head, a length of his body and his tail (see {@link BawabawaModel}). */
     public static final ModelLayerLocation BAWABAWA = layer("bawabawa");
-    public static final ModelLayerLocation BOAR = layer("ride_boar");
+    /** The beasts to ride. */
+    public static final ModelLayerLocation BOAR = layer("ride_boar"), EEL = layer("ride_eel"), RAY = layer("ride_ray");
     /** Nelliel's (see {@link NellielModel}). */
     public static final ModelLayerLocation NELLIEL = layer("nelliel");
     public static final ModelLayerLocation ORIHIME = layer("orihime");
@@ -272,6 +273,8 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(NELLIEL, NellielModel::createLayer);
         event.registerLayerDefinition(BAWABAWA, BawabawaModel::createLayer);
         event.registerLayerDefinition(BOAR, BoarModel::createLayer);
+        event.registerLayerDefinition(EEL, EelModel::createLayer);
+        event.registerLayerDefinition(RAY, RayModel::createLayer);
         event.registerLayerDefinition(ORIHIME, OrihimeModel::createLayer);
         event.registerLayerDefinition(ROKA, RokaModel::createLayer);
         event.registerLayerDefinition(TESSAI, TessaiModel::createLayer);
