@@ -38,14 +38,15 @@ public final class FunBook {
     /**
      * One thing on the page.
      *
+     * @param may   whether it is for this player now; why not is in the notes
      * @param done  whether this player has tried it
      * @param have  how far it is of {@code need}, or 0 of 0 for what is not counted
      * @param notes what is good to know now
      */
-    public record Row(FunThing thing, boolean done, int have, int need, List<Component> notes) {
+    public record Row(FunThing thing, boolean may, boolean done, int have, int need, List<Component> notes) {
         private static final int MAX_NOTES = 4;
         public static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC = StreamCodec.composite(FunThing.STREAM_CODEC, Row::thing,
-                ByteBufCodecs.BOOL, Row::done, ByteBufCodecs.VAR_INT, Row::have, ByteBufCodecs.VAR_INT, Row::need,
+                ByteBufCodecs.BOOL, Row::may, ByteBufCodecs.BOOL, Row::done, ByteBufCodecs.VAR_INT, Row::have, ByteBufCodecs.VAR_INT, Row::need,
                 ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NOTES)), Row::notes, Row::new);
 
         public Row {
@@ -72,7 +73,7 @@ public final class FunBook {
                     yield null;
                 }
                 if (not != null) {
-                    yield row(thing, view.has(Milestones.MISSION), 0, 0, lacks("mission.none." + not));
+                    yield not(thing, view.has(Milestones.MISSION), "mission.none." + not);
                 }
                 MissionRecord board = Missions.board(player, view.data());
                 yield row(thing, view.has(Milestones.MISSION), board.finished(), board.offers().size());
@@ -84,9 +85,8 @@ public final class FunBook {
                 }
                 ArenaRecord record = WaveArena.record(player);
                 // What only stands in the way for a moment, such as a fall, its own page says.
-                boolean lasts = "blind".equals(not) || "peaceful".equals(not);
-                yield row(thing, view.has(Milestones.ARENA), 0, 0, lasts ? lacks("arena.not." + not) : null,
-                        record.best() > 0 ? Component.translatable("guide.bleach.fun.arena.best", record.best()) : null);
+                yield "blind".equals(not) || "peaceful".equals(not) ? not(thing, view.has(Milestones.ARENA), "arena.not." + not)
+                        : row(thing, view.has(Milestones.ARENA), 0, 0, record.best() > 0 ? Component.translatable("guide.bleach.fun.arena.best", record.best()) : null);
             }
             case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length) : null;
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
@@ -105,11 +105,11 @@ public final class FunBook {
     }
 
     private static Row row(FunThing thing, boolean done, int have, int need, @Nullable Component... notes) {
-        return new Row(thing, done, have, need, Stream.of(notes).filter(Objects::nonNull).toList());
+        return new Row(thing, true, done, have, need, Stream.of(notes).filter(Objects::nonNull).toList());
     }
 
-    /** Why it cannot be done now, in the words its own page has for it. */
-    private static Component lacks(String why) {
-        return Component.translatable("message.bleach." + why).withStyle(ChatFormatting.GOLD);
+    /** One that is not for this player now, and why, in the words its own page has for it. */
+    private static Row not(FunThing thing, boolean done, String why) {
+        return new Row(thing, false, done, 0, 0, List.of(Component.translatable("message.bleach." + why).withStyle(ChatFormatting.GOLD)));
     }
 }

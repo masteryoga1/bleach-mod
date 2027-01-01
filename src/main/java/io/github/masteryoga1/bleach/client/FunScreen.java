@@ -176,8 +176,9 @@ public final class FunScreen extends Screen {
         if (open == null || earlier == null || later == null) {
             return;
         }
-        boolean here = row(chosen) != null, crafts = !chosen.recipes().isEmpty();
-        open.visible = here && page(chosen) != null;
+        FunBook.Row row = row(chosen);
+        boolean here = row != null, crafts = !chosen.recipes().isEmpty();
+        open.visible = here && row.may() && chosen.hasPage();
         int from = crafts ? TABLE + ARROW + SLOT + 8 : 0;
         open.setX(detailsLeft() + from);
         open.setWidth(detailsWidth() - from);
@@ -266,11 +267,17 @@ public final class FunScreen extends Screen {
         } else if (open != null && open.visible) {
             end -= BUTTON + GAP;
         }
-        List<FormattedCharSequence> lines = new ArrayList<>(font.split(thing.how(), wide));
-        int how = lines.size();
-        row.notes().forEach(note -> lines.addAll(font.split(note, wide)));
-        int notes = lines.size();
-        if (!thing.command().isEmpty()) {
+        // What is not for this player now says so first.
+        List<FormattedCharSequence> notes = row.notes().stream().flatMap(note -> font.split(note, wide).stream()).toList();
+        List<FormattedCharSequence> lines = new ArrayList<>(row.may() ? List.of() : notes);
+        int from = lines.size();
+        lines.addAll(font.split(thing.how(), wide));
+        int to = lines.size();
+        if (row.may()) {
+            lines.addAll(notes);
+        }
+        int typed = lines.size();
+        if (row.may() && !thing.command().isEmpty()) {
             lines.addAll(font.split(Component.translatable("screen.bleach.fun.command", "/" + thing.command()), wide));
         }
         int fit = Math.max(1, (end - y) / LINE);
@@ -279,7 +286,7 @@ public final class FunScreen extends Screen {
             PageLook.scrollBar(graphics, x + wide + 2, y, y + fit * LINE, fit / (float) lines.size(), firstLine / (float) (lines.size() - fit));
         }
         for (int index : IntStream.range(firstLine, Math.min(lines.size(), firstLine + fit)).toArray()) {
-            graphics.drawString(font, lines.get(index), x, y, index < how ? TEXT : index < notes ? NOTE : GREY);
+            graphics.drawString(font, lines.get(index), x, y, index >= typed ? GREY : index < from || index >= to ? NOTE : row.may() ? TEXT : GREY);
             y += LINE;
         }
     }
@@ -324,14 +331,18 @@ public final class FunScreen extends Screen {
         }
     }
 
-    /** A left click on a thing chooses it; any other click goes to the buttons. */
+    /** A left click on a thing chooses it, and one more opens its page; any other click goes to the buttons. */
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         FunThing at = button == 0 ? at(mouseX, mouseY) : null;
         if (at == null) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
-        choose(at);
+        if (at == chosen && open != null && open.visible) {
+            open.onPress();
+        } else {
+            choose(at);
+        }
         if (minecraft != null) {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         }
