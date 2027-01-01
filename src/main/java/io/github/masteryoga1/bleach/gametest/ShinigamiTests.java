@@ -266,20 +266,6 @@ public final class ShinigamiTests {
     }
 
     @GameTest(template = "empty")
-    public static void nextStepFollowsThePath(GameTestHelper helper) {
-        helper.assertTrue(ShinigamiLogic.nextStepKey(soul(SoulState.HUMAN, 40.0F), NOW).equals("human"), "wrong step for a Human");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(substitute(40.0F), NOW).equals("substitute"), "wrong step for a Substitute");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(soul(SoulState.PLUS, 40.0F), NOW).equals("plus"), "wrong step for a Plus");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(soul(SoulState.RUKONGAI, 40.0F), NOW).equals("rukongai"), "wrong step for a Rukongai soul");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(student(40.0F), NOW).equals("student"), "wrong step for a student");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(soul(SoulState.SHINIGAMI, 40.0F), NOW).equals("shinigami"), "wrong step for a Shinigami");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(lentGiver(), NOW + 1).equals("lent"), "wrong step for a lent giver");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(soul(SoulState.HOLLOW, 40.0F), NOW).equals("hollow"), "wrong step for a Hollow");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(soul(SoulState.ARRANCAR, 40.0F), NOW).equals("arrancar"), "wrong step for an Arrancar");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
     public static void woundedEncounterNeedsGrowth(GameTestHelper helper) {
         float needed = (float) BleachConfig.get(BleachConfig.ENCOUNTER_MIN_REIRYOKU);
         SoulData human = soul(SoulState.HUMAN, needed);

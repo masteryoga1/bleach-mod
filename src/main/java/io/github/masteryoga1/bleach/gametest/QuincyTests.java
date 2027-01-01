@@ -738,11 +738,6 @@ public final class QuincyTests {
                 "an awakened Quincy can enroll at the Academy");
         helper.assertTrue(ShinigamiLogic.canEnroll(in(SoulState.RUKONGAI, quincy(Bloodline.GEMISCHT, 0, 40.0F))),
                 "a latent Quincy cannot enroll at the Academy");
-        long now = helper.getLevel().getGameTime();
-        helper.assertTrue(ShinigamiLogic.nextStepKey(in(SoulState.RUKONGAI, quincy(Bloodline.GEMISCHT, 1, 40.0F)), now)
-                .equals("quincy.rukongai"), "an awakened Quincy in the Rukongai is told to enroll");
-        helper.assertTrue(ShinigamiLogic.nextStepKey(in(SoulState.RUKONGAI, quincy(Bloodline.GEMISCHT, 0, 40.0F)), now)
-                .equals("rukongai"), "a latent Quincy in the Rukongai is not told to enroll");
         helper.succeed();
     }
 

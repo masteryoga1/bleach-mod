@@ -251,24 +251,6 @@ public final class QuincyLogic {
         };
     }
 
-    /**
-     * The last part of the {@code screen.bleach.soul.next.*} key for a living Human who is not a
-     * Substitute: {@code human} without blood that can awaken, {@code quincy.latent} for blood still
-     * waiting, {@code quincy.poisoned} for a Quincy that Hollow poison is getting to, {@code quincy.}
-     * and the tier below the third, and past it the step the arts have reached (see
-     * {@link QuincyArtsLogic#nextStepKey}).
-     */
-    public static String nextStepKey(SoulData data, long now) {
-        if (isAwakened(data)) {
-            if (data.quincy().poison() >= POISON_BLOCK) {
-                return "quincy.poisoned";
-            }
-            int tier = tier(data);
-            return tier < MAX_TIER ? "quincy." + tier : QuincyArtsLogic.nextStepKey(data, now);
-        }
-        return canAwaken(data) ? "quincy.latent" : "human";
-    }
-
     // ---- Training ----
 
     /**

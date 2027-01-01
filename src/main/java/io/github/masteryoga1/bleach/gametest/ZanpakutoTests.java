@@ -1294,33 +1294,6 @@ public final class ZanpakutoTests {
     }
 
     @GameTest(template = "empty")
-    public static void nextStepNamesTheBondAndTheName(GameTestHelper helper) {
-        ZanpakutoBond full = ZanpakutoBond.NONE.withBond(ZanpakutoBond.FULL);
-        ZanpakutoBond named = full.asNamed(Component.literal("Zabimaru"), false);
-
-        helper.assertTrue(ShinigamiLogic.nextStepKey(soul(SoulState.SHINIGAMI, 200.0F), NOW).equals("shinigami"),
-                "wrong step for a Shinigami with no bond");
-        SoulData bonded = soul(SoulState.SHINIGAMI, 200.0F);
-        bonded.setZanpakuto(full);
-        helper.assertTrue(ShinigamiLogic.nextStepKey(bonded, NOW).equals("shinigami.bonded"), "wrong step for a full bond");
-        SoulData knows = soul(SoulState.SHINIGAMI, 200.0F);
-        knows.setZanpakuto(named);
-        helper.assertTrue(ShinigamiLogic.nextStepKey(knows, NOW).equals("shinigami.named"), "wrong step for a named Shinigami");
-        SoulData substitute = ShinigamiTests.substitute(60.0F);
-        substitute.setZanpakuto(full);
-        helper.assertTrue(ShinigamiLogic.nextStepKey(substitute, NOW).equals("substitute.bonded"), "wrong step for a bonded Substitute");
-        substitute.setZanpakuto(named);
-        helper.assertTrue(ShinigamiLogic.nextStepKey(substitute, NOW).equals("substitute.named"), "wrong step for a named Substitute");
-        SoulData student = ShinigamiTests.student(60.0F);
-        student.setZanpakuto(full);
-        helper.assertTrue(ShinigamiLogic.nextStepKey(student, NOW).equals("student.bonded"), "wrong step for a bonded student");
-        SoulData giver = ShinigamiTests.lentGiver();
-        giver.setZanpakuto(named);
-        helper.assertTrue(ShinigamiLogic.nextStepKey(giver, NOW + 1L).equals("lent"), "a lent power did not come first");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
     public static void aFullNightsSleepBondsOnce(GameTestHelper helper) {
         SoulData data = soul(SoulState.SHINIGAMI, 200.0F);
         Player player = mock(helper, data);

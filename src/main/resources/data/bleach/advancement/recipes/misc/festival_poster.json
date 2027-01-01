@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:festival_poster"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_gunpowder": {"conditions": {"items": [{"items": "minecraft:gunpowder"}]},
+    "trigger": "minecraft:inventory_changed"},
+    "has_red_dye": {"conditions": {"items": [{"items": "minecraft:red_dye"}]},
+    "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_gunpowder", "has_red_dye"]],
+  "rewards": {"recipes": ["bleach:festival_poster"]}
+}

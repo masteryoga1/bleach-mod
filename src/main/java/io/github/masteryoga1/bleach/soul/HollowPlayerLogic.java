@@ -358,22 +358,4 @@ public final class HollowPlayerLogic {
         return look;
     }
 
-    /**
-     * The soul screen's next step for a Hollow: how to feed before the first meal and what feeding builds
-     * after, and for a Menos what its form needs to rise, or why it rises no further.
-     */
-    public static String nextStepKey(SoulData data) {
-        HollowProgress.Evolution evolution = data.hollow().evolution();
-        return switch (HollowTier.of(data)) {
-            case HOLLOW -> data.hollow().meals() > 0 ? "hollow.fed" : "hollow";
-            case GILLIAN -> BleachConfig.get(BleachConfig.ADJUCHAS_REGRESSION) == HollowTier.Regression.CANON
-                    && evolution.regressions() >= 1 ? "hollow.gillian.lost" : "hollow.gillian";
-            case ADJUCHAS -> switch (evolution.stall()) {
-                case HollowProgress.Evolution.STALL_UNDESTINED -> "hollow.adjuchas.stalled";
-                case HollowProgress.Evolution.STALL_FULL -> "hollow.adjuchas.full";
-                default -> "hollow.adjuchas";
-            };
-            case VASTO_LORDE -> "hollow.vasto_lorde";
-        };
-    }
 }

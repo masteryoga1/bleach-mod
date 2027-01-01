@@ -750,11 +750,9 @@ public final class ArrancarTests {
             lordes.remove(adjuchas.getUUID());
         }
 
-        // Its next step, no Garganta for it, Hollows hunt it only as they would a Hollow player, and no Devour.
+        // No Garganta for it, Hollows hunt it only as they would a Hollow player, and no Devour.
         Player player = arrancar(helper, HollowTier.ADJUCHAS, 400.0F, SPOT);
         SoulData data = SoulLogic.get(player);
-        String step = ShinigamiLogic.nextStepKey(data, now);
-        helper.assertTrue(step.equals("arrancar"), "an Arrancar's next step is " + step);
         data.setHunt(data.hunt().withFirstHollowDone(true));
         helper.assertTrue(HollowLogic.arrivalChancePerMinute(data, false) == 0.0
                 && HollowLogic.arrivalChancePerMinute(data, true) == 0.0, "a Garganta may open for an Arrancar");
