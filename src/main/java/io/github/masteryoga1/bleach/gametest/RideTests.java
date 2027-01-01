@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.RideBeast;
 import io.github.masteryoga1.bleach.entity.RideEel;
@@ -12,6 +13,7 @@ import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.ride.Ride;
 import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.ride.RidePage;
 import io.github.masteryoga1.bleach.ride.RideRecord;
 import io.github.masteryoga1.bleach.ride.Rides;
 import io.github.masteryoga1.bleach.ride.WildRides;
@@ -21,7 +23,9 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.component.DataComponents;
@@ -29,6 +33,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,6 +51,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** The beasts to ride: how they make friends, how they come and are left, who sits on them, what they run down, and that none is ever lost. */
 @GameTestHolder(BleachMod.MODID)
@@ -517,5 +523,34 @@ public final class RideTests {
                 helper.assertTrue(helper.relativeVec(eel.behind(back, 1.0F)).x > 6.0, "its body is in the wall: " + helper.relativeVec(eel.behind(back, 1.0F)));
             }
         }).thenSucceed();
+    }
+
+    /** The page shows what there is as it is, over the wire too, and does what is pressed on it; and each great deed with them is an advancement. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void thePageShowsAndCallsThem(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 7.5, 7.5);
+        Rides.befriend(player, RideKind.EEL, null);
+        helper.assertTrue(Milestones.has(player, Milestones.RIDE) && !Milestones.has(player, Milestones.RIDE_ALL), "the first is no advancement");
+        RidePage.act(player, RidePage.Act.RENAME, RideKind.EEL, "Spaghetti");
+        RidePage.Board board = RidePage.of(player, Optional.of(Component.literal("no")));
+        RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        RidePage.Board.STREAM_CODEC.encode(wire, board);
+        RidePage.Board come = RidePage.Board.STREAM_CODEC.decode(wire);
+        wire.release();
+        helper.assertTrue(come.cards().size() == RideKind.values().length && come.cards().get(RideKind.EEL.ordinal()).ride().orElseThrow().name().equals("Spaghetti")
+                && come.cards().get(RideKind.BOAR.ordinal()).ride().isEmpty() && come.out().isEmpty() && come.said().isPresent(), "the page came back as " + come);
+        RidePage.act(player, RidePage.Act.CALL, RideKind.BOAR, "");
+        helper.assertTrue(RidePage.of(player, Optional.empty()).out().isEmpty(), "one it has not comes");
+        RidePage.act(player, RidePage.Act.CALL, RideKind.EEL, "");
+        helper.assertTrue(RidePage.of(player, Optional.empty()).out().equals(Optional.of(RideKind.EEL)) && Rides.bodyOf(player) != null, "the eel does not come");
+        RidePage.act(player, RidePage.Act.HOME, RideKind.EEL, "");
+        helper.assertTrue(RidePage.of(player, Optional.empty()).out().isEmpty() && Rides.bodyOf(player) == null, "the eel does not go home");
+        Rides.befriend(player, RideKind.BOAR, null);
+        Rides.befriend(player, RideKind.RAY, null);
+        helper.assertTrue(Milestones.has(player, Milestones.RIDE_ALL) && !Milestones.has(player, Milestones.RIDE_BEST), "one of each is no advancement");
+        Rides.setHearts(player, RideKind.BOAR, Ride.MOST_HEARTS - 1);
+        Rides.grow(player, RideKind.BOAR, Ride.bondOf(Ride.MOST_HEARTS) - Ride.bondOf(Ride.MOST_HEARTS - 1));
+        helper.assertTrue(Milestones.has(player, Milestones.RIDE_BEST), "the last heart is no advancement");
+        helper.succeed();
     }
 }

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:saddle"
+    },
+    "title": {
+      "translate": "advancements.bleach.ride.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.ride.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "ride": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "ride"
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.ride;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.RideBeast;
 import io.github.masteryoga1.bleach.entity.RideRay;
@@ -114,6 +115,11 @@ public final class Rides {
         return BleachConfig.get(BleachConfig.RIDE_REST) * (long) TICKS_PER_SECOND;
     }
 
+    /** For how many seconds yet this one of a player's rests at home. */
+    static int restsFor(ServerPlayer player, Ride ride) {
+        return (int) ((ride.rests(player.level().getGameTime(), rest()) + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
+    }
+
     // ---- Making friends ----
 
     /** Makes this player a friend of this kind, in this body if there is one; what was out goes home. Returns false if it has one of the kind already. */
@@ -133,6 +139,10 @@ public final class Rides {
         player.sendSystemMessage(words("friends", kind.title().copy().withStyle(ChatFormatting.WHITE), called(ride)).withStyle(ChatFormatting.GREEN));
         player.sendSystemMessage(kind.help().copy().withStyle(ChatFormatting.GRAY));
         player.sendSystemMessage(words("first", Component.keybind("key.bleach.ride").withStyle(ChatFormatting.YELLOW), called(ride)).withStyle(ChatFormatting.GRAY));
+        Milestones.grant(player, Milestones.RIDE);
+        if (record(player).kinds().size() == RideKind.values().length) {
+            Milestones.grant(player, Milestones.RIDE_ALL);
+        }
         return true;
     }
 
@@ -195,9 +205,9 @@ public final class Rides {
         if (ride == null) {
             return words("none.kind", kind.title(), kind.home());
         }
-        long rests = ride.rests(player.level().getGameTime(), rest());
-        if (rests > 0L) {
-            return words("rests", called(ride), (rests + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
+        int rests = restsFor(player, ride);
+        if (rests > 0) {
+            return words("rests", called(ride), rests);
         }
         if (!mayBeWith(player) || !kind.goesTo(player.level())) {
             return words(MenosBody.isGiant(player) ? "too_big" : "not_here", called(ride));
@@ -451,6 +461,9 @@ public final class Rides {
         }
         refresh(player);
         player.sendSystemMessage(words(hearts == Ride.MOST_HEARTS ? "hearts.most" : "hearts", called(before), hearts(hearts)).withStyle(ChatFormatting.GREEN));
+        if (hearts == Ride.MOST_HEARTS) {
+            Milestones.grant(player, Milestones.RIDE_BEST);
+        }
         RideBeast body = bodyOf(player);
         if (body != null && body.kind() == kind) {
             body.beGlad();

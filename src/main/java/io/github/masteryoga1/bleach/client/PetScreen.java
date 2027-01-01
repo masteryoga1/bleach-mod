@@ -362,7 +362,8 @@ public final class PetScreen extends Screen {
         }
     }
 
-    private static void hearts(GuiGraphics graphics, int full, int x, int y) {
+    /** A friend's hearts, so many of them full. */
+    static void hearts(GuiGraphics graphics, int full, int x, int y) {
         for (int heart = 0; heart < Pet.MOST_HEARTS; heart++) {
             for (int down = 0; down < HEART_SHAPE.length; down++) {
                 for (int over = 0; over < HEART_SHAPE[down].length(); over++) {

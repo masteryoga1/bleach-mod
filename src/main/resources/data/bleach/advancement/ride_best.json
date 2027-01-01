@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:ride",
+  "display": {
+    "icon": {
+      "id": "bleach:trophy_ride_best"
+    },
+    "title": {
+      "translate": "advancements.bleach.ride_best.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.ride_best.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "ride_best": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "ride_best"
+      }
+    }
+  }
+}

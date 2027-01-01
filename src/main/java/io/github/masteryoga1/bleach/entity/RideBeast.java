@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -233,6 +234,35 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         RideBeast beast = at(friend.serverLevel(), kind, spot, yaw);
         beast.befriend(friend);
         return friend.level().addFreshEntity(beast) ? beast : null;
+    }
+
+    /** One for a page to draw, that is somebody's and in no world. */
+    public static RideBeast picture(Level level, RideKind kind) {
+        RideBeast beast = Rides.type(kind).create(level);
+        beast.entityData.set(DATA_FRIEND, Optional.of(Util.NIL_UUID));
+        beast.setOnGround(kind != RideKind.RAY);
+        beast.pose();
+        return beast;
+    }
+
+    /** How a picture of it lies, if it is not simply there. */
+    protected void pose() {
+    }
+
+    /** How far to the side a picture of it is drawn, so that its middle is in the middle. */
+    public double pictureOffset() {
+        return 0.0;
+    }
+
+    /** Gives a picture a cloth of this colour. */
+    public void wear(int cloth) {
+        entityData.set(DATA_CLOTH, cloth);
+    }
+
+    /** A picture's tick: it breathes, and runs on the spot if it is to. */
+    public void tickPicture(boolean runs) {
+        tickCount++;
+        walkAnimation.update(runs ? 0.7F : 0.0F, 0.2F);
     }
 
     private static RideBeast at(ServerLevel level, RideKind kind, Vec3 spot, float yaw) {

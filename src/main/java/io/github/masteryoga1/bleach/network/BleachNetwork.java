@@ -19,6 +19,8 @@ import io.github.masteryoga1.bleach.hunt.HuntPage;
 import io.github.masteryoga1.bleach.hunt.HuntView;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
+import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.ride.RidePage;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.HollowKey;
@@ -117,7 +119,7 @@ public final class BleachNetwork {
      * 82: to join somebody in one.
      * 83: which of the passers-by dance along.
      */
-    private static final String VERSION = "84";
+    private static final String VERSION = "85";
 
     private BleachNetwork() {
     }
@@ -159,6 +161,8 @@ public final class BleachNetwork {
                 .playToServer(MissionActPayload.TYPE, MissionActPayload.STREAM_CODEC, MissionActPayload::handle)
                 .playToClient(MissionPagePayload.TYPE, MissionPagePayload.STREAM_CODEC, MissionPagePayload::handle)
                 .playToServer(PetActPayload.TYPE, PetActPayload.STREAM_CODEC, PetActPayload::handle)
+                .playToServer(RideActPayload.TYPE, RideActPayload.STREAM_CODEC, RideActPayload::handle)
+                .playToClient(RidePagePayload.TYPE, RidePagePayload.STREAM_CODEC, RidePagePayload::handle)
                 .playToServer(RideKeyPayload.TYPE, RideKeyPayload.STREAM_CODEC, RideKeyPayload::handle)
                 .playToClient(PetPagePayload.TYPE, PetPagePayload.STREAM_CODEC, PetPagePayload::handle)
                 .playToServer(ArenaActPayload.TYPE, ArenaActPayload.STREAM_CODEC, ArenaActPayload::handle)
@@ -377,6 +381,16 @@ public final class BleachNetwork {
     /** Tells the server that the player whistles for its beast. */
     public static void requestRide() {
         PacketDistributor.sendToServer(new RideKeyPayload());
+    }
+
+    /** Sends a player the page of its animals to ride as it stands for it, and opens it there if it is to. */
+    public static void sendRides(ServerPlayer player, RidePage.Board board, boolean opens) {
+        PacketDistributor.sendToPlayer(player, new RidePagePayload(board, opens));
+    }
+
+    /** Tells the server what was pressed on the page of the animals to ride, and about which. */
+    public static void requestRideAct(RidePage.Act act, RideKind about, String name) {
+        PacketDistributor.sendToServer(new RideActPayload(act, about, name));
     }
 
     /** Tells the server what was pressed on the Little Friends page, and about which. */
