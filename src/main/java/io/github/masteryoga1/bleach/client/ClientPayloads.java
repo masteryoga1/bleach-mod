@@ -13,10 +13,12 @@ import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
+import io.github.masteryoga1.bleach.network.HuntPayload;
 import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -151,6 +153,12 @@ public final class ClientPayloads {
     /** Tells the clock and the rings how the race stands this player is in, if it is in one. */
     public static void race(RacePayload payload) {
         RaceHud.set(payload.view().orElse(null));
+    }
+
+    /** Tells the map how the hunt stands this player is in, if it is in one, and holds up what it has dug up. */
+    public static void hunt(HuntPayload payload) {
+        HuntHud.set(payload.view().orElse(null));
+        payload.found().ifPresent(curio -> Minecraft.getInstance().gameRenderer.displayItemActivation(ModItems.CURIOS.get(curio).toStack()));
     }
 
     /** Sends a rocket up. */

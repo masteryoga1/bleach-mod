@@ -22,7 +22,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue DUEL_LESSON_XP;
     public static final ModConfigSpec.BooleanValue ARENA;
     /** The ring races ({@link io.github.masteryoga1.bleach.soul.Race}). */
-    public static final ModConfigSpec.BooleanValue RACES;
+    public static final ModConfigSpec.BooleanValue RACES, HUNTS;
+    public static final ModConfigSpec.IntValue HUNT_PAY, HUNT_CLEVER_PAY;
     public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
     public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
@@ -1419,6 +1420,18 @@ public final class BleachConfig {
         RACE_PAY = builder
                 .comment("Emeralds for a bronze medal; a silver one is worth twice and a gold one three times as many. Each is paid once. A Hollow gets souls instead.")
                 .defineInRange("emeralds", 2, 0, 64);
+        builder.pop();
+
+        builder.push("treasure");
+        HUNTS = builder
+                .comment("Whether players may go on treasure hunts (/treasure), alone or with friends: notes with clues, and a chest to dig up. Nothing is built or buried for it.")
+                .define("enabled", true);
+        HUNT_PAY = builder
+                .comment("Emeralds for a treasure dug up, beside what lies in the chest. A Hollow gets souls instead.")
+                .defineInRange("emeralds", 3, 0, 64);
+        HUNT_CLEVER_PAY = builder
+                .comment("How many more for one found without any help.")
+                .defineInRange("clever_emeralds", 2, 0, 64);
         builder.pop();
 
         builder.push("reiryoku");

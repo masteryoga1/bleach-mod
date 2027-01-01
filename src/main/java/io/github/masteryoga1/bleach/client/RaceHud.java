@@ -115,7 +115,7 @@ public final class RaceHud {
             y += 11;
         }
         if (!view.done()) {
-            arrow(graphics, font, player, middle, y + 2, deltaTracker.getGameTimeDeltaPartialTick(false));
+            arrow(graphics, font, player, view.track().next(view.passed()).middle(), middle, y + 2, RaceRings.NEXT, deltaTracker.getGameTimeDeltaPartialTick(false));
         }
         // Before and after it, the words in the middle of the screen stand there.
         if (view.going() && !view.done()) {
@@ -123,9 +123,9 @@ public final class RaceHud {
         }
     }
 
-    /** An arrow the way the next ring is from where this player looks, and how far off that is and whether over it or under it. */
-    private static void arrow(GuiGraphics graphics, Font font, LocalPlayer player, int x, int y, float partialTick) {
-        Vec3 to = view.track().next(view.passed()).middle().subtract(player.getEyePosition(partialTick));
+    /** An arrow the way this place is from where this player looks, and how far off that is and whether over it or under it. */
+    static void arrow(GuiGraphics graphics, Font font, LocalPlayer player, Vec3 place, int x, int y, int colour, float partialTick) {
+        Vec3 to = place.subtract(player.getEyePosition(partialTick));
         float turned = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - player.getViewYRot(partialTick));
         PoseStack pose = graphics.pose();
         pose.pushPose();
@@ -136,7 +136,7 @@ public final class RaceHud {
             graphics.fill(-ARROW[row] - 1, row, ARROW[row] + 2, row + 1, 0xC0000000);
         }
         for (int row = 0; row < ARROW.length; row++) {
-            graphics.fill(-ARROW[row], row, ARROW[row] + 1, row + 1, 0xFF000000 | RaceRings.NEXT);
+            graphics.fill(-ARROW[row], row, ARROW[row] + 1, row + 1, 0xFF000000 | colour);
         }
         pose.popPose();
         String far = Math.round(to.length()) + (to.y > 4.0 ? " ▲" : to.y < -4.0 ? " ▼" : "");

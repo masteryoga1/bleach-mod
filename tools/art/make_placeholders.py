@@ -36,6 +36,7 @@ import gui  # noqa: E402
 import hollows  # noqa: E402
 import people  # noqa: E402
 import pets  # noqa: E402
+import treasure  # noqa: E402
 import trophies  # noqa: E402
 from paint import CLEAR, Canvas, faces  # noqa: E402
 
@@ -11591,6 +11592,7 @@ TEXTURES.update(festival.TEXTURES)
 TEXTURES.update(garden.TEXTURES)
 TEXTURES.update(pond.TEXTURES)
 TEXTURES.update(ornaments.TEXTURES)
+TEXTURES.update(treasure.TEXTURES)
 
 
 def main(argv):
@@ -11611,13 +11613,13 @@ def main(argv):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(encode(canvas))
             print("wrote", path)
-    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES}.items():
+    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES, **treasure.FILES}.items():
         path, text = ASSETS.parent / name, write()
         if not check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
         elif not path.is_file() or path.read_text(encoding="utf-8") != text:
-            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py or ornaments.py writes" % path)
+            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py, ornaments.py or treasure.py writes" % path)
     if stale:
         print("Placeholder textures are out of date. Run python3 tools/art/make_placeholders.py", file=sys.stderr)
         for line in stale:
