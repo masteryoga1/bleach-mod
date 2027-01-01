@@ -135,7 +135,7 @@ public final class HollowCero {
             return null;
         }
         CeroBeam beam = astado ? CeroBeam.charge(level, player, HollowCrown.spec(data), HollowCrown.KIND)
-                : CeroBeam.charge(level, player, spec(data, tier));
+                : CeroBeam.charge(level, player, shaped(data, tier));
         if (beam != null) {
             data.ceroBeamId = beam.getId();
             data.ceroStartedAt = now;
@@ -251,6 +251,19 @@ public final class HollowCero {
                 (int) Math.round(radius * BLOCKS_PER_RADIUS), (float) (radius * KNOCKBACK_PER_RADIUS),
                 visored ? VISORED_CRIMSON : CeroBeam.MENOS_RED, gatherTicks(data, tier), 0,
                 BleachConfig.get(BleachConfig.CERO_BREAKS_BLOCKS));
+    }
+
+    /** {@link #spec}, in the shape and the colour its soul gave it, if it made up a Hollow of its own that has one now. */
+    public static CeroBeam.Spec shaped(SoulData data, HollowTier tier) {
+        CeroBeam.Spec plain = spec(data, tier);
+        HollowDesign own = data.hollow().design().orElse(null);
+        if (own == null || !OwnGift.shapes(data)) {
+            return plain;
+        }
+        HollowDesign.Cero shape = own.arts().cero();
+        return new CeroBeam.Spec(plain.damage() * shape.harm, plain.range() * shape.reach, plain.radius() * shape.width, plain.blastRadius() * shape.width,
+                plain.blastShare(), plain.maxBlocks(), plain.knockback(), own.look().power(), Math.max(1, Math.round(plain.chargeTicks() * shape.gather)),
+                plain.aimLockTicks(), plain.breaksBlocks());
     }
 
     /**

@@ -281,6 +281,7 @@ public final class VisoredEvents {
         if (VisoredLogic.isMasked(data)) {
             maskUpkeep(player, data, now);
         }
+        OwnGift.tick(player, data, now);
         String voice = VisoredLogic.voiceKey(data, player.getUUID(), now);
         if (voice != null && !taken) {
             speak(player, voice);

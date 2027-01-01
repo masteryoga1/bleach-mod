@@ -164,6 +164,9 @@ public final class KeyBook {
             add("pack", TECHNIQUE, Press.ONCE, adjuchas);
         }
         add("gift", ART, Press.ONCE, gift);
+        if (data.hollow().design().isPresent()) {
+            add("own_move", ART, Press.ONCE, adjuchas);
+        }
         add("garganta", GATE, Press.HOLD, TravelLogic.opensGarganta(data));
         add("tear", RELEASE, Press.TWICE, adjuchas);
     }
@@ -176,6 +179,9 @@ public final class KeyBook {
         add("gran_rey", CERO, Press.SNEAK_HOLD, GranReyCero.eligible(data));
         add("sonido", STEP, Press.ONCE, true);
         add("aspect", ART, Press.ONCE, AspectLogic.borne(data).isPresent());
+        if (data.hollow().design().isPresent()) {
+            add("own_move_released", ART, Press.ONCE, true);
+        }
         add("garganta", GATE, Press.HOLD, true);
     }
 
@@ -202,6 +208,9 @@ public final class KeyBook {
         }
         if (visored) {
             add("masked_cero", CERO, Press.HOLD, VisoredLogic.ceroUnlocked(data));
+            if (data.hollow().design().isPresent()) {
+                add("own_move_masked", ART, Press.SNEAK, true);
+            }
             if (FullHollow.enabled()) {
                 add("whole", MASK, Press.SNEAK, FullHollow.won(data));
             }

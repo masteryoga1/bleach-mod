@@ -85,6 +85,8 @@ public final class PowerParticles {
                 new Slash(level, x, y, z, dx, dy, dz, look, set));
         event.registerSpriteSet(ModParticles.BOLT.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
                 new Bolt(level, x, y, z, dx, dy, dz, look, set));
+        event.registerSpriteSet(ModParticles.SPIKE.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
+                new Spike(level, x, y, z, dx, dy, dz, look, set));
         FallingLeaf.register(event);
         event.registerSpecial(ModParticles.RELEASE.get(), PowerBursts.Release::new);
         event.registerSpecial(ModParticles.AURA.get(), PowerBursts.Aura::new);
@@ -353,6 +355,26 @@ public final class PowerParticles {
             piece(buffer, at, new Vector3f(right).mul(cos).add(new Vector3f(up).mul(sin)),
                     new Vector3f(up).mul(cos).sub(new Vector3f(right).mul(sin)), frame(past), clear(at, look.size() * 0.5F), mirrored,
                     false);
+        }
+    }
+
+    /** A bone that shoots up out of the ground the way it is sent, stands there, and goes back down. */
+    private static final class Spike extends Lit {
+        private static final float COMES = 2.5F, GOES = 5.0F;
+        private final Vector3f way;
+        private final boolean mirrored = random.nextBoolean();
+
+        Spike(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, PowerParticle look, SpriteSet set) {
+            super(level, x, y, z, dx, dy, dz, look, set, 1);
+            way = way(0.0F);
+            xd = yd = zd = 0.0;
+        }
+
+        @Override
+        public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+            float now = age + partialTick, out = Mth.clamp(Math.min(now / COMES, (lifetime - now) / GOES), 0.0F, 1.0F);
+            Vector3f up = new Vector3f(way).mul(look.size() * out), at = seen(camera, partialTick).add(up);
+            piece(buffer, at, across(way, at).mul(look.size() * 0.5F), up, 0, clear(at, look.size() * 0.5F), mirrored, false);
         }
     }
 

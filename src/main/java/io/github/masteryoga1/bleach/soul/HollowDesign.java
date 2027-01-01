@@ -20,7 +20,7 @@ import net.minecraft.util.StringRepresentable;
  * @param name what it is called
  * @param call what an Arrancar calls to let it out
  */
-public record HollowDesign(String name, String call, Look look) {
+public record HollowDesign(String name, String call, Look look, Arts arts) {
     private static final String NAME = "Kurokiba", CALL = "Howl";
     /** What a new one begins as, and what stands in for a part that cannot be read. */
     public static final HollowDesign PLAIN = new HollowDesign(NAME, CALL, Look.PLAIN);
@@ -33,7 +33,8 @@ public record HollowDesign(String name, String call, Look look) {
     public static final Codec<HollowDesign> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.lenientOptionalFieldOf("name", NAME).forGetter(HollowDesign::name),
             Codec.STRING.lenientOptionalFieldOf("call", CALL).forGetter(HollowDesign::call),
-            Look.CODEC.lenientOptionalFieldOf("look", Look.PLAIN).forGetter(HollowDesign::look)
+            Look.CODEC.lenientOptionalFieldOf("look", Look.PLAIN).forGetter(HollowDesign::look),
+            Arts.CODEC.lenientOptionalFieldOf("arts", Arts.PLAIN).forGetter(HollowDesign::arts)
     ).apply(instance, HollowDesign::new));
 
     /** Long enough for what a page sends, and no more is read. */
@@ -42,6 +43,7 @@ public record HollowDesign(String name, String call, Look look) {
             SAID, HollowDesign::name,
             SAID, HollowDesign::call,
             Look.STREAM_CODEC, HollowDesign::look,
+            Arts.STREAM_CODEC, HollowDesign::arts,
             HollowDesign::new);
 
     public HollowDesign {
@@ -49,9 +51,14 @@ public record HollowDesign(String name, String call, Look look) {
         call = SwordNames.clean(call, CALL).replaceAll("[ .,!]+$", ""); // Whoever shows it adds the sign it is called with.
     }
 
+    /** One that does what a plain one does. */
+    public HollowDesign(String name, String call, Look look) {
+        this(name, call, look, Arts.PLAIN);
+    }
+
     /** One put together by chance, its name too. */
     public static HollowDesign random(RandomSource random) {
-        return new HollowDesign(pick(random, FIRSTS) + pick(random, LASTS), pick(random, CALLS), Look.random(random));
+        return new HollowDesign(pick(random, FIRSTS) + pick(random, LASTS), pick(random, CALLS), Look.random(random), Arts.random(random));
     }
 
     private static <T> T pick(RandomSource random, T[] out) {
@@ -70,22 +77,27 @@ public record HollowDesign(String name, String call, Look look) {
 
     /** The same by these names. */
     public HollowDesign called(String name, String call) {
-        return new HollowDesign(name, call, look);
+        return new HollowDesign(name, call, look, arts);
     }
 
     /** The same with this part in place of the one of its kind. */
-    public HollowDesign with(Part part) {
-        return new HollowDesign(name, call, look.with(part));
+    public HollowDesign with(SwordDesign.Part part) {
+        return new HollowDesign(name, call, look.with(part), arts.with(part));
+    }
+
+    /** The same, but what it does is this. */
+    public HollowDesign doing(Arts arts) {
+        return new HollowDesign(name, call, look, arts);
     }
 
     /** The same in these colours. */
     public HollowDesign in(int bone, int mark, int hide, int power) {
-        return new HollowDesign(name, call, look.in(bone, mark, hide, power));
+        return new HollowDesign(name, call, look.in(bone, mark, hide, power), arts);
     }
 
     /** Whether this part is one of its own. */
-    public boolean has(Part part) {
-        return Arrays.asList(look.parts()).contains(part);
+    public boolean has(SwordDesign.Part part) {
+        return Arrays.asList(look.parts()).contains(part) || part == arts.element || part == arts.move || part == arts.cero;
     }
 
     /**
@@ -151,7 +163,7 @@ public record HollowDesign(String name, String call, Look look) {
             return new Enum<?>[]{mask, horns, marks, skin, back, rest, hole};
         }
 
-        private Look with(Part part) {
+        private Look with(SwordDesign.Part part) {
             return new Look(bone, mark, hide, power, part instanceof Mask to ? to : mask, part instanceof Horns to ? to : horns,
                     part instanceof Marks to ? to : marks, part instanceof Hide to ? to : skin, part instanceof Back to ? to : back,
                     part instanceof Rest to ? to : rest, part instanceof Hole to ? to : hole);
@@ -159,6 +171,81 @@ public record HollowDesign(String name, String call, Look look) {
 
         private Look in(int bone, int mark, int hide, int power) {
             return new Look(bone, mark, hide, power, mask, horns, marks, skin, back, rest, hole);
+        }
+    }
+
+    /**
+     * What it does: a move of its own, what that leaves on whom it strikes, and the shape of its Cero. No choice is worth more than
+     * another, and none does more than what a Hollow may eat or an Arrancar win.
+     */
+    public record Arts(SwordDesign.Element element, Move move, Cero cero) {
+        public static final Arts PLAIN = new Arts(SwordDesign.Element.FIRE, Move.CLAWS, Cero.EVEN);
+        public static final Codec<Arts> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                StringRepresentable.fromEnum(SwordDesign.Element::values).lenientOptionalFieldOf("element", SwordDesign.Element.FIRE).forGetter(Arts::element),
+                StringRepresentable.fromEnum(Move::values).lenientOptionalFieldOf("move", Move.CLAWS).forGetter(Arts::move),
+                StringRepresentable.fromEnum(Cero::values).lenientOptionalFieldOf("cero", Cero.EVEN).forGetter(Arts::cero)
+        ).apply(instance, Arts::new));
+        public static final StreamCodec<ByteBuf, Arts> STREAM_CODEC = StreamCodec.of((buffer, arts) -> {
+            buffer.writeByte(arts.element.ordinal());
+            buffer.writeByte(arts.move.ordinal());
+            buffer.writeByte(arts.cero.ordinal());
+        }, buffer -> new Arts(read(buffer, SwordDesign.Element.values()), read(buffer, Move.values()), read(buffer, Cero.values())));
+
+        private static Arts random(RandomSource random) {
+            return new Arts(pick(random, SwordDesign.Element.values()), pick(random, Move.values()), pick(random, Cero.values()));
+        }
+
+        private Arts with(SwordDesign.Part part) {
+            return new Arts(part instanceof SwordDesign.Element to ? to : element, part instanceof Move to ? to : move, part instanceof Cero to ? to : cero);
+        }
+    }
+
+    /** What it does on the advanced art key ({@link OwnGift}): the more it does, the longer until the next. */
+    public enum Move implements Part {
+        /** Three cuts, one after the other, for whoever is close before it. */
+        CLAWS(0.10F, 14, 1.2F),
+        /** A cry that throws back whoever is about it. */
+        ROAR(0.10F, 14, 0.6F),
+        /** A ball that flies, and bursts where it lands. */
+        SPIT(0.10F, 12, 0.9F),
+        /** Bones out of the ground, in a line. */
+        SPIKES(0.10F, 16, 1.1F),
+        /** A great leap, and a crash where it comes down. */
+        CRASH(0.10F, 16, 1.0F),
+        /** It breathes out for a while, wherever it looks. */
+        BREATH(0.12F, 18, 1.3F);
+
+        /** The share of maximum reiryoku it costs, the seconds until the next, and what it does in all, in full Ceros of its bearer's. */
+        public final float cost, share;
+        public final int seconds;
+
+        Move(float cost, int seconds, float share) {
+            this.cost = cost;
+            this.seconds = seconds;
+            this.share = share;
+        }
+    }
+
+    /** What its Cero is like: whatever it is better at, it is worse at something else ({@link HollowCero#spec}). */
+    public enum Cero implements Part {
+        EVEN(1.0F, 1.0F, 1.0F, 1.0F),
+        /** Broad, but it does not go far. */
+        WIDE(0.9F, 1.4F, 0.6F, 1.0F),
+        /** Thin, and it goes far. */
+        LONG(1.0F, 0.65F, 1.5F, 1.0F),
+        /** Soon ready, and weaker. */
+        QUICK(0.85F, 0.85F, 1.0F, 0.6F),
+        /** Stronger, and long in coming. */
+        HEAVY(1.15F, 1.0F, 1.0F, 1.5F);
+
+        /** What these are multiplied by: what it does, how wide it is, how far it goes, and how long it gathers. */
+        public final float harm, width, reach, gather;
+
+        Cero(float harm, float width, float reach, float gather) {
+            this.harm = harm;
+            this.width = width;
+            this.reach = reach;
+            this.gather = gather;
         }
     }
 

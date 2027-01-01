@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.soul.ShareLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SlowRoad;
+import io.github.masteryoga1.bleach.soul.OwnGift;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -444,7 +445,8 @@ public final class SoulStatsScreen extends Screen {
                         text(graphics, HollowCrown.screenLine(data, Component.keybind("key.sneak"), HollowKeys.CERO.getTranslatedKeyMessage()), left + 12, y, GREY);
                         y += line;
                     }
-                    Component gift = HollowGifts.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage());
+                    Component gift = (OwnGift.taken(data) ? OwnGift.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage())
+                            : HollowGifts.screenLine(data, BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage()));
                     if (gift != null) {
                         text(graphics, gift, left + 12, y, GREY);
                         y += line;
