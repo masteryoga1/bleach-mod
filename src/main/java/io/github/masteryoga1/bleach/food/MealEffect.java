@@ -16,6 +16,8 @@ public final class MealEffect extends MobEffect {
     static final float HEARTS = 4.0F;
     private static final float WARMTH = 1.0F;
     private static final int WARMTH_TICKS = 80;
+    /** What each who ate of a shared pot adds. */
+    private static final double COMPANY_HEART = 2.0;
     /** How long after a blow, given or taken, a fight is over. */
     private static final int FIGHT = 100;
     private final Meal meal;
@@ -36,6 +38,7 @@ public final class MealEffect extends MobEffect {
             case COOL -> with(Attributes.BURNING_TIME, -0.5, Operation.ADD_MULTIPLIED_TOTAL);
             case STRONG -> with(Attributes.BLOCK_BREAK_SPEED, 0.15, Operation.ADD_MULTIPLIED_TOTAL);
             case HEARTY -> with(Attributes.MAX_HEALTH, HEARTS, Operation.ADD_VALUE);
+            case COMPANY -> with(Attributes.MAX_HEALTH, COMPANY_HEART, Operation.ADD_VALUE);
             case FOCUS, WARM -> {
             }
         }

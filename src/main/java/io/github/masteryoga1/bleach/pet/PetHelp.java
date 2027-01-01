@@ -67,7 +67,7 @@ public final class PetHelp {
         if (Pets.helper(player) != kind) {
             return 0;
         }
-        int hearts = Pets.record(player).pet(kind).hearts();
+        int hearts = Pets.record(player).pet(kind).helpHearts(player.level().getGameTime());
         return hearts >= Pet.MOST_HEARTS ? 2 : hearts >= Pets.HELPS ? 1 : 0;
     }
 

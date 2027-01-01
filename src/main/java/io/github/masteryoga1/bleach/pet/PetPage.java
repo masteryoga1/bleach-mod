@@ -24,7 +24,7 @@ public final class PetPage {
 
     /** One's name, bond and ribbon, and none of its times, which mean nothing to a client. */
     private static final StreamCodec<ByteBuf, Pet> SEEN = StreamCodec.composite(ByteBufCodecs.stringUtf8(Pet.NAME_LENGTH), Pet::name, ByteBufCodecs.VAR_INT, Pet::bond,
-            ByteBufCodecs.INT, Pet::ribbon, (name, bond, ribbon) -> new Pet(name, bond, 0L, 0L, 0L, ribbon));
+            ByteBufCodecs.INT, Pet::ribbon, (name, bond, ribbon) -> new Pet(name, bond, 0L, 0L, 0L, ribbon, 0L));
 
     /**
      * One kind.

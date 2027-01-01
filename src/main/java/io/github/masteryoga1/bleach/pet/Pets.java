@@ -4,6 +4,8 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
+import io.github.masteryoga1.bleach.item.Cooked;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -16,6 +18,7 @@ import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,13 +50,16 @@ public final class Pets {
     public static final int LOOK_TICKS = 10;
     private static final int MINUTE_LOOKS = 120;
     /** What its bond grows by with a meal, a stroke or a ball brought back, which count twice a minute, and a minute side by side. */
-    public static final int FED = 12, STROKED = 3, PLAYED = 6, TOGETHER = 1;
+    public static final int FED = 12, TREATED = 24, STROKED = 3, PLAYED = 6, TOGETHER = 1;
     public static final long STROKE_REST = 600L;
     /** The hearts from which it helps, and from which it brings things, a Minecraft day apart. */
     public static final int HELPS = 2, BRINGS = 3;
     private static final long GIFT_REST = 24_000L;
     /** One in so many looks it brings what it has found, once that time has come. */
     private static final int GIFT_ODDS = 60;
+    /** One in so many looks a merry one sparkles; and how near it must be to eat with its friend. */
+    private static final int MERRY_ODDS = 4;
+    private static final double BITE = 12.0;
     /** How far its body may be from its friend before it is set down beside that one afresh. */
     private static final double LEASH = 40.0;
     /** The body of each player's that is out. Only the server's own thread asks. */
@@ -318,16 +324,35 @@ public final class Pets {
     private static void feed(ServerPlayer player, SpiritPet body, ItemStack held) {
         long now = player.level().getGameTime();
         Pet pet = record(player).pet(body.kind());
-        if (!pet.hasRoom(now)) {
-            say(player, words("full", called(pet)));
+        boolean treat = held.is(PetKind.TREATS);
+        // For a cookie there is always room, but one at a time.
+        if (treat ? pet.isMerry(now) : !pet.hasRoom(now)) {
+            say(player, words(treat ? "merry.still" : "full", called(pet)));
             return;
         }
         body.eat(held);
+        if (treat) {
+            long until = now + Pet.merry(Cooked.isYummy(held));
+            change(player, body.kind(), fed -> fed.withMerry(until));
+            body.doTrick();
+        }
         held.consume(1, player);
         change(player, body.kind(), fed -> fed.withFed(now));
-        grow(player, body.kind(), FED);
+        grow(player, body.kind(), treat ? TREATED : FED);
         refresh(player);
-        say(player, words("fed", called(pet)));
+        say(player, words(treat ? "merry" : "fed", called(pet)));
+    }
+
+    /** The one that is along, if it is near and has room, gets a bite of what its friend eats. */
+    public static void bite(ServerPlayer player) {
+        SpiritPet body = bodyOf(player);
+        long now = player.level().getGameTime();
+        if (body != null && body.distanceToSqr(player) <= BITE * BITE && record(player).pet(body.kind()) instanceof Pet pet && pet.hasRoom(now)) {
+            body.eat(new ItemStack(ModItems.HOT_POT.get()));
+            change(player, body.kind(), fed -> fed.withFed(now));
+            grow(player, body.kind(), FED);
+            refresh(player);
+        }
     }
 
     /** Ties a ribbon of this colour on it; how clear that is does not matter. */
@@ -414,7 +439,10 @@ public final class Pets {
         if (mayBring(pet, now) && body != null && !body.isShy() && player.getRandom().nextInt(GIFT_ODDS) == 0) {
             bring(player, body);
         }
-        PetHelp.tick(player, kind, pet.hearts());
+        PetHelp.tick(player, kind, pet.helpHearts(now));
+        if (pet.isMerry(now) && body != null && player.getRandom().nextInt(MERRY_ODDS) == 0) {
+            player.serverLevel().sendParticles(ParticleTypes.WAX_ON, body.getX(), body.getY() + 0.4, body.getZ(), 3, 0.25, 0.2, 0.25, 0.5);
+        }
     }
 
     /** Whether it is fond enough to bring something, and a day is over since it last did. */

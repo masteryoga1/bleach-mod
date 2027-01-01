@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "bowls=1,facing=north,on_table=false": {
+      "model": "bleach:block/hot_pot_1"
+    },
+    "bowls=1,facing=north,on_table=true": {
+      "model": "bleach:block/hot_pot_1_low"
+    },
+    "bowls=1,facing=east,on_table=false": {
+      "model": "bleach:block/hot_pot_1",
+      "y": 90
+    },
+    "bowls=1,facing=east,on_table=true": {
+      "model": "bleach:block/hot_pot_1_low",
+      "y": 90
+    },
+    "bowls=1,facing=south,on_table=false": {
+      "model": "bleach:block/hot_pot_1",
+      "y": 180
+    },
+    "bowls=1,facing=south,on_table=true": {
+      "model": "bleach:block/hot_pot_1_low",
+      "y": 180
+    },
+    "bowls=1,facing=west,on_table=false": {
+      "model": "bleach:block/hot_pot_1",
+      "y": 270
+    },
+    "bowls=1,facing=west,on_table=true": {
+      "model": "bleach:block/hot_pot_1_low",
+      "y": 270
+    },
+    "bowls=2,facing=north,on_table=false": {
+      "model": "bleach:block/hot_pot_2"
+    },
+    "bowls=2,facing=north,on_table=true": {
+      "model": "bleach:block/hot_pot_2_low"
+    },
+    "bowls=2,facing=east,on_table=false": {
+      "model": "bleach:block/hot_pot_2",
+      "y": 90
+    },
+    "bowls=2,facing=east,on_table=true": {
+      "model": "bleach:block/hot_pot_2_low",
+      "y": 90
+    },
+    "bowls=2,facing=south,on_table=false": {
+      "model": "bleach:block/hot_pot_2",
+      "y": 180
+    },
+    "bowls=2,facing=south,on_table=true": {
+      "model": "bleach:block/hot_pot_2_low",
+      "y": 180
+    },
+    "bowls=2,facing=west,on_table=false": {
+      "model": "bleach:block/hot_pot_2",
+      "y": 270
+    },
+    "bowls=2,facing=west,on_table=true": {
+      "model": "bleach:block/hot_pot_2_low",
+      "y": 270
+    },
+    "bowls=3,facing=north,on_table=false": {
+      "model": "bleach:block/hot_pot_3"
+    },
+    "bowls=3,facing=north,on_table=true": {
+      "model": "bleach:block/hot_pot_3_low"
+    },
+    "bowls=3,facing=east,on_table=false": {
+      "model": "bleach:block/hot_pot_3",
+      "y": 90
+    },
+    "bowls=3,facing=east,on_table=true": {
+      "model": "bleach:block/hot_pot_3_low",
+      "y": 90
+    },
+    "bowls=3,facing=south,on_table=false": {
+      "model": "bleach:block/hot_pot_3",
+      "y": 180
+    },
+    "bowls=3,facing=south,on_table=true": {
+      "model": "bleach:block/hot_pot_3_low",
+      "y": 180
+    },
+    "bowls=3,facing=west,on_table=false": {
+      "model": "bleach:block/hot_pot_3",
+      "y": 270
+    },
+    "bowls=3,facing=west,on_table=true": {
+      "model": "bleach:block/hot_pot_3_low",
+      "y": 270
+    },
+    "bowls=4,facing=north,on_table=false": {
+      "model": "bleach:block/hot_pot_4"
+    },
+    "bowls=4,facing=north,on_table=true": {
+      "model": "bleach:block/hot_pot_4_low"
+    },
+    "bowls=4,facing=east,on_table=false": {
+      "model": "bleach:block/hot_pot_4",
+      "y": 90
+    },
+    "bowls=4,facing=east,on_table=true": {
+      "model": "bleach:block/hot_pot_4_low",
+      "y": 90
+    },
+    "bowls=4,facing=south,on_table=false": {
+      "model": "bleach:block/hot_pot_4",
+      "y": 180
+    },
+    "bowls=4,facing=south,on_table=true": {
+      "model": "bleach:block/hot_pot_4_low",
+      "y": 180
+    },
+    "bowls=4,facing=west,on_table=false": {
+      "model": "bleach:block/hot_pot_4",
+      "y": 270
+    },
+    "bowls=4,facing=west,on_table=true": {
+      "model": "bleach:block/hot_pot_4_low",
+      "y": 270
+    },
+    "bowls=5,facing=north,on_table=false": {
+      "model": "bleach:block/hot_pot_5"
+    },
+    "bowls=5,facing=north,on_table=true": {
+      "model": "bleach:block/hot_pot_5_low"
+    },
+    "bowls=5,facing=east,on_table=false": {
+      "model": "bleach:block/hot_pot_5",
+      "y": 90
+    },
+    "bowls=5,facing=east,on_table=true": {
+      "model": "bleach:block/hot_pot_5_low",
+      "y": 90
+    },
+    "bowls=5,facing=south,on_table=false": {
+      "model": "bleach:block/hot_pot_5",
+      "y": 180
+    },
+    "bowls=5,facing=south,on_table=true": {
+      "model": "bleach:block/hot_pot_5_low",
+      "y": 180
+    },
+    "bowls=5,facing=west,on_table=false": {
+      "model": "bleach:block/hot_pot_5",
+      "y": 270
+    },
+    "bowls=5,facing=west,on_table=true": {
+      "model": "bleach:block/hot_pot_5_low",
+      "y": 270
+    },
+    "bowls=6,facing=north,on_table=false": {
+      "model": "bleach:block/hot_pot_6"
+    },
+    "bowls=6,facing=north,on_table=true": {
+      "model": "bleach:block/hot_pot_6_low"
+    },
+    "bowls=6,facing=east,on_table=false": {
+      "model": "bleach:block/hot_pot_6",
+      "y": 90
+    },
+    "bowls=6,facing=east,on_table=true": {
+      "model": "bleach:block/hot_pot_6_low",
+      "y": 90
+    },
+    "bowls=6,facing=south,on_table=false": {
+      "model": "bleach:block/hot_pot_6",
+      "y": 180
+    },
+    "bowls=6,facing=south,on_table=true": {
+      "model": "bleach:block/hot_pot_6_low",
+      "y": 180
+    },
+    "bowls=6,facing=west,on_table=false": {
+      "model": "bleach:block/hot_pot_6",
+      "y": 270
+    },
+    "bowls=6,facing=west,on_table=true": {
+      "model": "bleach:block/hot_pot_6_low",
+      "y": 270
+    }
+  }
+}

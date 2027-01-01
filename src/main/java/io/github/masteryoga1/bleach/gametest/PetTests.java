@@ -175,6 +175,31 @@ public final class PetTests {
         helper.succeed();
     }
 
+    /** A cookie is for every kind, on a full belly too, and makes one that hardly knows its friend help as the best of friends does, one cookie at a time. */
+    @GameTest(template = "field")
+    public static void aCookieMakesItMerry(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5);
+        long now = helper.getLevel().getGameTime();
+        for (PetKind kind : PetKind.values()) {
+            helper.assertTrue(kind.eats(ModItems.STAR_COOKIE.toStack()) && !kind.snack().equals(ModItems.STAR_COOKIE.get()), kind + " leaves a cookie");
+        }
+        SpiritPet body = along(helper, player, PetKind.SPARROW, 1);
+        helper.assertTrue(PetHelp.refill(player) == 1.0, "it helps a stranger");
+        ItemStack cookies = ModItems.STAR_COOKIE.toStack(3);
+        touch(player, body, cookies);
+        Pet pet = pet(player, PetKind.SPARROW);
+        helper.assertTrue(cookies.getCount() == 2 && pet.isMerry(now) && pet.bond() == Pets.TREATED && PetHelp.refill(player) == PetHelp.REFILL_MORE, "a cookie makes " + pet);
+        touch(player, body, cookies);
+        helper.assertTrue(cookies.getCount() == 2, "it ate a second at once");
+        helper.assertTrue(!pet.isMerry(now + Pet.merry(false)) && pet.helpHearts(now + Pet.merry(false)) == 1 && !pet.isMerry(now - Pet.merry(true)), "it is merry for ever");
+        helper.assertTrue(Pet.CODEC.encodeStart(JsonOps.INSTANCE, pet).flatMap(json -> Pet.CODEC.parse(JsonOps.INSTANCE, json)).getOrThrow().equals(pet), "it is saved otherwise");
+        SpiritPet wild = SpiritPet.loose(helper.getLevel(), PetKind.PUP, helper.absoluteVec(new Vec3(8.5, 2.0, 4.5)));
+        touch(player, wild, cookies);
+        helper.assertTrue(cookies.getCount() == 1, "a wild one leaves a cookie");
+        wild.discard();
+        helper.succeed();
+    }
+
     /** It is told to stay and to follow, given a name and a ribbon by hand; and somebody else can only stroke it. */
     @GameTest(template = "field")
     public static void itObeysItsFriendAlone(GameTestHelper helper) {
@@ -495,8 +520,8 @@ public final class PetTests {
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(3.0)).size() > before && pet(player, kind).giftAt() == helper.getLevel().getGameTime(), kind + " brought nothing");
         }
         long now = helper.getLevel().getGameTime(), day = now - 24_000L;
-        helper.assertTrue(!Pets.mayBring(pet(player, PetKind.CAT), now) && Pets.mayBring(new Pet("Mochi", 100, now, now, day, Pet.NO_RIBBON), now)
-                && !Pets.mayBring(new Pet("Mochi", 99, now, now, day, Pet.NO_RIBBON), now), "two a day, none the next, or one before the third heart");
+        helper.assertTrue(!Pets.mayBring(pet(player, PetKind.CAT), now) && Pets.mayBring(new Pet("Mochi", 100, now, now, day, Pet.NO_RIBBON, 0L), now)
+                && !Pets.mayBring(new Pet("Mochi", 99, now, now, day, Pet.NO_RIBBON, 0L), now), "two a day, none the next, or one before the third heart");
         helper.assertTrue(Milestones.has(player, Milestones.PET_ALL), "one of each is no advancement");
         helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(8.0)).forEach(ItemEntity::discard);
         helper.succeed();

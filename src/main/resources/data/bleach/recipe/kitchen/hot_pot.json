@@ -1,0 +1,11 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/meat", "count": 2},
+    {"tag": "bleach:kitchen/mushrooms", "count": 2},
+    {"item": "minecraft:carrot", "count": 2},
+    {"item": "minecraft:bone", "count": 2},
+    {"item": "minecraft:brick", "count": 3}
+  ],
+  "result": {"id": "bleach:hot_pot", "count": 1}
+}

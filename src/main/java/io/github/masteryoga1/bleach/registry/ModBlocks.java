@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.block.ClosetBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
+import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
 import io.github.masteryoga1.bleach.block.LowTableBlock;
 import io.github.masteryoga1.bleach.block.PaperLanternBlock;
@@ -171,6 +172,9 @@ public final class ModBlocks {
     public static final DeferredBlock<StoveBlock> STOVE = BLOCKS.register("stove", () -> new StoveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
             .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(2.0F, 6.0F).noOcclusion().forceSolidOn()
             .lightLevel(state -> state.getValue(StoveBlock.PHASE).isHot() ? StoveBlock.LIGHT : 0)));
+    /** A hot pot on its burner, for friends to eat of. */
+    public static final DeferredBlock<HotPotBlock> HOT_POT = BLOCKS.register("hot_pot", () -> new HotPotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
+            .strength(0.5F).sound(SoundType.DECORATED_POT).noOcclusion().lightLevel(state -> 5).pushReaction(PushReaction.DESTROY)));
     /** A division's banner: cloth hung on the side of a block, as a wall banner is, with cloth's colour and sound. */
     public static final DeferredBlock<DivisionBannerBlock> DIVISION_BANNER = BLOCKS.register("division_banner",
             () -> new DivisionBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).forceSolidOn()

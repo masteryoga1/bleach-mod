@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.item.GigaiItem;
 import io.github.masteryoga1.bleach.item.GintoItem;
 import io.github.masteryoga1.bleach.item.HellButterflyItem;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
+import io.github.masteryoga1.bleach.item.HotPotItem;
 import io.github.masteryoga1.bleach.item.OkenItem;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.item.QuincyGarbItem;
@@ -23,6 +24,7 @@ import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.item.ShineiyakuItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
+import io.github.masteryoga1.bleach.item.StarCookieItem;
 import io.github.masteryoga1.bleach.item.StillSilverItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.SunKeyItem;
@@ -144,6 +146,9 @@ public final class ModItems {
             DISHES.put(dish, ITEMS.register(dish.getSerializedName(), () -> new DishItem(dish)));
         }
     }
+
+    public static final DeferredItem<HotPotItem> HOT_POT = ITEMS.register("hot_pot", () -> new HotPotItem(ModBlocks.HOT_POT.get()));
+    public static final DeferredItem<StarCookieItem> STAR_COOKIE = ITEMS.register("star_cookie", StarCookieItem::new);
 
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",

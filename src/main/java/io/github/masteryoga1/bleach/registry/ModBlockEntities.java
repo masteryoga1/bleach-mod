@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
+import io.github.masteryoga1.bleach.block.HotPotBlockEntity;
 import io.github.masteryoga1.bleach.block.StoveBlockEntity;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
 import io.github.masteryoga1.bleach.block.TrophyBlockEntity;
@@ -27,6 +28,10 @@ public final class ModBlockEntities {
     /** What cooks on a stove. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StoveBlockEntity>> STOVE = BLOCK_ENTITIES.register("stove",
             () -> BlockEntityType.Builder.of(StoveBlockEntity::new, ModBlocks.STOVE.get()).build(null));
+
+    /** Who ate of a hot pot. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HotPotBlockEntity>> HOT_POT = BLOCK_ENTITIES.register("hot_pot",
+            () -> BlockEntityType.Builder.of(HotPotBlockEntity::new, ModBlocks.HOT_POT.get()).build(null));
 
     private ModBlockEntities() {
     }

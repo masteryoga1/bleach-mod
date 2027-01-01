@@ -2,7 +2,7 @@
   "parent": "bleach:cook_yummy",
   "display": {
     "icon": {
-      "id": "bleach:bento"
+      "id": "bleach:trophy_cook_all"
     },
     "title": {
       "translate": "advancements.bleach.cook_all.title"

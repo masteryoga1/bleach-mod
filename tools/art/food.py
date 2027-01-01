@@ -26,6 +26,7 @@ STUFF = {
     "slime": ("4ea03a", "66be4c", "80d864", "a8f088"), "stone": ("565a66", "6a6f7c", "7f8592", "9aa0ac"),
     "bone": ("c8bfa4", "ddd5bc", "eee8d4", "fbf7ea"), "pale": ("b8ab84", "ccc098", "dcd2ae", "ece4c6"),
     "eye": ("08080c", "101018", "181822", "282836"), "steel": ("8c94a2", "a8b0be", "c6ccd6", "e6eaf0"),
+    "clay": ("7c3f28", "944f32", "aa6040", "c07a54"), "cream": ("d8c8a8", "e8dabc", "f4ead2", "fff8e8"), "shroom": ("6a4630", "82583c", "9c6e4c", "b88a64"), "flame": ("2a6cf0", "4a94ff", "7cc0ff", "c8ecff"),
 }
 PLACES = {name: (i % (SIDE // PATCH) * PATCH, i // (SIDE // PATCH) * PATCH) for i, name in enumerate(STUFF)}
 # How far what is not smooth goes from light to dark.
@@ -253,6 +254,77 @@ def on_a_table():
         "thirdperson_righthand": hand, "thirdperson_lefthand": hand, "firstperson_righthand": at([8, 205, 0], [0.5, 3.5, 0], 0.36), "firstperson_lefthand": at([8, 205, 0], [0.5, 3.5, 0], 0.36)}}, indent=2) + "\n"
 
 
+# ---- The hot pot on its burner ----
+
+BOWLS = 6
+
+
+def hot_pot(bowls, down=0):
+    """With so many bowlfuls left in it, and so many pixels lower, as on a table."""
+    top = round(4.7 + 0.72 * bowls, 2)
+    out = [box(3, 0.6, 3, 13, 2, 13, "black"), box(2.4, 2, 2.4, 13.6, 2.4, 13.6, "steel"), box(6.4, 0.8, 2.6, 9.6, 1.8, 3, "steel"), box(7.4, 0.9, 2.3, 8.6, 1.7, 2.7, "red")]
+    out += [box(x, 0, z, x + 1.4, 0.6, z + 1.4, "black") for x in (3, 11.6) for z in (3, 11.6)]
+    out += [box(x, 2.4, z, x + 0.8, 3.6, z + 0.8, "flame") for x, z in ((6, 4.4), (9.2, 4.4), (4.4, 7.6), (10.8, 7.6), (6, 10.8), (9.2, 10.8))] + [box(5, 2.4, 5, 11, 3.2, 11, "steel")]
+    out += disc(3.2, 4.4, 5.4, "clay") + ring(4.4, 8.4, 6.5, "clay") + ring(8.4, 9.4, 6.8, "cream") + [box(0.4, 7.4, 6.6, 1.6, 8.6, 9.4, "clay"), box(14.4, 7.4, 6.6, 15.6, 8.6, 9.4, "clay")]
+    out += disc(4.4, top, 5.9, "broth")
+
+    def tofu(x, z):
+        return [box(x - 1.1, top - 0.6, z - 1.1, x + 1.1, top + 1.0, z + 1.1, "rice")]
+
+    def shroom(x, z):
+        return disc(top, top + 1.3, 1.6, "shroom", x, z) + [box(x - 1.0, top + 1.3, z - 0.2, x + 1.0, top + 1.4, z + 0.2, "cream"), box(x - 0.2, top + 1.3, z - 1.0, x + 0.2, top + 1.41, z + 1.0, "cream")]
+
+    def carrot(x, z):
+        return disc(top, top + 0.7, 1.2, "carrot", x, z) + [box(x - 0.3, top + 0.7, z - 0.3, x + 0.3, top + 0.8, z + 0.3, "yolk")]
+
+    def greens(x, z):
+        return [box(x - 1.4, top - 0.5, z - 0.6, x + 1.4, top + 1.5, z - 0.1, "leaf"), box(x - 1.2, top - 0.5, z + 0.1, x + 1.5, top + 1.9, z + 0.6, "green")]
+
+    def meat(x, z):
+        return [box(x - 1.6, top - 0.2, z - 1, x + 1.6, top + 0.5, z + 1, "tuna"), box(x - 1.6, top + 0.5, z - 0.3, x + 1.6, top + 0.6, z + 0.1, "cream")]
+
+    def bone(x, z):
+        return [box(x - 0.5, top - 1, z - 0.5, x + 0.5, top + 3.4, z + 0.5, "bone"), box(x - 1.3, top + 3.4, z - 0.6, x - 0.1, top + 4.4, z + 0.6, "bone"), box(x + 0.1, top + 3.4, z - 0.6, x + 1.3, top + 4.4, z + 0.6, "bone")]
+
+    # What is eaten first stands last.
+    good = [greens(8, 11.6), carrot(8, 5), tofu(5.4, 8), shroom(10.8, 9.6), meat(8, 8), bone(11, 5.6), carrot(4.2, 10.2), tofu(8.2, 2.9), greens(4.6, 5), shroom(5.8, 12), carrot(12.3, 7.4), tofu(10.6, 12)]
+    for each in good[:bowls * 2]:
+        out += each
+    for each in out:
+        for end in ("from", "to"):
+            each[end][1] = number(each[end][1] - down)
+    return out
+
+
+def hot_pot_model(bowls, down):
+    return lines({"parent": "minecraft:block/block", "textures": {"particle": "bleach:item/crumbs", "stuff": "bleach:item/dish"}}, hot_pot(bowls, down))
+
+
+def hot_pot_item():
+    return json.dumps({"parent": "bleach:block/hot_pot_%d" % BOWLS, "display": {"gui": in_the_bag(hot_pot(BOWLS), 34, 225)}}, indent=2) + "\n"
+
+
+TURNS = {"north": 0, "east": 90, "south": 180, "west": 270}
+
+
+def hot_pot_states():
+    return json.dumps({"variants": {"bowls=%d,facing=%s,on_table=%s" % (bowls, side, low): {"model": "bleach:block/hot_pot_%d%s" % (bowls, "_low" if low == "true" else ""), **({"y": y} if y else {})}
+                                    for bowls in range(1, BOWLS + 1) for side, y in TURNS.items() for low in ("false", "true")}}, indent=2) + "\n"
+
+
+# ---- The cookie for little spirits ----
+
+COOKIE = (
+    ".......ee.......", "......eyye......", "......eyye......", ".....eyyyye.....", "eeeeeeyyyyeeeeee", "eyyyyyyyyyyyyyye", ".eyywyyyyyywyye.", "..eyykyyyykyye..", "...eykyyyykye...", "...epyykkyype...",
+    "...eyyyyyyyye...", "..eyyyyyyyyyye..", "..eyyyyeeyyyye..", ".eyyyee..eeyyye.", ".eyee......eeye.", ".ee..........ee.")
+
+
+def star_cookie():
+    c = Canvas(16, 16)
+    art(c, 0, 0, COOKIE, {"e": tones("b0702a")[0], "y": tones("f2c45c")[0], "w": tones("fbe6a4")[0], "k": tones("4a2c14")[0], "p": tones("f09a86")[0]})
+    return c
+
+
 # ---- The stove, its front to the north ----
 
 def solid(x0, y0, z0, x1, y1, z1, what, skip=(), glow=False, cull=(), turn=None):
@@ -345,8 +417,7 @@ PHASES = ("idle", "cooks", "bubbles", "ready")
 
 
 def stove_states():
-    turns = {"north": 0, "east": 90, "south": 180, "west": 270}
-    return json.dumps({"variants": {"facing=%s,phase=%s" % (side, phase): {"model": "bleach:block/stove_" + phase, **({"y": y} if y else {})} for phase in PHASES for side, y in turns.items()}}, indent=2) + "\n"
+    return json.dumps({"variants": {"facing=%s,phase=%s" % (side, phase): {"model": "bleach:block/stove_" + phase, **({"y": y} if y else {})} for phase in PHASES for side, y in TURNS.items()}}, indent=2) + "\n"
 
 
 # ---- The icons of what a dish does: a bowl's worth of it, 18 by 18 ----
@@ -379,6 +450,9 @@ ICONS = {
     # A heart with another behind it.
     "hearty": ("..................", "...kkk...kkk......", "..krrrk.krrrk.....", ".krwwrrkrrrrrk....", ".krwrrrrrrrrrdk...", ".krrrrrrrrrrrdk...", ".krrrrrrrrrrddk...", "..krrrrrrrrddk.ww.", "...krrrrrrddk..ww.", "....krrrrddk.wwwwww",
                ".....krrddk..wwwwww", "......kddk.....ww.", ".......kk......ww.", ".................."),
+    # A pot, and a heart over it.
+    "company": ("......rr..rr......", ".....rwrrrrrr.....", ".....rrrrrrrd.....", "......rrrrrd......", ".......rrrd.......", "........rd........", "..................", "..s..kkkkkkkk..s..", ".kkkkyyoyyoyykkkk.",
+                "kuukwwwwwwwwwwkuuk", ".kkttttttttttttkk.", "..kettttttttttuk..", "..kettttttttttuk..", "...kettttttttuk...", "....kkkkkkkkkk....", "...kddddddddddk...", "...kkkkkkkkkkkk..."),
 }
 
 
@@ -392,11 +466,15 @@ def icon(name):
     return draw
 
 
-TEXTURES = {"item/dish.png": stuff, "item/crumbs.png": crumbs, "block/stove_pot.png": stove_pot, "block/stove_soup.png": stove_soup, "block/stove_foam.png": stove_foam}
+TEXTURES = {"item/dish.png": stuff, "item/star_cookie.png": star_cookie, "item/crumbs.png": crumbs, "block/stove_pot.png": stove_pot, "block/stove_soup.png": stove_soup, "block/stove_foam.png": stove_foam}
 TEXTURES.update({"mob_effect/meal_%s.png" % name: icon(name) for name in ICONS})
 # Every other file made here, by its path under assets/bleach.
 FILES = {"models/item/%s.json" % name: (lambda name=name: dish_model(name)) for name in DISHES}
 FILES.update({"models/block/stove_%s.json" % phase: (lambda phase=phase: stove_model(phase)) for phase in PHASES})
 FILES["models/item/dish.json"] = on_a_table
+FILES.update({"models/block/hot_pot_%d%s.json" % (bowls, name): (lambda bowls=bowls, down=down: hot_pot_model(bowls, down)) for bowls in range(1, BOWLS + 1) for name, down in (("", 0), ("_low", 8))})
+FILES["blockstates/hot_pot.json"] = hot_pot_states
+FILES["models/item/hot_pot.json"] = hot_pot_item
+FILES["models/item/star_cookie.json"] = lambda: json.dumps({"parent": "minecraft:item/generated", "textures": {"layer0": "bleach:item/star_cookie"}}, indent=2) + "\n"
 FILES["blockstates/stove.json"] = stove_states
 FILES["models/item/stove.json"] = lambda: json.dumps({"parent": "bleach:block/stove_idle"}, indent=2) + "\n"

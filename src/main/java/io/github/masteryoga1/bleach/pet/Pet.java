@@ -12,11 +12,14 @@ import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
  * @param fedAt  when it was last fed
  * @param giftAt when it last brought something
  * @param ribbon the colour of its ribbon, or {@link #NO_RIBBON}
+ * @param merryUntil until when it does as much for its friend as a best friend does, for a cookie it had
  */
-public record Pet(String name, int bond, long fedAt, long strokedAt, long giftAt, int ribbon) {
+public record Pet(String name, int bond, long fedAt, long strokedAt, long giftAt, int ribbon, long merryUntil) {
     public static final int NO_RIBBON = -1;
     /** As long as a name may be, as on an anvil. */
     public static final int NAME_LENGTH = 24;
+    /** How long a cookie makes it merry, and an extra yummy one. */
+    private static final long MERRY = 12_000L, MERRIER = 18_000L;
     /** The ticks a meal lasts, a Minecraft day, and how long after one there is no room for the next. */
     public static final long FULL = 24_000L, ROOM = 6_000L;
     /** What each heart but the first asks for. */
@@ -29,7 +32,8 @@ public record Pet(String name, int bond, long fedAt, long strokedAt, long giftAt
             Codec.LONG.lenientOptionalFieldOf("fed_at", ShinigamiProgress.NEVER).forGetter(Pet::fedAt),
             Codec.LONG.lenientOptionalFieldOf("stroked_at", ShinigamiProgress.NEVER).forGetter(Pet::strokedAt),
             Codec.LONG.lenientOptionalFieldOf("gift_at", ShinigamiProgress.NEVER).forGetter(Pet::giftAt),
-            Codec.INT.lenientOptionalFieldOf("ribbon", NO_RIBBON).forGetter(Pet::ribbon)).apply(instance, Pet::new));
+            Codec.INT.lenientOptionalFieldOf("ribbon", NO_RIBBON).forGetter(Pet::ribbon),
+            Codec.LONG.lenientOptionalFieldOf("merry_until", ShinigamiProgress.NEVER).forGetter(Pet::merryUntil)).apply(instance, Pet::new));
 
     public Pet {
         name = name.length() > NAME_LENGTH ? name.substring(0, NAME_LENGTH) : name;
@@ -39,7 +43,7 @@ public record Pet(String name, int bond, long fedAt, long strokedAt, long giftAt
 
     /** One that has just made a friend, and eaten. */
     static Pet fresh(String name, long now) {
-        return new Pet(name, 0, now, ShinigamiProgress.NEVER, now, NO_RIBBON);
+        return new Pet(name, 0, now, ShinigamiProgress.NEVER, now, NO_RIBBON, ShinigamiProgress.NEVER);
     }
 
     /** One to {@link #MOST_HEARTS}. */
@@ -77,27 +81,45 @@ public record Pet(String name, int bond, long fedAt, long strokedAt, long giftAt
         return now - fedAt < 0 || now - fedAt >= ROOM;
     }
 
+    public static long merry(boolean yummy) {
+        return yummy ? MERRIER : MERRY;
+    }
+
+    /** Whether a cookie still does its good. A time too far off is another world's. */
+    public boolean isMerry(long now) {
+        return now < merryUntil && merryUntil - now <= MERRIER;
+    }
+
+    /** The hearts its help goes by: all of them while it is merry. */
+    public int helpHearts(long now) {
+        return isMerry(now) ? MOST_HEARTS : hearts();
+    }
+
+    Pet withMerry(long until) {
+        return new Pet(name, bond, fedAt, strokedAt, giftAt, ribbon, until);
+    }
+
     Pet withName(String called) {
-        return new Pet(called, bond, fedAt, strokedAt, giftAt, ribbon);
+        return new Pet(called, bond, fedAt, strokedAt, giftAt, ribbon, merryUntil);
     }
 
     Pet withBond(int fondness) {
-        return new Pet(name, fondness, fedAt, strokedAt, giftAt, ribbon);
+        return new Pet(name, fondness, fedAt, strokedAt, giftAt, ribbon, merryUntil);
     }
 
     Pet withFed(long now) {
-        return new Pet(name, bond, now, strokedAt, giftAt, ribbon);
+        return new Pet(name, bond, now, strokedAt, giftAt, ribbon, merryUntil);
     }
 
     Pet withStroked(long now) {
-        return new Pet(name, bond, fedAt, now, giftAt, ribbon);
+        return new Pet(name, bond, fedAt, now, giftAt, ribbon, merryUntil);
     }
 
     Pet withGift(long now) {
-        return new Pet(name, bond, fedAt, strokedAt, now, ribbon);
+        return new Pet(name, bond, fedAt, strokedAt, now, ribbon, merryUntil);
     }
 
     Pet withRibbon(int colour) {
-        return new Pet(name, bond, fedAt, strokedAt, giftAt, colour);
+        return new Pet(name, bond, fedAt, strokedAt, giftAt, colour, merryUntil);
     }
 }
