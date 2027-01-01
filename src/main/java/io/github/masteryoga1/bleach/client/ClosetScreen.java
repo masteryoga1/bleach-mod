@@ -560,15 +560,19 @@ public final class ClosetScreen extends Screen {
         graphics.fill(x, y, x + MIRROR, bottom, FRAME);
         graphics.fillGradient(x + 1, y + 1, x + MIRROR - 1, bottom - 1, 0xFF3C4660, 0xFF1C2030);
         turned += (turning - turned) * Math.min(1.0F, minecraft.getTimer().getRealtimeDeltaTicks() * 0.35F);
-        LocalPlayer player = player();
+        stand(graphics, player(), x + 1, y + 1, x + MIRROR - 1, bottom - 1, turned, 1.36F);
+    }
+
+    /** The player as it stands there for all to see, turned this far, in this frame, which is so many times as high as it. */
+    static void stand(GuiGraphics graphics, LocalPlayer player, int x, int y, int right, int bottom, float turned, float room) {
         float body = player.yBodyRot, yaw = player.getYRot(), pitch = player.getXRot(), oldHead = player.yHeadRotO, head = player.yHeadRot;
         player.yBodyRot = 180.0F + turned;
         player.setYRot(180.0F + turned);
         player.setXRot(0.0F);
         player.yHeadRot = player.yHeadRotO = player.getYRot();
-        graphics.enableScissor(x + 1, y + 1, x + MIRROR - 1, bottom - 1);
+        graphics.enableScissor(x, y, right, bottom);
         float high = player.getBbHeight();
-        InventoryScreen.renderEntityInInventory(graphics, x + MIRROR / 2.0F, (y + bottom) / 2.0F, (bottom - y) / (high * 1.36F), new Vector3f(0.0F, high * 0.6F, 0.0F),
+        InventoryScreen.renderEntityInInventory(graphics, (x + right) / 2.0F, (y + bottom) / 2.0F, (bottom - y) / (high * room), new Vector3f(0.0F, high * (room / 2.0F - 0.08F), 0.0F),
                 new Quaternionf().rotateZ(Mth.PI), null, player);
         graphics.disableScissor();
         player.yBodyRot = body;

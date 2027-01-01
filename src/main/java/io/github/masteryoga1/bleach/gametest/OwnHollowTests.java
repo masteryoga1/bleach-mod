@@ -2,6 +2,10 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.soul.ArrancarEvents;
+import io.github.masteryoga1.bleach.soul.ArrancarLogic;
+import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
@@ -15,13 +19,18 @@ import io.github.masteryoga1.bleach.zanpakuto.SwordNames;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -132,6 +141,44 @@ public final class OwnHollowTests {
         helper.assertTrue(seen.equals(List.of(SoulState.HOLLOW, SoulState.ARRANCAR)) || seen.equals(List.of(SoulState.ARRANCAR, SoulState.HOLLOW)),
                 "it is seen on " + seen);
         helper.assertTrue(SoulAppearance.of(ZanpakutoTests.soul(SoulState.HOLLOW, 500.0F)).ownHollow().isEmpty(), "one that made none shows one");
+        helper.succeed();
+    }
+
+    /** Every part that can be chosen has a name, and none has the name of another of its kind. */
+    @GameTest(template = "empty")
+    public static void everyPartOfAHollowHasAName(GameTestHelper helper) {
+        for (HollowDesign.Part[] kind : List.<HollowDesign.Part[]>of(HollowDesign.Mask.values(), HollowDesign.Horns.values(), HollowDesign.Marks.values(),
+                HollowDesign.Hide.values(), HollowDesign.Back.values(), HollowDesign.Rest.values(), HollowDesign.Hole.values())) {
+            Set<String> names = new HashSet<>();
+            for (HollowDesign.Part part : kind) {
+                helper.assertTrue(Language.getInstance().has(part.key()) && names.add(Language.getInstance().getOrDefault(part.key())), "no name of its own: " + part.key());
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * What is sealed in an Arrancar's blade is the Hollow it made up: the blade bears its name and its colour, and so does its
+     * release, and both go back to what its id gives once it is let go; the blade stays the same one. Kills: a blade that is made anew.
+     */
+    @GameTest(template = "empty")
+    public static void anArrancarsBladeIsNamedAfterItsOwnHollow(GameTestHelper helper) {
+        Player soul = soul(helper, SoulState.ARRANCAR);
+        SoulData data = SoulLogic.get(soul);
+        data.setHollow(data.hollow().withArrancar(data.hollow().arrancar().withForging(1)));
+        ItemStack blade = ArrancarEvents.forgeBlade(soul, data);
+        soul.getInventory().setItem(3, blade);
+        Component first = blade.getHoverName();
+        ArrancarLogic.Blade born = ArrancarLogic.blade(soul.getUUID());
+        helper.assertTrue(OwnHollows.called(soul).equals(new OwnHollows.Called(born.displayName(), born.command(), born.colour())), "it is born with " + OwnHollows.called(soul));
+        make(soul, ONE);
+        ArrancarEvents.reconcileBlades(soul, data, helper.getLevel().getGameTime());
+        helper.assertTrue(soul.getInventory().getItem(3) == blade && blade.getHoverName().getString().equals("Yoru Kiba") && ZanpakutoItem.blade(blade).colour() == 0xFFEEDD
+                && ArrancarLogic.isOwnBlade(blade, soul) && GranReyCero.colour(soul) == 0xFFEEDD && OwnHollows.called(soul).call().getString().equals("Howl"),
+                "its blade is " + blade.getHoverName() + " " + ZanpakutoItem.blade(blade));
+        make(soul, null);
+        ArrancarEvents.reconcileBlades(soul, data, helper.getLevel().getGameTime());
+        helper.assertTrue(blade.getHoverName().equals(first) && ZanpakutoItem.blade(blade).colour() == born.colour(), "let go, it is " + blade.getHoverName());
         helper.succeed();
     }
 }

@@ -104,10 +104,10 @@ public final class ResurreccionEvents {
         HollowBody.reconcile(player, data);
         player.setHealth(player.getMaxHealth());
 
-        ArrancarLogic.Blade blade = ArrancarLogic.blade(player.getUUID());
-        ShikaiEvents.speak(player, Component.translatable("speech.bleach.release", blade.command(), blade.displayName()));
+        OwnHollows.Called blade = OwnHollows.called(player);
+        ShikaiEvents.speak(player, Component.translatable("speech.bleach.release", blade.call(), blade.name()));
         burst(player, blade.colour(), SoundSource.PLAYERS);
-        player.displayClientMessage(Component.translatable(Result.RELEASED.messageKey(), blade.displayName()), true);
+        player.displayClientMessage(Component.translatable(Result.RELEASED.messageKey(), blade.name()), true);
         if (player instanceof ServerPlayer serverPlayer) {
             Milestones.grant(serverPlayer, Milestones.RESURRECCION);
         }
@@ -150,7 +150,7 @@ public final class ResurreccionEvents {
     public static void tell(Player player, SoulData data, Result result, long now) {
         Component message = switch (result) {
             case RELEASED -> Component.translatable(result.messageKey(),
-                    ArrancarLogic.blade(player.getUUID()).displayName());
+                    OwnHollows.called(player).name());
             case COOLDOWN -> Component.translatable(result.messageKey(), secondsToReady(data, now))
                     .withStyle(ChatFormatting.GRAY);
             default -> Component.translatable(result.messageKey()).withStyle(ChatFormatting.GRAY);

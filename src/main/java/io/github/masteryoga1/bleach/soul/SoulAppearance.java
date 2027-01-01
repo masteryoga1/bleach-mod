@@ -113,6 +113,11 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
         return sheathModel >= 0;
     }
 
+    /** How a soul of this kind looks that has this Hollow, and nothing else to see. */
+    public static SoulAppearance with(SoulState state, HollowDesign.Look own) {
+        return new SoulAppearance(state, 0.0F, false, -1, BlutMode.OFF, 0, 0, 0, 0, Optional.of(own));
+    }
+
     /** The same appearance with these Hollow look bits instead. */
     public SoulAppearance withHollowLook(int look) {
         return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, look, goteiLook,

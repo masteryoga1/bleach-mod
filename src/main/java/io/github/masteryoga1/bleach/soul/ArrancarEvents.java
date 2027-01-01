@@ -336,8 +336,8 @@ public final class ArrancarEvents {
         player.setHealth(player.getMaxHealth());
 
         if (player instanceof ServerPlayer serverPlayer) {
-            ArrancarLogic.Blade kind = ArrancarLogic.blade(player.getUUID());
-            serverPlayer.sendSystemMessage(Component.translatable(BECAME, kind.displayName())
+            OwnHollows.Called kind = OwnHollows.called(player);
+            serverPlayer.sendSystemMessage(Component.translatable(BECAME, kind.name())
                     .withStyle(ChatFormatting.WHITE));
             ArrancarRoster.keep(serverPlayer, data, now);
             SpiritSenses.play(player, ModSounds.MASK_CRACK.get(), SoundSource.PLAYERS, 1.5F, 0.5F, false);
@@ -428,6 +428,7 @@ public final class ArrancarEvents {
             }
             found = true;
             refreshBlade(stack, origin);
+            rename(stack, player);
         }
         if (crumbled) {
             player.displayClientMessage(Component.translatable(CRUMBLED).withStyle(ChatFormatting.GRAY), true);
@@ -455,7 +456,7 @@ public final class ArrancarEvents {
         data.setHollow(data.hollow().withArrancar(record.withForging(record.forging() + 1)));
         ItemStack blade = forgeBlade(player, data);
         inventory.placeItemBackInInventory(blade);
-        player.displayClientMessage(Component.translatable(REFORMED, ArrancarLogic.blade(player.getUUID()).displayName())
+        player.displayClientMessage(Component.translatable(REFORMED, OwnHollows.called(player).name())
                 .withStyle(ChatFormatting.GRAY), true);
     }
 
@@ -464,12 +465,12 @@ public final class ArrancarEvents {
      * is, with no spirit and never released, and dealing its origin's damage. It is not given to the player.
      */
     public static ItemStack forgeBlade(Player player, SoulData data) {
-        ArrancarLogic.Blade kind = ArrancarLogic.blade(player.getUUID());
+        OwnHollows.Called kind = OwnHollows.called(player);
         ItemStack stack = new ItemStack(ModItems.ARRANCAR_BLADE.get());
         stack.set(ModComponents.ZANPAKUTO_BLADE.get(), new ZanpakutoBlade(Optional.of(player.getUUID()),
                 player.getGameProfile().getName(), Optional.empty(), ZanpakutoStage.SEALED, false, kind.colour()));
         stack.set(ModComponents.ARRANCAR_FORGING.get(), data.hollow().arrancar().forging());
-        stack.set(DataComponents.ITEM_NAME, kind.displayName());
+        stack.set(DataComponents.ITEM_NAME, kind.name());
         refreshBlade(stack, ArrancarLogic.originFor(data));
         return stack;
     }
@@ -519,6 +520,18 @@ public final class ArrancarEvents {
         HollowBody.setModifier(player, Attributes.ATTACK_DAMAGE, ArrancarLogic.DAMAGE_ID,
                 ArrancarLogic.damageMultiplier(data) - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         SegundaEtapa.reconcileFlight(player, data);
+    }
+
+    /** Names and colours an Arrancar's blade as what is sealed in it, which its owner may have made up anew. */
+    private static void rename(ItemStack stack, Player player) {
+        OwnHollows.Called kind = OwnHollows.called(player);
+        ZanpakutoBlade blade = ZanpakutoItem.blade(stack);
+        if (blade.colour() != kind.colour()) {
+            stack.set(ModComponents.ZANPAKUTO_BLADE.get(), new ZanpakutoBlade(blade.owner(), blade.ownerName(), blade.spirit(), blade.stage(), blade.constant(), kind.colour()));
+        }
+        if (!kind.name().equals(stack.get(DataComponents.ITEM_NAME))) {
+            stack.set(DataComponents.ITEM_NAME, kind.name());
+        }
     }
 
     /** Gives a blade its origin's damage at a sword's speed, writing the stack only when that changes. */

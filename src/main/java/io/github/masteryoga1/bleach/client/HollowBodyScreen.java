@@ -60,8 +60,13 @@ public final class HollowBodyScreen extends Screen {
 
     @Override
     protected void init() {
+        boolean own = BleachConfig.get(BleachConfig.OWN_HOLLOWS);
         back = addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 - 100, height - BACK_TOP, 200, 20).build(PageLook.Plate::new));
+                .bounds(width / 2 - 100, height - BACK_TOP, own ? 98 : 200, 20).build(PageLook.Plate::new));
+        if (own) {
+            addRenderableWidget(Button.builder(Component.translatable("screen.bleach.own_hollow"), button -> minecraft.setScreen(new OwnHollowScreen(this)))
+                    .bounds(width / 2 + 2, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
+        }
     }
 
     /** The Back button, or null before the page is shown (the smoke test presses it). */

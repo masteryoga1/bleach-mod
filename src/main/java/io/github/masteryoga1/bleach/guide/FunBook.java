@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.MenosBody;
 import io.github.masteryoga1.bleach.soul.Missions;
+import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -138,6 +139,15 @@ public final class FunBook {
                 boolean has = view.has(Milestones.OWN_SWORD);
                 yield not != null ? not(thing, has, "own_sword." + not) : row(thing, has, 0, 0,
                         OwnSwords.design(player).map(own -> Component.translatable("guide.bleach.fun.sword.mine", own.name())).orElse(null));
+            }
+            case HOLLOW -> {
+                String not = OwnHollows.refusal(player, view.data());
+                if ("off".equals(not)) {
+                    yield null;
+                }
+                boolean has = view.has(Milestones.OWN_HOLLOW);
+                yield not != null ? not(thing, has, "own_hollow." + not) : row(thing, has, 0, 0,
+                        view.data().hollow().design().map(own -> Component.translatable("guide.bleach.fun.hollow.mine", own.name())).orElse(null));
             }
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());

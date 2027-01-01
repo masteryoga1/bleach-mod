@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
@@ -74,6 +75,28 @@ final class OwnHollowArt {
         model.mask.render(brush.pose, brush.buffer.getBuffer(RenderType.eyes(sheet(name + "_eyes"))), GLOW, OverlayTexture.NO_OVERLAY,
                 solid((soul.hollowLook() & HollowPlayerLogic.LOOK_RAVENOUS) != 0 ? HUNGRY_EYES : look.power()));
         horns(brush, look, look.horns());
+    }
+
+    /** The front of the mask on a page, without its horns, with what is painted on it. */
+    static void face(GuiGraphics graphics, HollowDesign.Look look, int x, int y, int wide, int high) {
+        String name = "mask/" + OwnHollowModel.name(look.mask());
+        front(graphics, name, look.bone(), x, y, wide, high);
+        if (look.marks() != HollowDesign.Marks.NONE) {
+            front(graphics, "marks/" + OwnHollowModel.name(look.marks()), look.mark(), x, y, wide, high);
+        }
+        front(graphics, name + "_holes", 0xFFFFFF, x, y, wide, high);
+        front(graphics, name + "_eyes", look.power(), x, y, wide, high);
+        if (look.mask() == HollowDesign.Mask.BUG) { // Its eyes stand out from the plate, and have their own place on the sheet.
+            for (int over : new int[]{1, 11}) {
+                graphics.blit(sheet(name + "_eyes"), x + over * wide / 18, y, 6 * wide / 18, 8 * high / 14, 54.0F, 2.0F, 6, 8, 128, 64);
+            }
+        }
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private static void front(GuiGraphics graphics, String name, int colour, int x, int y, int wide, int high) {
+        graphics.setColor((colour >> 16 & 0xFF) / 255.0F, (colour >> 8 & 0xFF) / 255.0F, (colour & 0xFF) / 255.0F, 1.0F);
+        graphics.blit(sheet(name), x, y, wide, high, 2.0F, 2.0F, 18, 14, 128, 64);
     }
 
     private static void horns(Brush brush, HollowDesign.Look look, HollowDesign.Horns horns) {

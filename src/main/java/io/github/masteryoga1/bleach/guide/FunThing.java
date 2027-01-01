@@ -35,6 +35,7 @@ public enum FunThing {
     FISH("fish", true, ModItems.SPIRIT_ROD, "spirit_rod", "fish_tank"),
     EMOTE("emote", true, () -> Items.JUKEBOX),
     SWORD("", false, ModItems.ASAUCHI),
+    HOLLOW("", true, ModItems.MASK_FRAGMENT),
     FESTIVAL("festival", false, ModItems.RED_FESTIVAL_LANTERN, "festival_poster", "firework_tube", "firework_shell_star", "sparkler"),
     COOK("", false, ModItems.STOVE, "stove", "fridge", "counter"),
     GARDEN("", false, () -> ModItems.GARDEN_CROPS.get(GardenPlant.STRAWBERRY), "rice", "daikon", "edamame", "strawberry", "tea_leaves", "watering_can", "maple_sapling", "ginkgo_sapling", "wisteria_sapling", "koi_bucket", "pink_lotus", "red_bridge", "stone_lantern", "bamboo_fountain", "stepping_stone", "raked_sand", "pine_bonsai"),
