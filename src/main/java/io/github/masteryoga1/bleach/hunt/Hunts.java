@@ -394,10 +394,10 @@ public final class Hunts extends SavedData {
         return at;
     }
 
-    /** Whether this is on top of a house, of a village or of a player's own, where nobody without wings comes up: it is no soil, and hollow under it. */
+    /** Whether this is on top of a house, of a village or of a player's own, where nobody without wings comes up: it is no soil (nor the ice of a lake), and hollow under it. */
     private static boolean roof(ServerLevel level, BlockPos at) {
         BlockState under = level.getBlockState(at.below());
-        if (under.is(BlockTags.DIRT) || under.is(BlockTags.SAND) || under.is(BlockTags.TERRACOTTA) || under.is(BlockTags.BASE_STONE_OVERWORLD) || under.is(Tags.Blocks.GRAVELS) || under.is(ModBlocks.WHITE_SAND)) {
+        if (under.is(BlockTags.DIRT) || under.is(BlockTags.SAND) || under.is(BlockTags.TERRACOTTA) || under.is(BlockTags.BASE_STONE_OVERWORLD) || under.is(Tags.Blocks.GRAVELS) || under.is(ModBlocks.WHITE_SAND) || under.is(BlockTags.ICE)) {
             return false;
         }
         for (int down = 2; down <= STOREY; down++) {

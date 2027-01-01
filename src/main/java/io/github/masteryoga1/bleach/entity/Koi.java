@@ -119,8 +119,23 @@ public final class Koi extends AbstractFish {
         return water.is(FluidTags.WATER) && level().getFluidState(pos.above()).isEmpty() ? pos.getY() + water.getHeight(level(), pos) - SUNK * getAgeScale() : Double.NaN;
     }
 
+    /** What it has gathered on its way up ends at the top: else it leaps out there, and by the edge of a pond level with the ground it lands on the bank. */
+    private void stayIn() {
+        Vec3 going = getDeltaMovement();
+        if (going.y <= 0.0) {
+            return;
+        }
+        double here = top(blockPosition()), top = Double.isNaN(here) ? top(blockPosition().above()) : here;
+        if (getY() + going.y > top) {
+            setDeltaMovement(going.x, Math.max(0.0, top - getY()), going.z);
+        }
+    }
+
     @Override
     public void travel(Vec3 way) {
+        if (isEffectiveAi() && isInWater()) {
+            stayIn();
+        }
         super.travel(way);
         if (!isEffectiveAi() || !isInWater()) {
             return;

@@ -583,10 +583,7 @@ public final class GardenTests {
         helper.succeed();
     }
 
-    /**
-     * A shallow pond that freezes does the koi in it no harm, and once it thaws the koi swims again. It swims at the top
-     * and leaps just clear of the water now and then, for a few ticks, so the test waits for it to be back in.
-     */
+    /** A shallow pond that freezes does the koi in it no harm, and once it thaws the koi swims again. */
     @GameTest(template = "field", timeoutTicks = 300)
     public static void koiSleepInTheIce(GameTestHelper helper) {
         dig(helper);
@@ -603,6 +600,31 @@ public final class GardenTests {
             koi.discard();
             clear(helper);
         }));
+    }
+
+    /** Koi swim with their backs out of the water, and never leap out of it: by the edge they would land on the bank, and die there. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void koiStayInThePond(GameTestHelper helper) {
+        dig(helper);
+        List<Koi> all = List.of(koi(helper, KoiColour.KOHAKU, 3.5), koi(helper, KoiColour.GOLDFISH, 4.5), koi(helper, KoiColour.ASAGI, 5.5));
+        all.get(2).setBaby(true);
+        double surface = helper.absoluteVec(new Vec3(0.0, SPOT.getY() + 1.0 + 8.0 / 9.0, 0.0)).y;
+        boolean[] back = new boolean[1];
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 5) {
+                return;
+            }
+            for (Koi koi : all) {
+                helper.assertTrue(koi.isInWater() && koi.getY() < surface, "the " + koi.colour() + " leapt to " + (koi.getY() - surface) + " over the water at tick " + helper.getTick());
+                back[0] |= koi.getBoundingBox().maxY > surface;
+            }
+        });
+        helper.runAfterDelay(260, () -> {
+            helper.assertTrue(back[0], "no back was ever seen");
+            all.forEach(Koi::discard);
+            clear(helper);
+            helper.succeed();
+        });
     }
 
     /** A dispenser lets a koi out of its bucket, as it does any fish. */

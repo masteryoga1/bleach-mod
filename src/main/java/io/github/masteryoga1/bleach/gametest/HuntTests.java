@@ -196,6 +196,16 @@ public final class HuntTests {
             HuntStop next = Hunts.next(level, HuntLand.WILD, from, List.of(), false, random);
             helper.assertTrue(next != null && !level.getBlockState(next.at().below()).is(Blocks.OAK_PLANKS), "it leads onto a roof, to " + next);
         }
+        // Were it the ice of a lake, with nothing but water under it, one could well walk there.
+        for (BlockPos at : BlockPos.betweenClosed(from.offset(25, 7, -30), from.offset(100, 7, 30))) {
+            level.setBlock(at, Blocks.ICE.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE);
+        }
+        boolean ice = false;
+        for (int i = 0; i < 60; i++) {
+            HuntStop next = Hunts.next(level, HuntLand.WILD, from, List.of(), false, random);
+            ice |= next != null && level.getBlockState(next.at().below()).is(Blocks.ICE);
+        }
+        helper.assertTrue(ice, "it never leads over the ice of a lake");
         helper.succeed();
     }
 

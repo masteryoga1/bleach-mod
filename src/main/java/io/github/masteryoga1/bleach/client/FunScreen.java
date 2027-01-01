@@ -62,9 +62,11 @@ public final class FunScreen extends Screen {
 
     /** What the server says the page holds now. */
     public void update(List<FunBook.Row> fresh) {
+        boolean opens = rows.isEmpty();
         rows = fresh;
-        if (row(chosen) == null && !fresh.isEmpty()) {
-            choose(fresh.getFirst().thing());
+        if (!fresh.isEmpty() && (opens || row(chosen) == null)) {
+            // The first one can do now: the page should not greet a new soul with what it has to wait for.
+            choose(fresh.stream().filter(FunBook.Row::may).findFirst().orElse(fresh.getFirst()).thing());
         }
         buttons();
     }
