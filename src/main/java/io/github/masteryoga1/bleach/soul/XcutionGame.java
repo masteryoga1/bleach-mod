@@ -242,7 +242,7 @@ public final class XcutionGame {
 
     /** Each tick of a soul in the world: one that plays no more is let go in a moment, wherever it comes from. */
     static void tick(ServerPlayer soul) {
-        if (!plays(soul) || Bout.of(soul) != null || Duel.of(soul) != null || WaveArena.of(soul) != null) {
+        if (!plays(soul) || Bout.of(soul) != null || Duel.of(soul) != null || WaveArena.of(soul) != null || Race.of(soul) != null) {
             LEAVING.remove(soul.getUUID());
             return;
         }
@@ -262,6 +262,7 @@ public final class XcutionGame {
         Bout.end(soul, Bout.End.LEFT);
         Duel.lost(soul, true);
         WaveArena.leaves(soul);
+        Race.leaves(soul);
         LEAVING.remove(soul.getUUID());
         if (Duel.isGuest(soul)) {
             // It has all it had before again once it is out, so nothing that lies there is to come with it.

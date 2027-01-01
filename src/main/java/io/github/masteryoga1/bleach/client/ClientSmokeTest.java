@@ -2989,6 +2989,8 @@ public final class ClientSmokeTest {
             case FULLBRING_AT + 29 -> minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             // A Shinigami sneaks and flash steps back from where it stood, and looks at the image it left there.
             case ADVANCED_AT -> {
+                // Senka goes round whom the soul looks at, and a chicken of these plains once stood before the villager.
+                command(minecraft, "kill @e[type=!minecraft:player,distance=..64]");
                 command(minecraft, "bleach soul @s shinigami");
                 command(minecraft, "bleach stat @s hoho 20");
                 command(minecraft, "bleach reiryoku @s 200 200");
@@ -4599,7 +4601,8 @@ public final class ClientSmokeTest {
         expectWithin(minecraft, ADVANCED_AT + 14, ADVANCED_AT + 28, () -> imageLeft(minecraft, player),
                 "a flash step taken sneaking left no image on the client, drawn where the soul had stood");
         expectWithin(minecraft, SENKA_AT + 15, SENKA_AT + 34, () -> steppedBehind(minecraft, player),
-                "Senka did not bring the soul behind the villager, looking at its back");
+                "Senka did not bring the soul behind the villager, looking at its back (the action bar last said "
+                        + recentActionBar() + ")");
         expectWithin(minecraft, SHUNKO_AT + 9, SHUNKO_AT + 25,
                 () -> ShunkoLayer.shows(player) && ShunkoLayer.drawnFrames() > boltsDrawn && ShunkoLayer.FRAMES.stream()
                         .allMatch(frame -> minecraft.getResourceManager().getResource(frame).isPresent()),

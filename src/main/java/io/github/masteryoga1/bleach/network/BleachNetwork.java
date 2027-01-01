@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
+import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.Mission;
@@ -101,8 +102,9 @@ public final class BleachNetwork {
      * 74: the fridge in the stove's page.
      * 75: a firework on its way up.
      * 76: the page of fun things.
+     * 77: how a ring race stands.
      */
-    private static final String VERSION = "76";
+    private static final String VERSION = "77";
 
     private BleachNetwork() {
     }
@@ -152,7 +154,8 @@ public final class BleachNetwork {
                 .playToServer(KitchenActPayload.TYPE, KitchenActPayload.STREAM_CODEC, KitchenActPayload::handle)
                 .playToClient(KitchenPagePayload.TYPE, KitchenPagePayload.STREAM_CODEC, KitchenPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle)
-                .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle);
+                .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle)
+                .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -256,6 +259,11 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the Hollow arena's page, with the wave to begin with or the friend to join. */
     public static void requestArenaAct(ArenaPage.Act act, int wave, UUID friend) {
         PacketDistributor.sendToServer(new ArenaActPayload(act, wave, friend));
+    }
+
+    /** Tells a player how the race it is in stands, or with null that it is in none. */
+    public static void sendRace(ServerPlayer player, @Nullable RaceView view) {
+        PacketDistributor.sendToPlayer(player, new RacePayload(Optional.ofNullable(view)));
     }
 
     /** Sends a player the looks it has kept, for the page of the closet here, which it opens or not. */

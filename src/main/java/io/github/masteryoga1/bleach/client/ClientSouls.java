@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -71,7 +72,7 @@ public final class ClientSouls {
             return false;
         }
         SoulData own = viewer.getData(SoulAttachments.SOUL);
-        if (!own.isInitialized() || SoulLogic.isAware(own)) {
+        if (!own.isInitialized() || SoulLogic.isAware(own) || Race.isThere(viewer)) {
             return false;
         }
         if (entity instanceof Player) {

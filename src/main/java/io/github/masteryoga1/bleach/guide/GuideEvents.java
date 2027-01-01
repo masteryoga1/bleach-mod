@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.guide;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -93,11 +94,11 @@ public final class GuideEvents {
 
     /**
      * Tells this player what it has not been told yet: nothing while it is dead, watching, or still to say what blood it was
-     * born with, nor where the server keeps the guide quiet. Each step is told once ever, so going back and forth between
+     * born with, nor while it races in a soul that is not its own, nor where the server keeps the guide quiet. Each step is told once ever, so going back and forth between
      * two paths repeats nothing. Public for the tests, as is what it answers: the lines it said.
      */
     public static List<Component> look(ServerPlayer player) {
-        if (!player.isAlive() || player.isSpectator()
+        if (!player.isAlive() || player.isSpectator() || Duel.isGuest(player)
                 || !SoulLogic.hasSoul(player) || QuincyLogic.needsBloodlineChoice(SoulLogic.get(player))) {
             return List.of();
         }

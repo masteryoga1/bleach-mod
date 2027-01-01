@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
+import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
 import net.minecraft.client.Minecraft;
@@ -135,6 +136,11 @@ public final class ClientPayloads {
         } else if (payload.open() && !payload.board().cards().isEmpty()) {
             Minecraft.getInstance().setScreen(new KitchenScreen(payload.board()));
         }
+    }
+
+    /** Tells the clock and the rings how the race stands this player is in, if it is in one. */
+    public static void race(RacePayload payload) {
+        RaceHud.set(payload.view().orElse(null));
     }
 
     /** Sends a rocket up. */
