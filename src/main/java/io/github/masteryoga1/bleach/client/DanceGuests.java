@@ -84,7 +84,8 @@ final class DanceGuests {
 
     private static boolean stands(Entity one) {
         // The server knows which of the passers-by have stopped for it, and not to talk.
-        return one instanceof Citizen citizen && !citizen.dances() ? false : one instanceof SpiritPet pet ? !pet.isAsleep() && pet.walk.speed() < STILL
+        // Nor does he who has a line out.
+        return one instanceof Citizen citizen && !citizen.dances() || one instanceof TownLook.Wearer wearer && wearer.look().stance() == TownLook.Stance.FISHES ? false : one instanceof SpiritPet pet ? !pet.isAsleep() && pet.walk.speed() < STILL
                 : one instanceof LivingEntity body && body.isAlive() && !body.isSleeping() && !body.isPassenger() && body.hurtTime == 0 && body.walkAnimation.speed() < STILL;
     }
 

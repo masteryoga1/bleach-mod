@@ -237,7 +237,7 @@ public final class FishScreen extends Screen {
             lines.addAll(font.split(Component.translatable("screen.bleach.fish.not").withColor(GREY), wide));
         }
         lines.addAll(font.split(Component.translatable("screen.bleach.fish.where", chosen.land().title()), wide));
-        lines.addAll(font.split(Component.translatable("screen.bleach.fish.when", chosen.when().title()), wide));
+        lines.addAll(font.split(Component.translatable("screen.bleach.fish.when", chosen.hours()), wide));
         if (here && seen.now()) {
             lines.addAll(font.split(Component.translatable("screen.bleach.fish.now").withColor(GREEN), wide));
         }

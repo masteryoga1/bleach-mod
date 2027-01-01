@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -64,6 +65,9 @@ public final class FishTankTests {
             helper.assertTrue(!FurnitureTests.useSpot(helper, one, at, spots.get(0)) && FurnitureTests.shown(helper, at).items().stream().allMatch(ItemStack::isEmpty), "it took " + other);
         }
         one.setItemInHand(InteractionHand.MAIN_HAND, fish(SpiritFish.KING_CATFISH, 5));
+        one.setGameMode(GameType.ADVENTURE);
+        helper.assertTrue(!FurnitureTests.useSpot(helper, one, at, spots.get(0)) && one.getMainHandItem().getCount() == 5, "one who may not build is told that it is full");
+        one.setGameMode(GameType.SURVIVAL);
         for (int i = 0; i < 5; i++) {
             helper.assertTrue(FurnitureTests.useSpot(helper, one, at, spots.get(0)), "a click at " + i + " did nothing, and the fish would be eaten");
         }

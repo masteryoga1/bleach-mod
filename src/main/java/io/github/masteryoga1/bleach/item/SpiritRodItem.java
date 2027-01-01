@@ -33,6 +33,9 @@ public final class SpiritRodItem extends FishingRodItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack rod = player.getItemInHand(hand);
+        if (!level.isClientSide && player.fishing instanceof SpiritFloat thrown && thrown.isLost(player)) {
+            thrown.discard();
+        }
         if (player.fishing != null) {
             if (!level.isClientSide) {
                 rod.hurtAndBreak(player.fishing.retrieve(rod), player, LivingEntity.getSlotForHand(hand));

@@ -120,8 +120,10 @@ public final class BleachNetwork {
      * 81: the poses and dances, one more fun thing.
      * 82: to join somebody in one.
      * 83: which of the passers-by dance along.
+     * 86: the fish book.
+     * 87: what Grandpa Nagi does.
      */
-    private static final String VERSION = "86";
+    private static final String VERSION = "87";
 
     private BleachNetwork() {
     }

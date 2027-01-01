@@ -84,7 +84,7 @@ public final class FishTankBlock extends DisplayBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemInteractionResult used = super.useItemOn(stack, state, level, pos, player, hand, hit);
-        if (used != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION || hand != InteractionHand.MAIN_HAND || !takes(stack)) {
+        if (used != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION || hand != InteractionHand.MAIN_HAND || !takes(stack) || !player.mayBuild()) {
             return used;
         }
         if (!level.isClientSide) {

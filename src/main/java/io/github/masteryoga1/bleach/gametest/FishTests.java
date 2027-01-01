@@ -43,6 +43,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -372,6 +373,37 @@ public final class FishTests {
         helper.succeed();
     }
 
+    /** A line whose fisher has gone far off is gone with its fish, also if nothing ticks there any more; the same click throws a new one. */
+    @GameTest(template = "field")
+    public static void aLineLeftBehindHoldsNothing(GameTestHelper helper) {
+        pool(helper, Blocks.WATER.defaultBlockState());
+        ServerPlayer player = fisher(helper);
+        SpiritFloat left = cast(helper, player);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(left.mood() == Mood.WAITING, "it is " + left.mood())).thenExecute(() -> {
+            helper.assertTrue(left.biteNow(SpiritFish.CLOVER_CARP), "nothing bites");
+            player.moveTo(player.getX(), player.getY() + 60.0, player.getZ());
+            player.getCooldowns().removeCooldown(ModItems.SPIRIT_ROD.get());
+            click(player);
+            helper.assertTrue(left.isRemoved() && player.fishing != null && player.fishing != left, "the old line is still out");
+            helper.assertTrue(Fishing.record(player).count(SpiritFish.CLOVER_CARP) == 0, "it was pulled out from far off");
+            player.fishing.discard();
+        }).thenSucceed();
+    }
+
+    /** One that lies on dry ground falls on when that is dug away. */
+    @GameTest(template = "field")
+    public static void aFloatFallsWithTheGround(GameTestHelper helper) {
+        ServerPlayer player = fisher(helper);
+        BlockPos under = new BlockPos(9, 4, 7);
+        helper.setBlock(under, Blocks.STONE);
+        click(player);
+        SpiritFloat thrown = line(helper, player);
+        thrown.setDeltaMovement(Vec3.ZERO);
+        thrown.setPos(helper.absoluteVec(new Vec3(9.5, 5.3, 7.5)));
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(thrown.mood() == Mood.LYING, "it is " + thrown.mood())).thenExecute(() -> helper.setBlock(under, Blocks.AIR))
+                .thenWaitUntil(() -> helper.assertTrue(thrown.getY() < helper.absoluteVec(new Vec3(0.0, 4.0, 0.0)).y, "it hangs at " + helper.relativeVec(thrown.position()))).thenSucceed();
+    }
+
     /** A raw fish stills a Hollow's own hunger by a little, and a king's is no food to it. */
     @GameTest(template = "field")
     public static void aHollowEatsThemRaw(GameTestHelper helper) {
@@ -381,6 +413,17 @@ public final class FishTests {
         hollow.setData(SoulAttachments.SOUL, data);
         ItemStack fish = ModItems.SPIRIT_FISH.get(SpiritFish.BONE_FISH).toStack(2);
         helper.assertFalse(HollowPlayerLogic.cannotConsume(fish, hollow), "a Hollow can't eat it");
+        // Its food bar is held full, and it can eat all the same; whoever else is full keeps the fish for the tank.
+        hollow.setItemInHand(InteractionHand.MAIN_HAND, fish);
+        hollow.getFoodData().setFoodLevel(20);
+        InteractionResult eats = hollow.gameMode.useItem(hollow, hollow.level(), fish, InteractionHand.MAIN_HAND);
+        helper.assertTrue(hollow.isUsingItem(), "a Hollow that is full to vanilla can't begin to eat it: " + eats + " with " + fish.getFoodProperties(hollow));
+        hollow.stopUsingItem();
+        ServerPlayer human = FriendsTests.soul(helper, 5.5, 7.5);
+        human.getFoodData().setFoodLevel(20);
+        human.setItemInHand(InteractionHand.MAIN_HAND, ModItems.SPIRIT_FISH.get(SpiritFish.BONE_FISH).toStack());
+        human.gameMode.useItem(human, human.level(), human.getMainHandItem(), InteractionHand.MAIN_HAND);
+        helper.assertFalse(human.isUsingItem(), "one who is full eats it");
         fish.finishUsingItem(hollow.level(), hollow);
         float now = SoulLogic.get(hollow).hollow().satiety();
         helper.assertTrue(Math.abs(now - 45.0F) < 0.5F && fish.getCount() == 1, "its hunger is at " + now);

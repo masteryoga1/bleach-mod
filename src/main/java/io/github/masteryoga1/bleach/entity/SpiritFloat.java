@@ -141,6 +141,11 @@ public final class SpiritFloat extends FishingHook {
         return getPlayerOwner() instanceof ServerPlayer player ? player : null;
     }
 
+    /** Whether its fisher is in another world or far off. One left behind where nothing ticks any more would else stay, and its fish with it. */
+    public boolean isLost(Player player) {
+        return player.level() != level() || distanceToSqr(player) > REACH * REACH;
+    }
+
     private static boolean holdsRod(Player player) {
         return player.getMainHandItem().is(ModItems.SPIRIT_ROD) || player.getOffhandItem().is(ModItems.SPIRIT_ROD);
     }
@@ -172,7 +177,7 @@ public final class SpiritFloat extends FishingHook {
             }
             return;
         }
-        if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.isRemoved() || player.level() != level() || !holdsRod(player) || distanceToSqr(player) > REACH * REACH || Fishing.refusal(player) != null) {
+        if (!(owner instanceof ServerPlayer player) || !player.isAlive() || player.isRemoved() || isLost(player) || !holdsRod(player) || Fishing.refusal(player) != null) {
             discard();
             return;
         }
@@ -184,7 +189,7 @@ public final class SpiritFloat extends FishingHook {
             case LYING -> {
                 if (tickCount > 1200) {
                     discard();
-                } else if (Bed.at(level(), blockPosition()) != lies) {
+                } else if (Bed.at(level(), blockPosition()) != lies || lies == null && level().noCollision(this, getBoundingBox().move(0.0, -0.1, 0.0))) {
                     // The ground is gone, or there is water now.
                     become(Mood.FLYING);
                 }

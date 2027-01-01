@@ -80,7 +80,10 @@ public enum NpcAction {
     /** His watch over the town, which brings Hollows ({@code TownTrouble}). */
     TOWN_WATCH(DialogueView.TOWN_GUARD),
     /** The next of the town's little stories ({@code TownStories}). */
-    TOWN_STORY(DialogueView.TOWN_HELPER);
+    TOWN_STORY(DialogueView.TOWN_HELPER),
+    /** A Spirit Rod, and the fish book. */
+    TOWN_ROD(DialogueView.TOWN_FISHER),
+    TOWN_FISH(DialogueView.TOWN_FISHER);
 
     private static final IntFunction<NpcAction> BY_ID =
             ByIdMap.continuous(NpcAction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
