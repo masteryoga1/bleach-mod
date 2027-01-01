@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:kido",
+  "display": {
+    "icon": {
+      "id": "minecraft:glistering_melon_slice"
+    },
+    "title": {
+      "translate": "advancements.bleach.kaido.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.kaido.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "kaido": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "kaido"
+      }
+    }
+  }
+}

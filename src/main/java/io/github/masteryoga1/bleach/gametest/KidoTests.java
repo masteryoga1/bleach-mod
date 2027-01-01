@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.entity.GetsugaTensho;
 import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
@@ -2323,6 +2324,61 @@ public final class KidoTests {
         } finally {
             discardBeams(helper);
         }
+        helper.succeed();
+    }
+
+    /**
+     * The first pulse of Kaidō that mends another earns Way of Return; one on the healer's own wounds, or one on another
+     * with nothing to mend, earns nothing.
+     */
+    @GameTest(template = "field")
+    public static void healingAnotherWithKaidoEarnsWayOfReturn(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        KidoSpell kaido = spell(helper, KidoSpell.KAIDO).value();
+        // A healer of 600 at Kidō 40, who may heal its own wounds, joined so that it can earn advancements.
+        ServerPlayer healer = TestPlayers.join(helper, GameType.SURVIVAL, LANE);
+        healer.setData(SoulAttachments.SOUL, shinigami(600.0F, 40));
+        healer.setOnGround(true);
+        healer.tickCount = 1000;
+        downTheLane(healer);
+        SoulData data = SoulLogic.get(healer);
+        KidoLogic.choose(data, KidoSpell.KAIDO.location());
+        healer.setHealth(10.0F);
+        assertRefusal(helper, KidoHeal.begin(healer, null, kaido, now), null, "Kaidō on the healer's own wounds");
+        HollowPlayerTests.assertClose(helper, healer.getHealth(), 12.0, "the health after a pulse on itself");
+        helper.assertTrue(!DangaiTests.earned(healer, "kaido"), "healing oneself earned Way of Return");
+        assertRefusal(helper, release(healer, now + 21L), null, "the Kidō key let go from oneself");
+        // Another, whole and at full reiryoku: a pulse on it mends nothing.
+        Player patient = patient(helper, shinigami(400.0F, 0));
+        SoulLogic.get(patient).setReiryoku(400.0F);
+        assertRefusal(helper, KidoHeal.begin(healer, patient, kaido, now + 100L), null, "Kaidō on a whole patient");
+        helper.assertTrue(!DangaiTests.earned(healer, "kaido"), "a pulse that mended nothing earned Way of Return");
+        // Wounded, it is mended at the next pulse, which earns it.
+        patient.setHealth(10.0F);
+        KidoEvents.tick(healer, data, now + 120L);
+        HollowPlayerTests.assertClose(helper, patient.getHealth(), 14.0, "the patient's health after a pulse");
+        helper.assertTrue(DangaiTests.earned(healer, "kaido"), "mending another did not earn Way of Return");
+        helper.succeed();
+    }
+
+    /** Kaidō on the body its own soul stepped out of mends it, but earns nothing: that is no other. */
+    @GameTest(template = "field")
+    public static void kaidoOnOnesOwnBodyEarnsNothing(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        KidoSpell kaido = spell(helper, KidoSpell.KAIDO).value();
+        // A Substitute of 600 at Kidō 25, joined so that it can earn advancements, steps out of its body.
+        SoulData data = ShinigamiTests.substitute(600.0F);
+        data.setLevel(Stat.KIDO, 25);
+        ServerPlayer soul = SoulFormTests.joined(helper, data);
+        data = SoulLogic.get(soul);
+        KidoLogic.choose(data, KidoSpell.KAIDO.location());
+        LeftBody body = SoulFormTests.left(helper, soul);
+        soul.setOnGround(true);
+        soul.tickCount = 1000;
+        body.setHealth(10.0F);
+        assertRefusal(helper, KidoHeal.begin(soul, body, kaido, now), null, "Kaidō on its own body");
+        HollowPlayerTests.assertClose(helper, body.getHealth(), 13.0, "the body's health after a pulse");
+        helper.assertTrue(!DangaiTests.earned(soul, "kaido"), "healing its own body earned Way of Return");
         helper.succeed();
     }
 
