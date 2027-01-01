@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.entity.TownLook;
+import io.github.masteryoga1.bleach.festival.FestivalMark;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -25,13 +26,17 @@ import io.github.masteryoga1.bleach.world.KarakuraFolk.Post;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -114,7 +119,8 @@ public final class KarakuraFolkTests {
             keys.add("message.bleach.karakura." + line);
         }
         for (String kind : List.of("grown", "child", "pupil", "late", "thanks", "festival")) {
-            IntStream.rangeClosed(1, Citizen.LINES).forEach(line -> keys.add("message.bleach.karakura.passer." + kind + "." + line));
+            IntStream.rangeClosed(1, Citizen.lines(kind))
+                    .forEach(line -> keys.add("message.bleach.karakura.passer." + kind + "." + line));
         }
         IntStream.rangeClosed(1, TownFavours.GOSSIP).forEach(line -> keys.add("screen.bleach.dialogue.karakura.gossip." + line));
         Stream.of("no_errands", "tomorrow", "parcel", "hero", "guarded", "needed", "all_told").forEach(line -> keys.add("screen.bleach.dialogue.karakura." + line));
@@ -314,5 +320,54 @@ public final class KarakuraFolkTests {
         helper.assertTrue(TestPlayers.chat(visitor).size() == before + 1, "she says nothing");
         citizen.goHome(helper.absolutePos(new BlockPos(2, 1, 2)));
         helper.succeedWhen(() -> helper.assertTrue(citizen.isRemoved(), "she is still at " + citizen.position()));
+    }
+
+    /**
+     * At a festival a passer-by talks mostly of it, and in time says every one of its lines about it, and none it has
+     * no words for. In a batch of its own, as a festival is the whole world's.
+     */
+    @GameTest(template = "empty", batch = "festival_words")
+    public static void aPasserByTalksOfTheFestival(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer visitor = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(0.5, 1.0, 2.5));
+        visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 100.0F));
+        Citizen citizen = citizen(helper, TownLook.WOMAN, new Vec3(0.5, 1.0, 0.5));
+        FestivalMark mark = FestivalMark.get(level);
+        int before = TestPlayers.chat(visitor).size();
+        mark.begin(level.getGameTime(), true);
+        try {
+            for (int word = 0; word < 400; word++) {
+                citizen.answer(visitor);
+            }
+        } finally {
+            mark.forget();
+        }
+        String festive = "message.bleach.karakura.passer.festival.";
+        Set<Integer> lines = new TreeSet<>();
+        List<String> wordless = new ArrayList<>();
+        int ofIt = 0;
+        List<Component> heard = TestPlayers.chat(visitor).subList(before, TestPlayers.chat(visitor).size());
+        for (Component said : heard) {
+            if (said.getContents() instanceof TranslatableContents chat && chat.getArgs().length == 2
+                    && chat.getArgs()[1] instanceof Component line
+                    && line.getContents() instanceof TranslatableContents words) {
+                if (!Language.getInstance().has(words.getKey())) {
+                    wordless.add(words.getKey());
+                }
+                if (words.getKey().startsWith(festive)) {
+                    ofIt++;
+                    lines.add(Integer.parseInt(words.getKey().substring(festive.length())));
+                }
+            }
+        }
+        List<Integer> all = IntStream.rangeClosed(1, Citizen.FESTIVAL_LINES).boxed().toList();
+        helper.assertTrue(heard.size() == 400 && wordless.isEmpty(),
+                heard.size() + " said, with no words for " + wordless);
+        helper.assertTrue(new ArrayList<>(lines).equals(all), "of the festival it said only lines " + lines);
+        helper.assertTrue(ofIt > 200, "only " + ofIt + " of 400 were of the festival");
+        helper.assertTrue(Citizen.lines("festival") == 12 && Citizen.lines("grown") == Citizen.LINES,
+                "a festival has " + Citizen.lines("festival") + " lines");
+        citizen.discard();
+        helper.succeed();
     }
 }

@@ -51,6 +51,9 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
     private static final EntityDataAccessor<Byte> LOOK = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.BYTE);
     /** How many lines each kind of them has: {@code message.bleach.karakura.passer.<kind>.N}. */
     public static final int LINES = 5;
+    /** How many a passer-by has for a festival night, which has more to talk about. */
+    public static final int FESTIVAL_LINES = 12;
+
     /** How long one stops for a word, and between two of its words. */
     private static final int STOPS = 70;
     /** How far the nearest player may be before it goes, there being nobody to see it. */
@@ -187,6 +190,11 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
+    /** How many lines a passer-by has of this kind. */
+    public static int lines(String kind) {
+        return kind.equals("festival") ? FESTIVAL_LINES : LINES;
+    }
+
     /** Says something to this soul, if it is one the living can see, as all are at a festival. Public for tests. */
     public void answer(ServerPlayer visitor) {
         if (SoulLogic.hasSoul(visitor) && SoulLogic.get(visitor).isSpirit() && !Festival.allAreSeen(level())) {
@@ -199,8 +207,9 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         boolean festive = level() instanceof ServerLevel town && Festival.on(town) && random.nextInt(4) > 0;
         String kind = festive ? "festival" : visitor.getData(SoulAttachments.TOWN).guarded() > 0 && random.nextInt(3) == 0 ? "thanks"
                 : KarakuraFolk.late(level().getDayTime()) ? "late" : look().child() ? "child" : look().pupil() ? "pupil" : "grown";
+        int line = 1 + random.nextInt(lines(kind));
         visitor.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(),
-                Component.translatable("message.bleach.karakura.passer." + kind + "." + (1 + random.nextInt(LINES)))));
+                Component.translatable("message.bleach.karakura.passer." + kind + "." + line)));
     }
 
     // ---- Its body ----
