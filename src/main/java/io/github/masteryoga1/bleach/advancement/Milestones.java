@@ -272,6 +272,8 @@ public final class Milestones {
     public static final String ARENA = "arena", ARENA_FRIENDS = "arena_friends";
     /** Its tenth wave, its twentieth and its thirtieth, given once home. */
     public static final List<String> ARENA_TENS = List.of("arena_ten", "arena_twenty", "arena_thirty");
+    /** Ran a ring race to its end, and one with others in it; a gold medal on one track, and on all. Given once home (Race). */
+    public static final String RACE = "race", RACE_FRIENDS = "race_friends", RACE_GOLD = "race_gold", RACE_GOLD_ALL = "race_gold_all";
     /** Those that are won where a player has all it came with back afterwards, and where it wins no other. */
     public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS);
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */

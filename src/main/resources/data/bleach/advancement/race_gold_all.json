@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:race_gold",
+  "display": {
+    "icon": {
+      "id": "bleach:trophy_race_gold_all"
+    },
+    "title": {
+      "translate": "advancements.bleach.race_gold_all.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.race_gold_all.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "race_gold_all": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "race_gold_all"
+      }
+    }
+  }
+}

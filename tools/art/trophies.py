@@ -995,6 +995,21 @@ uuu..ryr..ttt.
 ...wwwkkwww...
 ....wwwwww....
 .....wwww....."""),
+    "race_gold_all": ("deed", "", """
+....yyyyyy....
+..yyyyyyyyyy..
+.yyyaaaaaayyy.
+.yya....ccayy.
+yyya...cc.ayyy
+yya...cc...ayy
+yya..cccc..ayy
+yya....cc..ayy
+yya...cc...ayy
+yyya.cc...ayyy
+.yya.c....ayy.
+.yyyaaaaaayyy.
+..yyyyyyyyyy..
+....yyyyyy...."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

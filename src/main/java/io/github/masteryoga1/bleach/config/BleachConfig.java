@@ -23,6 +23,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue ARENA;
     /** The ring races ({@link io.github.masteryoga1.bleach.soul.Race}). */
     public static final ModConfigSpec.BooleanValue RACES;
+    public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
     public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
     public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_REIRYOKU_BACK, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
@@ -1408,6 +1409,12 @@ public final class BleachConfig {
                 .comment("Whether players may race through rings (/race), alone or with friends, on tracks in a world of its own, where all step alike"
                         + " whatever kind of soul they are, nobody is hurt, and all have what they came with back afterwards.")
                 .define("enabled", true);
+        RACE_LESSON_XP = builder
+                .comment("Hohō xp for each race run to its end: about what running for as long teaches.")
+                .defineInRange("lesson_xp", 60, 0, 10_000);
+        RACE_PAY = builder
+                .comment("Emeralds for a bronze medal; a silver one is worth twice and a gold one three times as many. Each is paid once. A Hollow gets souls instead.")
+                .defineInRange("emeralds", 2, 0, 64);
         builder.pop();
 
         builder.push("reiryoku");

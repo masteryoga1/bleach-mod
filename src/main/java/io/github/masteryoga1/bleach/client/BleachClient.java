@@ -152,6 +152,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
         NeoForge.EVENT_BUS.addListener(RaceHud::onFov);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(RaceRings::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(FireworkSky::onClientTick);

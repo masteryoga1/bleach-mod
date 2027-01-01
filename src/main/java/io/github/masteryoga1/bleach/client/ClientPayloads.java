@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
+import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
@@ -135,6 +136,15 @@ public final class ClientPayloads {
             screen.update(payload.board());
         } else if (payload.open() && !payload.board().cards().isEmpty()) {
             Minecraft.getInstance().setScreen(new KitchenScreen(payload.board()));
+        }
+    }
+
+    /** Opens the races' page, or gives it how it stands, if it is still open. */
+    public static void racePage(RacePagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof RaceScreen screen) {
+            screen.update(payload.board(), payload.answer().orElse(null));
+        } else if (payload.open()) {
+            Minecraft.getInstance().setScreen(new RaceScreen(payload.board()));
         }
     }
 

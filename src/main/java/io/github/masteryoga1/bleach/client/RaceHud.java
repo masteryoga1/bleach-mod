@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.race.RaceMedal;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
@@ -106,6 +107,11 @@ public final class RaceHud {
         }
         if (view.best() > 0) {
             graphics.drawCenteredString(font, Component.translatable("hud.bleach.race.best", RaceRecord.read(view.best())), middle, y, GREY);
+            y += 11;
+        }
+        RaceMedal medal = RaceMedal.after(view.track(), view.best());
+        if (!view.done() && medal != null) {
+            graphics.drawCenteredString(font, Component.translatable("hud.bleach.race.medal", medal.title(), RaceRecord.read(view.track().limit(medal))), middle, y, GREY);
             y += 11;
         }
         if (!view.done()) {

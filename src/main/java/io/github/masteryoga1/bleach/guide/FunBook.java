@@ -7,9 +7,13 @@ import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
+import io.github.masteryoga1.bleach.race.RaceMedal;
+import io.github.masteryoga1.bleach.race.RaceRecord;
+import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.Missions;
+import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -87,6 +91,14 @@ public final class FunBook {
                 // What only stands in the way for a moment, such as a fall, its own page says.
                 yield "blind".equals(not) || "peaceful".equals(not) ? not(thing, view.has(Milestones.ARENA), "arena.not." + not)
                         : row(thing, view.has(Milestones.ARENA), 0, 0, record.best() > 0 ? Component.translatable("guide.bleach.fun.arena.best", record.best()) : null);
+            }
+            case RACE -> {
+                if ("off".equals(Race.refusal(player))) {
+                    yield null;
+                }
+                RaceRecord record = Race.record(player);
+                int gold = (int) Arrays.stream(RaceTrack.values()).filter(track -> record.medal(track) == RaceMedal.GOLD).count();
+                yield row(thing, view.has(Milestones.RACE), gold, RaceTrack.values().length, Component.translatable("guide.bleach.fun.race.gold"));
             }
             case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length) : null;
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),

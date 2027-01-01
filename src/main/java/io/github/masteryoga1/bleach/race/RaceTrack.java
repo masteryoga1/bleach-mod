@@ -27,7 +27,7 @@ import java.util.function.IntFunction;
  */
 public enum RaceTrack {
     /** Over the roofs of Seireitei: wide rings, and gaps that a good jump or one step crosses. */
-    ROOFS(3.0) {
+    ROOFS(3.0, 120, 90, 68) {
         /** Each house: its middle, how far it goes from that to the east and west and to the north and south, and where its ridge is. */
         private static final int[][] HOUSES = {{-8, -36, 6, 5, 1}, {10, -33, 6, 5, 3}, {29, -37, 6, 5, 2}, {50, -33, 7, 8, 4}, {54, -11, 5, 6, 6}, {50, 12, 6, 6, 9},
                 {46, 35, 8, 7, 2}, {25, 38, 7, 5, 4}, {-24, 33, 7, 6, 7}, {-49, 30, 8, 8, 4}, {-55, 7, 5, 6, 7}, {-50, -14, 6, 6, 3}, {-47, -33, 6, 6, 2}};
@@ -95,7 +95,7 @@ public enum RaceTrack {
         }
     },
     /** Over the white sands of Hueco Mundo: round its pillars, over its chasms, and through what is left of its arches. */
-    DUNES(2.6) {
+    DUNES(2.6, 140, 102, 78) {
         private static final double LONG = 54.0, SHORT = 38.0, WIDE = 8.0;
         /** Where the sand is broken off, in degrees round from the gate. */
         private static final double[][] CHASMS = {{63, 74}, {129, 141}, {205, 217}, {290, 301}};
@@ -204,7 +204,7 @@ public enum RaceTrack {
         }
     },
     /** From roof to roof of a town's towers at night, up and up and then down: small rings, and gaps that want a jump and a step. */
-    TOWERS(2.2) {
+    TOWERS(2.2, 130, 92, 67) {
         /** Each tower: its middle, half its width, and how high its roof is. */
         private static final int[][] STAND = {{7, -44, 3, 3}, {23, -41, 3, 7}, {40, -36, 3, 11}, {52, -22, 3, 15}, {55, -5, 3, 19}, {50, 12, 4, 22}, {37, 29, 5, 6}, {19, 37, 4, 5},
                 {2, 44, 3, 9}, {-15, 42, 3, 5}, {-33, 36, 4, 8}, {-46, 21, 3, 12}, {-51, 4, 3, 15}, {-48, -15, 4, 10}, {-38, -32, 4, 4}};
@@ -317,13 +317,16 @@ public enum RaceTrack {
     }
 
     private final double wide;
+    /** In how many seconds there is a medal to win, for each of them. */
+    private final int[] limits;
     @Nullable
     private List<Ring> rings;
     @Nullable
     private RacePlan plan;
 
-    RaceTrack(double wide) {
+    RaceTrack(double wide, int... limits) {
         this.wide = wide;
+        this.limits = limits;
     }
 
     /** Its rings in their turn, the gate first, each written from the middle of the track. */
@@ -339,6 +342,11 @@ public enum RaceTrack {
 
     public MutableComponent title() {
         return Component.translatable("race.bleach." + key());
+    }
+
+    /** The longest time that is good for this medal, in thousandths of a second. */
+    public int limit(RaceMedal medal) {
+        return limits[medal.ordinal()] * 1000;
     }
 
     public BlockPos middle() {
