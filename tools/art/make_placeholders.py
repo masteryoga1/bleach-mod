@@ -10832,6 +10832,47 @@ def town_child(shirt, girl):
     return town_smile(c, rgb(214, 112, 112))
 
 
+def town_yukata(skin, hair, shine, cloth, fold, flower, obi, eye=VOID, step=7, **more):
+    """Somebody dressed for the festival: a cotton robe down to the shins with flowers on it, a broad belt, and wooden sandals."""
+    c = townsperson(skin, hair, shine, eye, cloth, skin, skin, rgb(150, 104, 62), **more)
+    town_coat(c, cloth, fold)
+    x0, y0, x1, y1 = faces(*TOWN_COAT)[3]
+    c.rect(x0, y0, x1, y1, cloth)
+    c.rect(x0 + 5, y0, x0 + 6, y1, fold)
+    c.rect(x0, y1 - 1, x1, y1, fold)
+    for top, bottom, left, right in ((20, 32, 16, 40), (20, 32, 40, 56), (52, 64, 32, 48), (y0, y1 - 1, TOWN_COAT[0], TOWN_COAT[0] + 28)):
+        for y in range(top, bottom):
+            for x in range(left, right):
+                place = (x * 3 + y * 5) % (step * 3)
+                if place == 0 or place == 3:
+                    c.put(x, y, flower)
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 12, u + 16, v + 13, fold)
+        c.rect(u, v + 13, u + 16, v + 16, skin)
+    for y in range(20, 25):
+        c.rect(22 + (y - 20) // 2, y, 26 - (y - 20) // 2, y + 1, skin)
+        c.put(21 + (y - 20) // 2, y, HAORI_WHITE)
+        c.put(26 - (y - 20) // 2, y, fold)
+    c.rect(16, 26, 40, 30, obi)
+    c.rect(16, 28, 40, 29, tuple(max(0, v - 34) for v in obi[:3]) + tuple(obi[3:]))
+    return town_smile(c, rgb(206, 110, 106))
+
+
+def town_happi(skin, hair, shine, cloth, dark, trousers, **more):
+    """Who keeps a stall at the festival: a short coat with a white edge and a white ring on the back, and a twisted band about the head."""
+    c = townsperson(skin, hair, shine, VOID, HAORI_WHITE, trousers, tuple(max(0, v - 20) for v in trousers[:3]) + tuple(trousers[3:]), rgb(150, 104, 62), **more)
+    town_over(c, cloth, dark, 12, 9, 4)
+    for x in (21, 26):
+        c.rect(x, 36, x + 1, 47, HAORI_WHITE)
+    c.rect(16, 45, 40, 46, HAORI_WHITE)
+    for x, y in ((35, 38), (36, 38), (34, 39), (37, 39), (34, 40), (37, 40), (35, 41), (36, 41)):
+        c.put(x, y, HAORI_WHITE)
+    for face in faces(*TOWN_HAIR)[2:]:
+        for x in range(face[0], face[2]):
+            c.rect(x, face[1] + 2, x + 1, face[1] + 4, HAORI_WHITE if x % 3 else cloth)
+    return town_smile(c, rgb(190, 106, 96))
+
+
 TOWN_LOOKS = {
     "isshin": town_isshin, "yuzu": town_yuzu, "karin": town_karin, "tatsuki": town_tatsuki, "keigo": town_keigo,
     "mizuiro": town_mizuiro, "ochi": town_ochi, "ikumi": town_ikumi, "ryuken": town_ryuken, "kanonji": town_kanonji,
@@ -10844,6 +10885,14 @@ TOWN_LOOKS = {
     "lass": lambda: town_smile(pupil(True, TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID), rgb(214, 112, 112)),
     "child_blue": lambda: town_child(rgb(118, 178, 220), False),
     "child_pink": lambda: town_child(rgb(244, 172, 190), True),
+    "yukata_man": lambda: town_yukata(TOWN_TAN, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, rgb(44, 62, 104), rgb(30, 44, 78), rgb(84, 108, 160), rgb(196, 184, 154), step=9, fringe=(2, 2, 1, 1, 1, 1, 2, 2, 2)),
+    "yukata_lad": lambda: town_yukata(TOWN_LIGHT, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(96, 104, 112), rgb(70, 78, 88), rgb(146, 154, 162), rgb(52, 48, 58), step=11),
+    "yukata_woman": lambda: town_yukata(TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, rgb(104, 72, 140), rgb(78, 50, 108), rgb(238, 200, 232), rgb(240, 200, 92)),
+    "yukata_girl": lambda: town_yukata(TOWN_LIGHT, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(244, 150, 176), rgb(216, 112, 142), rgb(255, 240, 246), rgb(198, 52, 74), rgb(96, 62, 40)),
+    "yukata_child": lambda: town_yukata(TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, rgb(250, 226, 140), rgb(222, 190, 96), rgb(230, 88, 74), rgb(220, 70, 62), step=6),
+    "happi_man": lambda: town_happi(TOWN_TAN, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, rgb(190, 40, 44), rgb(146, 26, 32), rgb(238, 232, 218)),
+    "happi_woman": lambda: town_happi(TOWN_LIGHT, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(36, 82, 168), rgb(24, 58, 124), rgb(44, 44, 56)),
+    "happi_grandfather": lambda: town_happi(TOWN_LIGHT, TOWN_GREY_HAIR, TOWN_GREY_SHINE, rgb(38, 110, 84), rgb(24, 80, 60), rgb(70, 62, 58), fringe=(2, 1, 0, 0, 0, 0, 0, 1, 2)),
 }
 
 

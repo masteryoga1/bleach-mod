@@ -1,5 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.festival.Festival;
+import io.github.masteryoga1.bleach.festival.FestivalPlan;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -114,6 +116,7 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0, 1.2, Citizen::frightens));
         goalSelector.addGoal(2, new PanicGoal(this, 1.3));
         goalSelector.addGoal(3, new Stop());
+        goalSelector.addGoal(3, new Gaze());
         goalSelector.addGoal(4, new Walk());
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F, 0.02F));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -193,7 +196,8 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         }
         stopped = STOPS;
         talksTo = visitor;
-        String kind = visitor.getData(SoulAttachments.TOWN).guarded() > 0 && random.nextInt(3) == 0 ? "thanks"
+        boolean festive = level() instanceof ServerLevel town && Festival.on(town) && random.nextInt(4) > 0;
+        String kind = festive ? "festival" : visitor.getData(SoulAttachments.TOWN).guarded() > 0 && random.nextInt(3) == 0 ? "thanks"
                 : KarakuraFolk.late(level().getDayTime()) ? "late" : look().child() ? "child" : look().pupil() ? "pupil" : "grown";
         visitor.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(),
                 Component.translatable("message.bleach.karakura.passer." + kind + "." + (1 + random.nextInt(LINES)))));
@@ -248,6 +252,38 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         }
     }
 
+    /** Stops on the festival's grass and looks up at the fireworks over the water: now and then, and for as long as the great ones last. */
+    private final class Gaze extends Goal {
+        private int looks;
+
+        private Gaze() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return home == null && random.nextInt(5) == 0 && level() instanceof ServerLevel town && Festival.on(town)
+                    && (Festival.finale(town) || Festival.age(town.getServer().overworld()) > Festival.DARK && random.nextInt(40) == 0)
+                    && KarakuraTown.corner(town.getServer().overworld()) instanceof BlockPos corner && FestivalPlan.GROUNDS.move(corner).contains(position());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return home == null && --looks > 0;
+        }
+
+        @Override
+        public void start() {
+            looks = adjustedTickDelay(100 + random.nextInt(80));
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            getLookControl().setLookAt(getX() - 40.0, getEyeY() + 30.0, getZ(), 10.0F, 40.0F);
+        }
+    }
+
     /** Walks to one place of the town after another, with a rest at each; home without a rest. */
     private final class Walk extends Goal {
         private int rests;
@@ -273,7 +309,7 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
             if (to == null && level() instanceof ServerLevel town) {
                 BlockPos corner = KarakuraTown.corner(town.getServer().overworld());
                 to = corner == null || town.dimension() != Level.OVERWORLD ? null
-                        : corner.offset(KarakuraFolk.somewhere(random, blockPosition().subtract(corner)));
+                        : corner.offset(Festival.on(town) && random.nextInt(8) > 0 ? FestivalPlan.somewhere(random) : KarakuraFolk.somewhere(random, blockPosition().subtract(corner)));
             }
             if (to != null) {
                 Vec3 at = Vec3.atBottomCenterOf(to);

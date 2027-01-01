@@ -407,6 +407,8 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.KARAKURA_FOLK.get(), TownRenderer::new);
         event.registerEntityRenderer(ModEntities.KARAKURA_SPIRIT.get(), TownRenderer::new);
         event.registerEntityRenderer(ModEntities.KARAKURA_CITIZEN.get(), TownRenderer::new);
+        event.registerEntityRenderer(ModEntities.STALL_KEEPER.get(), TownRenderer::new);
+        event.registerEntityRenderer(ModEntities.FESTIVAL_PROP.get(), FestivalPropRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->
                 new NelFriendRenderer(context, NelFriend.Who.NEL, BleachModelLayers.NEL, 0.25F));

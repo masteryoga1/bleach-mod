@@ -73,7 +73,7 @@ public final class BystanderKeeper {
 
     /** The same for one of several, whom this name of its own tells from the rest. */
     @Nullable
-    static <T extends Bystander> T keep(ServerLevel hueco, Vec3 post, float yaw, EntityType<T> type, Class<T> kind,
+    public static <T extends Bystander> T keep(ServerLevel hueco, Vec3 post, float yaw, EntityType<T> type, Class<T> kind,
                                                 String name) {
         ChunkPos chunk = new ChunkPos(BlockPos.containing(post));
         if (hueco.getChunkSource().getChunkNow(chunk.x, chunk.z) == null || !hueco.areEntitiesLoaded(chunk.toLong())

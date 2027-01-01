@@ -34,7 +34,15 @@ public enum TownLook {
     GIRL(0.91, Stance.PLAIN, Part.HAIR, Part.LONG, Part.SKIRT),
     LASS(0.91, Stance.PLAIN, Part.HAIR, Part.TAIL, Part.SKIRT),
     CHILD_BLUE(0.65, Stance.PLAIN, Part.HAIR),
-    CHILD_PINK(0.65, Stance.PLAIN, Part.HAIR, Part.LONG, Part.SKIRT);
+    CHILD_PINK(0.65, Stance.PLAIN, Part.HAIR, Part.LONG, Part.SKIRT),
+    YUKATA_MAN(1.0, Stance.PLAIN, Part.HAIR, Part.COAT),
+    YUKATA_LAD(0.97, Stance.FOLDED, Part.HAIR, Part.SPIKES, Part.COAT),
+    YUKATA_WOMAN(0.94, Stance.PLAIN, Part.HAIR, Part.COAT),
+    YUKATA_GIRL(0.91, Stance.PLAIN, Part.HAIR, Part.TAIL, Part.COAT),
+    YUKATA_CHILD(0.65, Stance.PLAIN, Part.HAIR, Part.COAT),
+    HAPPI_MAN(1.02, Stance.PLAIN, Part.HAIR),
+    HAPPI_WOMAN(0.95, Stance.PLAIN, Part.HAIR, Part.TAIL),
+    HAPPI_GRANDFATHER(0.9, Stance.PLAIN, Part.HAIR);
 
     /** The parts the model has beyond a player's body, each a child of the head or the body by this name. */
     public enum Part {
@@ -51,7 +59,9 @@ public enum TownLook {
     }
 
     /** Those who have no name of their own, and walk the streets. */
-    public static final List<TownLook> PASSERS_BY = Arrays.stream(values()).filter(look -> look.ordinal() >= MAN.ordinal()).toList();
+    public static final List<TownLook> PASSERS_BY = Arrays.stream(values()).filter(look -> look.ordinal() >= MAN.ordinal() && look.ordinal() <= CHILD_PINK.ordinal()).toList();
+    /** Those of them who have dressed for the festival. */
+    public static final List<TownLook> FESTIVE = List.of(YUKATA_MAN, YUKATA_LAD, YUKATA_WOMAN, YUKATA_GIRL, YUKATA_CHILD);
 
     private final double size;
     private final Stance stance;
@@ -81,7 +91,7 @@ public enum TownLook {
     }
 
     public boolean child() {
-        return ordinal() >= CHILD_BLUE.ordinal();
+        return this == CHILD_BLUE || this == CHILD_PINK || this == YUKATA_CHILD;
     }
 
     public String key() {

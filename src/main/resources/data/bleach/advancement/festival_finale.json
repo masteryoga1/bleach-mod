@@ -1,0 +1,26 @@
+{
+  "parent": "bleach:festival",
+  "display": {
+    "icon": {
+      "id": "bleach:firework_shell",
+      "components": {
+        "bleach:firework": "chrysanthemum"
+      }
+    },
+    "title": {
+      "translate": "advancements.bleach.festival_finale.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.festival_finale.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "festival_finale": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "festival_finale"
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.GateKeeper;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
+import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
@@ -145,6 +146,7 @@ public final class ShinigamiEvents {
         TownTrouble.register(bus);
         TownStories.register(bus);
         KarakuraEvents.register(bus);
+        Festival.register(bus);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.
         bus.addListener(UraharaRoom::onChunkLoad);

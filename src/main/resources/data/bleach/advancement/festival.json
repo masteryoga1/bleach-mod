@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:karakura",
+  "display": {
+    "icon": {
+      "id": "bleach:festival_poster"
+    },
+    "title": {
+      "translate": "advancements.bleach.festival.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.festival.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "festival": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "festival"
+      }
+    }
+  }
+}

@@ -5,6 +5,8 @@ import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.entity.TownLook;
+import io.github.masteryoga1.bleach.festival.Festival;
+import io.github.masteryoga1.bleach.festival.FestivalPlan;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -46,6 +49,8 @@ public final class KarakuraFolk {
     /** An hour of each part of the day in which one of them may be elsewhere. */
     private static final long[] HOURS = {6000, 12500, 18000};
     private static final int LOOK_TICKS = 20, STREET_TICKS = 30;
+    /** What part of them is out while there is a festival: more than by any day. */
+    private static final double FESTIVE = 1.4;
     /** How near a player a passer-by comes out of a door at the nearest, and at the furthest, and how near two of them count. */
     private static final double NEAREST = 14.0, FURTHEST = 64.0;
 
@@ -95,6 +100,13 @@ public final class KarakuraFolk {
         };
     }
 
+    /** The same at this moment in this world: some of them spend a festival's evening by the river. */
+    @Nullable
+    public static Post post(Person person, ServerLevel level) {
+        Post festive = Festival.on(level) ? FestivalPlan.post(person) : null;
+        return festive == null ? post(person, level.getServer().overworld().getDayTime()) : festive;
+    }
+
     private static Post in(Kind kind, int x, int y, int z, float yaw, String place) {
         Lot lot = KarakuraPlan.lot(kind);
         return new Post(Vec3.atBottomCenterOf(lot.at(x, y, z)), Mth.wrapDegrees(lot.turned() ? yaw + 180.0F : yaw), place);
@@ -123,10 +135,9 @@ public final class KarakuraFolk {
     /** One look for this one, who after it stands at their post of this hour, if the town is built there. Public for tests. */
     @Nullable
     public static TownFolk keep(ServerLevel overworld, BlockPos corner, Person person, long dayTime) {
-        Post post = post(person, dayTime);
+        Post festive = FestivalPlan.post(person), post = festive != null && Festival.on(overworld) ? festive : post(person, dayTime);
         // A name for each of their places: one whose chunk is gone keeps its own taken until that is back.
-        for (long hour : HOURS) {
-            Post other = post(person, hour);
+        for (Post other : new Post[] {post(person, HOURS[0]), post(person, HOURS[1]), post(person, HOURS[2]), festive}) {
             if (other != null && (post == null || !other.place().equals(post.place())) && overworld.getEntity(UUID.nameUUIDFromBytes(
                     name(person, other).getBytes(StandardCharsets.UTF_8))) instanceof TownFolk standing) {
                 standing.discard();
@@ -227,13 +238,13 @@ public final class KarakuraFolk {
                 && KarakuraTown.contains(overworld, player.blockPosition())).toList();
         List<Citizen> out = out(overworld, corner);
         int most = there.isEmpty() ? 0 : Math.max(0, Mth.ceil(BleachConfig.get(BleachConfig.TOWN_PASSERS_BY)
-                * part(overworld.getDayTime())) - lost(overworld));
+                * (Festival.on(overworld) ? FESTIVE : part(overworld.getDayTime()))) - lost(overworld));
         if (out.size() > most) {
             out.stream().filter(citizen -> !citizen.goesHome()).findAny().ifPresent(citizen -> doors().stream()
                     .map(corner::offset).min(Comparator.comparingDouble(door -> door.distSqr(citizen.blockPosition()))).ifPresent(citizen::goHome));
         } else if (out.size() < most) {
             ServerPlayer player = Util.getRandom(there, random);
-            List<BlockPos> near = doors().stream().map(corner::offset).filter(door -> there.stream()
+            List<BlockPos> near = Stream.concat(doors().stream(), Festival.on(overworld) ? FestivalPlan.ways().stream() : Stream.empty()).map(corner::offset).filter(door -> there.stream()
                     .noneMatch(any -> door.closerToCenterThan(any.position(), NEAREST))
                     && door.closerToCenterThan(player.position(), FURTHEST)).toList();
             if (!near.isEmpty()) {
@@ -273,7 +284,7 @@ public final class KarakuraFolk {
         if (citizen == null) {
             return null;
         }
-        citizen.setLook(Util.getRandom(TownLook.PASSERS_BY, random));
+        citizen.setLook(Util.getRandom(Festival.on(overworld) && random.nextInt(3) > 0 ? TownLook.FESTIVE : TownLook.PASSERS_BY, random));
         citizen.moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
         return overworld.noCollision(citizen) && overworld.addFreshEntity(citizen) ? citizen : null;
     }
