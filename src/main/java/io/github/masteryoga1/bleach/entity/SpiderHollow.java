@@ -45,7 +45,7 @@ public class SpiderHollow extends Hollow {
     public void tick() {
         super.tick();
         if (!level().isClientSide) {
-            setFlag(FLAG_CLIMBING, horizontalCollision && (arenaFoe() == null || getTarget() != null && getTarget().getY() > getY() + 1.0));
+            setFlag(FLAG_CLIMBING, horizontalCollision && (arenaFoe() == null || getTarget() != null && getTarget().getY() > getY()));
         }
     }
 

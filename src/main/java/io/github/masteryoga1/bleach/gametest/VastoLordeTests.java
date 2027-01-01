@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.MaskFragments;
 import io.github.masteryoga1.bleach.soul.Negacion;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -358,5 +360,16 @@ public final class VastoLordeTests {
         copy.restoreFrom(named);
         helper.assertTrue(copy.look() == VastoLorde.CRESTED, "a copy moved to another world is " + copy.look());
         helper.succeed();
+    }
+
+    /** Prey that keeps still at the far side of the next block is struck all the same: it takes the last step its way leaves out. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void itStrikesWhoStandsJustOutOfReach(GameTestHelper helper) {
+        ServerPlayer prey = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(9.95, 2.0, 8.5));
+        prey.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, STRONG));
+        VastoLorde lorde = helper.spawn(ModEntities.VASTO_LORDE.get(), new Vec3(8.1, 2.0, 8.5));
+        helper.assertTrue(!lorde.isWithinMeleeAttackRange(prey), "it reaches so far by itself");
+        helper.onEachTick(() -> lorde.setTarget(prey));
+        helper.succeedWhen(() -> helper.assertTrue(prey.getLastHurtByMob() == lorde, "it stands before its prey and never strikes"));
     }
 }

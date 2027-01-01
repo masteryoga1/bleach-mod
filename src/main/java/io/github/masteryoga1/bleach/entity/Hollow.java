@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArenaWaves;
 import io.github.masteryoga1.bleach.soul.BaitEvents;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPack;
@@ -654,10 +655,10 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         }
     }
 
-    /** Asked each second: whether it has stood in one place for so many looks, though its prey is out of its reach. */
+    /** Asked each second: whether it has stood in one place for so many looks, though its prey is out of its reach and no Bakudō holds it. */
     public boolean standsCaught(int looks) {
         LivingEntity after = getTarget();
-        stuck = after != null && !closerThan(after, STUCK_NEAREST) && position().closerThan(stoodAt, 1.0) ? stuck + 1 : 0;
+        stuck = after != null && !BakudoEffect.held(this) && !closerThan(after, STUCK_NEAREST) && position().closerThan(stoodAt, 1.0) ? stuck + 1 : 0;
         stoodAt = position();
         return stuck >= looks;
     }
