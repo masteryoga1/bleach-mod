@@ -327,7 +327,8 @@ public final class MissionTests {
         Missions.give(player, SoulLogic.get(player), Mission.MENOS);
         HollowEvents.onDrivenOff(away, player);
         helper.assertTrue(record(player).offer(Mission.MENOS).finished(), "a Gillian driven off counts for nothing");
-        fells(helper, player, Mission.GUARD, HollowKind.SPIDER, near, hand, false);
+        // High up, as the players of the tests next door are somebody too, and may stand within a guard's reach down here.
+        fells(helper, player, Mission.GUARD, HollowKind.SPIDER, player.position().add(0.0, 60.0, 0.0), hand, false);
         // Each of Karakura's people is somebody, those with a name too.
         for (EntityType<? extends LivingEntity> somebody : List.of(ModEntities.KARAKURA_FOLK.get(), ModEntities.KARAKURA_CITIZEN.get())) {
             LivingEntity saved = helper.spawn(somebody, HERE.add(3.0, 0.0, 0.0));
