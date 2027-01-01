@@ -2988,6 +2988,7 @@ public final class ClientSmokeTest {
             case OWN_AT -> {
                 spiritsDrawn = PersonSpiritRenderer.drawnFrames();
                 command(minecraft, "item replace entity @s weapon.mainhand with bleach:asauchi");
+                command(minecraft, "bleach zanpakuto @s bond 1000");
                 command(minecraft, "bleach zanpakuto @s own make {shape:\"feather\",guard:\"cross\",might:\"wings\"}");
                 STANDS_OUT.forEach(each -> command(minecraft, each));
                 command(minecraft, "tp @s ~ ~ ~ 180 0");
@@ -4919,11 +4920,11 @@ public final class ClientSmokeTest {
         return player.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(BankaiForms.THAW_ID) != null;
     }
 
-    /** The soul, bound to this spirit with its Bankai granted, has it drawn out before it and looks north at this pitch. */
     /** What a soul with a named zanpakutō is given before its spirit stands out. */
     private static final List<String> STANDS_OUT = List.of("bleach zanpakuto @s bankai grant", "bleach reiryoku @s 800 800",
             "effect give @s minecraft:resistance 30 4 true");
 
+    /** The soul, bound to this spirit with its Bankai granted, has it drawn out before it and looks north at this pitch. */
     private static void standOut(Minecraft minecraft, String spirit, int pitch) {
         for (String each : List.of("item replace entity @s weapon.mainhand with bleach:asauchi",
                 "bleach zanpakuto @s spirit bleach:" + spirit, "bleach zanpakuto @s bond 1000", "bleach zanpakuto @s name")) {
