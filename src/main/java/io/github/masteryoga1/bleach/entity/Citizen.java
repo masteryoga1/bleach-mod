@@ -125,7 +125,7 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
     /** A soul that looks a Hollow, which the living feel though they do not see it. */
     private static boolean frightens(LivingEntity entity) {
         return entity instanceof Player player && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(player) && SoulLogic.hasSoul(player)
-                && HollowPlayerLogic.seenAsHollow(SoulLogic.get(player));
+                && HollowPlayerLogic.seenAsHollow(SoulLogic.get(player)) && !Festival.allAreSeen(player.level());
     }
 
     /** Has it go in at this door, and be gone. */
@@ -187,9 +187,9 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
-    /** Says something to this soul, if it is one the living can see. Public for tests. */
+    /** Says something to this soul, if it is one the living can see, as all are at a festival. Public for tests. */
     public void answer(ServerPlayer visitor) {
-        if (SoulLogic.hasSoul(visitor) && SoulLogic.get(visitor).isSpirit()) {
+        if (SoulLogic.hasSoul(visitor) && SoulLogic.get(visitor).isSpirit() && !Festival.allAreSeen(level())) {
             visitor.displayClientMessage(Component.translatable("message.bleach.karakura.unseen", getDisplayName())
                     .withStyle(ChatFormatting.GRAY), true);
             return;

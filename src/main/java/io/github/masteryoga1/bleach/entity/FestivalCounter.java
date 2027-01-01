@@ -65,6 +65,9 @@ public final class FestivalCounter extends Marker implements Merchant {
         } else if (stall == FestivalThing.PRIZES) {
             sell(offers, ModItems.FESTIVAL_TICKET, 2, ModItems.SPARKLER.toStack(6));
             sell(offers, ModItems.FESTIVAL_TICKET, 3, FireworkShellItem.of(Firework.CAT, 3));
+            sell(offers, ModItems.FESTIVAL_TICKET, 4, ModItems.RED_FESTIVAL_LANTERN.toStack(2));
+            sell(offers, ModItems.FESTIVAL_TICKET, 4, ModItems.WHITE_FESTIVAL_LANTERN.toStack(2));
+            sell(offers, ModItems.FESTIVAL_TICKET, 12, ModItems.GOLDFISH_BOWL.toStack());
             for (FestivalMask mask : FestivalMask.values()) {
                 sell(offers, ModItems.FESTIVAL_TICKET, 10, ModItems.FESTIVAL_MASKS.get(mask).toStack());
             }

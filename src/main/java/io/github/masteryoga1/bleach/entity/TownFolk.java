@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -159,11 +160,15 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
         return "screen.bleach.dialogue." + dialogueKey() + "." + person().greeting(visitor);
     }
 
+    private boolean notices(SoulData visitor) {
+        return person().notices(visitor) || Festival.allAreSeen(level());
+    }
+
     /** Whoever cannot see a visitor looks through them; a parcel for this one is handed over before a word is said. */
     @Override
     public void asked(ServerPlayer visitor) {
         SoulData soul = SoulLogic.get(visitor);
-        if (!person().notices(soul)) {
+        if (!notices(soul)) {
             visitor.displayClientMessage(Component.translatable("message.bleach.karakura.unseen", getDisplayName())
                     .withStyle(ChatFormatting.GRAY), true);
             return;
@@ -177,7 +182,7 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
     /** They look again at what they have for this soul before they do what it pressed. */
     @Override
     public void perform(Player visitor, NpcAction action) {
-        if (visitor instanceof ServerPlayer soul && talksTo(soul) && person().notices(SoulLogic.get(soul))
+        if (visitor instanceof ServerPlayer soul && talksTo(soul) && notices(SoulLogic.get(soul))
                 && action.allowedIn(person().viewFor(SoulLogic.get(soul)))) {
             TownFavours.ask(soul, person(), action);
         }

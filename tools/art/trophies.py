@@ -980,6 +980,21 @@ uuu..ryr..ttt.
 ...rrrrrrrr...
 ...rryrryrr...
 ...wwwwwwww..."""),
+    "festival_champion": ("deed", "", """
+.ww........ww.
+.wrw......wrw.
+.wrrw....wrrw.
+.wwwwwwwwwwww.
+.wwwwwrrwwwww.
+.wrrwwrrwwrrw.
+.wkkkwwwwkkkw.
+.wwwkwwwwkwww.
+.rwwwwwwwwwwr.
+.rrwwwwwwwwrr.
+..wwwwkkwwww..
+...wwwkkwww...
+....wwwwww....
+.....wwww....."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

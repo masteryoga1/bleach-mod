@@ -7,9 +7,11 @@ import io.github.masteryoga1.bleach.block.CounterBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
+import io.github.masteryoga1.bleach.block.FestivalLanternBlock;
 import io.github.masteryoga1.bleach.block.FestivalLightBlock;
 import io.github.masteryoga1.bleach.block.FireworkTubeBlock;
 import io.github.masteryoga1.bleach.block.FridgeBlock;
+import io.github.masteryoga1.bleach.block.GoldfishBowlBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
 import io.github.masteryoga1.bleach.block.LowTableBlock;
@@ -189,6 +191,16 @@ public final class ModBlocks {
     /** The light of a festival's lanterns, in the air; only Festival lays it, and it goes out by itself. */
     public static final DeferredBlock<FestivalLightBlock> FESTIVAL_LIGHT = BLOCKS.register("festival_light",
             () -> new FestivalLightBlock(BlockBehaviour.Properties.of().replaceable().noCollission().noLootTable().air().lightLevel(state -> 14)));
+    /** Paper lanterns as the festival's are, for a house; and two goldfish won there, in their bowl. */
+    public static final DeferredBlock<FestivalLanternBlock> RED_FESTIVAL_LANTERN = BLOCKS.register("red_festival_lantern", () -> lantern(MapColor.COLOR_RED)),
+            WHITE_FESTIVAL_LANTERN = BLOCKS.register("white_festival_lantern", () -> lantern(MapColor.SAND));
+    public static final DeferredBlock<GoldfishBowlBlock> GOLDFISH_BOWL = BLOCKS.register("goldfish_bowl", () -> new GoldfishBowlBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
+            .strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY)));
+
+    private static FestivalLanternBlock lantern(MapColor colour) {
+        return new FestivalLanternBlock(BlockBehaviour.Properties.of().mapColor(colour).strength(0.3F).sound(SoundType.WOOL).noOcclusion().lightLevel(state -> 15).pushReaction(PushReaction.DESTROY));
+    }
+
     /** A division's banner: cloth hung on the side of a block, as a wall banner is, with cloth's colour and sound. */
     public static final DeferredBlock<DivisionBannerBlock> DIVISION_BANNER = BLOCKS.register("division_banner",
             () -> new DivisionBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).forceSolidOn()

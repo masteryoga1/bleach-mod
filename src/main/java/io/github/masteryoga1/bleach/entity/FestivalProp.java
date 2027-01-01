@@ -98,8 +98,12 @@ public final class FestivalProp extends Entity {
 
     /** A hand on a stall with a game: it begins one, or is one try in the round that is on. */
     public void play(ServerPlayer player, FestivalGame game) {
-        if (round == null) {
-            round = FestivalRound.begin(player, this, game);
+        boolean held = FestivalRound.holds(player);
+        if (round == null || round.over()) {
+            // Else one held down would play and be paid all night, with nobody there.
+            if (!held) {
+                round = FestivalRound.begin(player, this, game);
+            }
         } else {
             round.click(player);
         }

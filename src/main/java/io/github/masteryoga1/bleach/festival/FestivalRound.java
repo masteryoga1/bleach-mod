@@ -43,6 +43,9 @@ public final class FestivalRound {
     private static final int JOINS = 100;
     /** Which round each player is in: one at a time. */
     private static final Map<UUID, FestivalRound> PLAYS = new HashMap<>();
+    /** When each player last clicked at a stall; one that comes sooner than this after the last is of a button held down, or of somebody still clicking away at the round before. */
+    private static final Map<UUID, Long> CLICKS = new HashMap<>();
+    private static final int HELD = 10;
 
     /** What one of those who play has done. */
     private static final class Hand {
@@ -106,6 +109,13 @@ public final class FestivalRound {
         return (int) (level.getGameTime() - begins);
     }
 
+    /** Notes down a click of this player, and whether it is one of many in a row. */
+    public static boolean holds(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        Long last = CLICKS.put(player.getUUID(), now);
+        return last != null && now >= last && now - last < HELD;
+    }
+
     /** Whether this one is in another round than this, which it is told. */
     private static boolean elsewhere(ServerPlayer player, @Nullable FestivalRound here) {
         FestivalRound other = PLAYS.get(player.getUUID());
@@ -128,6 +138,7 @@ public final class FestivalRound {
     /** As the server stops. */
     static void forgetAll() {
         PLAYS.clear();
+        CLICKS.clear();
     }
 
     private void leave(UUID id) {
@@ -296,13 +307,13 @@ public final class FestivalRound {
             return;
         }
         stop();
-        boolean together = hands.values().stream().filter(hand -> hand.played).count() > 1;
+        boolean together = hands.values().stream().filter(hand -> hand.played).count() > 1 && hands.values().stream().anyMatch(hand -> hand.points > 0);
         String all = hands.values().stream().filter(hand -> hand.played).map(hand -> hand.name.getString() + " " + hand.points).collect(Collectors.joining(", "));
         each((player, hand) -> {
             player.connection.send(new ClientboundClearTitlesPacket(true));
             int tickets = game.tickets(hand.points);
             int given = tickets + (together && hand.played ? 1 : 0);
-            player.sendSystemMessage(Component.translatable("message.bleach.festival.game.done", Component.translatable("container.bleach.festival." + game.key()), hand.points, given).withStyle(ChatFormatting.GOLD));
+            player.sendSystemMessage(Component.translatable("message.bleach.festival.game." + (given == 0 ? "none" : "done"), Component.translatable("container.bleach.festival." + game.key()), hand.points, given).withStyle(ChatFormatting.GOLD));
             if (given == 0) {
                 return;
             }
@@ -312,7 +323,7 @@ public final class FestivalRound {
             ItemHandlerHelper.giveItemToPlayer(player, ModItems.FESTIVAL_TICKET.toStack(given));
             player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
             Milestones.grant(player, Milestones.FESTIVAL_GAME);
-            if (tickets == FestivalGame.MOST_TICKETS) {
+            if (given >= FestivalGame.MOST_TICKETS) {
                 Milestones.grant(player, Milestones.FESTIVAL_BEST + game.key());
             }
             FestivalStalls.best(player, game, hand.points, level);

@@ -192,6 +192,71 @@ def snack_model(name):
     return lambda: food.lines({"parent": "bleach:item/dish", "textures": {"particle": "bleach:item/crumbs", "stuff": "bleach:item/dish"}, "display": {"gui": food.in_the_bag(elements, *tipped)}}, elements)
 
 
+# ---- For the house: lanterns, and a bowl with two fish ----
+
+# The ring that the keepers of the stalls have on their coats, where the festival's own have their letter.
+RING = (".####.", "##..##", "#....#", "##..##", ".####.")
+
+
+def lantern_paper(row, ink):
+    """Paper over rings of bamboo, lit from within, with a ring on each side."""
+    def draw():
+        c = Canvas(16, 16)
+        for y in range(16):
+            for x in range(16):
+                c.put(x, y, pick(tones(*row), 0.95 - abs(x - 7.5) / 9.0 - (0.22 if y % 2 else 0.0)))
+        art(c, 5, 8, RING, {"#": tones(ink)[0]})
+        return c
+    draw.__name__ = "lantern_" + ink
+    return draw
+
+
+def plain(row, rough, seed, alpha=255):
+    def draw():
+        c = Canvas(16, 16)
+        for y in range(16):
+            for x in range(16):
+                c.put(x, y, pick(tones(*row), 0.55 + rough * (scatter(x, y, seed) - 0.5))[:3] + (alpha,))
+        return c
+    draw.__name__ = "plain_%d" % seed
+    return draw
+
+
+def lantern_model(hangs):
+    up = 3 if hangs else 0
+    boxes = [solid(5, up, 5, 11, up + 1, 11, "cap"), solid(4, up + 1, 4, 12, up + 11, 12, "paper", glow=True), solid(3, up + 2.5, 3, 13, up + 9.5, 13, "paper", glow=True), solid(5, up + 11, 5, 11, up + 12, 11, "cap")]
+    boxes.append(solid(7.5, 15, 7.5, 8.5, 16, 8.5, "cap") if hangs else solid(7, 12, 7, 9, 12.5, 9, "cap"))
+    return boxes
+
+
+def lantern_json(colour, hangs):
+    return lambda: food.lines({"parent": "minecraft:block/block", "textures": {"paper": "bleach:block/festival_lantern_" + colour, "cap": "bleach:block/festival_lantern_cap", "particle": "bleach:block/festival_lantern_" + colour}}, lantern_model(hangs))
+
+
+def lantern_states(colour):
+    return lambda: json.dumps({"variants": {"hanging=%s" % str(hangs).lower(): {"model": "bleach:block/%s_festival_lantern%s" % (colour, "_hanging" if hangs else "")} for hangs in (False, True)}}, indent=2) + "\n"
+
+
+def bowl():
+    return round_solid(0, 0.8, 4, "rim") + round_solid(0.8, 1.9, 5, "sand") + round_wall(0.8, 2, 5.6, "glass") + round_wall(2, 8, 6, "glass") + round_wall(8, 9.2, 5.3, "glass") + round_wall(9.2, 9.9, 5.6, "rim") \
+        + [solid(3.6, 1.9, 3.6, 12.4, 7.6, 12.4, "water"), solid(5, 1.9, 9.6, 5.5, 5.6, 10.1, "weed"), solid(5.9, 1.9, 10.2, 6.4, 4.6, 10.7, "weed"), solid(4.4, 1.9, 8.8, 4.9, 4, 9.3, "weed"), solid(10, 1.9, 5, 11.4, 2.9, 6.2, "rim")]
+
+
+BOWL = {"glass": "bleach:block/goldfish_bowl_glass", "water": "bleach:block/goldfish_bowl_water", "rim": "bleach:block/goldfish_bowl_rim", "sand": "minecraft:block/sand", "weed": "minecraft:block/lime_concrete", "particle": "minecraft:block/glass"}
+
+
+def bowl_json():
+    return food.lines({"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": BOWL}, bowl())
+
+
+def bowl_item():
+    """In the bag the fish are of boxes too, and stand still."""
+    def swimmer(x, y, z, what, way):
+        return [box(x - 1.6, y - 0.9, z - 0.7, x + 1.6, y + 0.9, z + 0.7, what), box(x - way * 2.9 - 0.7, y - 1.1, z - 0.3, x - way * 2.9 + 0.7, y + 1.1, z + 0.3, what), box(x + way * 1.1 - 0.25, y + 0.1, z - 0.8, x + way * 1.1 + 0.25, y + 0.5, z + 0.8, "black")]
+    elements = swimmer(8.6, 5.6, 6.4, "carrot", 1) + swimmer(7.2, 3.9, 9, "gold", -1) + bowl()
+    return food.lines({"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": {**BOWL, "stuff": "bleach:item/dish"}, "display": {"gui": food.in_the_bag(elements, 24, 205)}}, elements)
+
+
 # ---- The masks: painted paper over the face, which is the head's front, with the head from 1.6 to 14.4 each way ----
 
 def plate(what, low=2.0):
@@ -258,7 +323,9 @@ def poster():
     return c
 
 
-TEXTURES = {"entity/festival.png": sheet, "item/festival_ticket.png": ticket, "item/festival_poster.png": poster, "item/firework_shell.png": shell(0), "item/firework_shell_first.png": shell(1), "item/firework_shell_second.png": shell(2), "item/sparkler.png": sparkler,
+TEXTURES = {"entity/festival.png": sheet, "block/festival_lantern_red.png": lantern_paper(("c81e1a", "e02c22", "f4442e", "ff6844"), "ffe8b0"), "block/festival_lantern_white.png": lantern_paper(("f0c078", "fcd898", "ffe8b4", "fff6d8"), "e03028"), "block/festival_lantern_cap.png": plain(("1a1618", "241e20", "2e2628", "3c3234"), 0.5, 61),
+            "block/goldfish_bowl_glass.png": plain(("c8ecf8", "d8f4fc", "e8faff", "ffffff"), 0.3, 62, 44), "block/goldfish_bowl_water.png": plain(("3c98d8", "48a4e0", "58b0e8", "6cc0f0"), 0.4, 63, 64), "block/goldfish_bowl_rim.png": plain(("88c4dc", "9cd4e8", "b4e4f4", "d0f4fc"), 0.4, 64),
+            "item/festival_ticket.png": ticket, "item/festival_poster.png": poster, "item/firework_shell.png": shell(0), "item/firework_shell_first.png": shell(1), "item/firework_shell_second.png": shell(2), "item/sparkler.png": sparkler,
             "block/firework_tube.png": tube_side, "block/firework_tube_inside.png": tube_dark, "block/firework_tube_board.png": tube_wood}
 # Every other file made here, by its path under assets/bleach; and the recipes, under data/bleach.
 FILES = {"models/item/firework_shell.json": flat("minecraft:item/generated", ("firework_shell", "firework_shell_first", "firework_shell_second")), "models/item/sparkler.json": flat("minecraft:item/handheld", ("sparkler",)),
@@ -266,6 +333,14 @@ FILES = {"models/item/firework_shell.json": flat("minecraft:item/generated", ("f
          "models/item/firework_tube.json": lambda: json.dumps({"parent": "bleach:block/firework_tube"}, indent=2) + "\n"}
 FILES["models/item/festival_poster.json"] = flat("minecraft:item/generated", ("festival_poster",))
 FILES["blockstates/festival_light.json"] = lambda: json.dumps({"variants": {"": {"model": "minecraft:block/air"}}}, indent=2) + "\n"
+for colour in ("red", "white"):
+    FILES["blockstates/%s_festival_lantern.json" % colour] = lantern_states(colour)
+    FILES["models/item/%s_festival_lantern.json" % colour] = (lambda colour=colour: json.dumps({"parent": "bleach:block/%s_festival_lantern" % colour}, indent=2) + "\n")
+    for hangs in (False, True):
+        FILES["models/block/%s_festival_lantern%s.json" % (colour, "_hanging" if hangs else "")] = lantern_json(colour, hangs)
+FILES["blockstates/goldfish_bowl.json"] = lambda: json.dumps({"variants": {"": {"model": "bleach:block/goldfish_bowl"}}}, indent=2) + "\n"
+FILES["models/block/goldfish_bowl.json"] = bowl_json
+FILES["models/item/goldfish_bowl.json"] = bowl_item
 FILES["models/item/festival_ticket.json"] = flat("minecraft:item/generated", ("festival_ticket",))
 FILES.update({"models/item/%s_festival_mask.json" % name: mask_model(name) for name in MASKS})
 FILES.update({"models/item/%s.json" % name: snack_model(name) for name in SNACKS})

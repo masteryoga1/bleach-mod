@@ -2,7 +2,7 @@
   "parent": "bleach:festival_game",
   "display": {
     "icon": {
-      "id": "bleach:fox_festival_mask"
+      "id": "bleach:trophy_festival_champion"
     },
     "title": {
       "translate": "advancements.bleach.festival_champion.title"

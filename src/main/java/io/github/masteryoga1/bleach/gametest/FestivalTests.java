@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.GoldfishBowlBlockEntity;
+import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.FestivalCounter;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.entity.StallKeeper;
@@ -20,6 +22,8 @@ import io.github.masteryoga1.bleach.festival.FestivalThing;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.soul.WandenreichComing;
 import io.github.masteryoga1.bleach.world.KarakuraFolk;
@@ -42,9 +46,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -140,7 +149,7 @@ public final class FestivalTests {
         List<String> keys = new ArrayList<>(List.of("container.bleach.festival.food", "container.bleach.festival.fireworks", "container.bleach.festival.prizes", "title.bleach.festival.go", "tooltip.bleach.festival_mask", "title.bleach.festival", "title.bleach.festival.sub", "tooltip.bleach.festival_poster",
                 "commands.bleach.festival.start", "commands.bleach.festival.finale", "commands.bleach.festival.stop"));
         for (String line : List.of("begins", "ends", "tonight", "welcome", "welcome.spirit", "finale", "treat", "no_town", "already", "not_on", "trouble", "planned.tonight", "planned.tomorrow", "called.tonight", "called.tomorrow",
-                "news.on", "news.great", "news.over", "news.none", "news.tonight", "news.tomorrow", "news.days", "game.done", "game.together", "game.best", "game.elsewhere", "game.left", "game.wait")) {
+                "news.on", "news.great", "news.over", "news.none", "news.tonight", "news.tomorrow", "news.days", "game.done", "game.together", "game.best", "game.none", "game.elsewhere", "game.left", "game.wait")) {
             keys.add("message.bleach.festival." + line);
         }
         for (FestivalGame game : FestivalGame.values()) {
@@ -245,6 +254,8 @@ public final class FestivalTests {
             FestivalRound left = other.round();
             other.discard();
             check(helper, mark::forget, left.over() && other.round() == null, "a round goes on without its stall");
+            FestivalStalls.use(bad, stall);
+            check(helper, mark::forget, stall.round() == walked && walked.points(bad) == -1 && stall.begins() == 0L, "a button held down begins one round after the other");
             mark.forget();
             stall.discard();
             helper.succeed();
@@ -261,6 +272,29 @@ public final class FestivalTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.FESTIVAL_MASKS.get(mask).toStack());
             player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
             helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FESTIVAL_MASKS.get(mask)), mask + " is not put on");
+        }
+        helper.succeed();
+    }
+
+    /** The lanterns hang and stand and are also made by hand; they and the bowl come off whole, and the bowl has its fish. */
+    @GameTest(template = "empty")
+    public static void festivalThingsStandAtHome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (Block block : List.of(ModBlocks.RED_FESTIVAL_LANTERN.get(), ModBlocks.WHITE_FESTIVAL_LANTERN.get(), ModBlocks.GOLDFISH_BOWL.get())) {
+            level.setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(at, block.defaultBlockState());
+            List<ItemStack> drops = Block.getDrops(level.getBlockState(at), level, at, level.getBlockEntity(at));
+            helper.assertTrue(drops.size() == 1 && drops.getFirst().is(block.asItem()), block + " drops " + drops);
+        }
+        helper.assertTrue(level.getBlockEntity(at) instanceof GoldfishBowlBlockEntity, "the bowl has no fish");
+        level.setBlockAndUpdate(at.above(), Blocks.STONE.defaultBlockState());
+        for (Block lantern : List.of(ModBlocks.RED_FESTIVAL_LANTERN.get(), ModBlocks.WHITE_FESTIVAL_LANTERN.get())) {
+            BlockState hangs = lantern.defaultBlockState().setValue(LanternBlock.HANGING, true);
+            helper.assertTrue(hangs.canSurvive(level, at) && hangs.getLightEmission(level, at) >= 14, lantern + " does not hang or shine");
+            ItemStack dye = new ItemStack(lantern == ModBlocks.RED_FESTIVAL_LANTERN.get() ? Items.RED_DYE : Items.WHITE_DYE);
+            CraftingInput table = CraftingInput.of(2, 2, List.of(new ItemStack(Items.PAPER), new ItemStack(Items.PAPER), dye, new ItemStack(Items.TORCH)));
+            helper.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, table, level).map(recipe -> recipe.value().assemble(table, level.registryAccess())).filter(made -> made.is(lantern.asItem()) && made.getCount() == 2).isPresent(), lantern + " is not made by hand");
         }
         helper.succeed();
     }
@@ -307,6 +341,14 @@ public final class FestivalTests {
                     "the stall is " + food.getBoundingBox() + " and its keeper at " + keepers.getFirst().position());
             helper.assertTrue(Festival.near(visitor) && WandenreichComing.busy(visitor) && TownTrouble.refusal(visitor) != null, "there may be a fight at it");
             helper.assertTrue(KarakuraFolk.post(Person.YUZU, level).place().equals("festival") && !KarakuraFolk.post(Person.RYUKEN, level).place().equals("festival"), "the wrong ones come to it");
+            // On this night the living see who has no body.
+            visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 300.0F));
+            Citizen passer = helper.spawn(ModEntities.KARAKURA_CITIZEN.get(), new Vec3(7.5, 2.0, 8.5));
+            int heard = TestPlayers.chat(visitor).size();
+            passer.answer(visitor);
+            helper.assertTrue(TestPlayers.chat(visitor).size() == heard + 1, "a passer-by looks through a spirit");
+            passer.discard();
+            visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 100.0F));
             food.interact(visitor, InteractionHand.MAIN_HAND);
             FestivalStalls.use(visitor, food);
             int snacks = visitor.getInventory().countItem(ModItems.CANDY_APPLE.get()) + visitor.getInventory().countItem(ModItems.COTTON_CANDY.get()) + visitor.getInventory().countItem(ModItems.TAKOYAKI.get());

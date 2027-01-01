@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "bleach:block/white_festival_lantern"
+    },
+    "hanging=true": {
+      "model": "bleach:block/white_festival_lantern_hanging"
+    }
+  }
+}

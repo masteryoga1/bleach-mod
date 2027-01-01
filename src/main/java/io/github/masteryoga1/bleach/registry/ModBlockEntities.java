@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.registry;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
 import io.github.masteryoga1.bleach.block.FridgeBlockEntity;
+import io.github.masteryoga1.bleach.block.GoldfishBowlBlockEntity;
 import io.github.masteryoga1.bleach.block.HotPotBlockEntity;
 import io.github.masteryoga1.bleach.block.StoveBlockEntity;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
@@ -36,6 +37,10 @@ public final class ModBlockEntities {
     /** Who ate of a hot pot. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HotPotBlockEntity>> HOT_POT = BLOCK_ENTITIES.register("hot_pot",
             () -> BlockEntityType.Builder.of(HotPotBlockEntity::new, ModBlocks.HOT_POT.get()).build(null));
+
+    /** The fish of a goldfish bowl. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GoldfishBowlBlockEntity>> GOLDFISH_BOWL = BLOCK_ENTITIES.register("goldfish_bowl",
+            () -> BlockEntityType.Builder.of(GoldfishBowlBlockEntity::new, ModBlocks.GOLDFISH_BOWL.get()).build(null));
 
     private ModBlockEntities() {
     }

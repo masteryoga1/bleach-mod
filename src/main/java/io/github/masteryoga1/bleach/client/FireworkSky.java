@@ -231,19 +231,18 @@ public final class FireworkSky {
             add(voice);
         }
 
-        /** A picture of stars, that faces whoever looks at it and hangs there a while. */
+        /** A picture of stars, that faces whoever looks at it and hangs there a while. It has few, and all of them whatever the settings are, or it would be no picture. */
         private void picture(List<String> rows, int colour, int second) {
             Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
             Vec3 back = camera.getPosition().subtract(at).normalize(), right = new Vec3(0.0, 1.0, 0.0).cross(back);
             right = right.lengthSqr() < 0.02 ? new Vec3(camera.getLeftVector()).scale(-1.0) : right.normalize();
             Vec3 up = back.cross(right);
-            boolean thin = share() < 0.5;
             int wide = rows.stream().mapToInt(String::length).max().orElse(1);
             double step = 25.0 * size / Math.max(wide, rows.size());
             for (int y = 0; y < rows.size(); y++) {
                 for (int x = 0; x < rows.get(y).length(); x++) {
                     char letter = rows.get(y).charAt(x);
-                    if (letter == '.' || thin && (x + y) % 2 == 1) {
+                    if (letter == '.') {
                         continue;
                     }
                     Vec3 out = right.scale((x - (wide - 1) / 2.0) * step).add(up.scale(((rows.size() - 1) / 2.0 - y) * step));
