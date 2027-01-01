@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.mixin;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.soul.HollowMutations;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.Sakasama;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,6 +38,14 @@ public abstract class LivingEntityMixin {
     private void bleach$spiderLegsClimb(CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ() && (LivingEntity) (Object) this instanceof Player player && HollowMutations.climbs(player)) {
             cir.setReturnValue(true);
+        }
+    }
+
+    // Those who race go through each other. Both sides: the client shoves its own player.
+    @Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
+    private void bleach$racersDoNotShove(CallbackInfoReturnable<Boolean> cir) {
+        if ((LivingEntity) (Object) this instanceof Player player && Race.isThere(player)) {
+            cir.setReturnValue(false);
         }
     }
 

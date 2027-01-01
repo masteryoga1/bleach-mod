@@ -21,6 +21,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue DUEL_MOST;
     public static final ModConfigSpec.IntValue DUEL_LESSON_XP;
     public static final ModConfigSpec.BooleanValue ARENA;
+    /** The ring races ({@link io.github.masteryoga1.bleach.soul.Race}). */
+    public static final ModConfigSpec.BooleanValue RACES;
     public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
     public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_REIRYOKU_BACK, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
@@ -1399,6 +1401,13 @@ public final class BleachConfig {
         ARENA_PAY = builder
                 .comment("Emeralds for each wave beaten. A Hollow has none, as it has no use for any.")
                 .defineInRange("emeralds", 0.5, 0.0, 64.0);
+        builder.pop();
+
+        builder.push("race");
+        RACES = builder
+                .comment("Whether players may race through rings (/race), alone or with friends, on tracks in a world of its own, where all step alike"
+                        + " whatever kind of soul they are, nobody is hurt, and all have what they came with back afterwards.")
+                .define("enabled", true);
         builder.pop();
 
         builder.push("reiryoku");

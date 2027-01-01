@@ -70,9 +70,9 @@ public final class SoulLogic {
                 || data.maxReiryoku() >= BleachConfig.get(BleachConfig.AWARENESS_THRESHOLD);
     }
 
-    /** Whether this player sees spirits: in creative or spectator mode, or with a spiritually aware soul. */
+    /** Whether this player sees spirits: in creative or spectator mode, where all race alike ({@link Race}), or with a spiritually aware soul. */
     public static boolean seesSpirits(Player player) {
-        return player.isCreative() || player.isSpectator() || hasSoul(player) && isAware(get(player));
+        return player.isCreative() || player.isSpectator() || Race.isThere(player) || hasSoul(player) && isAware(get(player));
     }
 
     /**
@@ -161,6 +161,10 @@ public final class SoulLogic {
 
     /** Adds training XP to a stat, more where all training counts for more. Each level gained grows reiryoku and is announced to players. */
     public static void addStatXp(LivingEntity entity, SoulData data, Stat stat, int amount) {
+        if (Race.isThere(entity)) {
+            // In a race all are alike to its end: nobody gets faster on the way.
+            return;
+        }
         int gained = data.addXp(stat, RoyalGifts.lesson(entity, amount), maxStatLevel());
         if (gained <= 0) {
             return;

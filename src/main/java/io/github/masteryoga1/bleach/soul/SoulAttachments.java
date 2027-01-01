@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.pet.PetRecord;
+import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
 import java.util.List;
 import java.util.function.Supplier;
@@ -157,6 +158,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<ArenaRecord>> ARENA = ATTACHMENT_TYPES.register("arena",
             () -> AttachmentType.builder(() -> ArenaRecord.NONE)
                     .serialize(ArenaRecord.CODEC, record -> !record.equals(ArenaRecord.NONE)).copyOnDeath().build());
+
+    /** How fast a player has been through the rings of each race track ({@link Race}). Kept through death. */
+    public static final Supplier<AttachmentType<RaceRecord>> RACES = ATTACHMENT_TYPES.register("races",
+            () -> AttachmentType.builder(() -> RaceRecord.NONE)
+                    .serialize(RaceRecord.CODEC, record -> !record.equals(RaceRecord.NONE)).copyOnDeath().build());
 
     /** The looks a player has kept at a closet. Kept through death; only its closet's page is told. */
     public static final Supplier<AttachmentType<Outfits>> OUTFITS = ATTACHMENT_TYPES.register("outfits",

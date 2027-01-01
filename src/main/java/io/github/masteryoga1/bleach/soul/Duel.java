@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.GlobalPos;
@@ -67,7 +68,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * but a line in the record and, once a day, a small lesson for both.
  *
  * <p>The way home is {@link XcutionGame}'s, as are the rules of the world. {@link WaveArena} takes its players in and out as this does,
- * and so its rules of who harms whom are asked for here too.
+ * and so its rules of who harms whom are asked for here too; {@link Race} does as well, and nothing harms anybody in that.
  */
 @EventBusSubscriber(modid = BleachMod.MODID)
 public final class Duel {
@@ -219,6 +220,22 @@ public final class Duel {
 
     /** Brings this one onto the stage, whole and rested; whether it came. */
     static boolean bring(ServerLevel level, ServerPlayer soul, Vec3 mark, float yaw) {
+        return bring(level, soul, mark, yaw, Duel::rested);
+    }
+
+    /** With no cooldown from before, but for those that a soul keeps for good. */
+    private static SoulData rested(SoulData own) {
+        SoulData rested = own.copy();
+        rested.setReiryoku(rested.maxReiryoku());
+        // Out of a gigai, which would shut its arts away and break in place of the last blow; it is back in it after.
+        if (SoulForm.inGigai(rested)) {
+            rested.setBody(BodyRecord.NONE);
+        }
+        return rested;
+    }
+
+    /** The same, with what this makes of its soul in place of that. */
+    static boolean bring(ServerLevel level, ServerPlayer soul, Vec3 mark, float yaw, UnaryOperator<SoulData> as) {
         GlobalPos from = GlobalPos.of(soul.level().dimension(), soul.blockPosition());
         if (!TravelEvents.carry(soul, level, mark, yaw)) {
             return false;
@@ -226,14 +243,7 @@ public final class Duel {
         soul.setData(SoulAttachments.TRAVEL, soul.getData(SoulAttachments.TRAVEL).withGame(from));
         soul.removeAllEffects();
         soul.setAbsorptionAmount(0.0F);
-        // With no cooldown from before, but for those that a soul keeps for good.
-        SoulData rested = SoulLogic.get(soul).copy();
-        rested.setReiryoku(rested.maxReiryoku());
-        // Out of a gigai, which would shut its arts away and break in place of the last blow; it is back in it after.
-        if (SoulForm.inGigai(rested)) {
-            rested.setBody(BodyRecord.NONE);
-        }
-        soul.setData(SoulAttachments.SOUL, rested);
+        soul.setData(SoulAttachments.SOUL, as.apply(SoulLogic.get(soul)));
         SoulEvents.refresh(soul);
         soul.getFoodData().setFoodLevel(20);
         soul.getFoodData().setSaturation(5.0F);
@@ -489,6 +499,7 @@ public final class Duel {
         if (event.getEntity() instanceof ServerPlayer soul && isGuest(soul) && soul.isAlive() && soul.level().dimension() != BleachWorlds.DIGITAL_SPACE) {
             lost(soul, true);
             WaveArena.leaves(soul);
+            Race.leaves(soul);
             putBack(soul);
         }
     }
@@ -558,6 +569,7 @@ public final class Duel {
             soul.setHealth(1.0F);
             lost(soul, false);
             WaveArena.fell(soul);
+            Race.leaves(soul);
         }
     }
 
@@ -566,6 +578,7 @@ public final class Duel {
         if (event.getEntity() instanceof ServerPlayer soul) {
             lost(soul, true);
             WaveArena.leaves(soul);
+            Race.leaves(soul);
         }
     }
 

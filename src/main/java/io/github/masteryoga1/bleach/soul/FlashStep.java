@@ -36,7 +36,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * cooldown come from Hohō (see {@link ShinigamiLogic#flashStepDistance}). A Quincy's Hirenkyaku shares
  * the key, and the way the path is found and the landing (see {@link Hirenkyaku}). An awakened
  * Fullbringer in its own body who cannot flash step takes Bringer Light instead (see
- * {@link BringerLight}). Asked for while sneaking, it can leave the soul's image behind (see {@link Utsusemi}).
+ * {@link BringerLight}). In a race its key does what it does for all of them ({@link Race#step}). Asked for while sneaking, it can leave the soul's image behind (see {@link Utsusemi}).
  */
 public final class FlashStep {
     /** How finely the path is checked. */
@@ -69,6 +69,10 @@ public final class FlashStep {
      * Shunpo. A soul held by a Bakudō cannot flash step at all.
      */
     public static void perform(ServerPlayer player, float forward, float left) {
+        // In a race all step alike.
+        if (Race.step(player, forward, left)) {
+            return;
+        }
         // Before Sonído and Hirenkyaku, so all three meet the hold.
         if (!isFree(player)) {
             return;
