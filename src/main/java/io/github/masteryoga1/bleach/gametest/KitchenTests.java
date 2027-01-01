@@ -38,9 +38,11 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -438,6 +440,21 @@ public final class KitchenTests {
         helper.getLevel().destroyBlock(helper.absolutePos(STOVE.above()), true);
         List<ItemStack> lie = helper.getEntities(EntityType.ITEM).stream().map(ItemEntity::getItem).toList();
         helper.assertTrue(helper.getBlockState(STOVE).isAir() && lie.stream().filter(stack -> stack.is(ModItems.FRIDGE)).count() == 1 && lie.stream().filter(stack -> stack.is(Items.COD)).mapToInt(ItemStack::getCount).sum() == 7, "broken it leaves " + lie);
+        helper.succeed();
+    }
+
+    /** What a family has in its fridge: food, there for the stove as much as for who opens it. */
+    @GameTest(template = "field")
+    public static void aFamilysFridgeIsStocked(GameTestHelper helper) {
+        for (int i = 1; i <= 20; i++) {
+            FridgeBlockEntity fridge = fridge(helper, STOVE);
+            fridge.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, BleachMod.id("chests/karakura_fridge")), i);
+            List<ItemStack> in = FridgeBlockEntity.near(helper.getLevel(), helper.absolutePos(STOVE)).getFirst().stacks().stream().filter(stack -> !stack.isEmpty()).toList();
+            helper.assertTrue(in.size() >= 3 && fridge.getLootTable() == null, "in it are " + in);
+            fridge.clearContent();
+            helper.setBlock(STOVE, Blocks.AIR);
+            helper.setBlock(STOVE.above(), Blocks.AIR);
+        }
         helper.succeed();
     }
 

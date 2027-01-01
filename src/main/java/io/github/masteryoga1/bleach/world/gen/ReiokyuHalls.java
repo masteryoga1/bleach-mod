@@ -1,8 +1,5 @@
 package io.github.masteryoga1.bleach.world.gen;
 
-import static io.github.masteryoga1.bleach.world.ReiokyuPlan.*;
-import static io.github.masteryoga1.bleach.world.gen.Reiokyu.*;
-
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import net.minecraft.core.Direction;
@@ -23,6 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.loot.LootTable;
+import static io.github.masteryoga1.bleach.world.ReiokyuPlan.*;
+import static io.github.masteryoga1.bleach.world.gen.Reiokyu.*;
 
 /**
  * The palaces of the Royal Guard, each drawn on its island in its own terms: x and z from the island's middle, y from its
@@ -174,9 +173,9 @@ final class ReiokyuHalls {
             pot(brush, side * 16, 25);
             // The kitchen's counter, and its stoves and stores behind it.
             for (int x = 4; x <= 18; x++) {
-                brush.set(side * x, 0, 31, x % 5 == 4 ? Blocks.CRAFTING_TABLE.defaultBlockState() : slab(Blocks.SPRUCE_SLAB, SlabType.TOP));
+                brush.set(side * x, 0, 31, x % 5 == 4 ? Blocks.CRAFTING_TABLE.defaultBlockState() : Brush.facing(ModBlocks.COUNTER.get(), Direction.SOUTH));
                 brush.set(side * x, 0, 35, switch (x % 4) {
-                    case 0 -> Blocks.SMOKER.defaultBlockState().setValue(AbstractFurnaceBlock.LIT, true);
+                    case 0 -> Brush.facing(ModBlocks.STOVE.get(), Direction.NORTH);
                     case 1 -> Blocks.FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.LIT, true);
                     case 2 -> Blocks.BARREL.defaultBlockState();
                     default -> Blocks.HAY_BLOCK.defaultBlockState();

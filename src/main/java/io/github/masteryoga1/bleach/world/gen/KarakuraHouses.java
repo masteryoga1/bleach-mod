@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.world.gen;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -21,7 +22,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  */
 final class KarakuraHouses {
     static final int STOREY = 4;
-    private static final ResourceKey<LootTable> HOUSE_LOOT = loot("chests/karakura_house"), SHOP_LOOT = loot("chests/karakura_shop");
+    private static final ResourceKey<LootTable> HOUSE_LOOT = loot("chests/karakura_house"), SHOP_LOOT = loot("chests/karakura_shop"), FRIDGE_LOOT = loot("chests/karakura_fridge");
     static final Block GLASS = Blocks.LIGHT_BLUE_STAINED_GLASS_PANE, CLEAR = Blocks.GLASS_PANE, LIGHT = Blocks.PEARLESCENT_FROGLIGHT;
 
     /** What a house is built of: below, above, between, its roof, its floors, its door, its garden's wall. */
@@ -164,10 +165,11 @@ final class KarakuraHouses {
             b.stairs(3, 0, z, Blocks.BIRCH_STAIRS, Direction.WEST, Half.BOTTOM);
         }
         table(b, 5, 0, 5, Blocks.OAK_FENCE, Blocks.OAK_PRESSURE_PLATE);
-        b.set(9, 0, 4, Blocks.SMOKER);
+        b.set(9, 0, 4, Brush.facing(ModBlocks.STOVE.get(), Direction.WEST));
         b.set(9, 0, 5, Blocks.CRAFTING_TABLE);
-        b.set(9, 0, 6, Blocks.CAULDRON);
-        b.set(9, 0, 7, Blocks.POTTED_AZALEA);
+        // Not out of the house's own chance, which would change all that follows.
+        b.fridge(9, 0, 6, Direction.WEST, FRIDGE_LOOT, 0L);
+        b.set(9, 0, 7, Blocks.CAULDRON);
         b.set(3, 0, 3, Blocks.BOOKSHELF);
         // Above: two beds, a desk and what the family keeps.
         int up = STOREY;
@@ -255,8 +257,9 @@ final class KarakuraHouses {
         b.stairs(13, 0, 6, Blocks.OAK_STAIRS, Direction.WEST, Half.BOTTOM);
         b.stairs(15, 0, 6, Blocks.OAK_STAIRS, Direction.EAST, Half.BOTTOM);
         b.stairs(14, 0, 5, Blocks.OAK_STAIRS, Direction.NORTH, Half.BOTTOM);
-        b.set(16, 0, 4, Blocks.SMOKER);
+        b.set(16, 0, 4, Brush.facing(ModBlocks.STOVE.get(), Direction.WEST));
         b.set(16, 0, 5, Blocks.CRAFTING_TABLE);
+        b.fridge(12, 0, 4, Direction.EAST, FRIDGE_LOOT, 0L);
         b.set(12, 0, 5, Blocks.CAULDRON);
         flight(b, 16, 0, 2, -1, STOREY, 1, Blocks.OAK_STAIRS);
         // Above, a passage along the back, and off it Ichigo's room with its closet, the twins' and their father's.
@@ -341,7 +344,7 @@ final class KarakuraHouses {
                     default -> Blocks.PINK_BED;
                 };
                 b.bed(x, y, 3, bed, Direction.NORTH);
-                b.set(x + 4, y, 7, Blocks.SMOKER);
+                b.set(x + 4, y, 7, Brush.facing(ModBlocks.STOVE.get(), Direction.WEST));
                 b.set(x + 4, y, 6, Blocks.CAULDRON);
                 table(b, x + 2, y, 4, Blocks.SPRUCE_FENCE, Blocks.SPRUCE_PRESSURE_PLATE);
                 barrel(b, x + 4, y, 2, Direction.WEST);
@@ -454,9 +457,9 @@ final class KarakuraHouses {
                     b.stairs(x, 0, 7, Blocks.SPRUCE_STAIRS, Direction.SOUTH, Half.BOTTOM);
                     b.set(x, 1, 6, Blocks.FLOWER_POT);
                 }
-                b.set(1, 0, 4, Blocks.SMOKER);
+                b.set(1, 0, 4, Brush.facing(ModBlocks.STOVE.get(), Direction.SOUTH));
                 b.set(2, 0, 4, Blocks.WATER_CAULDRON);
-                b.set(3, 0, 4, Blocks.SMOKER);
+                b.set(3, 0, 4, Brush.facing(ModBlocks.STOVE.get(), Direction.SOUTH));
                 for (int x : new int[] {2, 6}) {
                     b.set(x, STOREY - 2, front + 1, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
                 }
