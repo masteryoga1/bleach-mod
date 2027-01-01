@@ -33,7 +33,8 @@ import net.minecraft.world.item.ItemStack;
  * ({@link Karamatsu}), Ryūmon Hōzukimaru's is in its crest ({@link Ryumon}),
  * Kokujō Tengen Myō'ō is a giant at one's back ({@link Tengen}), Enma Kōrogi a dome over a place ({@link Enma}),
  * Sakashima Yokoshima Happō Fusagari a flower one stands in ({@link Fusagari}), Kinshara Butōdan a troupe that dances
- * ({@link Butodan}), and Tekken Tachikaze two fists whose blows explode ({@link Tekken}). Each
+ * ({@link Butodan}), and Tekken Tachikaze two fists whose blows explode ({@link Tekken}).
+ * That of a sword of a player's own making is what the player chose ({@link OwnBankai}). Each
  * other art puts its own on in its branch of {@link #keep} and lists their ids for {@link #clear}. A soul has one spirit,
  * so one art at a time. How it looks is the client's, read from the held stack alone, since a client knows no spirits.
  */
@@ -53,7 +54,10 @@ public final class BankaiForms {
     private static final List<Worn> WORN = List.of(new Worn(Attributes.MOVEMENT_SPEED, SPEED_ID),
             new Worn(Attributes.ATTACK_SPEED, ATTACK_SPEED_ID),
             new Worn(Attributes.ENTITY_INTERACTION_RANGE, SERPENT_REACH_ID),
-            new Worn(Attributes.FALL_DAMAGE_MULTIPLIER, COLD_FALL_ID), new Worn(Attributes.MOVEMENT_SPEED, THAW_ID));
+            new Worn(Attributes.FALL_DAMAGE_MULTIPLIER, COLD_FALL_ID), new Worn(Attributes.MOVEMENT_SPEED, THAW_ID),
+            new Worn(Attributes.ENTITY_INTERACTION_RANGE, OwnBankai.ID), new Worn(Attributes.KNOCKBACK_RESISTANCE, OwnBankai.ID),
+            new Worn(Attributes.MOVEMENT_SPEED, OwnBankai.ID), new Worn(Attributes.JUMP_STRENGTH, OwnBankai.ID),
+            new Worn(Attributes.FALL_DAMAGE_MULTIPLIER, OwnBankai.ID), new Worn(Attributes.GRAVITY, OwnBankai.ID));
 
     private BankaiForms() {
     }
@@ -103,6 +107,7 @@ public final class BankaiForms {
             case WHITE_OUT -> HollowBody.setModifier(player, Attributes.MOVEMENT_SPEED, THAW_ID,
                     player.level().getGameTime() < data.thawsAt ? -0.5 : 0.0,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            case DESIGNED -> OwnBankai.wear(player, data);
             default -> clear(player);
         }
     }
@@ -198,6 +203,11 @@ public final class BankaiForms {
     /** Whether the soul holds Tachikaze's Bankai, whose blows explode. */
     static boolean fisted(Player player, SoulData data) {
         return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.FISTS;
+    }
+
+    /** Whether the soul holds the Bankai of a sword of its own making. */
+    static boolean designed(Player player, SoulData data) {
+        return held(player, data).orElse(ZanpakutoSpirit.BankaiAbility.NONE) == ZanpakutoSpirit.BankaiAbility.DESIGNED;
     }
 
     /** Whether the soul holds a Bankai of speed, as Tensa Zangetsu is. */

@@ -52,7 +52,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public final class OwnArt implements SpiritArt {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("own_sword"));
     static final SpiritArt ART = new OwnArt();
-    private static final CeroBeam.Kind ONE = new CeroBeam.Kind(DAMAGE, true, 1), MANY = new CeroBeam.Kind(DAMAGE, true, 5);
+    static final CeroBeam.Kind ONE = new CeroBeam.Kind(DAMAGE, true, 1);
+    private static final CeroBeam.Kind MANY = new CeroBeam.Kind(DAMAGE, true, 5);
 
     /** A wave's flight in a tick, the ticks it flies, and how far to each side it cuts; and the same of a bolt, and its burst. */
     private static final double WAVE_FLIES = 1.3, BOLT_FLIES = 1.5;
@@ -104,6 +105,10 @@ public final class OwnArt implements SpiritArt {
         @Nullable
         private Trap trap;
         private final Map<LivingEntity, Burn> burns = new HashMap<>();
+        /** In Bankai: when a storm strikes next, and the little blades on their way. */
+        long stormsAt = SoulData.NEVER;
+        @Nullable
+        OwnBankai.Swarm swarm;
     }
 
     /** A seal on the ground here: whole from this game time, and gone at this one. */
@@ -114,7 +119,7 @@ public final class OwnArt implements SpiritArt {
     private record Burn(boolean poison, int times, long next) {
     }
 
-    private static Out out(SoulData data) {
+    static Out out(SoulData data) {
         if (data.own == null) {
             data.own = new Out();
         }
@@ -122,7 +127,7 @@ public final class OwnArt implements SpiritArt {
     }
 
     /** What he made his sword to be: a plain one if the world has lost it. */
-    private static SwordDesign design(Player wielder, SoulData data) {
+    static SwordDesign design(Player wielder, SoulData data) {
         return data.zanpakuto().spirit().flatMap(id -> OwnSwords.design(wielder.level(), id)).orElse(SwordDesign.PLAIN);
     }
 
@@ -435,7 +440,7 @@ public final class OwnArt implements SpiritArt {
 
     /** One tick of what he has out, his blade in hand or not: all of it goes as his release ends, but for what eats at a foe. */
     static void mind(ServerLevel level, Player wielder, SoulData data, long now) {
-        Out out = data.own;
+        Out out = BankaiForms.designed(wielder, data) ? out(data) : data.own;
         if (out == null || !level.tickRateManager().runsNormally()) {
             return;
         }
@@ -458,6 +463,7 @@ public final class OwnArt implements SpiritArt {
                         Vec3.ZERO);
             }
         }
+        OwnBankai.mind(level, wielder, data, out, design, now);
         if (out.trap != null) {
             mindTrap(level, wielder, data, design, out, now);
         }
@@ -509,15 +515,22 @@ public final class OwnArt implements SpiritArt {
         touch(level, wielder, data, design, struck, now, true);
     }
 
-    /** A wall takes half of what comes at its front, as Senbonzakura's does; and a shadow makes all its bearer does softer. */
+    /**
+     * A wall takes half of what comes at its front, as Senbonzakura's does, and the armour of his Bankai some of everything; and
+     * a shadow makes all its bearer does softer.
+     */
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         if (source.getEntity() instanceof LivingEntity by && by.hasEffect(ModEffects.SHADE)) {
             event.setAmount(event.getAmount() * ShadeEffect.KEEPS);
         }
-        if (event.getEntity() instanceof Player wielder && !wielder.level().isClientSide()
-                && (source.getEntity() instanceof LivingEntity || source.getDirectEntity() instanceof Projectile)) {
-            Out out = SoulLogic.get(wielder).own;
+        if (!(event.getEntity() instanceof Player wielder) || wielder.level().isClientSide()) {
+            return;
+        }
+        SoulData data = SoulLogic.get(wielder);
+        event.setAmount(event.getAmount() * OwnBankai.lets(wielder, data, source));
+        if (source.getEntity() instanceof LivingEntity || source.getDirectEntity() instanceof Projectile) {
+            Out out = data.own;
             if (out != null && wielder.level().getGameTime() < out.wallUntil && KidoWard.meets(wielder, source, WALL_ARC)) {
                 event.setAmount(event.getAmount() * WALL_LETS);
                 SpiritSenses.play(wielder, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 1.5F, false);
@@ -532,8 +545,10 @@ public final class OwnArt implements SpiritArt {
         if (wielder.level() instanceof ServerLevel level) {
             SoulData data = SoulLogic.get(wielder);
             long now = level.getGameTime();
+            SwordDesign design = design(wielder, data);
             clears(wielder, data, now);
-            touch(level, wielder, data, design(wielder, data), List.of(on), now, false);
+            touch(level, wielder, data, design, List.of(on), now, false);
+            OwnBankai.struck(level, wielder, data, design, on, now);
         }
     }
 
@@ -545,7 +560,7 @@ public final class OwnArt implements SpiritArt {
         }
     }
 
-    private static void touch(ServerLevel level, Player wielder, SoulData data, SwordDesign design, List<LivingEntity> struck, long now,
+    static void touch(ServerLevel level, Player wielder, SoulData data, SwordDesign design, List<LivingEntity> struck, long now,
                               boolean move) {
         if (struck.isEmpty()) {
             return;
@@ -620,17 +635,17 @@ public final class OwnArt implements SpiritArt {
 
     // ---- Of use to all ----
 
-    private static float harm(Player wielder, SoulData data, double share) {
+    static float harm(Player wielder, SoulData data, double share) {
         return ZanpakutoLogic.artDamage(data, share * BleachConfig.get(BleachConfig.OWN_SWORD_STRENGTH),
                 BankaiForms.inBankai(wielder, data));
     }
 
-    private static CeroBeam.Spec line(float harm, double reach, float wide, int colour) {
+    static CeroBeam.Spec line(float harm, double reach, float wide, int colour) {
         return new CeroBeam.Spec(harm, reach, wide, 0.0F, 0.0F, 0, 0.0F, colour, 1, 0, false);
     }
 
     /** What a shield meets: not a blow of his hand, but what comes from here. */
-    private static Marker from(ServerLevel level, Vec3 at) {
+    static Marker from(ServerLevel level, Vec3 at) {
         Marker from = new Marker(EntityType.MARKER, level);
         from.setPos(at);
         return from;
@@ -659,7 +674,7 @@ public final class OwnArt implements SpiritArt {
         }
     }
 
-    private static void motes(ServerLevel level, SwordDesign.Element element, Vec3 at, int many, double wide) {
+    static void motes(ServerLevel level, SwordDesign.Element element, Vec3 at, int many, double wide) {
         ParticleOptions mote = switch (element) {
             case FIRE -> ParticleTypes.FLAME;
             case ICE -> ParticleTypes.SNOWFLAKE;
@@ -673,7 +688,7 @@ public final class OwnArt implements SpiritArt {
         SpiritSenses.particles(level, mote, at.x, at.y, at.z, many, wide, wide, wide, 0.02);
     }
 
-    private static void sound(Player wielder, SwordDesign.Element element, float volume) {
+    static void sound(Player wielder, SwordDesign.Element element, float volume) {
         SoundEvent heard = switch (element) {
             case FIRE -> SoundEvents.FIRECHARGE_USE;
             case ICE -> SoundEvents.PLAYER_HURT_FREEZE;

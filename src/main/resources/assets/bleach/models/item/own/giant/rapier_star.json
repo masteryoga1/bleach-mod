@@ -1,0 +1,73 @@
+{
+  "parent": "bleach:item/own/rapier_star",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        9.46,
+        1.43
+      ],
+      "scale": [
+        1.636,
+        1.636,
+        1.636
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        9.46,
+        1.43
+      ],
+      "scale": [
+        1.636,
+        1.636,
+        1.636
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        6.53,
+        1.13
+      ],
+      "scale": [
+        1.309,
+        1.309,
+        1.309
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        6.53,
+        1.13
+      ],
+      "scale": [
+        1.309,
+        1.309,
+        1.309
+      ]
+    }
+  }
+}

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenBackdrop;
 import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
@@ -42,9 +43,11 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class OwnSwords extends SavedData {
     public static final String NAME = "bleach_own_swords";
     private static final String SWORDS = "swords", FOLDER = "own/";
-    /** Their looks: a model for each blade with each guard, from this number on, and again so many on in Bankai. */
+    /** Their looks: a model for each blade with each guard, from this number on. */
     public static final int FIRST_MODEL = 61;
     public static final int MODELS = SwordDesign.Shape.values().length * SwordDesign.Guard.values().length;
+    /** In Bankai each is as many numbers on, and one that is a giant as many again. */
+    public static final int GREAT = MODELS, GIANT = 2 * MODELS;
     /** What marks the number of a sheathed one, above every look's. */
     private static final int SHEATHED = 1 << 30;
     /** What a release of one costs, and what it takes each second, of maximum reiryoku: as most that come by themselves. */
@@ -176,14 +179,18 @@ public final class OwnSwords extends SavedData {
             case FIRE, SHADOW -> JinzenBackdrop.VOID;
         };
         ZanpakutoSpirit.Form plain = ZanpakutoSpirit.Form.ASAUCHI;
+        int look = model(design.shape(), design.guard());
         return new ZanpakutoSpirit(ZanpakutoType.KIDO, Component.literal(design.name()), Optional.of(Component.literal(design.call())),
                 design.power(), new ZanpakutoSpirit.Weights(0.0F, 0.0F, 0.0F, Map.of()),
                 new ZanpakutoSpirit.Form(model(SwordDesign.Shape.KATANA, design.guard()), plain.damage(), plain.speed(), plain.reach()),
-                design.feel().form(model(design.shape(), design.guard())), ZanpakutoSpirit.Ability.DESIGNED, RELEASE_COST, DRAIN,
+                design.feel().form(look), ZanpakutoSpirit.Ability.DESIGNED, RELEASE_COST, DRAIN,
                 new ZanpakutoSpirit.InnerWorld(world, design.power()), List.of(),
                 new ZanpakutoSpirit.JinzenScript(List.of(), List.of(), List.of(), List.of(
                         Component.translatable("zanpakuto.bleach.own.visit." + design.element().getSerializedName()))),
-                Optional.empty());
+                Optional.of(new ZanpakutoSpirit.Bankai(Component.literal(design.bankai()), Optional.empty(),
+                        Optional.of(look + (design.might() == SwordDesign.Might.GIANT ? GIANT : GREAT)), Optional.empty(), Optional.empty(),
+                        ZanpakutoSpirit.BankaiAbility.DESIGNED, ZanpakutoSpirit.BankaiTest.NONE,
+                        Optional.of(ModEntities.PERSON_SPIRIT.getId()))));
     }
 
     // ---- Making one, and going from one to the other ----
@@ -252,8 +259,9 @@ public final class OwnSwords extends SavedData {
             ItemStack held = soul.getMainHandItem();
             ZanpakutoEvents.learnName(soul, data, id, made.spirit, held);
         } else {
-            data.setZanpakuto(mine.orElseGet(() -> ZanpakutoBond.NONE.withSpirit(Optional.of(id)).withWhispered(4)
-                    .withJinzens(was.jinzens())).asNamed(made.spirit.name().copy().withColor(made.spirit.colour()), false));
+            ZanpakutoBond bond = mine.orElseGet(() -> ZanpakutoBond.NONE.withSpirit(Optional.of(id)).withWhispered(4)
+                    .withJinzens(was.jinzens())).asNamed(made.spirit.name().copy().withColor(made.spirit.colour()), false);
+            data.setZanpakuto(BankaiLogic.nameOf(made.spirit).map(great -> bond.withBankai(bond.bankai().renamed(great))).orElse(bond));
         }
         settle(soul, data);
         return null;

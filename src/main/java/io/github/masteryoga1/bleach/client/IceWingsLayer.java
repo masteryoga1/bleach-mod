@@ -66,7 +66,12 @@ final class IceWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<
 
     /** Draws them on this body, which its renderer has laid down by this angle, at its place and turn, and not its lean. */
     static void draw(PoseStack poseStack, MultiBufferSource buffer, int packedLight, ModelPart body, float laidDown, float limbSwingAmount, float ageInTicks) {
-        VertexConsumer ice = buffer.getBuffer(IceDragonRenderer.ICE);
+        draw(poseStack, buffer.getBuffer(IceDragonRenderer.ICE), packedLight, -1, TAIL.length, body, laidDown, limbSwingAmount, ageInTicks);
+    }
+
+    /** The same of this look and in this colour, with so much of the tail. */
+    static void draw(PoseStack poseStack, VertexConsumer ice, int packedLight, int colour, int tail, ModelPart body, float laidDown, float limbSwingAmount,
+                     float ageInTicks) {
         float slow = ageInTicks * 0.08F, back = SWAY * Mth.sin(slow) + SWEEP * Math.min(1.0F, limbSwingAmount);
         poseStack.pushPose();
         poseStack.translate(body.x / 16.0F, body.y / 16.0F, body.z / 16.0F);
@@ -76,18 +81,18 @@ final class IceWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<
             poseStack.pushPose();
             poseStack.mulPose(Axis.YP.rotationDegrees(-side * back));
             for (float[] bone : WING) {
-                bone(ice, poseStack, packedLight, bone, side * bone[0], side * bone[3]);
+                bone(ice, poseStack, packedLight, colour, bone, side * bone[0], side * bone[3]);
             }
             poseStack.popPose();
         }
-        for (int i = 0; i < TAIL.length; i++) {
-            bone(ice, poseStack, packedLight, TAIL[i], aside(slow, i), aside(slow, i + 1));
+        for (int i = 0; i < tail; i++) {
+            bone(ice, poseStack, packedLight, colour, TAIL[i], aside(slow, i), aside(slow, i + 1));
         }
         poseStack.popPose();
     }
 
     /** The angle by which the player's renderer lays the whole body down to glide or to swim, in degrees. */
-    private static float laidDown(AbstractClientPlayer player, float partialTick) {
+    static float laidDown(AbstractClientPlayer player, float partialTick) {
         float down = -90.0F - player.getViewXRot(partialTick);
         if (player.isFallFlying()) {
             float ticks = player.getFallFlyingTicks() + partialTick;
@@ -102,14 +107,14 @@ final class IceWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<
     }
 
     /** One of these from its beginning to its end, which lie this far to the left. */
-    private static void bone(VertexConsumer ice, PoseStack poseStack, int light, float[] bone, float from, float to) {
+    private static void bone(VertexConsumer ice, PoseStack poseStack, int light, int colour, float[] bone, float from, float to) {
         float out = to - from, down = bone[4] - bone[1], on = bone[5] - bone[2];
         float length = Mth.sqrt(out * out + down * down + on * on);
         poseStack.pushPose();
         poseStack.translate((from + to) / 2.0F, (bone[1] + bone[4]) / 2.0F, (bone[2] + bone[5]) / 2.0F);
         poseStack.mulPose(Axis.YP.rotation((float) Mth.atan2(out, on)));
         poseStack.mulPose(Axis.XP.rotation((float) -Math.asin(down / length)));
-        ZabimaruLashRenderer.segment(ice, poseStack.last(), light, bone[6], bone[7], length / 2.0F);
+        ZabimaruLashRenderer.segment(ice, poseStack.last(), light, colour, bone[6], bone[7], length / 2.0F);
         poseStack.popPose();
     }
 }

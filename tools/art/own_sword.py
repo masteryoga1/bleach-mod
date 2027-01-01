@@ -164,11 +164,37 @@ def guard(kind, far):
     return c
 
 
+def armour():
+    """An armour of light: plates with bright rims and a lit line down the middle, in greys that are half seen through."""
+    c = Canvas(64, 32)
+    for y in range(32):
+        for x in range(64):
+            # Each face of a box of the armour's sheet begins on a multiple of 4.
+            rim = x % 4 == 0 or y % 4 == 0
+            line = (x + 2 * y) % 8 == 3
+            c.put(x, y, (255, 255, 255, 200) if rim else (235, 235, 235, 130) if line else (200, 200, 200, 70))
+    return c
+
+
+def wings():
+    """Their feathers: bright shafts, and barbs that run off them."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            shaft = x % 8 in (3, 4)
+            c.put(x, y, (255, 255, 255, 250) if shaft else (244, 244, 244, 215) if (x % 8 + y) % 3 else (206, 206, 206, 190))
+    return c
+
+
 TEXTURES = {"item/own/blade_%s.png" % shape: (lambda shape=shape: blade(shape)) for shape in SHAPES}
 TEXTURES.update({"item/own/edge_%s.png" % shape: (lambda shape=shape: edge(shape)) for shape in SHAPES})
 TEXTURES.update({"item/own/hilt_%s.png" % shape: (lambda shape=shape: hilt(shape)) for shape in SHAPES})
 TEXTURES.update({"item/own/guard_%s%s.png" % (kind, "_far" if far else ""): (lambda kind=kind, far=far: guard(kind, far))
                  for kind in GUARDS for far in (False, True)})
+
+
+TEXTURES["entity/own_armour.png"] = armour
+TEXTURES["entity/own_wings.png"] = wings
 
 
 # ---- The models ----
@@ -209,3 +235,13 @@ def guarded(shape, kind):
 FILES = {"models/item/own/%s_none.json" % shape: (lambda shape=shape: plain(shape)) for shape in SHAPES}
 FILES.update({"models/item/own/%s_%s.json" % (shape, kind): (lambda shape=shape, kind=kind: guarded(shape, kind))
               for shape in SHAPES for kind in GUARDS})
+
+
+def grown(shape, kind, times):
+    """The same in Bankai, in a hand only: as an item it is no bigger than any other."""
+    return dump({"parent": "bleach:item/own/%s_%s" % (shape, kind), "display": held(SIZES[shape] * times)})
+
+
+GREAT = {"great": 1.3, "giant": 1.75}
+FILES.update({"models/item/own/%s/%s_%s.json" % (size, shape, kind): (lambda shape=shape, kind=kind, size=size: grown(shape, kind, GREAT[size]))
+              for size in GREAT for shape in SHAPES for kind in GUARDS + ("none",)})

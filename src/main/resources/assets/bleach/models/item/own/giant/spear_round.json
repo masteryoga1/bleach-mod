@@ -1,0 +1,73 @@
+{
+  "parent": "bleach:item/own/spear_round",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        13.59,
+        2.12
+      ],
+      "scale": [
+        2.231,
+        2.231,
+        2.231
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        13.59,
+        2.12
+      ],
+      "scale": [
+        2.231,
+        2.231,
+        2.231
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        9.05,
+        1.13
+      ],
+      "scale": [
+        1.785,
+        1.785,
+        1.785
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        9.05,
+        1.13
+      ],
+      "scale": [
+        1.785,
+        1.785,
+        1.785
+      ]
+    }
+  }
+}

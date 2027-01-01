@@ -196,6 +196,7 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -541,7 +542,8 @@ public final class ClientSmokeTest {
             FLOWER_AT = DOME_AT + 60,
             TROUPE_AT = FLOWER_AT + 60,
             FISTS_AT = TROUPE_AT + 60,
-            GOTEI_AT = FISTS_AT + 60,
+            OWN_AT = FISTS_AT + 60,
+            GOTEI_AT = OWN_AT + 60,
             OFFICER_AT = GOTEI_AT + 15, BADGE_AT = OFFICER_AT + 45,
             HAORI_AT = BADGE_AT + 30, COMMANDER_AT = HAORI_AT + 35, WITNESSES_AT = COMMANDER_AT + 25,
             BODY_AT = WITNESSES_AT + 25, FULLBRING_AT = BODY_AT + 30, ADVANCED_AT = FULLBRING_AT + 30,
@@ -1128,6 +1130,7 @@ public final class ClientSmokeTest {
         checkFlower(minecraft, player);
         checkTroupe(minecraft, player);
         checkFists(minecraft, player);
+        checkOwn(minecraft, player);
         checkGotei(minecraft, player);
         checkOfficer(minecraft, player);
         checkBadge(minecraft, player);
@@ -1582,6 +1585,7 @@ public final class ClientSmokeTest {
                 if (minecraft.screen instanceof SwordScreen page) {
                     page.draw(SwordDesign.PLAIN.with(SwordDesign.Shape.SCYTHE).with(SwordDesign.Guard.STAR));
                     page.open(1);
+                    page.resize(minecraft, page.width, page.height); // While nobody writes in any of its boxes.
                 }
                 for (SwordDesign.Shape shape : SwordDesign.Shape.values()) {
                     for (SwordDesign.Guard guard : SwordDesign.Guard.values()) {
@@ -1589,6 +1593,15 @@ public final class ClientSmokeTest {
                         expect(minecraft, minecraft.getItemRenderer().getModel(sword, minecraft.level, null, 0).getParticleIcon().contents().name()
                                 .equals(BleachMod.id("item/own/hilt_" + shape.getSerializedName()))
                                 && minecraft.getItemColors().getColor(sword, 1) == (0xFF000000 | SwordDesign.PLAIN.blade()), "a sword of this make is not drawn: " + shape + " " + guard);
+                        float size = 0.0F;
+                        for (int more : new int[]{0, OwnSwords.GREAT, OwnSwords.GIANT}) {
+                            sword.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(OwnSwords.model(shape, guard) + more));
+                            BakedModel great = minecraft.getItemRenderer().getModel(sword, minecraft.level, null, 0);
+                            float now = great.getTransforms().thirdPersonRightHand.scale.x();
+                            expect(minecraft, now > size && great.getParticleIcon().contents().name().equals(BleachMod.id("item/own/hilt_" + shape.getSerializedName())),
+                                    "in Bankai it is no greater: " + shape + " " + guard + " " + more);
+                            size = now;
+                        }
                     }
                 }
             }
@@ -2857,7 +2870,8 @@ public final class ClientSmokeTest {
                 standOut(minecraft, "senbonzakura", 10);
             }
             case KAGEYOSHI_AT + 22, SHIRAYUKI_AT + 26, KAMISHINI_AT + 22, KONJIKI_AT + 22, ZANKA_AT + 22,
-                 KOJO_AT + 22, PLAY_AT + 22, DRAGON_AT + 22, GIANT_AT + 22, DOME_AT + 22, FLOWER_AT + 22, TROUPE_AT + 22, FISTS_AT + 22 ->
+                 KOJO_AT + 22, PLAY_AT + 22, DRAGON_AT + 22, GIANT_AT + 22, DOME_AT + 22, FLOWER_AT + 22, TROUPE_AT + 22, FISTS_AT + 22,
+                 OWN_AT + 22 ->
                     command(minecraft, "kill @e[type=bleach:person_spirit]");
             case KAGEYOSHI_AT + 23, KAGEYOSHI_AT + 27, SHIRAYUKI_AT + 27, KAMISHINI_AT + 23, KAMISHINI_AT + 27,
                  KONJIKI_AT + 23, KONJIKI_AT + 27, ZANKA_AT + 23, ZANKA_AT + 27, KOJO_AT + 23, KOJO_AT + 27,
@@ -2865,17 +2879,20 @@ public final class ClientSmokeTest {
                  DOME_AT + 23, DOME_AT + 27,
                  FLOWER_AT + 23, FLOWER_AT + 27,
                  TROUPE_AT + 23, TROUPE_AT + 27,
-                 FISTS_AT + 23, FISTS_AT + 27 ->
+                 FISTS_AT + 23, FISTS_AT + 27,
+                 OWN_AT + 23, OWN_AT + 27 ->
                     release(minecraft);
             // His two clouds, over the ground he looks at, as the rows of light still stand; the seal ends them.
             case KAGEYOSHI_AT + 36, KAMISHINI_AT + 36 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
             case KAGEYOSHI_AT + 51, SHIRAYUKI_AT + 81, KAMISHINI_AT + 51, KONJIKI_AT + 46, ZANKA_AT + 46,
-                 KOJO_AT + 46, PLAY_AT + 46, DRAGON_AT + 46, GIANT_AT + 46, DOME_AT + 46, FLOWER_AT + 46, TROUPE_AT + 46, FISTS_AT + 46 ->
+                 KOJO_AT + 46, PLAY_AT + 46, DRAGON_AT + 46, GIANT_AT + 46, DOME_AT + 46, FLOWER_AT + 46, TROUPE_AT + 46, FISTS_AT + 46,
+                 OWN_AT + 46 ->
                     BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
             case KAGEYOSHI_AT + 57, KAMISHINI_AT + 67, KONJIKI_AT + 57, ZANKA_AT + 57, KOJO_AT + 57,
-                 PLAY_AT + 57, DRAGON_AT + 57, GIANT_AT + 57, DOME_AT + 57, FLOWER_AT + 57, TROUPE_AT + 57, FISTS_AT + 57 -> letGo(minecraft);
+                 PLAY_AT + 57, DRAGON_AT + 57, GIANT_AT + 57, DOME_AT + 57, FLOWER_AT + 57, TROUPE_AT + 57, FISTS_AT + 57, OWN_AT + 57 -> letGo(minecraft);
             case KAGEYOSHI_AT + 59, SHIRAYUKI_AT + 89, KAMISHINI_AT + 69, KONJIKI_AT + 59, ZANKA_AT + 59,
-                 KOJO_AT + 59, PLAY_AT + 59, DRAGON_AT + 59, GIANT_AT + 59, DOME_AT + 59, FLOWER_AT + 59, TROUPE_AT + 59, FISTS_AT + 59 ->
+                 KOJO_AT + 59, PLAY_AT + 59, DRAGON_AT + 59, GIANT_AT + 59, DOME_AT + 59, FLOWER_AT + 59, TROUPE_AT + 59, FISTS_AT + 59,
+                 OWN_AT + 59 ->
                     command(minecraft, "clear @s bleach:asauchi");
             // Hyōrinmaru himself hangs before the soul, in air cleared for him, and goes; his Bankai is seen from behind.
             case HYORINMARU_AT -> {
@@ -2967,6 +2984,18 @@ public final class ClientSmokeTest {
                 spiritsDrawn = PersonSpiritRenderer.drawnFrames();
                 standOut(minecraft, "tachikaze", 0);
             }
+            // The soul's own likeness stands before it, the spirit of a sword it made up, and goes; then it has its Bankai's wings.
+            case OWN_AT -> {
+                spiritsDrawn = PersonSpiritRenderer.drawnFrames();
+                command(minecraft, "item replace entity @s weapon.mainhand with bleach:asauchi");
+                command(minecraft, "bleach zanpakuto @s bond 1000");
+                command(minecraft, "bleach zanpakuto @s own make {shape:\"feather\",guard:\"cross\",might:\"wings\"}");
+                STANDS_OUT.forEach(each -> command(minecraft, each));
+                command(minecraft, "tp @s ~ ~ ~ 180 0");
+                command(minecraft, "bleach zanpakuto @s bankai spirit");
+            }
+            case OWN_AT + 30 -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case OWN_AT + 50 -> minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             case DRAGON_AT + 32, GIANT_AT + 32 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
             case KONJIKI_AT + 31 -> command(minecraft, "tp @s ~ ~ ~ 0 0");
             case KONJIKI_AT + 48 -> command(minecraft, "tp @s ~ ~ ~ 180 0");
@@ -4537,6 +4566,26 @@ public final class ClientSmokeTest {
                 "Tachikaze's spirit or its blades still stood on the client, or the seal key never sealed its Bankai");
     }
 
+    /** The same of a sword that the soul made up: its spirit in the soul's own skin, and its wings. */
+    private static void checkOwn(Minecraft minecraft, LocalPlayer player) {
+        int sealed = OwnSwords.model(SwordDesign.Shape.KATANA, SwordDesign.Guard.CROSS), great = OwnSwords.GREAT
+                + OwnSwords.model(SwordDesign.Shape.FEATHER, SwordDesign.Guard.CROSS);
+        if (expectWithin(minecraft, OWN_AT + 2, OWN_AT + 21, () -> {
+            PersonSpirit person = nearest(minecraft, PersonSpirit.class, 16.0, spirit -> true);
+            return person != null && PersonSpiritRenderer.drawnFrames() > spiritsDrawn && modelOf(person.getMainHandItem()) == sealed
+                    && person.shown().map(OwnSwords::soulOf).equals(Optional.of(player.getUUID()));
+        }, "the spirit of a sword of the soul's own never came out on the client, with that sword sealed")) {
+            shot(minecraft, "own_spirit");
+        }
+        if (expectWithin(minecraft, OWN_AT + 33, OWN_AT + 45, () -> modelOf(player.getMainHandItem()) == great && OwnBankaiLayer.drawn > 0,
+                "the Bankai of a sword of the soul's own never came out on the client, with its wings")) {
+            shot(minecraft, "own_bankai");
+        }
+        expectWithin(minecraft, OWN_AT + 47, OWN_AT + 56, () -> spiritGone(minecraft, PersonSpirit.class)
+                        && modelOf(player.getMainHandItem()) == sealed,
+                "the spirit of the soul's own sword still stood on the client, or the seal key never sealed its Bankai");
+    }
+
     private static boolean fistsUp(Minecraft minecraft, LocalPlayer player) {
         return modelOf(player.getMainHandItem()) == TACHIKAZE + 2 && BankaiLook.worn(player) == BankaiLook.TEKKEN_TACHIKAZE
                 && PairedBlades.other(player, player.getOffhandItem()) == player.getMainHandItem();
@@ -4871,15 +4920,19 @@ public final class ClientSmokeTest {
         return player.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(BankaiForms.THAW_ID) != null;
     }
 
+    /** What a soul with a named zanpakutō is given before its spirit stands out. */
+    private static final List<String> STANDS_OUT = List.of("bleach zanpakuto @s bankai grant", "bleach reiryoku @s 800 800",
+            "effect give @s minecraft:resistance 30 4 true");
+
     /** The soul, bound to this spirit with its Bankai granted, has it drawn out before it and looks north at this pitch. */
     private static void standOut(Minecraft minecraft, String spirit, int pitch) {
         for (String each : List.of("item replace entity @s weapon.mainhand with bleach:asauchi",
-                "bleach zanpakuto @s spirit bleach:" + spirit, "bleach zanpakuto @s bond 1000", "bleach zanpakuto @s name",
-                "bleach zanpakuto @s bankai grant", "bleach reiryoku @s 800 800",
-                "effect give @s minecraft:resistance 30 4 true", "tp @s ~ ~ ~ 180 " + pitch,
-                "bleach zanpakuto @s bankai spirit")) {
+                "bleach zanpakuto @s spirit bleach:" + spirit, "bleach zanpakuto @s bond 1000", "bleach zanpakuto @s name")) {
             command(minecraft, each);
         }
+        STANDS_OUT.forEach(each -> command(minecraft, each));
+        command(minecraft, "tp @s ~ ~ ~ 180 " + pitch);
+        command(minecraft, "bleach zanpakuto @s bankai spirit");
     }
 
     private static void letGo(Minecraft minecraft) {

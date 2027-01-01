@@ -116,6 +116,12 @@ public record BankaiRecord(long achievedAt, Component name, long windowEndsAt, O
                 masteryTicks, theft);
     }
 
+    /** The same road, its Bankai by another name, once it is reached. */
+    public BankaiRecord renamed(Component value) {
+        return achieved() ? new BankaiRecord(achievedAt, value, windowEndsAt, doll, spiritHealth, tries, lastTryAt, shikaiTicks,
+                answered, masteryTicks, theft) : this;
+    }
+
     /** The same road, and so many ticks fought in Bankai in all. */
     public BankaiRecord withMastery(long ticks) {
         return new BankaiRecord(achievedAt, name, windowEndsAt, doll, spiritHealth, tries, lastTryAt, shikaiTicks, answered,

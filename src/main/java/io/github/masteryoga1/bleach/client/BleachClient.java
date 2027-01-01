@@ -163,6 +163,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onLeave);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onNewBody);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onTick);
@@ -650,6 +651,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new CompleteFullbringLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new BankaiCoatLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new IceWingsLayer(playerRenderer));
+                playerRenderer.addLayer(new OwnBankaiLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new GoteiLayer<>(playerRenderer, event.getEntityModels(),
                         player -> ClientSouls.appearance(player).goteiLook()));
                 playerRenderer.addLayer(new ExtrasLayer<>(playerRenderer, event.getEntityModels()));

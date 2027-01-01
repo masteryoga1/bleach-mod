@@ -66,7 +66,7 @@ public final class OwnSwordTests {
     }
 
     /** One with a full bond that knows no name yet, with a nameless Asauchi in hand. */
-    private static Player ready(GameTestHelper helper) {
+    static Player ready(GameTestHelper helper) {
         SoulData data = ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F);
         data.setZanpakuto(data.zanpakuto().withBond(ZanpakutoBond.FULL).withSpirit(Optional.of(ZanpakutoSpirits.TOBIUME.location())));
         Player soul = ZanpakutoTests.mock(helper, data);
@@ -510,6 +510,15 @@ public final class OwnSwordTests {
         JinzenLogic.sword(soul, data, session, SwordOffer.Act.MAKE, ONE, now);
         helper.assertTrue(JinzenLogic.offer(soul, data, session, now).isEmpty() && OwnSwords.design(soul).isEmpty() && !data.zanpakuto().named(),
                 "a sword was made in the midst of the test");
+
+        JinzenLogic.open(soul, data, now);
+        session = data.jinzen().id();
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.DRAW, ONE, now);
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.DRAW, ONE, now + 11_000L);
+        JinzenLogic.tick(soul, data, held, 100, now + 11_999L);
+        boolean draws = data.jinzen() != null && data.jinzen().id() == session;
+        JinzenLogic.tick(soul, data, held, 100, now + 12_000L);
+        helper.assertTrue(draws && (data.jinzen() == null || data.jinzen().id() != session), "who opens the page anew may sit on for ever");
 
         JinzenLogic.open(soul, data, now);
         session = data.jinzen().id();

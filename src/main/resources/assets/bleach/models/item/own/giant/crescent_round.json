@@ -1,0 +1,73 @@
+{
+  "parent": "bleach:item/own/crescent_round",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        11.01,
+        1.69
+      ],
+      "scale": [
+        1.859,
+        1.859,
+        1.859
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        11.01,
+        1.69
+      ],
+      "scale": [
+        1.859,
+        1.859,
+        1.859
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        7.48,
+        1.13
+      ],
+      "scale": [
+        1.488,
+        1.488,
+        1.488
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        7.48,
+        1.13
+      ],
+      "scale": [
+        1.488,
+        1.488,
+        1.488
+      ]
+    }
+  }
+}
