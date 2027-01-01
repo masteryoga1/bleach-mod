@@ -535,6 +535,15 @@ public final class KidoLogic {
     }
 
     /**
+     * The chance this player's cast by name alone of this spell bursts now, for its Kidō page: nothing in creative,
+     * which never misfires, nor below the spell's by-name level, where it is not cast by name at all.
+     */
+    public static double misfireChance(Player player, KidoSpell spell) {
+        int kido = SoulLogic.get(player).level(Stat.KIDO);
+        return player.isCreative() || kido < spell.byNameLevel() ? 0.0 : misfireChance(spell, kido);
+    }
+
+    /**
      * What a misfire at this share does to a caster with this health and absorption: {@code misfire_damage_share} of
      * the damage the cast would have done, but never so much that it leaves less than {@link #MISFIRE_FLOOR}, absorption
      * hearts counted, so it may be nothing.

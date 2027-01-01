@@ -229,7 +229,10 @@ public final class KidoScreen extends Screen {
         }
     }
 
-    /** The spell's details down the right: title, kind, levels, what it costs and does, and its incantation. */
+    /**
+     * The spell's details down the right: title, kind, levels, what it costs and does, its incantation, and last how
+     * likely it is to burst cast by name.
+     */
     private void details(GuiGraphics graphics, View view, Holder.Reference<KidoSpell> shown, int x, int width, int bottom) {
         KidoSpell spell = shown.value();
         int kido = view.data().level(Stat.KIDO);
@@ -270,6 +273,14 @@ public final class KidoScreen extends Screen {
                 y = draw(graphics, Component.literal(incantation).withStyle(ChatFormatting.ITALIC), x, y, width, bottom,
                         CHANT_LINE, GREY);
             }
+        }
+        // Last, so that on a short screen it is this that is cut, never an incantation to type. A heal never misfires.
+        double misfire = spell.shape() == KidoSpell.Shape.HEAL ? 0.0 : KidoLogic.misfireChance(view.player(), spell);
+        if (misfire > 0.0) {
+            // Never shown as 0%: a chance that small still bursts now and then.
+            String key = chat ? "screen.bleach.kido.misfire.chant" : "screen.bleach.kido.misfire";
+            Component burst = Component.translatable(key, Math.max(1L, Math.round(misfire * 100)));
+            draw(graphics, burst, x, y + 4, width, bottom, LINE, GREY);
         }
     }
 

@@ -2185,6 +2185,27 @@ public final class KidoTests {
 
     // ---- The misfire ----
 
+    /** The Kidō page's misfire chance: the player's own, none in creative or before the spell is cast by name. */
+    @GameTest(template = "field")
+    public static void theMisfireChanceShownIsThePlayersOwn(GameTestHelper helper) {
+        KidoSpell shakkaho = spell(helper, KidoSpell.SHAKKAHO).value();
+        KidoSpell byakurai = spell(helper, KidoSpell.BYAKURAI).value();
+        int[] levels = {9, 10, 15, 20};
+        double[] chances = {0.0, 0.3, 0.15, 0.0};
+        for (int i = 0; i < levels.length; i++) {
+            Player player = caster(helper, GameType.SURVIVAL, shinigami(150.0F, levels[i]));
+            assertNear(helper, KidoLogic.misfireChance(player, shakkaho), chances[i],
+                    levels[i] < 10 ? "Shakkahō's chance shown below its by-name level"
+                            : "Shakkahō's chance shown at Kidō " + levels[i]);
+        }
+        Player creative = caster(helper, GameType.CREATIVE, shinigami(150.0F, 10));
+        assertNear(helper, KidoLogic.misfireChance(creative, shakkaho), 0.0, "Shakkahō's chance shown in creative");
+        Player adept = caster(helper, GameType.SURVIVAL, shinigami(150.0F, 10));
+        assertNear(helper, KidoLogic.misfireChance(adept, byakurai), 0.0,
+                "Byakurai's chance shown, with no incantation");
+        helper.succeed();
+    }
+
     @GameTest(template = "field")
     public static void anUnskilledEishohakiMisfires(GameTestHelper helper) {
         long now = HollowPlayerTests.now(helper);

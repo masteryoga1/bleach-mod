@@ -1534,6 +1534,8 @@
   "screen.bleach.kido.does.smoke": "Smoke for %s s, and you run faster for %s s",
   "screen.bleach.kido.does.shield": "Takes up to %s from the front for %s s",
   "screen.bleach.kido.does.wall": "A wall of light %s blocks wide, %s ahead, for %s s",
+  "screen.bleach.kido.misfire": "Cast by name, it may burst in your hand: %s%% at your level",
+  "screen.bleach.kido.misfire.chant": "Cast by name, it may burst in your hand: %s%% at your level. Said in full, never",
   "screen.bleach.kido.heal.cost": "Costs %s reiryoku a second · reach %s blocks",
   "screen.bleach.kido.heal.rate": "Heals %s a second, up to %s%% health",
   "screen.bleach.kido.heal.clears": "Draws out %s",
