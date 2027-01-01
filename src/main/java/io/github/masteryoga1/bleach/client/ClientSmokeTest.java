@@ -1345,15 +1345,20 @@ public final class ClientSmokeTest {
                 command(minecraft, "summon bleach:academy_instructor ~-2 ~ ~");
                 command(minecraft, "summon bleach:wounded_shinigami ~-2 ~ ~3");
             }
-            case 270 -> command(minecraft, "arena");
-            case 276 -> {
+            case 265 -> command(minecraft, "arena");
+            case 270 -> {
                 expect(minecraft, minecraft.screen instanceof ArenaScreen page && page.board().beginnings().size() == 1 && page.startButton().visible, "the Hollow arena's page never came");
                 shot(minecraft, "arena");
                 command(minecraft, "race");
             }
-            case 282 -> {
+            case 276 -> {
                 expect(minecraft, minecraft.screen instanceof RaceScreen page && page.board().lanes().size() == RaceTrack.values().length && page.aloneButton(RaceTrack.ROOFS).active, "the races' page never came");
                 shot(minecraft, "races");
+                command(minecraft, "treasure");
+            }
+            case 282 -> {
+                expect(minecraft, minecraft.screen instanceof HuntScreen page && (page.board().land().isPresent() || page.board().not().isPresent()) && page.aloneButton().visible, "the treasure hunts' page never came");
+                shot(minecraft, "treasure");
                 minecraft.setScreen(null);
                 BlockPos closet = BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2.0);
                 minecraft.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(closet), Direction.NORTH, closet, false));

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hunt",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancements.bleach.hunt_clever.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hunt_clever.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "hunt_clever": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "hunt_clever"
+      }
+    }
+  }
+}

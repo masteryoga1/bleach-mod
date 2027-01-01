@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.hunt.Curio;
+import io.github.masteryoga1.bleach.hunt.HuntPage;
 import io.github.masteryoga1.bleach.hunt.HuntView;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
@@ -109,8 +110,9 @@ public final class BleachNetwork {
      * 77: how a ring race stands.
      * 78: the races' page, one more trophy and one more fun thing.
      * 79: how a treasure hunt stands.
+     * 80: the page of the treasure hunts, one more trophy and one more fun thing.
      */
-    private static final String VERSION = "79";
+    private static final String VERSION = "80";
 
     private BleachNetwork() {
     }
@@ -164,7 +166,9 @@ public final class BleachNetwork {
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
                 .playToServer(RaceActPayload.TYPE, RaceActPayload.STREAM_CODEC, RaceActPayload::handle)
                 .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle)
-                .playToClient(HuntPayload.TYPE, HuntPayload.STREAM_CODEC, HuntPayload::handle);
+                .playToClient(HuntPayload.TYPE, HuntPayload.STREAM_CODEC, HuntPayload::handle)
+                .playToServer(HuntActPayload.TYPE, HuntActPayload.STREAM_CODEC, HuntActPayload::handle)
+                .playToClient(HuntPagePayload.TYPE, HuntPagePayload.STREAM_CODEC, HuntPagePayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -288,6 +292,16 @@ public final class BleachNetwork {
     /** Tells a player how the treasure hunt it is in stands, or with null that it is in none, and which little treasure it has just dug up, if any. */
     public static void sendHunt(ServerPlayer player, @Nullable HuntView view, @Nullable Curio found) {
         PacketDistributor.sendToPlayer(player, new HuntPayload(Optional.ofNullable(view), Optional.ofNullable(found)));
+    }
+
+    /** Sends a player the page of the treasure hunts as it stands for it, to open or to put right, and why what it last asked for was not done. */
+    public static void sendHuntPage(ServerPlayer player, HuntPage.Board board, boolean open, @Nullable Component answer) {
+        PacketDistributor.sendToPlayer(player, new HuntPagePayload(board, open, Optional.ofNullable(answer)));
+    }
+
+    /** Tells the server what was pressed on the page of the treasure hunts, with the friend to go along with. */
+    public static void requestHuntAct(HuntPage.Act act, UUID friend) {
+        PacketDistributor.sendToServer(new HuntActPayload(act, friend));
     }
 
     /** Sends a player the looks it has kept, for the page of the closet here, which it opens or not. */

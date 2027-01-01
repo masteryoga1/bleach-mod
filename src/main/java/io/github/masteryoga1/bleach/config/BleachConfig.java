@@ -23,7 +23,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue ARENA;
     /** The ring races ({@link io.github.masteryoga1.bleach.soul.Race}). */
     public static final ModConfigSpec.BooleanValue RACES, HUNTS;
-    public static final ModConfigSpec.IntValue HUNT_PAY, HUNT_CLEVER_PAY;
+    public static final ModConfigSpec.IntValue HUNT_PAY, HUNT_CLEVER_PAY, HUNTS_A_DAY;
     public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
     public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
@@ -1432,6 +1432,9 @@ public final class BleachConfig {
         HUNT_CLEVER_PAY = builder
                 .comment("How many more for one found without any help.")
                 .defineInRange("clever_emeralds", 2, 0, 64);
+        HUNTS_A_DAY = builder
+                .comment("How many treasures a player has emeralds and goods from in one day of the game. Those after hold a little treasure to collect, and no more. 0 for no limit.")
+                .defineInRange("a_day", 3, 0, 1000);
         builder.pop();
 
         builder.push("reiryoku");

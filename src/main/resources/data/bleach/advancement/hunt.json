@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:treasure_map"
+    },
+    "title": {
+      "translate": "advancements.bleach.hunt.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hunt.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "hunt": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "hunt"
+      }
+    }
+  }
+}

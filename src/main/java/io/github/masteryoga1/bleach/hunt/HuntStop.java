@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
 
 /**
  * One thing to find in a hunt: a note with the next clue, or at last the treasure.
@@ -51,6 +52,11 @@ public record HuntStop(String place, BlockPos at, int steps, int way) {
 
     public static MutableComponent way(int way) {
         return Component.translatable("hunt.bleach.way." + Math.floorMod(way, 8));
+    }
+
+    /** The way from here to there, the nearest of the eight. */
+    public static int towards(BlockPos from, BlockPos to) {
+        return looking((float) Math.toDegrees(Mth.atan2(to.getZ() - from.getZ(), to.getX() - from.getX())) - 90.0F);
     }
 
     /** The way one looks whose head is turned so far, in degrees as the game counts them. */

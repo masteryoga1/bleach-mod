@@ -1025,6 +1025,21 @@ cbbpbbbrwwbbbc
 .cbnnbwwbwwbc.
 ..ccnbbbbbcc..
 ....cccccc...."""),
+    "hunt_all": ("deed", "", """
+......yy......
+..w.yyaayy.w..
+.w..aayyaa..w.
+....yrccyl....
+..tttttttttt..
+.toooooooooot.
+.tottttttttot.
+.ttttttttttt..
+aaaaaayyaaaaaa
+.tottykkytttt.
+.tottykkyttot.
+.totttyytttot.
+.toooooooooot.
+..tttttttttt.."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

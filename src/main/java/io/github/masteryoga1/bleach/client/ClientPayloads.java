@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
+import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
 import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
@@ -159,6 +160,15 @@ public final class ClientPayloads {
     public static void hunt(HuntPayload payload) {
         HuntHud.set(payload.view().orElse(null));
         payload.found().ifPresent(curio -> Minecraft.getInstance().gameRenderer.displayItemActivation(ModItems.CURIOS.get(curio).toStack()));
+    }
+
+    /** Opens the page of the treasure hunts, or gives it how it stands, if it is still open. */
+    public static void huntPage(HuntPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof HuntScreen screen) {
+            screen.update(payload.board(), payload.answer().orElse(null));
+        } else if (payload.open()) {
+            Minecraft.getInstance().setScreen(new HuntScreen(payload.board()));
+        }
     }
 
     /** Sends a rocket up. */

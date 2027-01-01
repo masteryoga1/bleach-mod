@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.hunt;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.command.TreasureCommand;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.HuntMark;
@@ -9,11 +10,14 @@ import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HuntPay;
+import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -39,6 +43,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -51,6 +56,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -64,6 +70,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -94,8 +101,14 @@ public final class Hunts extends SavedData {
     private static final int DIG_TICKS = 4, LOOK_TICKS = 25, POINTS = 30;
     /** From how near the map in hand finds what is hidden. */
     private static final double REACH = 3.5;
+    /** How long friends are left alone once they have been asked along. */
+    private static final int ASK_AGAIN_TICKS = 15 * SECOND_TICKS;
+    /** From how far off the way one should go is told; nearer by it is another with each step. */
+    private static final double WAY_FROM = 8.0;
 
     private final List<Hunt> hunts = new ArrayList<>();
+    /** When each last asked its friends along. */
+    private final Map<UUID, Long> asked = new HashMap<>();
 
     public static Hunts get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Hunts::new, Hunts::load, null), NAME);
@@ -125,14 +138,27 @@ public final class Hunts extends SavedData {
 
     // ---- Beginning one ----
 
+    /** Why this player can begin no hunt right where it is, in words, or null when it can. */
+    @Nullable
+    public static Component refusal(ServerPlayer player) {
+        HuntLand land = HuntLand.at(player);
+        String not = !BleachConfig.get(BleachConfig.HUNTS) ? "off" : of(player) != null ? "already" : busy(player) ? "busy" : land == null ? "nowhere" : land.hindrance(player);
+        return not == null ? null : words("not." + not);
+    }
+
+    /** Whether it is in the middle of what it can't hunt in: a duel and the like, whose end takes its map away again, or only looking on. */
+    private static boolean busy(ServerPlayer player) {
+        return player.isSpectator() || !player.isAlive() || Duel.isGuest(player);
+    }
+
     /** Begins a hunt for this player in the land it is in, and calls its friends to it or not; why it can't, or null. */
     @Nullable
     public static Component begin(ServerPlayer player, boolean friends) {
         Hunts all = get(player.server);
         HuntLand land = HuntLand.at(player);
-        String not = !BleachConfig.get(BleachConfig.HUNTS) ? "off" : all.hunt(player.getUUID()) != null ? "already" : land == null ? "nowhere" : land.hindrance(player);
-        if (not != null) {
-            return words("not." + not);
+        Component not = refusal(player);
+        if (not != null || land == null) {
+            return not;
         }
         HuntStop first = next(player.serverLevel(), land, player.blockPosition(), List.of(), land.riddles(player.blockPosition()), player.getRandom());
         if (first == null) {
@@ -142,9 +168,16 @@ public final class Hunts extends SavedData {
         giveMap(player);
         player.sendSystemMessage(words("begun", land.title()).withStyle(ChatFormatting.GOLD));
         player.sendSystemMessage(words("how").withStyle(ChatFormatting.GRAY));
+        if (!big(player)) {
+            player.sendSystemMessage(words("small.soon", BleachConfig.get(BleachConfig.HUNTS_A_DAY)).withStyle(ChatFormatting.GRAY));
+        }
         all.readOut(hunt, player);
         sound(player, SoundEvents.BOOK_PAGE_TURN, 1.0F);
-        return friends ? call(player) : null;
+        Component alone = friends ? call(player) : null;
+        if (alone != null) {
+            player.sendSystemMessage(alone.copy().withStyle(ChatFormatting.GRAY));
+        }
+        return null;
     }
 
     /** Begins one that leads here first. Public for tests. */
@@ -169,6 +202,12 @@ public final class Hunts extends SavedData {
         List<ServerPlayer> asked = (friends.isEmpty() ? player.server.getPlayerList().getPlayers() : friends).stream().filter(each -> !hunt.has(each.getUUID())).toList();
         hunt.called = true;
         all.setDirty();
+        long now = player.server.getTickCount();
+        Long before = all.asked.put(player.getUUID(), now);
+        if (before != null && now - before < ASK_AGAIN_TICKS) {
+            all.asked.put(player.getUUID(), before);
+            return words("not.asked");
+        }
         for (ServerPlayer each : asked) {
             each.sendSystemMessage(words("calls", player.getDisplayName(), hunt.land.title()).withStyle(ChatFormatting.GOLD).append(" ").append(click("click.join", "join " + player.getGameProfile().getName())));
             sound(each, SoundEvents.NOTE_BLOCK_BELL.value(), 1.2F);
@@ -182,7 +221,7 @@ public final class Hunts extends SavedData {
     public static Component join(ServerPlayer player, ServerPlayer friend) {
         Hunts all = get(player.server);
         Hunt hunt = all.hunt(friend.getUUID());
-        String not = !BleachConfig.get(BleachConfig.HUNTS) ? "off" : all.hunt(player.getUUID()) != null ? "already" : hunt == null || hunt.opened() ? "friend_none"
+        String not = !BleachConfig.get(BleachConfig.HUNTS) ? "off" : all.hunt(player.getUUID()) != null ? "already" : busy(player) ? "busy" : hunt == null || hunt.opened() ? "friend_none"
                 : !hunt.called ? "friend_alone" : !hunt.open() ? "full" : null;
         if (not != null) {
             return words("not." + not, friend.getDisplayName());
@@ -210,10 +249,26 @@ public final class Hunts extends SavedData {
         return true;
     }
 
-    /** Hands this player a map, unless it has one. */
+    /** Ends the hunt for this player; why not, or null. */
+    @Nullable
+    public static Component stop(ServerPlayer player) {
+        if (!leave(player)) {
+            return words("not.none");
+        }
+        player.sendSystemMessage(words("stopped").withStyle(ChatFormatting.GRAY));
+        return null;
+    }
+
+    /** Hands this player a map, unless it has one, and has it hold the one in its hotbar: only in hand does a map read the clue. */
     public static void giveMap(ServerPlayer player) {
         if (!player.getInventory().contains(stack -> stack.is(ModItems.TREASURE_MAP))) {
             ItemHandlerHelper.giveItemToPlayer(player, ModItems.TREASURE_MAP.toStack(), player.getInventory().selected);
+        }
+        for (int slot = 0; slot < Inventory.getSelectionSize() && !holds(player); slot++) {
+            if (player.getInventory().getItem(slot).is(ModItems.TREASURE_MAP)) {
+                player.getInventory().selected = slot;
+                player.connection.send(new ClientboundSetCarriedItemPacket(slot));
+            }
         }
     }
 
@@ -246,7 +301,12 @@ public final class Hunts extends SavedData {
         return null;
     }
 
-    private static Optional<Component> hint(Hunt hunt) {
+    /** What is to be read of it now: the clue, or that the chest waits. */
+    static Component reads(Hunt hunt) {
+        return hunt.opened() ? words("waits") : hunt.stop().clue(hunt.land);
+    }
+
+    static Optional<Component> hint(Hunt hunt) {
         return hunt.help == 0 ? Optional.empty() : Optional.of(hunt.stop().riddle() ? hunt.stop().answer() : words("arrow"));
     }
 
@@ -399,6 +459,14 @@ public final class Hunts extends SavedData {
         }
     }
 
+    /** Whoever comes back has an empty screen: the map says all of it anew. */
+    @SubscribeEvent
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            get(player.server).hunts.forEach(hunt -> hunt.told.remove(player.getUUID()));
+        }
+    }
+
     /** Has what is hidden stand there while one of them is near, and be gone when none is. */
     private void stand(ServerLevel level, Hunt hunt, double nearest) {
         boolean stood = hunt.mark != null && !hunt.mark.isRemoved();
@@ -432,7 +500,7 @@ public final class Hunts extends SavedData {
         UUID soul = player.getUUID();
         HuntView view;
         if (hunt.opened()) {
-            view = new HuntView(hunt.land, hunt.clue(), words("waits"), Optional.empty(), -1, player.level() == level ? HuntView.heat(Math.sqrt(flat(player.blockPosition(), hunt.stop().at()))) : -1, 0, Optional.of(hunt.stop().at()));
+            view = new HuntView(hunt.land, Hunt.STOPS + 1, words("waits"), Optional.empty(), -1, player.level() == level ? HuntView.heat(Math.sqrt(flat(player.blockPosition(), hunt.stop().at()))) : -1, 0, Optional.of(hunt.stop().at()));
         } else if (player.level() != level) {
             view = new HuntView(hunt.land, hunt.clue(), words("elsewhere", hunt.land.title()), Optional.empty(), -1, -1, 0, Optional.empty());
         } else {
@@ -442,7 +510,7 @@ public final class Hunts extends SavedData {
                 hunt.trend.put(soul, far < before - 1.0 ? 1 : far > before + 1.0 ? -1 : 0);
                 hunt.far.put(soul, far);
             }
-            view = new HuntView(hunt.land, hunt.clue(), hunt.stop().clue(hunt.land), hint(hunt), hunt.stop().riddle() || hunt.stop().here() ? -1 : hunt.stop().way(), HuntView.heat(far), hunt.trend.getOrDefault(soul, 0),
+            view = new HuntView(hunt.land, hunt.clue(), hunt.stop().clue(hunt.land), hint(hunt), hunt.stop().riddle() || far < WAY_FROM ? -1 : HuntStop.towards(player.blockPosition(), hunt.stop().at()), HuntView.heat(far), hunt.trend.getOrDefault(soul, 0),
                     hunt.help >= 2 ? Optional.of(hunt.stop().at()) : Optional.empty());
             if (second && far < HEARD && player.server.getTickCount() % (2 * SECOND_TICKS) == 0) {
                 Vec3 at = Vec3.atCenterOf(hunt.stop().at());
@@ -547,6 +615,16 @@ public final class Hunts extends SavedData {
         overIfAllPaid(hunt);
     }
 
+    private static long today(ServerPlayer player) {
+        return KidoLogic.lessonDay(player.level().getGameTime(), player.server.overworld().getDayTime());
+    }
+
+    /** Whether the next treasure this one digs up today has goods and pay in it, and not only a little treasure. */
+    private static boolean big(ServerPlayer player) {
+        int most = BleachConfig.get(BleachConfig.HUNTS_A_DAY);
+        return most <= 0 || record(player).todayOn(today(player)) < most;
+    }
+
     /** Gives this one what the treasure holds for it: what lies in the chest, a little treasure to keep, and its pay. */
     private void treasure(ServerPlayer player, Hunt hunt) {
         hunt.paid.add(player.getUUID());
@@ -554,7 +632,8 @@ public final class Hunts extends SavedData {
         HuntRecord record = record(player);
         List<Curio> here = hunt.land.curios(), fresh = here.stream().filter(curio -> !record.has(curio)).toList();
         Curio curio = (fresh.isEmpty() ? here : fresh).get(player.getRandom().nextInt(fresh.isEmpty() ? here.size() : fresh.size()));
-        player.setData(SoulAttachments.HUNTS, record.found(curio, !hunt.helped));
+        boolean big = big(player);
+        player.setData(SoulAttachments.HUNTS, record.found(curio, !hunt.helped, today(player)));
         List<Component> gifts = new ArrayList<>();
         ItemStack kept = ModItems.CURIOS.get(curio).toStack();
         gifts.add(kept.getHoverName().copy().withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -562,19 +641,36 @@ public final class Hunts extends SavedData {
         LootTable table = player.server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, BleachMod.id("hunt/" + hunt.land.getSerializedName())));
         LootParams about = new LootParams.Builder(player.serverLevel()).withParameter(LootContextParams.ORIGIN, player.position()).withOptionalParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.CHEST);
         List<ItemStack> goods = new ArrayList<>();
-        for (ItemStack each : table.getRandomItems(about)) {
+        for (ItemStack each : big ? table.getRandomItems(about) : List.<ItemStack>of()) {
             goods.stream().filter(like -> ItemStack.isSameItemSameComponents(like, each)).findFirst().ifPresentOrElse(like -> like.grow(each.getCount()), () -> goods.add(each));
         }
         for (ItemStack each : goods) {
             gifts.add(Component.translatable("message.bleach.hunt.some", each.getCount(), each.getHoverName()));
             ItemHandlerHelper.giveItemToPlayer(player, each);
         }
-        gifts.addAll(HuntPay.pay(player, BleachConfig.get(BleachConfig.HUNT_PAY) + (hunt.helped ? 0 : BleachConfig.get(BleachConfig.HUNT_CLEVER_PAY)), POINTS, !hunt.helped));
+        if (big) {
+            gifts.addAll(HuntPay.pay(player, BleachConfig.get(BleachConfig.HUNT_PAY) + (hunt.helped ? 0 : BleachConfig.get(BleachConfig.HUNT_CLEVER_PAY)), POINTS, !hunt.helped));
+        } else {
+            player.giveExperiencePoints(POINTS / 3);
+        }
         player.sendSystemMessage(words("treasure", ComponentUtils.formatList(gifts, Component.literal(", "))).withStyle(ChatFormatting.GOLD));
         if (!hunt.helped) {
             player.sendSystemMessage(words("clever").withStyle(ChatFormatting.AQUA));
         }
+        if (!big) {
+            player.sendSystemMessage(words("small", BleachConfig.get(BleachConfig.HUNTS_A_DAY)).withStyle(ChatFormatting.GRAY));
+        }
         HuntRecord now = record(player);
+        Milestones.grant(player, Milestones.HUNT);
+        if (hunt.members.size() > 1) {
+            Milestones.grant(player, Milestones.HUNT_FRIENDS);
+        }
+        if (!hunt.helped) {
+            Milestones.grant(player, Milestones.HUNT_CLEVER);
+        }
+        if (now.had() >= Curio.values().length) {
+            Milestones.grant(player, Milestones.HUNT_ALL);
+        }
         player.sendSystemMessage(words(fresh.isEmpty() ? "again" : "fresh", now.had(), Curio.values().length).withStyle(ChatFormatting.GRAY));
         sound(player, SoundEvents.PLAYER_LEVELUP, 1.0F);
         BleachNetwork.sendHunt(player, null, curio);

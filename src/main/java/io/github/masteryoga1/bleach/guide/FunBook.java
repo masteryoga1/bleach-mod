@@ -6,6 +6,10 @@ import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.garden.Garden;
+import io.github.masteryoga1.bleach.hunt.Curio;
+import io.github.masteryoga1.bleach.hunt.Hunt;
+import io.github.masteryoga1.bleach.hunt.HuntLand;
+import io.github.masteryoga1.bleach.hunt.Hunts;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.race.RaceMedal;
@@ -100,6 +104,15 @@ public final class FunBook {
                 RaceRecord record = Race.record(player);
                 int gold = (int) Arrays.stream(RaceTrack.values()).filter(track -> record.medal(track) == RaceMedal.GOLD).count();
                 yield row(thing, view.has(Milestones.RACE), gold, RaceTrack.values().length, Component.translatable("guide.bleach.fun.race.gold"));
+            }
+            case HUNT -> {
+                if (!BleachConfig.get(BleachConfig.HUNTS)) {
+                    yield null;
+                }
+                Hunt hunt = Hunts.of(player);
+                Component not = hunt == null ? Hunts.refusal(player) : null;
+                yield row(thing, view.has(Milestones.HUNT), Hunts.record(player).had(), Curio.values().length, Component.translatable("guide.bleach.fun.hunt.found"),
+                        hunt != null ? Component.translatable("guide.bleach.fun.hunt.now", hunt.clue(), Hunt.STOPS) : not != null ? not : Component.translatable("guide.bleach.fun.hunt.here", HuntLand.at(player).title()));
             }
             case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length) : null;
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),

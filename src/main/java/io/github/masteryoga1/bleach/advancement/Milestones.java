@@ -278,6 +278,8 @@ public final class Milestones {
     public static final List<String> ARENA_TENS = List.of("arena_ten", "arena_twenty", "arena_thirty");
     /** Ran a ring race to its end, and one with others in it; a gold medal on one track, and on all. Given once home (Race). */
     public static final String RACE = "race", RACE_FRIENDS = "race_friends", RACE_GOLD = "race_gold", RACE_GOLD_ALL = "race_gold_all";
+    /** Dug up a treasure; with friends in the hunt; with no help; and had all the little treasures there are (Hunts). */
+    public static final String HUNT = "hunt", HUNT_FRIENDS = "hunt_friends", HUNT_CLEVER = "hunt_clever", HUNT_ALL = "hunt_all";
     /** Those that are won where a player has all it came with back afterwards, and where it wins no other. */
     public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS);
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */
