@@ -11,23 +11,29 @@ import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.pet.Pet;
 import io.github.masteryoga1.bleach.pet.PetHelp;
 import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.pet.PetRecord;
 import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.pet.WildPets;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.netty.buffer.Unpooled;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,6 +57,7 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** The little spirits: how they make friends, how they are cared for, that they keep by their friend and are never lost or hurt, and what each does. */
 @GameTestHolder(BleachMod.MODID)
@@ -342,6 +349,68 @@ public final class PetTests {
             player.removeEffect(MobEffects.NIGHT_VISION);
             player.getPersistentData().putBoolean("dark", dark);
         }).thenExecuteAfter(15, () -> helper.assertTrue(player.hasEffect(MobEffects.NIGHT_VISION) == player.getPersistentData().getBoolean("dark"), "the wisp's light")).thenSucceed();
+    }
+
+    /** It runs after a ball its friend throws and gives it back into the hand, over a wall too; that counts once in half a minute. Without one the ball lies there. */
+    @GameTest(template = "field", timeoutTicks = 500)
+    public static void itFetchesABall(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 2.5, 7.5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.TEMARI.toStack());
+        for (int z = 0; z < 16; z++) {
+            helper.setBlock(new BlockPos(6, 2, z), Blocks.STONE);
+        }
+        player.setYRot(helper.getTestRotation().rotate(Direction.EAST).toYRot());
+        player.setXRot(0.0F);
+        ItemEntity[] alone = {null};
+        player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getMainHandItem().isEmpty() && TestPlayers.actionBar(player).stream().anyMatch(line -> GateTests.says(line, "message.bleach.pet.ball.none", -1)), "it is not thrown, or nobody says why it stays");
+        helper.startSequence().thenExecuteAfter(40, () -> {
+            alone[0] = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(16.0), item -> item.getItem().is(ModItems.TEMARI)).getFirst();
+            helper.assertTrue(alone[0].distanceTo(player) > 4.0F && alone[0].onGround(), "the ball is " + alone[0].distanceTo(player) + " off");
+            alone[0].discard();
+            along(helper, player, PetKind.PUP, 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.TEMARI.toStack());
+            player.getCooldowns().removeCooldown(ModItems.TEMARI.get());
+            player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+        }).thenWaitUntil(() -> helper.assertTrue(player.getMainHandItem().is(ModItems.TEMARI) && pet(player, PetKind.PUP).bond() > 0, "the ball is not back")).thenExecute(() -> {
+            helper.assertTrue(pet(player, PetKind.PUP).bond() == Pets.PLAYED && Pets.bodyOf(player).getPassengers().isEmpty(), "play makes it no fonder: " + pet(player, PetKind.PUP));
+            Pets.played(player, Pets.bodyOf(player));
+            helper.assertTrue(pet(player, PetKind.PUP).bond() == Pets.PLAYED, "it counts twice at once");
+        }).thenSucceed();
+    }
+
+    /** One that is sent home with the ball in its mouth leaves that there. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void noBallIsLost(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 2.5, 7.5);
+        SpiritPet body = along(helper, player, PetKind.FOX, 1);
+        ItemEntity ball = item(helper, ModItems.TEMARI.get());
+        helper.assertTrue(body.fetch(ball), "it does not play");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ball.getVehicle() == body, "it has no ball")).thenExecute(() -> Pets.sendHome(player)).thenIdle(5).thenExecute(() ->
+                helper.assertTrue(body.isRemoved() && ball.isAlive() && !ball.isPassenger(), "the ball went with it")).thenSucceed();
+    }
+
+    /** The page tells all over the wire, and does what is pressed there. */
+    @GameTest(template = "field")
+    public static void thePageShowsThemAll(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5);
+        along(helper, player, PetKind.TOAD, 4);
+        Pets.tie(player, PetKind.TOAD, 0x10F0A0);
+        PetPage.act(player, PetPage.Act.RENAME, PetKind.TOAD, "Hops");
+        PetPage.Board board = PetPage.of(player, Optional.of(Component.literal("no")));
+        RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess(), ConnectionType.NEOFORGE);
+        PetPage.Board.STREAM_CODEC.encode(wire, board);
+        PetPage.Board come = PetPage.Board.STREAM_CODEC.decode(wire);
+        Pet toad = come.cards().get(PetKind.TOAD.ordinal()).pet().orElseThrow();
+        helper.assertTrue(!wire.isReadable() && come.cards().size() == PetKind.values().length && come.along().equals(Optional.of(PetKind.TOAD)) && come.said().equals(board.said()) && toad.name().equals("Hops")
+                && toad.hearts() == 4 && toad.ribbon() == 0x10F0A0 && come.cards().get(PetKind.TOAD.ordinal()).fullness() > 0.9F && come.cards().get(PetKind.CAT.ordinal()).pet().isEmpty(), "it came as " + come);
+        PetPage.act(player, PetPage.Act.HOME, PetKind.TOAD, "");
+        helper.assertTrue(Pets.bodyOf(player) == null, "it does not go home");
+        PetPage.act(player, PetPage.Act.CALL, PetKind.CAT, "");
+        helper.assertTrue(Pets.bodyOf(player) == null, "one that is no friend came");
+        PetPage.act(player, PetPage.Act.CALL, PetKind.TOAD, "");
+        helper.assertTrue(Pets.bodyOf(player) != null, "it does not come along");
+        helper.succeed();
     }
 
     /** It keeps its own time for gifts: none before the third heart or a day is over, and one then, which it lays down. */

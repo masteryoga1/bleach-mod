@@ -937,6 +937,36 @@ kdddknl
 .tunnuuddddut.
 .tuuuuuuuuuut.
 .tttttttttttt."""),
+    "pet_best": ("deed", "", """|
+..rrr..
+.rprrrr
+rpprrrr
+rprrrrr
+rrrrrww
+rrrrwww
+.rrrwww
+.rwwrrw
+..wwrrw
+..rwwww
+...rrww
+....rrw
+.....rr
+......r"""),
+    "pet_all": ("deed", "", """
+......c.......
+.....ccc......
+.w...ckc...k..
+www..ccc..kkk.
+wkw.......kyk.
+www..r.r..kkk.
+.....rrr......
+.u....r....t..
+uuu.......ttt.
+uku..rrr..tkt.
+uuu..ryr..ttt.
+.....rrr......
+.aaaaaaaaaaaa.
+..aaaaaaaaaa.."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

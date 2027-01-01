@@ -19,7 +19,7 @@ import net.minecraft.util.Mth;
 /**
  * The guide's page, opened from the soul screen: every step of this soul's path and of the wide world down the left, what is
  * done ticked and the next one marked, and down the right how to do the one under the mouse, else the one last clicked, else
- * the next; and a button to today's missions ({@link MissionScreen}). The server works out the rows ({@link io.github.masteryoga1.bleach.guide.GuideBook}) and is asked again while
+ * the next; and buttons to today's missions ({@link MissionScreen}) and the little spirits ({@link PetScreen}). The server works out the rows ({@link io.github.masteryoga1.bleach.guide.GuideBook}) and is asked again while
  * the page is open.
  */
 public final class GuideScreen extends Screen {
@@ -46,7 +46,7 @@ public final class GuideScreen extends Screen {
     private int firstLine, lineOf = -1;
     private int ticks;
     @Nullable
-    private Button back, missions;
+    private Button back, missions, pets;
 
     public GuideScreen(Screen parent) {
         super(Component.translatable("screen.bleach.guide"));
@@ -100,9 +100,11 @@ public final class GuideScreen extends Screen {
     @Override
     protected void init() {
         back = addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 + 2, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
+                .bounds(width / 2 + 52, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
         missions = addRenderableWidget(Button.builder(Component.translatable("screen.bleach.missions"),
-                button -> minecraft.setScreen(new MissionScreen(this))).bounds(width / 2 - 100, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
+                button -> minecraft.setScreen(new MissionScreen(this))).bounds(width / 2 - 150, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
+        pets = addRenderableWidget(Button.builder(Component.translatable("screen.bleach.pets"),
+                button -> minecraft.setScreen(new PetScreen(this))).bounds(width / 2 - 49, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
         BleachNetwork.requestGuide();
     }
 
@@ -110,6 +112,12 @@ public final class GuideScreen extends Screen {
     @Nullable
     public Button backButton() {
         return back;
+    }
+
+    /** The button to the Little Friends page, or null before the page is shown (the smoke test presses it). */
+    @Nullable
+    public Button petsButton() {
+        return pets;
     }
 
     /** The button to the Missions page, or null before the page is shown (the smoke test presses it). */

@@ -44,8 +44,8 @@ public final class Pets {
     /** How often a player's is looked at, and how many of those looks make the minute its bond grows by. */
     public static final int LOOK_TICKS = 10;
     private static final int MINUTE_LOOKS = 120;
-    /** What its bond grows by with a meal, a stroke, which counts twice a minute, and a minute side by side. */
-    public static final int FED = 12, STROKED = 3, TOGETHER = 1;
+    /** What its bond grows by with a meal, a stroke or a ball brought back, which count twice a minute, and a minute side by side. */
+    public static final int FED = 12, STROKED = 3, PLAYED = 6, TOGETHER = 1;
     public static final long STROKE_REST = 600L;
     /** The hearts from which it helps, and from which it brings things, a Minecraft day apart. */
     public static final int HELPS = 2, BRINGS = 3;
@@ -283,6 +283,27 @@ public final class Pets {
                 change(player, body.kind(), stroked -> stroked.withStroked(now));
                 grow(player, body.kind(), STROKED);
             }
+        }
+    }
+
+    /** Sends the one that is along after this player's ball, and tells it why none goes. */
+    public static void fetch(ServerPlayer player, ItemEntity ball) {
+        SpiritPet body = bodyOf(player);
+        if (body == null) {
+            say(player, words(record(player).kinds().isEmpty() ? "ball.none" : "ball.alone"));
+        } else {
+            body.fetch(ball);
+        }
+    }
+
+    /** It gave its friend the ball back. */
+    public static void played(ServerPlayer player, SpiritPet body) {
+        body.beGlad();
+        long now = player.level().getGameTime();
+        Pet pet = record(player).pet(body.kind());
+        if (pet != null && Math.abs(now - pet.strokedAt()) >= STROKE_REST) {
+            change(player, body.kind(), played -> played.withStroked(now));
+            grow(player, body.kind(), PLAYED);
         }
     }
 

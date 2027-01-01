@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/pet_best"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/pet_best",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/pet_best",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/pet_best",
+      "y": 270
+    }
+  }
+}

@@ -6,6 +6,8 @@ import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
+import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
@@ -20,8 +22,8 @@ import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
-import java.util.UUID;
 import java.util.Optional;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -92,8 +94,9 @@ public final class BleachNetwork {
      * 69: the closet's page, and the look of clothes on the item.
      * 70: clothes over armour, and looks kept at the closet.
      * 71: hats, glasses, scarves and coats with the look of a top.
+     * 72: the Little Friends page, the temari, and two more trophies.
      */
-    private static final String VERSION = "71";
+    private static final String VERSION = "72";
 
     private BleachNetwork() {
     }
@@ -132,6 +135,8 @@ public final class BleachNetwork {
                 .playToClient(TrophyPagePayload.TYPE, TrophyPagePayload.STREAM_CODEC, TrophyPagePayload::handle)
                 .playToServer(MissionActPayload.TYPE, MissionActPayload.STREAM_CODEC, MissionActPayload::handle)
                 .playToClient(MissionPagePayload.TYPE, MissionPagePayload.STREAM_CODEC, MissionPagePayload::handle)
+                .playToServer(PetActPayload.TYPE, PetActPayload.STREAM_CODEC, PetActPayload::handle)
+                .playToClient(PetPagePayload.TYPE, PetPagePayload.STREAM_CODEC, PetPagePayload::handle)
                 .playToServer(ArenaActPayload.TYPE, ArenaActPayload.STREAM_CODEC, ArenaActPayload::handle)
                 .playToClient(ArenaPagePayload.TYPE, ArenaPagePayload.STREAM_CODEC, ArenaPagePayload::handle)
                 .playToServer(ClosetActPayload.TYPE, ClosetActPayload.STREAM_CODEC, ClosetActPayload::handle)
@@ -250,6 +255,16 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the Missions page, and about which. */
     public static void requestMissionAct(MissionPage.Act act, Mission about) {
         PacketDistributor.sendToServer(new MissionActPayload(act, about));
+    }
+
+    /** Sends a player the Little Friends page as it stands for it, and opens it there if it is to. */
+    public static void sendPets(ServerPlayer player, PetPage.Board board, boolean opens) {
+        PacketDistributor.sendToPlayer(player, new PetPagePayload(board, opens));
+    }
+
+    /** Tells the server what was pressed on the Little Friends page, and about which. */
+    public static void requestPetAct(PetPage.Act act, PetKind about, String name) {
+        PacketDistributor.sendToServer(new PetActPayload(act, about, name));
     }
 
     /** Tells the server the advanced art key was pressed. */

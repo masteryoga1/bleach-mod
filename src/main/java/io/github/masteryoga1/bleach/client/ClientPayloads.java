@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.network.MatesPayload;
 import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
+import io.github.masteryoga1.bleach.network.PetPagePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
 import net.minecraft.client.Minecraft;
@@ -83,6 +84,16 @@ public final class ClientPayloads {
     /** Gives the Missions page how it stands, if it is still open. */
     public static void missions(MissionPagePayload payload) {
         if (Minecraft.getInstance().screen instanceof MissionScreen screen) {
+            screen.update(payload.board());
+        }
+    }
+
+    /** Opens the Little Friends page, or gives it how they are, if it is still open. */
+    public static void pets(PetPagePayload payload) {
+        if (!(Minecraft.getInstance().screen instanceof PetScreen) && payload.opens()) {
+            Minecraft.getInstance().setScreen(new PetScreen(null));
+        }
+        if (Minecraft.getInstance().screen instanceof PetScreen screen) {
             screen.update(payload.board());
         }
     }

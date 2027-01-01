@@ -2,14 +2,17 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.closet.Closet;
+import io.github.masteryoga1.bleach.closet.ClothesLook;
+import io.github.masteryoga1.bleach.closet.Extra;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.Baraggan;
+import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
-import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.DeathTroupe;
@@ -55,8 +58,10 @@ import io.github.masteryoga1.bleach.entity.Runuganga;
 import io.github.masteryoga1.bleach.entity.RyumonAxe;
 import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.Senkaimon;
+import io.github.masteryoga1.bleach.entity.ShadowPool;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
+import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
@@ -68,10 +73,8 @@ import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TiburonWater;
-import io.github.masteryoga1.bleach.entity.ShadowPool;
-import io.github.masteryoga1.bleach.entity.Soldat;
-import io.github.masteryoga1.bleach.entity.Togabito;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
+import io.github.masteryoga1.bleach.entity.Togabito;
 import io.github.masteryoga1.bleach.entity.TreasureFlower;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
@@ -82,18 +85,16 @@ import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
+import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
-import io.github.masteryoga1.bleach.closet.Closet;
-import io.github.masteryoga1.bleach.closet.ClothesLook;
-import io.github.masteryoga1.bleach.closet.Extra;
-import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
@@ -1278,6 +1279,18 @@ public final class ClientSmokeTest {
                         "the guide's page never came");
                 shot(minecraft, "guide");
                 command(minecraft, "bleach mission @s give feed");
+                command(minecraft, "bleach pet @s give fox");
+                if (minecraft.screen instanceof GuideScreen guide && guide.petsButton() != null) {
+                    guide.petsButton().onPress();
+                }
+            }
+            case 252 -> {
+                expect(minecraft, minecraft.screen instanceof PetScreen page && page.board() != null && page.board().along().filter(PetKind.FOX::equals).isPresent(),
+                        "the Little Friends page never came, or without the fox");
+                shot(minecraft, "pets");
+                if (minecraft.screen instanceof PetScreen page) {
+                    page.onClose();
+                }
                 if (minecraft.screen instanceof GuideScreen guide && guide.missionsButton() != null) {
                     guide.missionsButton().onPress();
                 }
