@@ -250,6 +250,8 @@ public final class Milestones {
     public static final String TROPHY = "trophy";
     /** Gave a piece of its clothes a look of its own. Granted when it happens (Closet). */
     public static final String CLOSET = "closet";
+    /** Made friends with a little spirit, had the last heart of one, and has one of every kind. Granted when it happens (Pets). */
+    public static final String PET = "pet", PET_BEST = "pet_best", PET_ALL = "pet_all";
     /** A mission done, all of a day's, and as many as {@link io.github.masteryoga1.bleach.soul.Missions#MASTERED}. Granted as one is. */
     public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */

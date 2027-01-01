@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.mixin.client;
 
 import io.github.masteryoga1.bleach.client.ClientSouls;
+import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
@@ -25,6 +26,7 @@ public abstract class GameRendererMixin {
             index = 4)
     private Predicate<Entity> bleach$skipHiddenSpirits(Predicate<Entity> filter) {
         return filter.and(entity -> !ClientSouls.isHiddenFromViewer(entity)
-                && !(entity instanceof UtsusemiImage image && image.owner() == Minecraft.getInstance().player));
+                && !(entity instanceof UtsusemiImage image && image.owner() == Minecraft.getInstance().player)
+                && !(entity instanceof SpiritPet pet && !pet.mayBeTouched(Minecraft.getInstance().player)));
     }
 }

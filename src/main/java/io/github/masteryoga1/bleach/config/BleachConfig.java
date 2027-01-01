@@ -37,6 +37,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue MISSIONS, MISSION_GIFTS;
     public static final ModConfigSpec.IntValue MISSIONS_A_DAY, MISSION_XP, MISSION_PAY, MISSION_TEAR_SECONDS, MISSION_NEXT_SECONDS;
     public static final ModConfigSpec.DoubleValue MISSION_GROWTH_SHARE, MISSION_GROWTH_LEAST;
+    public static final ModConfigSpec.BooleanValue PETS;
+    public static final ModConfigSpec.DoubleValue PET_MINUTES;
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.DoubleValue STARTING_REIRYOKU;
@@ -6189,6 +6191,17 @@ public final class BleachConfig {
                 .comment("The same, but once nothing of the kind is left near the soul: the next then comes this soon after the last came,"
                         + " if that is sooner. A Menos always takes tear_seconds.")
                 .defineInRange("next_seconds", 20, 0, 3_600);
+        builder.pop();
+
+        builder.push("pets");
+        PETS = builder
+                .comment("Whether little spirits may be made friends with and come along. Off, those a player has wait at home.")
+                .define("enabled", true);
+        PET_MINUTES = builder
+                .comment("A wild little spirit shows itself near a soul that sees spirits about once in this many minutes, as long as"
+                        + " it has no friend of a kind that lives there; three times as often for one that has none at all. Not with"
+                        + " mob spawning off. 0 for never.")
+                .defineInRange("wild_minutes", 6.0, 0.0, 100_000.0);
         builder.pop();
 
         builder.push("xcution");

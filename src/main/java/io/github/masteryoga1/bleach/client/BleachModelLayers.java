@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
+import io.github.masteryoga1.bleach.pet.PetKind;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -42,6 +43,9 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation KUSHANADA = layer("kushanada");
     public static final ModelLayerLocation HELL_HOOK = layer("hell_hook");
     public static final ModelLayerLocation HELL_BUTTERFLY = layer("hell_butterfly");
+    /** The little spirits, by kind (see {@link SpiritPetModel}). */
+    public static final Map<PetKind, ModelLayerLocation> SPIRIT_PETS = Stream.of(PetKind.values())
+            .collect(Collectors.toUnmodifiableMap(Function.identity(), kind -> layer("spirit_pet_" + kind.getSerializedName())));
     public static final ModelLayerLocation KONJIKI = layer("konjiki");
     public static final ModelLayerLocation MYOO = layer("myoo");
     public static final ModelLayerLocation GRAND_FISHER = layer("grand_fisher");
@@ -220,6 +224,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(KUSHANADA, KushanadaModel::createLayer);
         event.registerLayerDefinition(HELL_HOOK, HellHookRenderer::createLayer);
         event.registerLayerDefinition(HELL_BUTTERFLY, HellButterflyModel::createLayer);
+        SPIRIT_PETS.forEach((kind, layer) -> event.registerLayerDefinition(layer, () -> SpiritPetModel.createLayer(kind)));
         event.registerLayerDefinition(KONJIKI, KonjikiModel::createLayer);
         event.registerLayerDefinition(MYOO, MyooModel::createLayer);
         event.registerLayerDefinition(GRAND_FISHER, GrandFisherModel::createBodyLayer);

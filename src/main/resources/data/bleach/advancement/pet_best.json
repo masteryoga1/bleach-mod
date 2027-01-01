@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:pet",
+  "display": {
+    "icon": {
+      "id": "minecraft:pink_petals"
+    },
+    "title": {
+      "translate": "advancements.bleach.pet_best.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.pet_best.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "pet_best": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "pet_best"
+      }
+    }
+  }
+}

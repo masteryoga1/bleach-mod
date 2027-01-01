@@ -133,6 +133,7 @@ import io.github.masteryoga1.bleach.entity.SoulCopy;
 import io.github.masteryoga1.bleach.entity.SoulKing;
 import io.github.masteryoga1.bleach.entity.Sphere;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.entity.SplitStaff;
 import io.github.masteryoga1.bleach.entity.SpunBlade;
 import io.github.masteryoga1.bleach.entity.Starrk;
@@ -1645,6 +1646,17 @@ public final class ModEntities {
                     .clientTrackingRange(4)
                     .updateInterval(2)
                     .build(BleachMod.id("hell_butterfly").toString()));
+
+    /** A little spirit, wild or a player's: no creature, and never saved, as what one is lives with its friend. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SpiritPet>> SPIRIT_PET =
+            ENTITY_TYPES.register("spirit_pet", () -> EntityType.Builder
+                    .<SpiritPet>of(SpiritPet::new, MobCategory.MISC)
+                    .sized(0.5F, 0.6F)
+                    .noSave()
+                    .fireImmune()
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build(BleachMod.id("spirit_pet").toString()));
 
     /** Little Nel, and Pesche and Dondochakka who look after her: spirits, never saved ({@link io.github.masteryoga1.bleach.world.EndlessTag}). */
     public static final DeferredHolder<EntityType<?>, EntityType<NelFriend>> NEL = nelFriend("nel", 0.5F, 1.05F, 0.85F);

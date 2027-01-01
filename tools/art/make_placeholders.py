@@ -30,6 +30,7 @@ import furniture  # noqa: E402
 import gui  # noqa: E402
 import hollows  # noqa: E402
 import people  # noqa: E402
+import pets  # noqa: E402
 import trophies  # noqa: E402
 from paint import CLEAR, Canvas, faces  # noqa: E402
 
@@ -11529,6 +11530,7 @@ TEXTURES.update(blocks.TEXTURES)
 TEXTURES.update(furniture.TEXTURES)
 TEXTURES.update(gui.TEXTURES)
 TEXTURES.update(hollows.TEXTURES)
+TEXTURES.update(pets.TEXTURES)
 TEXTURES.update(trophies.TEXTURES)
 
 
