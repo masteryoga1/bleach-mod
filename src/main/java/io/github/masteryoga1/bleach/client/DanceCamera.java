@@ -123,7 +123,9 @@ final class DanceCamera {
     static void onAngles(ViewportEvent.ComputeCameraAngles event) {
         if (on && event.getCamera().getEntity() == Minecraft.getInstance().player && event.getCamera().isDetached()) {
             event.setYaw(event.getYaw() + Mth.lerp((float) event.getPartialTick(), swingBefore, swing));
-            event.setPitch(event.getPitch() - Mth.lerp((float) event.getPartialTick(), liftBefore, lift));
+            // While it still comes down from a lift, a quick look up must not take it over its player's head.
+            float own = event.getPitch();
+            event.setPitch(Math.max(own - Mth.lerp((float) event.getPartialTick(), liftBefore, lift), Math.min(own, HIGHEST - RAISED)));
         }
     }
 

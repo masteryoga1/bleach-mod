@@ -605,9 +605,11 @@ public final class RideTests {
         body.tickCount = 20;
         body.move(MoverType.SELF, new Vec3(0.01, 0.0, 0.0));
         helper.assertTrue(TestPlayers.actionBar(player).stream().anyMatch(line -> GateTests.says(line, "message.bleach.ride.portal", -1)), "the rider is not told");
-        helper.assertTrue(player.getVehicle() == body && player.level() == helper.getLevel(), "the portal took it");
-        Rides.putAway(player);
-        helper.succeed();
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(player.getVehicle() == body && body.isAlive() && player.level() == helper.getLevel(), "the portal took it");
+            Rides.putAway(player);
+            helper.succeed();
+        });
     }
 
     /** It comes down on this from three blocks up. */

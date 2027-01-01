@@ -100,7 +100,8 @@ public final class Fishing {
             item.setDeltaMovement(Vec3.ZERO);
             item.setNoPickUpDelay();
         }
-        if (player.getInventory().getFreeSlot() >= 0 || player.getInventory().getSlotWithRemainingSpace(stack) >= 0) {
+        int beside = player.getInventory().getSlotWithRemainingSpace(stack);
+        if (player.getInventory().getFreeSlot() >= 0 || beside >= 0 && player.getInventory().getItem(beside).getCount() + stack.getCount() <= stack.getMaxStackSize()) {
             // It is who pulled it out that gets it, not a friend it flies past, nor that one's fox.
             item.setTarget(player.getUUID());
         }
