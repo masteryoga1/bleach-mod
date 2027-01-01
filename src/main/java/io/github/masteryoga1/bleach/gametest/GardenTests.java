@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.block.LotusBlock;
 import io.github.masteryoga1.bleach.block.RakedSandBlock;
 import io.github.masteryoga1.bleach.block.RedBridgeBlock;
 import io.github.masteryoga1.bleach.block.RicePlantBlock;
+import io.github.masteryoga1.bleach.block.SteppingStoneBlock;
 import io.github.masteryoga1.bleach.block.WisteriaBlossomsBlock;
 import io.github.masteryoga1.bleach.entity.Koi;
 import io.github.masteryoga1.bleach.garden.Bonsai;
@@ -45,6 +46,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
@@ -54,10 +56,13 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -545,5 +550,74 @@ public final class GardenTests {
         }
         helper.assertTrue(Milestones.has(player, Milestones.GARDEN_ALL) && Garden.had(player) == 16, "no master after all of them");
         helper.succeed();
+    }
+
+    /** A shallow pond that freezes does the koi in it no harm. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void koiSleepInTheIce(GameTestHelper helper) {
+        dig(helper);
+        Koi koi = koi(helper, KoiColour.SHOWA, 4.5);
+        koi.setAirSupply(20);
+        BlockPos.betweenClosed(SPOT.offset(-1, 0, -1), SPOT.offset(1, 0, 1)).forEach(at -> helper.setBlock(at, Blocks.ICE));
+        helper.runAfterDelay(160, () -> {
+            helper.assertTrue(koi.isAlive() && koi.getHealth() == koi.getMaxHealth(), "in the ice it has " + koi.getHealth() + " of its health");
+            BlockPos.betweenClosed(SPOT.offset(-1, 0, -1), SPOT.offset(1, 0, 1)).forEach(at -> helper.setBlock(at, Blocks.WATER));
+        });
+        helper.runAfterDelay(220, () -> {
+            helper.assertTrue(koi.isAlive() && koi.isInWater() && koi.getHealth() == koi.getMaxHealth(), "after the thaw it has " + koi.getHealth() + " at " + koi.position());
+            koi.discard();
+            clear(helper);
+            helper.succeed();
+        });
+    }
+
+    /** A dispenser lets a koi out of its bucket, as it does any fish. */
+    @GameTest(template = "field")
+    public static void aDispenserLetsAKoiOut(GameTestHelper helper) {
+        dig(helper);
+        helper.setBlock(SPOT, Blocks.AIR);
+        BlockPos up = SPOT.above();
+        helper.setBlock(up, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.DOWN));
+        DispenserBlockEntity dispenser = helper.getBlockEntity(up);
+        dispenser.setItem(0, new ItemStack(ModItems.KOI_BUCKET.get()));
+        helper.setBlock(up.above(), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getEntities(ModEntities.KOI.get()).size() == 1 && dispenser.getItem(0).is(Items.BUCKET) && helper.getBlockState(SPOT).is(Blocks.WATER), "there are " + helper.getEntities(ModEntities.KOI.get()).size() + " koi, and in it is " + dispenser.getItem(0));
+            helper.getEntities(ModEntities.KOI.get()).forEach(Koi::discard);
+            helper.setBlock(up.above(), Blocks.AIR);
+            clear(helper);
+        });
+    }
+
+    /** What walks finds its way over a bridge, and over stones in the water, and round a lantern. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void animalsWalkOverTheBridge(GameTestHelper helper) {
+        // A ditch too deep to get out of, from wall to wall.
+        for (BlockPos at : BlockPos.betweenClosed(0, 2, 0, 8, 4, 8)) {
+            boolean ditch = at.getX() >= 3 && at.getX() <= 5;
+            helper.setBlock(at, at.getY() == 4 || ditch ? Blocks.AIR : Blocks.STONE);
+        }
+        for (int x = 2; x <= 6; x++) {
+            BlockPos at = new BlockPos(x, 4, 4);
+            helper.getLevel().setBlockAndUpdate(helper.absolutePos(at), Block.updateFromNeighbourShapes(ModBlocks.RED_BRIDGE.get().defaultBlockState().setValue(RedBridgeBlock.AXIS, Direction.Axis.X), helper.getLevel(), helper.absolutePos(at)));
+        }
+        Pig pig = helper.spawn(EntityType.PIG, new Vec3(1.5, 4.0, 4.5));
+        pig.goalSelector.removeAllGoals(goal -> true);
+        BlockPos there = helper.absolutePos(new BlockPos(7, 4, 4));
+        helper.onEachTick(() -> {
+            if (pig.getNavigation().isDone()) {
+                pig.getNavigation().moveTo(there.getX() + 0.5, there.getY(), there.getZ() + 0.5, 1.2);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pig.distanceToSqr(Vec3.atBottomCenterOf(there)) < 1.5, "it is at " + helper.relativeVec(pig.position()));
+            pig.discard();
+            for (Block block : List.of(ModBlocks.STONE_LANTERN.get(), ModBlocks.BAMBOO_FOUNTAIN.get(), ModBlocks.BONSAI.get(Bonsai.PINE).get())) {
+                helper.assertFalse(block.defaultBlockState().isPathfindable(PathComputationType.LAND), block + " is walked through");
+            }
+            BlockState stone = ModBlocks.STEPPING_STONE.get().defaultBlockState();
+            helper.assertTrue(stone.isPathfindable(PathComputationType.LAND) && !stone.setValue(SteppingStoneBlock.WATERLOGGED, true).isPathfindable(PathComputationType.LAND), "stones are no steps");
+            BlockPos.betweenClosed(0, 2, 0, 8, 4, 8).forEach(at -> helper.setBlock(at, Blocks.AIR));
+        });
     }
 }

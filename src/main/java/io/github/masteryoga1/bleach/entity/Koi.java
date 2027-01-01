@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -184,8 +185,32 @@ public final class Koi extends AbstractFish {
         return false;
     }
 
+    /** Whether the pond has frozen about it. */
+    private boolean isIced() {
+        return level().getBlockState(BlockPos.containing(getX(), getEyeY(), getZ())).is(BlockTags.ICE);
+    }
+
+    /** It sleeps in the ice till that melts, and takes no harm. */
+    @Override
+    public boolean isInWall() {
+        return super.isInWall() && !isIced();
+    }
+
+    @Override
+    protected void handleAirSupply(int left) {
+        if (isIced()) {
+            setAirSupply(getMaxAirSupply());
+        } else {
+            super.handleAirSupply(left);
+        }
+    }
+
     @Override
     public void aiStep() {
+        if (isIced()) {
+            // Else it flops about in there.
+            verticalCollision = false;
+        }
         super.aiStep();
         if (level().isClientSide) {
             return;

@@ -48,9 +48,11 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ColorRGBA;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ColoredFallingBlock;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
@@ -368,6 +370,8 @@ public final class ModBlocks {
     /** Lets fire take the paper, cloth and straw blocks and what grows, with vanilla's odds for their kin, and a flower pot the saplings. Run on the main thread. */
     public static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            // As it does with any fish in a bucket.
+            DispenserBlock.registerBehavior(ModItems.KOI_BUCKET.get(), DispenserBlock.DISPENSER_REGISTRY.get(Items.COD_BUCKET));
             FireBlock fire = (FireBlock) Blocks.FIRE;
             // Paper and cloth catch and burn as wool does; straw as a hay bale does.
             fire.setFlammable(SHOJI.get(), 30, 60);

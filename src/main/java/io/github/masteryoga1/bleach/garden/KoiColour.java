@@ -25,8 +25,9 @@ public enum KoiColour {
     /** Gold all over. */
     OGON(1);
 
-    /** Of two that differ, every other young one is the kind named here; else it is like one of the two, or, one time in eight, whatever luck brings. */
-    private static final List<Pair> PAIRS = List.of(new Pair(Set.of(KOHAKU, SHOWA), SANKE), new Pair(Set.of(KOHAKU, PLATINUM), TANCHO), new Pair(Set.of(SHOWA, PLATINUM), ASAGI), new Pair(Set.of(GOLDFISH, PLATINUM), OGON));
+    /** Of two common ones that differ, every other young one is the kind named here; else it is like one of the two, or, one time in eight, whatever luck brings. */
+    private static final List<Pair> PAIRS = List.of(new Pair(Set.of(KOHAKU, SHOWA), SANKE), new Pair(Set.of(KOHAKU, PLATINUM), TANCHO), new Pair(Set.of(SHOWA, PLATINUM), ASAGI), new Pair(Set.of(GOLDFISH, PLATINUM), OGON),
+            new Pair(Set.of(GOLDFISH, KOHAKU), TANCHO), new Pair(Set.of(GOLDFISH, SHOWA), SANKE));
     private static final int LUCK = 8;
     private static final int ALL = Arrays.stream(values()).mapToInt(colour -> colour.share).sum();
 

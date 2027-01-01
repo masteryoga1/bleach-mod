@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -34,14 +35,15 @@ public final class RedBridgeBlock extends Block implements SimpleWaterloggedBloc
     public static final BooleanProperty LEFT = BooleanProperty.create("left"), RIGHT = BooleanProperty.create("right");
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final int STEPS = 4;
-    private final VoxelShape[] seen, walked;
+    private final VoxelShape[] seen, walked, boards;
 
     public RedBridgeBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(AXIS, Direction.Axis.Z).setValue(FRONT, false).setValue(BACK, false).setValue(LEFT, true).setValue(RIGHT, true).setValue(WATERLOGGED, false));
-        seen = shapes(9.0);
-        // None falls off by stepping over.
-        walked = shapes(16.0);
+        seen = shapes(9.0, 1.5);
+        // None falls off by stepping over, and a pig or a cow fits in between.
+        walked = shapes(16.0, 0.5);
+        boards = shapes(0.0, 0.0);
     }
 
     @Override
@@ -58,8 +60,8 @@ public final class RedBridgeBlock extends Block implements SimpleWaterloggedBloc
         return state.getValue(AXIS) == Direction.Axis.Z ? Direction.NORTH : Direction.WEST;
     }
 
-    /** One shape for each way a piece can be, its handrails so high over the boards. */
-    private VoxelShape[] shapes(double rail) {
+    /** One shape for each way a piece can be, its handrails so high over the boards and so thick. */
+    private VoxelShape[] shapes(double rail, double thick) {
         VoxelShape[] shapes = new VoxelShape[32];
         for (int i = 0; i < shapes.length; i++) {
             BlockState state = defaultBlockState().setValue(AXIS, (i & 16) == 0 ? Direction.Axis.Z : Direction.Axis.X).setValue(FRONT, (i & 1) != 0).setValue(BACK, (i & 2) != 0).setValue(LEFT, (i & 4) != 0).setValue(RIGHT, (i & 8) != 0);
@@ -69,11 +71,11 @@ public final class RedBridgeBlock extends Block implements SimpleWaterloggedBloc
                 // Steps are counted from the front.
                 double top = state.getValue(FRONT) == state.getValue(BACK) ? 8.0 : 2.0 * (state.getValue(FRONT) ? STEPS - step : step + 1);
                 shape = Shapes.or(shape, turned(front, 0.0, top - 2.0, 4.0 * step, 16.0, top, 4.0 * step + 4.0));
-                if (state.getValue(LEFT)) {
-                    shape = Shapes.or(shape, turned(front, 0.0, top, 4.0 * step, 1.5, top + rail, 4.0 * step + 4.0));
+                if (rail > 0.0 && state.getValue(LEFT)) {
+                    shape = Shapes.or(shape, turned(front, 0.0, top, 4.0 * step, thick, top + rail, 4.0 * step + 4.0));
                 }
-                if (state.getValue(RIGHT)) {
-                    shape = Shapes.or(shape, turned(front, 14.5, top, 4.0 * step, 16.0, top + rail, 4.0 * step + 4.0));
+                if (rail > 0.0 && state.getValue(RIGHT)) {
+                    shape = Shapes.or(shape, turned(front, 16.0 - thick, top, 4.0 * step, 16.0, top + rail, 4.0 * step + 4.0));
                 }
             }
             shapes[i] = shape.optimize();
@@ -95,9 +97,16 @@ public final class RedBridgeBlock extends Block implements SimpleWaterloggedBloc
         return seen[index(state)];
     }
 
+    /** Who looks for a way asks for nobody, and takes the top of what is told for the ground: that is the boards, not the handrails. */
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return walked[index(state)];
+        return (context == CollisionContext.empty() ? boards : walked)[index(state)];
+    }
+
+    /** One walks over it, not through it. */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return type != PathComputationType.LAND && super.isPathfindable(state, type);
     }
 
     /** It runs the way one looks, or as the bridge it is set to. */
