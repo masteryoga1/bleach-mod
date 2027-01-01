@@ -450,17 +450,28 @@ public final class PetTests {
     }
 
     /** One that carries a ball lets go of it for another, and goes home without one: that is in its friend's bag then. */
-    @GameTest(template = "field", timeoutTicks = 300)
+    @GameTest(template = "field", timeoutTicks = 800)
     public static void noBallIsLost(GameTestHelper helper) {
         ServerPlayer player = FriendsTests.soul(helper, 2.5, 7.5);
         SpiritPet body = along(helper, player, PetKind.FOX, 1);
+        // It hides from any fight within ten blocks, be it the next test's, and forgets its ball over that: then it is thrown anew.
+        boolean[] hid = {false};
+        ItemEntity[] thrown = {null};
+        helper.onEachTick(() -> {
+            if (hid[0] && !body.isShy() && !body.isRemoved() && thrown[0].isAlive() && !thrown[0].isPassenger()) {
+                body.fetch(thrown[0]);
+            }
+            hid[0] = body.isShy();
+        });
         ItemEntity ball = item(helper, ModItems.TEMARI.get());
+        thrown[0] = ball;
         helper.assertTrue(body.fetch(ball), "it does not play");
         ItemEntity other = item(helper, ModItems.TEMARI.get());
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ball.getVehicle() == body, "it has no ball")).thenExecute(() -> {
             ServerPlayer thief = FriendsTests.soul(helper, 9.5, 12.5);
             ball.playerTouch(thief);
             helper.assertTrue(ball.isAlive() && thief.getInventory().countItem(ModItems.TEMARI.get()) == 0, "another took it out of its mouth");
+            thrown[0] = other;
             helper.assertTrue(body.fetch(other) && !ball.isPassenger() && ball.isAlive(), "the first ball is stuck in its mouth");
             ball.playerTouch(thief);
             helper.assertTrue(ball.isRemoved() && thief.getInventory().countItem(ModItems.TEMARI.get()) == 1, "a ball that lies there is kept from others");

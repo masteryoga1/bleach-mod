@@ -97,11 +97,12 @@ public final class Festival {
 
     /**
      * A hand held out to a stall gets there past another player who stands before it, unless it does something to that one: an offer
-     * made or accepted comes first, as this is asked last, and a cube that shuts others in is let be. On both sides, so that what is in the hand is not used too.
+     * made or accepted comes first, as this is asked last, and a cube that shuts others in is let be, in either hand. On both sides,
+     * so that what is in the hand is not used too.
      */
     private static void reachPast(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
-        if (event.getHand() != InteractionHand.MAIN_HAND || player.isSpectator() || !(event.getTarget() instanceof Player) || player.getMainHandItem().is(ModItems.CAJA_NEGACION)) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || player.isSpectator() || !(event.getTarget() instanceof Player) || player.isHolding(ModItems.CAJA_NEGACION.get())) {
             return;
         }
         FestivalProp stall = FestivalProp.behindOthers(player, false);
