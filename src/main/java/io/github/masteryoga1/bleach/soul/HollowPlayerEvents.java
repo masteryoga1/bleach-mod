@@ -2,9 +2,12 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.entity.Hollow;
+import io.github.masteryoga1.bleach.entity.HuntMark;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -98,16 +101,16 @@ public final class HollowPlayerEvents {
     /**
      * Right-click wearing of armour a Hollow's hide refuses. The armour slots already refuse it (see
      * LivingEntityMixin); in the off hand, this would otherwise swap the two hands. A mindless Gillian
-     * cannot use any item.
+     * cannot use any item but the map of a treasure hunt.
      */
     private static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         Player player = event.getEntity();
-        if (refusedMindless(player)) {
+        ItemStack stack = event.getItemStack();
+        if (!mayWorkWith(stack) && refusedMindless(player)) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
             return;
         }
-        ItemStack stack = event.getItemStack();
         Equipable equipable = Equipable.get(stack);
         if (equipable != null && HollowPlayerLogic.refusesArmour(player, stack, equipable.getEquipmentSlot())) {
             event.setCanceled(true);
@@ -136,7 +139,7 @@ public final class HollowPlayerEvents {
      * works levers and opens chests, as it can do nothing else anyway.
      */
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!event.getItemStack().isEmpty() && refusedMindless(event.getEntity())) {
+        if (!event.getItemStack().isEmpty() && !mayWorkWith(event.getItemStack()) && refusedMindless(event.getEntity())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
         }
@@ -165,9 +168,14 @@ public final class HollowPlayerEvents {
         }
     }
 
-    /** Whether even a mindless Gillian may deal with this one: those who can make it a soul again. */
+    /** Whether even a mindless Gillian may deal with this one: those who can make it a soul again, and what is no creature but there to play with. */
     private static boolean mayDealWith(Entity target) {
-        return target instanceof ShinigamiNpc || target instanceof KisukeUrahara;
+        return target instanceof ShinigamiNpc || target instanceof KisukeUrahara || target instanceof HuntMark || target instanceof FestivalProp;
+    }
+
+    /** Whether even a mindless Gillian may use this: a treasure hunt is for everybody. */
+    private static boolean mayWorkWith(ItemStack stack) {
+        return stack.is(ModItems.TREASURE_MAP);
     }
 
     /** A click on a particular part of a creature (an armour stand's slots, for one): as {@link #onEntityInteract}. */

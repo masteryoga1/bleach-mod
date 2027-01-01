@@ -19,6 +19,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import java.util.ArrayList;
@@ -45,6 +46,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -148,6 +151,12 @@ public final class HuntTests {
                 from = next.at();
             }
             helper.assertTrue(Hunts.next(level, HuntLand.TOWN, from, been, true, random) == null, "there is a place more than there are");
+            // Steps from outside never lead into it, among its fences and up onto its roofs.
+            BlockPos outside = corner.offset(KarakuraPlan.SIZE + 20, 2, 80);
+            for (int i = 0; i < 20; i++) {
+                HuntStop next = Hunts.next(level, HuntLand.WILD, outside, List.of(), false, random);
+                helper.assertTrue(next == null || !KarakuraTown.contains(level, next.at()), "steps lead into the town, to " + next);
+            }
         } finally {
             KarakuraTown.found(level, null);
         }
@@ -179,6 +188,14 @@ public final class HuntTests {
             ways.add(next.way());
         }
         helper.assertTrue(ways.size() == 7, "it only ever leads " + ways);
+        // A great house to the east, with a flat roof: nobody is sent up there.
+        for (BlockPos at : BlockPos.betweenClosed(from.offset(25, 7, -30), from.offset(100, 7, 30))) {
+            level.setBlock(at, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE);
+        }
+        for (int i = 0; i < 60; i++) {
+            HuntStop next = Hunts.next(level, HuntLand.WILD, from, List.of(), false, random);
+            helper.assertTrue(next != null && !level.getBlockState(next.at().below()).is(Blocks.OAK_PLANKS), "it leads onto a roof, to " + next);
+        }
         helper.succeed();
     }
 
@@ -295,6 +312,33 @@ public final class HuntTests {
             helper.assertTrue(Hunts.record(third).had() == Curio.values().length && DangaiTests.earned(third, Milestones.HUNT_ALL), "the last of the twelve was not in it");
             helper.assertTrue(third.getInventory().countItem(Items.EMERALD) == 0 && Hunts.record(third).todayOn(Hunts.record(third).day()) == BleachConfig.get(BleachConfig.HUNTS_A_DAY) + 1, "a fourth big treasure on one day");
         }).thenSucceed();
+    }
+
+    /** The open chest stays for whoever stands by it, though who has not come yet is far away or in another world. */
+    @GameTest(template = "field", skyAccess = true, timeoutTicks = 400)
+    public static void theOpenChestStaysThere(GameTestHelper helper) {
+        ServerPlayer near = soul(helper, 3.5, 3.5, SoulState.SHINIGAMI), far = soul(helper, 6.5, 3.5, SoulState.SHINIGAMI);
+        FriendsTests.team(helper, near, far);
+        Hunt hunt = Hunts.begin(near, HuntLand.WILD, at(helper, 4, 9));
+        helper.assertTrue(Hunts.call(near) == null && Hunts.join(far, near) == null, "the friend did not come");
+        var run = helper.startSequence();
+        for (int note = 1; note < Hunt.STOPS; note++) {
+            int next = note;
+            run = run.thenWaitUntil(() -> GateTests.patiently(helper, hunt.mark() != null, "nothing is there to find")).thenExecute(() -> {
+                click(near, hunt);
+                hunt.lead(at(helper, 4, 7 + next));
+            });
+        }
+        run.thenWaitUntil(() -> helper.assertTrue(hunt.mark() != null, "nothing is there to dig at")).thenExecuteFor(70, () -> {
+            if (hunt.digs() < Hunt.DIGS) {
+                click(near, hunt);
+            }
+        }).thenExecute(() -> {
+            far.moveTo(far.position().add(0.0, 0.0, 200.0));
+            click(near, hunt);
+            helper.assertTrue(hunt.opened() && Hunts.of(near) == null && Hunts.of(far) == hunt, "the chest is not open, or for the wrong one");
+        }).thenExecuteFor(30, () -> helper.assertTrue(hunt.mark() != null, "the chest is gone from under the one who opened it"))
+        .thenExecute(() -> Hunts.leave(far)).thenSucceed();
     }
 
     /** One that leaves has no more of it, and the last to leave ends it; help comes in two parts where there is a riddle. */

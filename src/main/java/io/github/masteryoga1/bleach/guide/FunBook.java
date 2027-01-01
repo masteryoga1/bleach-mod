@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
+import io.github.masteryoga1.bleach.soul.MenosBody;
 import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -114,21 +115,27 @@ public final class FunBook {
                 yield row(thing, view.has(Milestones.HUNT), Hunts.record(player).had(), Curio.values().length, Component.translatable("guide.bleach.fun.hunt.found"),
                         hunt != null ? Component.translatable("guide.bleach.fun.hunt.now", hunt.clue(), Hunt.STOPS) : not != null ? not : Component.translatable("guide.bleach.fun.hunt.here", HuntLand.at(player).title()));
             }
-            case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length) : null;
+            case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length, fog(player)) : null;
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());
             case COOK -> {
                 CookRecord record = player.getData(SoulAttachments.COOKED);
-                yield row(thing, view.has(Milestones.COOK), (int) Kitchen.menu().stream().filter(record::has).count(), Kitchen.menu().size());
+                yield row(thing, view.has(Milestones.COOK), (int) Kitchen.menu().stream().filter(record::has).count(), Kitchen.menu().size(), fog(player));
             }
-            case GARDEN -> row(thing, view.has(Milestones.GARDEN), Garden.had(player), Garden.all().size());
+            case GARDEN -> row(thing, view.has(Milestones.GARDEN), Garden.had(player), Garden.all().size(), fog(player));
             // A Hollow's hide bears no clothes.
             case CLOSET -> view.data().state() == SoulState.HOLLOW ? null : row(thing, view.has(Milestones.CLOSET), 0, 0);
-            case HOUSE -> row(thing, false, 0, 0);
+            case HOUSE -> row(thing, false, 0, 0, fog(player));
             case TROPHY -> row(thing, view.has(Milestones.TROPHY), (int) Arrays.stream(Trophy.values()).filter(trophy -> Trophies.isWon(player, trophy)).count(),
                     Trophy.values().length);
             case FRIENDS -> row(thing, view.has(Milestones.FRIENDS), 0, 0);
         };
+    }
+
+    /** What one is told of all that takes more than a bare hand, while it is a Gillian that can't think; or null. */
+    @Nullable
+    private static Component fog(ServerPlayer player) {
+        return MenosBody.mindless(player) ? Component.translatable("guide.bleach.fun.fog").withStyle(ChatFormatting.GOLD) : null;
     }
 
     private static Row row(FunThing thing, boolean done, int have, int need, @Nullable Component... notes) {
