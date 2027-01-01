@@ -13,6 +13,8 @@ public final class FestivalMark extends SavedData {
     static final long NEVER = Long.MIN_VALUE;
 
     private long began = NEVER, held = NEVER, called = NEVER;
+    /** The world's time at which the last one ended. Not saved. */
+    private long ended = NEVER;
     private boolean forced;
 
     public static FestivalMark get(ServerLevel overworld) {
@@ -73,8 +75,14 @@ public final class FestivalMark extends SavedData {
         setDirty();
     }
 
-    public void end(long day) {
+    /** Whether the last one ended so few ticks ago, by this time of the world. */
+    public boolean endedWithin(long ticks, long now) {
+        return ended != NEVER && now >= ended && now - ended < ticks;
+    }
+
+    public void end(long day, long now) {
         began = NEVER;
+        ended = now;
         forced = false;
         held = day;
         setDirty();
@@ -87,7 +95,7 @@ public final class FestivalMark extends SavedData {
 
     /** None was ever held, called or begun. For tests. */
     public void forget() {
-        began = held = called = NEVER;
+        began = held = called = ended = NEVER;
         forced = false;
         setDirty();
     }

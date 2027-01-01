@@ -5,6 +5,8 @@ import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.festival.FestivalGame.Shot;
 import io.github.masteryoga1.bleach.festival.FestivalGame.Target;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -150,6 +152,7 @@ public final class FestivalRound {
         hand.bar.removeAllPlayers();
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
         if (player != null) {
+            stall.tellPlayed(player, false);
             player.connection.send(new ClientboundClearTitlesPacket(true));
             player.displayClientMessage(Component.translatable("message.bleach.festival.game.left").withStyle(ChatFormatting.YELLOW), true);
         }
@@ -165,6 +168,9 @@ public final class FestivalRound {
         hands.forEach((id, hand) -> {
             hand.bar.removeAllPlayers();
             PLAYS.remove(id, this);
+            if (level.getServer().getPlayerList().getPlayer(id) instanceof ServerPlayer player) {
+                stall.tellPlayed(player, false);
+            }
         });
     }
 
@@ -181,6 +187,7 @@ public final class FestivalRound {
         hands.put(player.getUUID(), hand);
         write(hand, time());
         hand.bar.addPlayer(player);
+        stall.tellPlayed(player, true);
         if (FestivalStalls.isNew(player, game)) {
             player.sendSystemMessage(Component.translatable("message.bleach.festival.game.how." + game.key()).withStyle(ChatFormatting.YELLOW));
         }
@@ -309,7 +316,9 @@ public final class FestivalRound {
         stop();
         boolean together = hands.values().stream().filter(hand -> hand.played).count() > 1 && hands.values().stream().anyMatch(hand -> hand.points > 0);
         String all = hands.values().stream().filter(hand -> hand.played).map(hand -> hand.name.getString() + " " + hand.points).collect(Collectors.joining(", "));
+        List<ServerPlayer> there = new ArrayList<>();
         each((player, hand) -> {
+            there.add(player);
             player.connection.send(new ClientboundClearTitlesPacket(true));
             int tickets = game.tickets(hand.points);
             int given = tickets + (together && hand.played ? 1 : 0);
@@ -326,8 +335,9 @@ public final class FestivalRound {
             if (given >= FestivalGame.MOST_TICKETS) {
                 Milestones.grant(player, Milestones.FESTIVAL_BEST + game.key());
             }
-            FestivalStalls.best(player, game, hand.points, level);
         });
+        // Of those who played together only the best one may be the night's best, whoever of them is looked at first.
+        there.stream().max(Comparator.comparingInt(this::points)).ifPresent(best -> FestivalStalls.best(best, game, points(best), level));
     }
 
     private void title(Component title, SoundEvent sound, float pitch) {

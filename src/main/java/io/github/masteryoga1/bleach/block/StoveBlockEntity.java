@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.registry.ModBlockEntities;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -37,6 +38,9 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
     public static final int COOKS = 180, FIRST_STIR = 40, TO_STIR = 30, BETWEEN = 45;
     public static final int STIRS = 3;
     private static final int HELD = 8;
+    /** How long what is done waits for its cook alone, in ticks, and how far off the cook may be meanwhile. */
+    public static final int FOR_COOK = 200;
+    private static final double ABOUT = 16.0;
     private ItemStack dish = ItemStack.EMPTY;
     private int cooked, stirs;
     private boolean stirred;
@@ -44,6 +48,8 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
     private final Map<UUID, Long> touched = new HashMap<>();
     @Nullable
     private UUID cook;
+    /** The world's time at which it was done. */
+    private long done;
 
     public StoveBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STOVE.get(), pos, state);
@@ -90,7 +96,10 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
             become(bubbles ? Phase.BUBBLES : Phase.COOKS);
             if (bubbles) {
                 sound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0F, 1.6F);
-                tell(world, Component.translatable("message.bleach.kitchen.now"), ChatFormatting.AQUA);
+                // Who has had a spoon in this pot hears of it as well as the cook.
+                Component now = Component.translatable("message.bleach.kitchen.now");
+                tell(world, now, ChatFormatting.AQUA);
+                touched.keySet().stream().filter(id -> !id.equals(cook)).map(id -> about(world, id)).filter(Objects::nonNull).forEach(friend -> say(friend, now, ChatFormatting.AQUA));
             }
         }
         if (!bubbles(cooked)) {
@@ -126,6 +135,7 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
         if (yummy) {
             dish.set(ModComponents.YUMMY, true);
         }
+        done = world.getGameTime();
         become(Phase.READY);
         sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.0F, 1.2F);
         sparkle(yummy ? ParticleTypes.HEART : ParticleTypes.WAX_OFF, 8);
@@ -145,8 +155,37 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
         return player;
     }
 
-    /** Hands over what is done, into an empty hand if there is one. */
+    /** This player while it is near the stove, or null. */
+    @Nullable
+    private ServerPlayer about(ServerLevel world, @Nullable UUID id) {
+        return id != null && world.getPlayerByUUID(id) instanceof ServerPlayer player && player.isAlive() && player.distanceToSqr(worldPosition.getCenter()) <= ABOUT * ABOUT ? player : null;
+    }
+
+    /** Tells this player that it cannot cook here, since another does: who, and what. Nothing for the cook itself. */
+    public void tellBusy(ServerPlayer player) {
+        if (!dish.isEmpty() && !player.getUUID().equals(cook)) {
+            say(player, Component.translatable("message.bleach.kitchen.busy" + (phase() == Phase.READY ? ".done" : ""), cookName(player.serverLevel()), dish.getHoverName()), ChatFormatting.YELLOW);
+        }
+    }
+
+    private Component cookName(ServerLevel world) {
+        ServerPlayer player = cook == null ? null : world.getServer().getPlayerList().getPlayer(cook);
+        return player == null ? Component.translatable("message.bleach.kitchen.somebody") : player.getDisplayName();
+    }
+
+    /**
+     * Hands over what is done, into an empty hand if there is one. For its first seconds it is for its cook alone, if that one is about:
+     * a friend who stirs along, and clicks once too often, would have it else.
+     */
     void serve(ServerPlayer player) {
+        ServerPlayer owner = player.getUUID().equals(cook) ? null : about(player.serverLevel(), cook);
+        if (owner != null && player.level().getGameTime() - done < FOR_COOK) {
+            tellBusy(player);
+            return;
+        }
+        if (owner != null) {
+            say(owner, Component.translatable("message.bleach.kitchen.taken", player.getDisplayName(), dish.getHoverName()), ChatFormatting.YELLOW);
+        }
         ItemStack made = dish;
         clearContent();
         become(Phase.IDLE);
@@ -198,6 +237,7 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
         tag.putInt("cooked", cooked);
         tag.putInt("stirs", stirs);
         tag.putBoolean("stirred", stirred);
+        tag.putLong("done", done);
         if (cook != null) {
             tag.putUUID("cook", cook);
         }
@@ -210,6 +250,7 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
         cooked = tag.getInt("cooked");
         stirs = tag.getInt("stirs");
         stirred = tag.getBoolean("stirred");
+        done = tag.getLong("done");
         cook = tag.hasUUID("cook") ? tag.getUUID("cook") : null;
     }
 
