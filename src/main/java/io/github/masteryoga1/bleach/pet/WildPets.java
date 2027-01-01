@@ -34,8 +34,8 @@ public final class WildPets {
     /** How near the soul one shows itself, how far over or under it, and how long after it came into the game at the least. */
     private static final double NEAREST = 8.0, FURTHEST = 16.0;
     private static final int RISE = 5, TRIES = 12, SETTLED = 600;
-    /** How near another wild one keeps the next away. */
-    private static final double APART = 64.0;
+    /** How near another wild one keeps the next away, and how near others are told of one. */
+    private static final double APART = 64.0, TOLD = 32.0;
 
     private WildPets() {
     }
@@ -79,13 +79,19 @@ public final class WildPets {
         PetKind kind = kinds.get(player.getRandom().nextInt(kinds.size()));
         SpiritPet pet = spot == null ? null : SpiritPet.loose(level, kind, spot);
         if (pet != null) {
-            Component where = Component.translatable(ShinigamiLogic.compassKey(spot.x - player.getX(), spot.z - player.getZ()));
-            if (Pets.record(player).kinds().isEmpty()) {
-                player.sendSystemMessage(Pets.words("near", kind.title(), where, kind.snack().getDescription()).withStyle(ChatFormatting.LIGHT_PURPLE));
-            } else {
-                Pets.say(player, Pets.words("near.again", kind.title(), where).withStyle(ChatFormatting.LIGHT_PURPLE));
-            }
+            // Whoever is with that soul may make friends with it as well.
+            level.players().stream().filter(soul -> soul == player || soul.distanceToSqr(spot) < TOLD * TOLD && Pets.mayBeWith(soul) && !Pets.record(soul).has(kind))
+                    .forEach(soul -> tell(soul, kind, spot));
         }
         return pet;
+    }
+
+    private static void tell(ServerPlayer soul, PetKind kind, Vec3 spot) {
+        Component where = Component.translatable(ShinigamiLogic.compassKey(spot.x - soul.getX(), spot.z - soul.getZ()));
+        if (Pets.record(soul).kinds().isEmpty()) {
+            soul.sendSystemMessage(Pets.words("near", kind.title(), where, kind.snack().getDescription()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        } else {
+            Pets.say(soul, Pets.words("near.again", kind.title(), where).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
     }
 }
