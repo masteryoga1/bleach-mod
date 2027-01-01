@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_boots"
+    },
+    "title": {
+      "translate": "advancements.bleach.race.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.race.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "race": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "race"
+      }
+    }
+  }
+}

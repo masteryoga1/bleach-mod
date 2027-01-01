@@ -1,13 +1,17 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
-import io.github.masteryoga1.bleach.command.RaceCommand;
+import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.race.RaceMedal;
 import io.github.masteryoga1.bleach.race.RacePlan;
 import io.github.masteryoga1.bleach.race.RaceRecord;
+import io.github.masteryoga1.bleach.race.RaceScores;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.FlashStep;
 import io.github.masteryoga1.bleach.soul.Race;
+import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.RaceStep;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -17,6 +21,7 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -123,8 +128,30 @@ public final class RaceTests {
     public static void theBestTimesAreKept(GameTestHelper helper) {
         RaceRecord record = RaceRecord.NONE.done(RaceTrack.ROOFS, 70_000).done(RaceTrack.ROOFS, 65_010).done(RaceTrack.ROOFS, 80_000).done(RaceTrack.TOWERS, 90_000);
         helper.assertTrue(record.best(RaceTrack.ROOFS) == 65_010 && record.best(RaceTrack.TOWERS) == 90_000 && record.best(RaceTrack.DUNES) == -1 && record.races() == 4, "the record is " + record);
+        // Each medal has its prize once, whatever comes after it.
+        int gold = RaceTrack.ROOFS.limit(RaceMedal.GOLD);
+        helper.assertTrue(record.medal(RaceTrack.ROOFS) == RaceMedal.GOLD && record.medal(RaceTrack.DUNES) == null && record.due(RaceTrack.ROOFS).size() == 3 && record.due(RaceTrack.DUNES).isEmpty()
+                && RaceRecord.NONE.done(RaceTrack.ROOFS, gold + 1).due(RaceTrack.ROOFS).equals(List.of(RaceMedal.BRONZE, RaceMedal.SILVER)) && record.paid().due(RaceTrack.ROOFS).isEmpty()
+                && RaceRecord.NONE.done(RaceTrack.ROOFS, gold + 1).paid().done(RaceTrack.ROOFS, gold).due(RaceTrack.ROOFS).equals(List.of(RaceMedal.GOLD)), "the medals of " + record);
+        for (RaceTrack track : RaceTrack.values()) {
+            helper.assertTrue(track.limit(RaceMedal.GOLD) < track.limit(RaceMedal.SILVER) && track.limit(RaceMedal.SILVER) < track.limit(RaceMedal.BRONZE) && RaceMedal.of(track, -1) == null
+                    && RaceMedal.after(track, -1) == RaceMedal.BRONZE && RaceMedal.after(track, 1) == null && RaceMedal.after(track, track.limit(RaceMedal.SILVER)) == RaceMedal.GOLD, track + " has odd medals");
+        }
+        record = record.paid();
         helper.assertTrue(RaceRecord.CODEC.parse(NbtOps.INSTANCE, RaceRecord.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow()).getOrThrow().equals(record)
                 && RaceRecord.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).getOrThrow().equals(RaceRecord.NONE), "the record is not kept");
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        RaceScores scores = new RaceScores();
+        helper.assertTrue(scores.enter(RaceTrack.DUNES, a, "A", 90_000) == 1 && scores.enter(RaceTrack.DUNES, b, "B", 95_000) == 2 && scores.enter(RaceTrack.DUNES, a, "A", 90_000) == 0
+                && scores.enter(RaceTrack.DUNES, b, "B", 80_000) == 1 && scores.best(RaceTrack.DUNES).size() == 2 && scores.best(RaceTrack.ROOFS).isEmpty(), "the list is " + scores.best(RaceTrack.DUNES));
+        for (int each = 0; each < 20; each++) {
+            scores.enter(RaceTrack.DUNES, UUID.randomUUID(), "N", 70_000 - each);
+        }
+        CompoundTag saved = scores.save(new CompoundTag(), helper.getLevel().registryAccess()), wrong = new CompoundTag();
+        wrong.putString("soul", "nobody");
+        saved.getList("dunes", 10).add(wrong);
+        List<RaceScores.Score> read = RaceScores.load(saved, helper.getLevel().registryAccess()).best(RaceTrack.DUNES);
+        helper.assertTrue(read.equals(scores.best(RaceTrack.DUNES)) && read.size() == RaceScores.KEPT && read.getFirst().time() == 69_981 && scores.enter(RaceTrack.DUNES, a, "A", 89_000) == 0, "saved as " + read);
         helper.succeed();
     }
 
@@ -138,13 +165,14 @@ public final class RaceTests {
         one.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 9000, 3));
         one.setHealth(7.0F);
         float most = SoulLogic.get(one).maxReiryoku();
+        int learnt = SoulLogic.get(one).xp(Stat.HOHO) + 1000 * SoulLogic.get(one).level(Stat.HOHO), points = one.totalExperience;
         Vec3 from = one.position();
         RaceTrack track = RaceTrack.ROOFS;
         BooleanSupplier runs = runner(one, track.length());
         helper.startSequence().thenExecute(() -> {
             helper.assertTrue(!Race.go(one) && !Race.again(one) && Race.of(one) == null, "it is in none yet");
-            helper.assertTrue(RaceCommand.start(one, track, false) == null && Race.of(one) != null && one.level().dimension() == BleachWorlds.DIGITAL_SPACE && Race.isThere(one) && Duel.isGuest(one), "no race: " + Race.refusal(one));
-            helper.assertTrue(RaceCommand.start(one, track, false) != null && Duel.refusal(one) != null && Race.open().stream().noneMatch(race -> race == Race.of(one)), "it may do something else as well");
+            helper.assertTrue(RacePage.start(one, track, false) == null && Race.of(one) != null && one.level().dimension() == BleachWorlds.DIGITAL_SPACE && Race.isThere(one) && Duel.isGuest(one), "no race: " + Race.refusal(one));
+            helper.assertTrue(RacePage.start(one, track, false) != null && Duel.refusal(one) != null && Race.open().stream().noneMatch(race -> race == Race.of(one)), "it may do something else as well");
             helper.assertTrue(one.getHealth() == one.getMaxHealth() && one.getInventory().countItem(Items.APPLE) == 0 && !one.hasEffect(MobEffects.MOVEMENT_SPEED) && one.getItemBySlot(EquipmentSlot.FEET).is(Items.DIAMOND_BOOTS)
                     && one.getArmorValue() == 0 && SoulLogic.get(one).state() == SoulState.HUMAN, "it does not race as a plain body: armour " + one.getArmorValue() + ", " + SoulLogic.get(one).state());
             helper.assertTrue(one.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0 && one.getAttributeValue(Attributes.JUMP_STRENGTH) == 0.0, "it is not held");
@@ -166,13 +194,21 @@ public final class RaceTests {
             helper.assertTrue(Race.of(one).passed(one) == 1, "the first ring does not count: " + Race.of(one).passed(one));
             to(one, one.position().subtract(0.0, 40.0, 0.0));
         }).thenExecuteAfter(2, () -> helper.assertTrue(one.position().distanceTo(track.back(1)) < 3.0 && one.fallDistance < 1.0F && Race.of(one).passed(one) == 1, "it lies at " + one.position()))
+        .thenExecute(() -> FlashStep.perform(one, 1.0F, 0.0F))
+        .thenExecuteAfter(2, () -> helper.assertTrue(one.position().distanceTo(track.back(1)) < 3.0, "a step it asked for as it fell takes it down again: " + one.position()))
         .thenWaitUntil(() -> helper.assertTrue(runs.getAsBoolean() && Race.of(one).over(), "it is at " + Race.of(one).passed(one))).thenExecute(() -> {
             int time = Race.of(one).time(one);
             helper.assertTrue(time > 1000 && time < 30_000 && Race.record(one).best(track) == time && Race.record(one).races() == 1, "its time is " + time + ", and " + Race.record(one));
             helper.assertTrue(Race.again(one) && !Race.of(one).over() && Race.of(one).passed(one) == 0 && one.position().distanceTo(track.start(0)) < 1.0 && one.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0, "it does not race once more");
             helper.assertTrue(XcutionGame.leave(one) && Race.of(one) == null && !Duel.isGuest(one), "it does not go home");
             helper.assertTrue(one.level() == helper.getLevel() && one.position().distanceTo(from) < 2.0 && one.getInventory().countItem(Items.APPLE) == 7 && one.getHealth() == 7.0F && one.hasEffect(MobEffects.MOVEMENT_SPEED)
-                    && SoulLogic.get(one).state() == SoulState.SHINIGAMI && SoulLogic.get(one).maxReiryoku() == most, "it is not as it was");
+                    && SoulLogic.get(one).state() == SoulState.SHINIGAMI && SoulLogic.get(one).maxReiryoku() >= most, "it is not as it was");
+            // So fast a race is worth all three medals of its track, and each of them is paid once.
+            helper.assertTrue(one.getInventory().countItem(Items.EMERALD) == 6 * BleachConfig.get(BleachConfig.RACE_PAY) && one.totalExperience > points && Race.record(one).due(track).isEmpty()
+                    && SoulLogic.get(one).xp(Stat.HOHO) + 1000 * SoulLogic.get(one).level(Stat.HOHO) > learnt && DangaiTests.earned(one, Milestones.RACE) && DangaiTests.earned(one, Milestones.RACE_GOLD)
+                    && !DangaiTests.earned(one, Milestones.RACE_FRIENDS) && !DangaiTests.earned(one, Milestones.RACE_GOLD_ALL), "what it won: " + one.getInventory().countItem(Items.EMERALD) + " emeralds");
+            RacePage.Board page = RacePage.of(one);
+            helper.assertTrue(page.lane(track).best() == time && page.lane(track).fastest().stream().anyMatch(line -> line.own() && line.time() == time) && page.lane(RaceTrack.DUNES).best() == 0 && !page.racing(), "its page says " + page);
             helper.assertTrue(one.getAttributeValue(Attributes.JUMP_STRENGTH) > 0.4 && Race.record(one).best(track) == time, "what it has of the race");
         }).thenSucceed();
     }
@@ -186,9 +222,9 @@ public final class RaceTests {
         List<ServerPlayer> all = List.of(human, reaper, hollow, archer);
         RaceTrack track = RaceTrack.DUNES;
         helper.startSequence().thenExecute(() -> {
-            helper.assertTrue(RaceCommand.start(human, track, true) == null && Race.open().contains(Race.of(human)), "no race");
+            helper.assertTrue(RacePage.start(human, track, true) == null && Race.open().contains(Race.of(human)), "no race");
             for (ServerPlayer each : all.subList(1, 4)) {
-                helper.assertTrue(RaceCommand.join(each, human) == null && Race.of(each) == Race.of(human), "it can't join");
+                helper.assertTrue(RacePage.join(each, human) == null && Race.of(each) == Race.of(human), "it can't join");
             }
             SoulLogic.addStatXp(reaper, SoulLogic.get(reaper), Stat.HOHO, 100_000);
             helper.assertTrue(SoulLogic.get(reaper).level(Stat.HOHO) == SoulLogic.get(human).level(Stat.HOHO), "one learns to be faster on the way");
@@ -221,17 +257,24 @@ public final class RaceTests {
     @GameTest(template = "field", timeoutTicks = 900)
     public static void aRaceWithFriends(GameTestHelper helper) {
         ServerPlayer one = soul(helper, 1.5, SoulState.SHINIGAMI), two = soul(helper, 3.5, SoulState.HOLLOW), three = soul(helper, 5.5, SoulState.HUMAN), late = soul(helper, 7.5, SoulState.HUMAN);
+        ServerPlayer other = soul(helper, 2.5, SoulState.HUMAN), mate = soul(helper, 4.5, SoulState.HUMAN);
         FriendsTests.team(helper, one, two, three, late);
+        FriendsTests.team(helper, other, mate);
         RaceTrack track = RaceTrack.TOWERS;
         BooleanSupplier runs = runner(one, track.length()), follows = runner(two, track.length() - 1), walks = runner(three, 3);
         helper.startSequence().thenExecute(() -> {
-            helper.assertTrue(RaceCommand.join(two, one) != null && !Duel.isGuest(two), "it joins what is not");
-            helper.assertTrue(RaceCommand.start(one, track, true) == null && RaceCommand.join(two, one) == null && RaceCommand.join(three, one) == null, "no race");
+            helper.assertTrue(RacePage.join(two, one) != null && !Duel.isGuest(two), "it joins what is not");
+            helper.assertTrue(RacePage.start(other, track, true) == null, "no race for the others");
+            helper.assertTrue(RacePage.start(one, track, true) == null && RacePage.join(two, one) == null && RacePage.join(three, one) == null, "no race");
             helper.assertTrue(one.position().distanceTo(two.position()) > 1.0 && one.position().distanceTo(two.position()) < 9.0, "they stand in one another");
             helper.assertTrue(TestPlayers.chat(late).stream().anyMatch(line -> line.getString().contains("[")), "the friend is not called: " + TestPlayers.chat(late));
+            RacePage.Board page = RacePage.of(late);
+            helper.assertTrue(page.not().isEmpty() && page.mates().getFirst().track() == track && page.mates().getFirst().id().equals(one.getUUID()) && RacePage.of(two).racing(), "its page has no way in to its own team's race: " + page);
+            helper.assertTrue(page.mates().stream().anyMatch(each -> each.id().equals(other.getUUID())) && XcutionGame.leave(other), "nor to the others'");
+            helper.assertTrue(RacePage.again(mate) == null && !Duel.isGuest(mate), "one who is home does not get the page");
         }).thenExecuteAfter(5, () -> helper.assertTrue(!Race.of(one).running() && Race.go(two), "it begins without the one that was called"))
         .thenWaitUntil(() -> helper.assertTrue(Race.of(one).running(), "it does not begin")).thenExecute(() ->
-            helper.assertTrue(RaceCommand.join(late, one) != null && !Duel.isGuest(late) && !Race.go(one), "one comes too late, and is in it")
+            helper.assertTrue(RacePage.join(late, one) != null && !Duel.isGuest(late) && !Race.go(one), "one comes too late, and is in it")
         ).thenWaitUntil(() -> {
             boolean first = runs.getAsBoolean();
             follows.getAsBoolean();
@@ -245,6 +288,8 @@ public final class RaceTests {
             helper.assertTrue(Race.of(one).over() && Race.of(one).time(two) > Race.of(one).time(one), "the last is not through");
             helper.assertTrue(Race.again(two) && Race.again(one) && Race.of(one) == Race.of(two) && !Race.of(one).running(), "they do not race once more together");
             helper.assertTrue(XcutionGame.leave(one) && XcutionGame.leave(two) && Race.of(one) == null && SoulLogic.get(two).state() == SoulState.HOLLOW, "they do not go home");
+            helper.assertTrue(DangaiTests.earned(one, Milestones.RACE_FRIENDS) && DangaiTests.earned(two, Milestones.RACE_FRIENDS) && !DangaiTests.earned(three, Milestones.RACE)
+                    && two.getInventory().countItem(Items.EMERALD) == 0 && SoulLogic.get(two).hollow().souls() > 0, "what they won");
         }).thenSucceed();
     }
 }

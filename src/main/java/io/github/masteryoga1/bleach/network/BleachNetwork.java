@@ -12,8 +12,10 @@ import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
+import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
+import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.MissionPage;
@@ -103,8 +105,9 @@ public final class BleachNetwork {
      * 75: a firework on its way up.
      * 76: the page of fun things.
      * 77: how a ring race stands.
+     * 78: the races' page, one more trophy and one more fun thing.
      */
-    private static final String VERSION = "77";
+    private static final String VERSION = "78";
 
     private BleachNetwork() {
     }
@@ -155,7 +158,9 @@ public final class BleachNetwork {
                 .playToClient(KitchenPagePayload.TYPE, KitchenPagePayload.STREAM_CODEC, KitchenPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle)
                 .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle)
-                .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle);
+                .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
+                .playToServer(RaceActPayload.TYPE, RaceActPayload.STREAM_CODEC, RaceActPayload::handle)
+                .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -259,6 +264,16 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the Hollow arena's page, with the wave to begin with or the friend to join. */
     public static void requestArenaAct(ArenaPage.Act act, int wave, UUID friend) {
         PacketDistributor.sendToServer(new ArenaActPayload(act, wave, friend));
+    }
+
+    /** Sends a player the races' page as it stands for it, to open or to put right, and why what it last asked for was not done. */
+    public static void sendRacePage(ServerPlayer player, RacePage.Board board, boolean open, @Nullable Component answer) {
+        PacketDistributor.sendToPlayer(player, new RacePagePayload(board, open, Optional.ofNullable(answer)));
+    }
+
+    /** Tells the server what was pressed on the races' page, with the track to race on or the friend to join. */
+    public static void requestRaceAct(RacePage.Act act, RaceTrack track, UUID friend) {
+        PacketDistributor.sendToServer(new RaceActPayload(act, track, friend));
     }
 
     /** Tells a player how the race it is in stands, or with null that it is in none. */

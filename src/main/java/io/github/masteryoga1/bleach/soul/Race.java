@@ -2,16 +2,20 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.command.RaceCommand;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.race.RaceMedal;
 import io.github.masteryoga1.bleach.race.RaceRecord;
+import io.github.masteryoga1.bleach.race.RaceScores;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -46,15 +50,18 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * A race through glowing rings on one of the tracks of Yukio's world ({@link RaceTrack}), alone against the clock or with others:
@@ -78,10 +85,16 @@ public final class Race {
     private static final int HOLD_TICKS = 100, LAID_A_TICK = 6;
     /** A step asked for so few ticks too early is made as soon as it may be. */
     private static final int EARLY_TICKS = 5;
+    /** How long one that fell makes no step: what it still asked for as it fell would take it straight down again. */
+    private static final int CALM_TICKS = 15;
     /** How fast a soul goes on after a step, in blocks a tick: as it runs, and a little up, so that it does not drop at once. */
     private static final double ONWARD = 0.3, LIFT = 0.15;
     /** How often it is looked at who is ahead. */
     private static final int PLACE_TICKS = 5;
+    /** What is noted down for the way home: how many races it has been through to the end, and whether it was in one with others. */
+    private static final String DONE = "races", TOGETHER = "races_together";
+    /** Experience for a medal, for each step of what that is worth. */
+    private static final int MEDAL_POINTS = 10;
     /** How far under where it is set down again the ground may be. */
     private static final double UNEVEN = 2.0;
     /** What holds one at the start: it can neither run nor jump. */
@@ -184,6 +197,13 @@ public final class Race {
     public int time(ServerPlayer soul) {
         Racer racer = racers.get(soul.getUUID());
         return racer == null ? -1 : racer.time;
+    }
+
+    /** One of those who wait at its start: the first that this is so of, or the first of all; null if nobody is there. */
+    @Nullable
+    ServerPlayer host(Predicate<ServerPlayer> is) {
+        List<ServerPlayer> all = racers.keySet().stream().map(this::player).filter(Objects::nonNull).toList();
+        return all.stream().filter(is).findFirst().orElse(all.isEmpty() ? null : all.getFirst());
     }
 
     /** The names of those in it. */
@@ -555,14 +575,14 @@ public final class Race {
         }
     }
 
-    /** It fell: it is back at the last ring it went through, at rest and with its step ready. */
+    /** It fell: it is back at the last ring it went through, at rest and, once it has looked about, with its step ready. */
     private void back(ServerPlayer soul, Racer racer, long now) {
         Vec3 over = racer.races() ? track.back(racer.passed) : track.start(racer.start);
         // On its feet, where the ground is uneven.
         Vec3 spot = over.add(Entity.collideBoundingBox(soul, new Vec3(0.0, -UNEVEN, 0.0), soul.getDimensions(soul.getPose()).makeBoundingBox(over), level, List.of()));
         set(soul, spot, racer.races() ? track.yaw(racer.passed) : track.yaw(0));
         racer.at = spot;
-        racer.readyAt = now;
+        racer.readyAt = now + CALM_TICKS;
         racer.wantsUntil = 0L;
         soul.playNotifySound(SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.6F, 1.2F);
         if (racer.races()) {
@@ -631,6 +651,12 @@ public final class Race {
         places();
         boolean best = racer.best < 0 || time < racer.best;
         soul.setData(SoulAttachments.RACES, record(soul).done(track, time));
+        CompoundTag prize = Duel.prize(soul);
+        prize.putInt(DONE, prize.getInt(DONE) + 1);
+        if (racers.size() > 1) {
+            prize.putBoolean(TOGETHER, true);
+        }
+        RaceMedal medal = RaceMedal.of(track, time), had = RaceMedal.of(track, racer.best);
         Component read = Component.literal(RaceRecord.read(time)).withStyle(ChatFormatting.GOLD);
         XcutionGame.title(soul, racers.size() > 1 ? words("place." + Math.min(racer.place, 4), racer.place) : words("done").withStyle(ChatFormatting.GREEN), best ? words("best", read) : read, 3 * SECOND_TICKS);
         soul.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -639,6 +665,12 @@ public final class Race {
                 tell(each, ChatFormatting.AQUA, "in", soul.getDisplayName(), read);
             }
         });
+        if (medal != null && (had == null || medal.worth() > had.worth())) {
+            tell(soul, ChatFormatting.YELLOW, "medal", medal.title());
+        }
+        if (RaceScores.get(level.getServer()).enter(track, soul.getUUID(), racer.name, record(soul).best(track)) == 1) {
+            tell(soul, ChatFormatting.GOLD, "fastest", track.title());
+        }
         if (racers.size() == 1) {
             tell(soul, best ? ChatFormatting.GREEN : ChatFormatting.GRAY, racer.best < 0 ? "first_time" : best ? "new_best" : "not_best", read, RaceRecord.read(Math.abs(time - Math.max(0, racer.best))));
         } else if (racers.values().stream().anyMatch(Racer::races)) {
@@ -689,6 +721,51 @@ public final class Race {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         RACES.clear();
+    }
+
+    // ---- What it gives ----
+
+    /** Gives a player who is home again what it has learnt and won, and tells it all of that: what its races taught its feet, and once for each medal the prize of that. */
+    static void pay(ServerPlayer soul, SoulData data, CompoundTag prize) {
+        int done = prize.getInt(DONE);
+        if (done <= 0) {
+            return;
+        }
+        List<Component> gifts = new ArrayList<>();
+        int lesson = done * BleachConfig.get(BleachConfig.RACE_LESSON_XP), worth = 0;
+        if (lesson > 0) {
+            gifts.add(Missions.reward("xp", lesson, Stat.HOHO.displayName()));
+            SoulLogic.addStatXp(soul, data, Stat.HOHO, lesson);
+        }
+        RaceRecord record = record(soul);
+        for (RaceTrack each : RaceTrack.values()) {
+            worth += record.due(each).stream().mapToInt(RaceMedal::worth).sum();
+        }
+        soul.setData(SoulAttachments.RACES, record.paid());
+        // A Hollow has no use for emeralds.
+        if (worth > 0 && data.state() == SoulState.HOLLOW) {
+            gifts.addAll(Missions.gifts(data, Mission.Side.HOLLOW, worth));
+            Missions.gift(soul, data, Mission.Side.HOLLOW, worth);
+        } else if (worth * BleachConfig.get(BleachConfig.RACE_PAY) > 0) {
+            gifts.add(Missions.reward("pay", worth * BleachConfig.get(BleachConfig.RACE_PAY)));
+            TownFavours.pay(soul, worth * BleachConfig.get(BleachConfig.RACE_PAY));
+        }
+        soul.giveExperiencePoints(worth * MEDAL_POINTS);
+        if (!gifts.isEmpty()) {
+            tell(soul, ChatFormatting.AQUA, "won", ComponentUtils.formatList(gifts, Component.literal(", ")));
+        }
+        Milestones.grant(soul, Milestones.RACE);
+        if (prize.getBoolean(TOGETHER)) {
+            Milestones.grant(soul, Milestones.RACE_FRIENDS);
+        }
+        long gold = Arrays.stream(RaceTrack.values()).filter(each -> record.medal(each) == RaceMedal.GOLD).count();
+        if (gold > 0) {
+            Milestones.grant(soul, Milestones.RACE_GOLD);
+        }
+        if (gold == RaceTrack.values().length) {
+            Milestones.grant(soul, Milestones.RACE_GOLD_ALL);
+        }
+        SoulEvents.refresh(soul);
     }
 
     // ---- Words ----

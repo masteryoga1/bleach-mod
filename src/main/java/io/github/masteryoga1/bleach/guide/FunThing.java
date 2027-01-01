@@ -25,6 +25,7 @@ import net.minecraft.world.level.ItemLike;
 public enum FunThing {
     MISSION("missions", true, () -> Items.WRITABLE_BOOK),
     ARENA("arena", true, ModItems.ARCADE_MACHINE, "arcade_machine"),
+    RACE("race", true, () -> Items.LEATHER_BOOTS),
     PET("pets", true, ModItems.TEMARI, "temari"),
     FESTIVAL("festival", false, ModItems.RED_FESTIVAL_LANTERN, "festival_poster", "firework_tube", "firework_shell_star", "sparkler"),
     COOK("", false, ModItems.STOVE, "stove", "fridge", "counter"),

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -16,18 +17,29 @@ import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.joml.Matrix4f;
 
 /**
- * The rings of a race as they hang in the air, for one who is in it: the next one in gold, with a light that runs round it and a
+ * What one who races sees of its race in the world. The rings as they hang in the air, for one who is in it: the next one in gold, with a light that runs round it and a
  * beam over it that is seen from far off, the one after that in blue, and a few more faintly, so that one sees where the way goes.
  */
 final class RaceRings {
     static final int NEXT = 0xFFC83A, THEN = 0x49C8FF, LATER = 0x3A6FC8;
     private static final int AHEAD = 5, AROUND = 40, SIDES = 8;
     private static final double THICK = 0.17, GLOW = 0.9, BEAM = 40.0, BEAM_WIDE = 0.5;
+    /** How near to another racer's body the eye has to be to see nothing of it. */
+    private static final double NEAR = 0.35;
 
     private RaceRings() {
+    }
+
+    /** Another racer whom this one runs through, as all may there, does not fill the whole view with the inside of its head. */
+    static void onRenderPlayer(RenderPlayerEvent.Pre event) {
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        if (RaceHud.view() != null && event.getEntity() != camera.getEntity() && event.getEntity().getBoundingBox().inflate(NEAR).contains(camera.getPosition())) {
+            event.setCanceled(true);
+        }
     }
 
     static void onRenderStage(RenderLevelStageEvent event) {

@@ -432,7 +432,7 @@ public final class Duel {
         soul.closeContainer();
     }
 
-    /** What a player in the Hollow arena has won so far, which it is given once all else is put back ({@link WaveArena#pay}): written on by who asks. */
+    /** What a player in the Hollow arena or in races has won so far, which it is given once all else is put back ({@link WaveArena#pay}, {@link Race#pay}): written on by who asks. */
     static CompoundTag prize(ServerPlayer soul) {
         CompoundTag note = soul.getData(SoulAttachments.BEFORE_DUEL);
         if (!note.contains(PRIZE, Tag.TAG_COMPOUND)) {
@@ -487,6 +487,7 @@ public final class Duel {
         }
         if (note.contains(PRIZE, Tag.TAG_COMPOUND)) {
             WaveArena.pay(soul, back, note.getCompound(PRIZE));
+            Race.pay(soul, back, note.getCompound(PRIZE));
         }
         return true;
     }

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:race",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.bleach.race_gold.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.race_gold.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "race_gold": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "race_gold"
+      }
+    }
+  }
+}
