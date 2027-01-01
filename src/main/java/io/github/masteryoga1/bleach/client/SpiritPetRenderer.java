@@ -59,6 +59,7 @@ public final class SpiritPetRenderer extends EntityRenderer<SpiritPet> {
         float trick = pet.trick <= 0 ? 0.0F : 1.0F - (pet.trick - partialTick) / SpiritPet.TRICK_TICKS;
         poseStack.translate(0.0F, Mth.sin(trick * Mth.PI) * 0.7F, 0.0F);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, pet.yRotO, pet.getYRot()) + trick * 720.0F));
+        DanceGuests.sway(pet, poseStack, partialTick);
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0F, -1.501F, 0.0F);
         draw(pet, partialTick, poseStack, buffer, packedLight);

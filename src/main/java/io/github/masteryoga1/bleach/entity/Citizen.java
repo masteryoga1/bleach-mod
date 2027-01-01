@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.festival.FestivalPlan;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -120,6 +121,7 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         goalSelector.addGoal(2, new PanicGoal(this, 1.3));
         goalSelector.addGoal(3, new Stop());
         goalSelector.addGoal(3, new Gaze());
+        goalSelector.addGoal(3, new Dance());
         goalSelector.addGoal(4, new Walk());
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F, 0.02F));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -297,6 +299,52 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         @Override
         public void tick() {
             getLookControl().setLookAt(getX() - 40.0, getEyeY() + 30.0, getZ(), 10.0F, 40.0F);
+        }
+    }
+
+    /** Stops by one who dances, turns to it and dances along, which the client sees to; after a while it has places to be. */
+    private final class Dance extends Goal {
+        private static final double COMES = 6.5, STAYS = 7.0;
+
+        @Nullable
+        private ServerPlayer dancer;
+        private int left, rests;
+
+        private Dance() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (home != null || staysOut || --rests > 0) {
+                return false;
+            }
+            rests = adjustedTickDelay(10);
+            dancer = Emotes.dancerNear(Citizen.this, COMES);
+            return dancer != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return home == null && !staysOut && --left > 0 && Emotes.dancerNear(Citizen.this, STAYS) != null;
+        }
+
+        @Override
+        public void start() {
+            left = adjustedTickDelay(400 + random.nextInt(400));
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            getLookControl().setLookAt(dancer, 20.0F, 20.0F);
+        }
+
+        @Override
+        public void stop() {
+            dancer = null;
+            // Gone on its way, it does not stop again at the next step.
+            rests = left > 0 ? 0 : adjustedTickDelay(300);
         }
     }
 

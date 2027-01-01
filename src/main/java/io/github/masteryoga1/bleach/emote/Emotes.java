@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.emote;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -13,6 +14,8 @@ import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -145,6 +148,20 @@ public final class Emotes {
         BleachNetwork.broadcastEmote(player, Optional.of(emote));
         Milestones.grant(player, Milestones.EMOTE);
         return null;
+    }
+
+    /** The nearest who dances within so many blocks of this creature and is seen by it, as spirits are by none of the living; or null. */
+    @Nullable
+    public static ServerPlayer dancerNear(LivingEntity from, double far) {
+        ServerPlayer nearest = null;
+        for (Player each : from.level().players()) {
+            if (each instanceof ServerPlayer player && of(player) instanceof Doing doing && doing.emote.isDance() && player.distanceToSqr(from) <= far * far
+                    && (!SoulLogic.isSpirit(player) || SoulLogic.isSpirit(from) || Festival.allAreSeen(from.level())) && !player.isInvisible()
+                    && (nearest == null || player.distanceToSqr(from) < nearest.distanceToSqr(from))) {
+                nearest = player;
+            }
+        }
+        return nearest;
     }
 
     /** Ends it, if it does any. */

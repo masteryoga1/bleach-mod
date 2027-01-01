@@ -97,6 +97,7 @@ final class DanceParty {
         DanceCamera.tick(minecraft, player, ClientEmotes.isOutside(), level.players().stream().filter(each -> each != player && ClientEmotes.of(each) != null && sees(player, each, TOGETHER * 2.0)).toList());
         told = host == null ? 0 : host == last ? told + 1 : 1;
         DanceMusic.tick(minecraft, player, before, now);
+        DanceGuests.tick(level, dancers, player.tickCount % 5 == 0);
     }
 
     /** Whether someone dances beside this dancer. */
@@ -217,5 +218,6 @@ final class DanceParty {
         host = null;
         told = 0;
         DanceMusic.clear();
+        DanceGuests.clear();
     }
 }

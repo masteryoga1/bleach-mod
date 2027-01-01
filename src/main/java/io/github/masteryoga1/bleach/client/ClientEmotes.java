@@ -99,6 +99,11 @@ final class ClientEmotes {
         return parts;
     }
 
+    /** The beat all dances are at now. */
+    static float beat(float partialTick) {
+        return (float) ((clock + partialTick) / Emote.BEAT % Emote.ROUND);
+    }
+
     /** The beat a dance is at, the same for all, or how many beats a pose has been held. */
     private static float beat(Emote emote, double at, double since) {
         return (float) (emote.isDance() ? at / Emote.BEAT % Emote.ROUND : (at - since) / Emote.BEAT);
