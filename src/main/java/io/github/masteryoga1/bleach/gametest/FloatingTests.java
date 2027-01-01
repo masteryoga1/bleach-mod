@@ -59,7 +59,7 @@ public final class FloatingTests {
     public static void whoStillLoadsAWorldDoesNotFly(GameTestHelper helper) {
         ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
         helper.assertTrue(nether != null, "the test server has no Nether");
-        Vec3 high = new Vec3(8.5, 200.0, 8.5);
+        Vec3 high = new Vec3(8.5, 200.0, 8.5), moved = high.add(0.0, 0.0, 3.0);
         ChunkPos chunk = new ChunkPos(BlockPos.containing(high));
         nether.getChunk(chunk.x, chunk.z);
         nether.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 2, chunk);
@@ -73,11 +73,14 @@ public final class FloatingTests {
                     helper.assertTrue(player.level() == nether && !player.isChangingDimension(), "it never came there");
                     ShakonmakuTests.move(player, high);
                 })
+                // Set down a little way off before it has the land there, as by a friend's command, it still waits for it.
+                .thenExecute(() -> player.teleportTo(nether, moved.x, moved.y, moved.z, 0.0F, 0.0F))
+                .thenExecuteAfter(3, () -> ShakonmakuTests.move(player, moved))
                 .thenExecuteFor(TOO_LONG, () -> helper.assertFalse(player.hasDisconnected(),
                         "a soul was thrown out for flying while its world loaded"))
                 .thenExecuteFor(TOO_LONG, () -> {
                     if (!player.hasDisconnected()) {
-                        ShakonmakuTests.move(player, high.add(0.1, 0.0, 0.0));
+                        ShakonmakuTests.move(player, moved.add(0.1, 0.0, 0.0));
                     }
                 })
                 .thenExecute(() -> {

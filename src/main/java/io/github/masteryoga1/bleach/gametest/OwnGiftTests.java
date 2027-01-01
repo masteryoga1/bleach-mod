@@ -292,6 +292,19 @@ public final class OwnGiftTests {
             VisoredEvents.tick(player, data, now + i);
         }
         HollowPlayerTests.assertClose(helper, 100.0 - foe.getHealth(), some, "what it did without the mask");
+        // A move that goes on as the soul loses its powers ends there, and is not in the way of the next.
+        player.discard();
+        Player other = VisoredHoldTests.masked(helper, 900.0F, 0L);
+        make(other, doing(SwordDesign.Element.ICE, HollowDesign.Move.BREATH, HollowDesign.Cero.EVEN));
+        helper.assertTrue(press(helper, other), "the other has none");
+        SoulLogic.changeState(soul(other), SoulState.HUMAN);
+        soul(other).setTier(PowerPath.SHINIGAMI, 0);
+        VisoredEvents.tick(other, soul(other), now + 1L);
+        SoulLogic.changeState(soul(other), SoulState.HOLLOW);
+        soul(other).setTier(PowerPath.HOLLOW, HollowTier.ADJUCHAS.tier());
+        OwnHollows.rested(soul(other));
+        soul(other).setReiryoku(soul(other).maxReiryoku());
+        helper.assertTrue(press(helper, other), "its old breath is in the way");
         helper.succeed();
     }
 

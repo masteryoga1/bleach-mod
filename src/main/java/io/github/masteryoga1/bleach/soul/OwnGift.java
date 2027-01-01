@@ -231,9 +231,9 @@ public final class OwnGift {
         return true;
     }
 
-    /** One tick of a Visored's: it ends with the mask. A Hollow's and an Arrancar's are minded with their other arts. */
+    /** One tick of a Visored's: it ends with the mask, or with the Hollow in that soul. A Hollow's and an Arrancar's are minded with their other arts. */
     static void tick(Player player, SoulData data, long now) {
-        if (data.going instanceof Mine going && VisoredLogic.isVisored(data) && (!(player.level() instanceof ServerLevel level) || !awake(data) || !player.isAlive()
+        if (data.going instanceof Mine going && !HollowPlayerLogic.isHollowOrArrancar(data) && (!(player.level() instanceof ServerLevel level) || !awake(data) || !player.isAlive()
                 || going.needsArms() && AspectEvents.armsShut(player) || !going.tick(level, player, data, now))) {
             AspectEvents.stop(player, data);
         }

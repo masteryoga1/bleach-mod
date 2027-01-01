@@ -114,6 +114,9 @@ public abstract class ServerGamePacketListenerImplMixin {
             bleach$arrivedAt = player.position();
             bleach$arrivedTick = tickCount;
             clientIsFloating = false;
+        } else if (bleach$arrivedAt != null) {
+            bleach$arrivedAt = player.position(); // Set down elsewhere before its client had the land there: it still waits for it.
+            clientIsFloating = false;
         }
     }
 

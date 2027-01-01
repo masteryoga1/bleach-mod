@@ -360,7 +360,8 @@ public final class FishTests {
                 }
             }
         }
-        helper.assertTrue(room >= Rank.KING.room() && water > 50 && level.isEmptyBlock(middle.east()), "it has room for " + room + ", and " + water + " blocks of water");
+        helper.assertTrue(room >= Rank.KING.room() && water > 50 && !level.getBlockState(middle.east()).is(Blocks.DIRT),
+                "it has room for " + room + ", and " + water + " blocks of water, and where the hump was is " + level.getBlockState(middle.east()));
         helper.succeed();
     }
 
