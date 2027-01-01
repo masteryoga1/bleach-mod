@@ -37,12 +37,15 @@ public class SpiderHollow extends Hollow {
         return new WallClimberNavigation(this, level);
     }
 
-    /** Climbs whatever it walks into, as a spider does. */
+    /**
+     * Climbs whatever it walks into, as a spider does. In the Hollow arena only after prey that is higher up, or it would
+     * go up the wall there and hang under the roof, where nobody sees or reaches it.
+     */
     @Override
     public void tick() {
         super.tick();
         if (!level().isClientSide) {
-            setFlag(FLAG_CLIMBING, horizontalCollision);
+            setFlag(FLAG_CLIMBING, horizontalCollision && (arenaFoe() == null || getTarget() != null && getTarget().getY() > getY() + 1.0));
         }
     }
 

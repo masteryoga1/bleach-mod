@@ -111,6 +111,7 @@ public final class ClosetTests {
         helper.assertTrue(ItemStack.matches(Closet.seen(player, EquipmentSlot.CHEST), kosode) && Closet.seen(player, EquipmentSlot.HEAD).isEmpty(), "seen over it is " + Closet.seen(player, EquipmentSlot.CHEST));
         helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE) && plate.getDamageValue() == 7 && player.getInventory().getItem(20) == kosode && Milestones.has(player, Milestones.CLOSET),
                 "the armour, or the garment in the bag, is not what it was");
+        helper.assertTrue(plate.getAttributeModifiers().equals(plateBefore.getAttributeModifiers()) && !plate.getAttributeModifiers().modifiers().isEmpty(), "under clothes it guards otherwise");
         CompoundTag saved = (CompoundTag) plate.save(helper.getLevel().registryAccess());
         helper.assertTrue(ItemStack.matches(ItemStack.parseOptional(helper.getLevel().registryAccess(), saved), plate), "it comes back otherwise");
         Closet.act(player, at, Closet.Act.looks(List.of(new Closet.Piece(EquipmentSlot.CHEST, ClothesLook.PLAIN.withCloth(0x2344A0)))));

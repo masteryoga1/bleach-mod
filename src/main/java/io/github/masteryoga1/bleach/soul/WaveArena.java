@@ -89,6 +89,10 @@ public final class WaveArena {
     private static final int ALOFT_TICKS = 5 * SECOND_TICKS, FLIERS_MOST = 4;
     /** What a soul has back after a wave, of its health and reiryoku each, and of its health once it is up again. */
     private static final float MENDED = 0.35F, UP_AGAIN = 0.5F;
+    /** How much Hollow poison, of a hundred, leaves a Quincy after a wave: it would kill within three, however well they fight. */
+    private static final float EASED = QuincyLogic.POISON_BLOCK;
+    /** How many times as much a great one that falls gives back of a soul's reiryoku as another. */
+    private static final int GREAT_GIVES = 4;
     /** How long nothing harms one that is up again. */
     private static final int UP_AGAIN_TICKS = 3 * SECOND_TICKS;
     /** What the note of a prize holds. */
@@ -345,12 +349,13 @@ public final class WaveArena {
             return;
         }
         for (Sent each : List.copyOf(sent)) {
-            boolean never = now > each.by && !each.foe.isAddedToLevel() && !each.foe.isRemoved();
-            if (never) {
-                waiting.add(each.foe.arenaFoe());
-            }
-            if (never || !each.foe.isAlive() || each.foe.isRemoved()) {
+            ArenaWaves.Foe foe = each.foe.arenaFoe();
+            if (!each.foe.isAlive() || each.foe.isRemoved()) {
                 sent.remove(each);
+                fallen(foe.great());
+            } else if (now > each.by && !each.foe.isAddedToLevel()) {
+                sent.remove(each);
+                waiting.add(foe);
             }
         }
         if (!waiting.isEmpty() && now % SECOND_TICKS == 0) {
@@ -483,6 +488,19 @@ public final class WaveArena {
         }
     }
 
+    /** One of them has fallen: all who stand have some of their reiryoku back for it, so that whoever fights on with its powers may go on using them. */
+    private void fallen(boolean great) {
+        double share = BleachConfig.get(BleachConfig.ARENA_REIRYOKU_BACK) * (great ? GREAT_GIVES : 1);
+        for (ServerPlayer soul : standing()) {
+            regain(soul, share);
+        }
+    }
+
+    private static void regain(ServerPlayer soul, double share) {
+        SoulData data = SoulLogic.get(soul);
+        data.setReiryoku((float) Math.min(data.maxReiryoku(), data.reiryoku() + data.maxReiryoku() * share));
+    }
+
     // ---- A wave is beaten ----
 
     private void cleared() {
@@ -504,9 +522,9 @@ public final class WaveArena {
             if (fighter.down) {
                 rise(soul, fighter);
             }
-            SoulData data = SoulLogic.get(soul);
             soul.heal(soul.getMaxHealth() * MENDED);
-            data.setReiryoku(Math.min(data.maxReiryoku(), data.reiryoku() + data.maxReiryoku() * MENDED));
+            regain(soul, MENDED);
+            QuincyLogic.cure(SoulLogic.get(soul), EASED);
             soul.getFoodData().setFoodLevel(20);
             soul.clearFire();
         }

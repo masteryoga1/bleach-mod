@@ -4,6 +4,8 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
+import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.ArenaScores;
@@ -26,6 +28,7 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -42,6 +45,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -115,6 +119,8 @@ public final class ArenaTests {
             helper.assertTrue(ArenaWaves.treasure(wave).isEmpty() != ArenaWaves.isGreat(wave), "what lies ready for wave " + wave);
         }
         helper.assertTrue(ArenaWaves.wave(20, 1, random).getFirst().kind() == HollowKind.VASTO_LORDE && ArenaWaves.wave(15, 1, random).getFirst().kind() == HollowKind.ADJUCHAS, "who comes");
+        // A strong soul's blows still count in the last wave that has a trophy.
+        helper.assertTrue(ArenaWaves.wave(30, 1, random).stream().allMatch(foe -> SoulLogic.reiatsuDamageMultiplier(2000.0F, foe.reiatsu()) > 0.75F), "the thirtieth wave shrugs off a strong soul");
         helper.assertTrue(ArenaWaves.atOnce(1) < ArenaWaves.atOnce(2) && ArenaWaves.atOnce(20) <= 14, "how many at once");
         helper.assertTrue(ArenaWaves.beginnings(0).equals(List.of(1)) && ArenaWaves.beginnings(9).equals(List.of(1)) && ArenaWaves.beginnings(10).equals(List.of(1, 11))
                 && ArenaWaves.beginnings(25).equals(List.of(1, 11, 21)), "where one may begin");
@@ -161,6 +167,7 @@ public final class ArenaTests {
             helper.assertTrue(one.getHealth() == one.getMaxHealth() && !one.hasEffect(MobEffects.NIGHT_VISION) && "busy".equals(WaveArena.refusal(one)) && "busy".equals(Duel.refusal(one)), "it does not begin whole");
         }).thenWaitUntil(() -> helper.assertTrue(!WaveArena.of(one).foes().isEmpty(), "nobody comes")).thenExecute(() -> {
             Hollow foe = WaveArena.of(one).foes().getFirst();
+            helper.assertTrue(foe.getAttributeValue(Attributes.FOLLOW_RANGE) > 2.0 * GameStage.RING, "from the far side it does not come");
             helper.assertTrue(foe.canAttack(one) && !foe.canAttack(other) && foe.arenaFoe() != null && foe.getScale() == 0.5F && SoulLogic.reiatsu(foe) < HollowLogic.reiatsuFor(foe.kind(), 1.0F), "who comes: " + foe);
             float health = foe.getHealth();
             foe.hurt(other.damageSources().playerAttack(other), 5.0F);
@@ -169,10 +176,14 @@ public final class ArenaTests {
             ReiatsuEvents.presence(foe, 1_000_000.0F, 60.0, 50.0F);
             one.hurt(foe.damageSources().mobAttack(foe), 5.0F);
             helper.assertTrue(one.getHealth() < one.getMaxHealth() && WaveArena.of(one).foes().stream().allMatch(LivingEntity::isAlive), "its foe does it no harm");
+            SoulLogic.get(one).setReiryoku(0.0F);
+            SoulLogic.get(one).setQuincy(SoulLogic.get(one).quincy().withPoison(80.0F));
         });
         beaten(sequence, helper, one, 1).thenExecute(() -> {
             helper.assertTrue(WaveArena.record(one).alone() == 1 && WaveArena.record(one).helped() == 0 && DangaiTests.earned(one, Milestones.ARENA)
                     && !DangaiTests.earned(one, Milestones.PURIFIED), "wave 1 is not noted");
+            helper.assertTrue(SoulLogic.get(one).reiryoku() >= 0.399F * SoulLogic.get(one).maxReiryoku(), "what fell and the rest gave back " + SoulLogic.get(one).reiryoku());
+            helper.assertTrue(SoulLogic.get(one).quincy().poison() <= 30.0F, "the rest eased no poison: " + SoulLogic.get(one).quincy().poison());
             helper.assertTrue(SoulLogic.get(one).hunt().slain() + SoulLogic.get(one).hunt().purified() == 0, "it grew by the kills themselves");
             one.getInventory().clearContent();
             one.giveExperiencePoints(500);
@@ -277,5 +288,28 @@ public final class ArenaTests {
                     one.resetFallDistance();
                     helper.assertTrue(WaveArena.of(one).foes().stream().anyMatch(foe -> foe.kind() == HollowKind.BAT && foe.getAttributeBaseValue(Attributes.SCALE) == 0.5), "no bat comes");
                 }).thenExecute(() -> XcutionGame.leave(one)).thenSucceed();
+    }
+
+    /** A Spider Hollow goes up a wall, but one of the arena only after prey that is higher: the wall there ends under the roof. */
+    @GameTest(template = "field")
+    public static void spidersStayOffTheWall(GameTestHelper helper) {
+        for (int x = 2; x < 12; x++) {
+            for (int y = 2; y < 8; y++) {
+                helper.setBlock(x, y, 8, Blocks.STONE);
+            }
+        }
+        List<SpiderHollow> spiders = Stream.of(3.5, 6.5, 9.5).map(x -> helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), new Vec3(x, 2.0, 7.0))).toList();
+        spiders.subList(1, 3).forEach(spider -> spider.makeArenaFoe(new Foe(HollowKind.SPIDER, 1.0F, 1.0F, 1.0F, 100.0F, false)));
+        ServerPlayer prey = soul(helper, 4.5, SoulState.SHINIGAMI, 300.0F);
+        prey.setNoGravity(true);
+        prey.setPos(helper.absoluteVec(new Vec3(9.5, 9.0, 11.5)));
+        helper.onEachTick(() -> {
+            spiders.get(2).setTarget(prey);
+            spiders.forEach(spider -> spider.setDeltaMovement(0.0, spider.getDeltaMovement().y, 0.2));
+        });
+        helper.startSequence().thenExecuteAfter(15, () -> {
+            List<Double> up = spiders.stream().map(spider -> spider.getY() - helper.absoluteVec(new Vec3(0.0, 2.0, 0.0)).y).toList();
+            helper.assertTrue(up.get(0) > 1.0 && up.get(1) < 0.1 && up.get(2) > 1.0, "how high they are " + up);
+        }).thenSucceed();
     }
 }

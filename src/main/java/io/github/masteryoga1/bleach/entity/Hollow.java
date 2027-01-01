@@ -188,6 +188,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     /** What makes it one of a wave of the Hollow arena ({@link io.github.masteryoga1.bleach.soul.WaveArena}); null for any other. Not saved, as it is not. */
     @Nullable
     private ArenaWaves.Foe arenaFoe;
+    /** How far one that came there follows who it is after: more than from one side of the arena to the other. */
+    private static final double ARENA_RANGE = 64.0;
     /** Where a raider stood at its last look round, and how many looks in a row found it there with its prey out of reach. */
     private Vec3 stoodAt = Vec3.ZERO;
     private int stuck;
@@ -627,6 +629,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         raider = true;
         fragmentRolled = true;
         deathScore = -1;
+        // It finds its way over the whole stage, or one that comes down at the far side stands there for good.
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(ARENA_RANGE);
         applySpawnStats(level().getDifficulty(), foe.size());
     }
 

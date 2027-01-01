@@ -2871,7 +2871,7 @@
   "message.bleach.arena.calls": "%s is going into the Hollow arena!",
   "message.bleach.arena.called": "Your friends got a word to click, so they can come too.",
   "message.bleach.arena.joined": "%s joins the game!",
-  "message.bleach.arena.begun": "Here come the Hollows! Beat them all to win the wave. Type /arena stop to go home.",
+  "message.bleach.arena.begun": "Here come the Hollows! Beat them all to win the wave. Each one you beat gives you some of your power back. Type /arena stop to go home.",
   "message.bleach.arena.look_on": "A wave is going on. You look on from up here, and join in when it is over.",
   "message.bleach.arena.ready": "Get ready for wave %s!",
   "message.bleach.arena.ready.great": "Get ready for wave %s! A big one is coming!",
