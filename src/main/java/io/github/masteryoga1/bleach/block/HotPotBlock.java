@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.block;
 
 import com.mojang.serialization.MapCodec;
 import io.github.masteryoga1.bleach.food.Kitchen;
+import io.github.masteryoga1.bleach.soul.HollowPlayerEvents;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -108,7 +109,8 @@ public final class HotPotBlock extends HorizontalDirectionalBlock implements Ent
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer guest) {
+        // A mindless Gillian eats nothing but souls.
+        if (player instanceof ServerPlayer guest && !HollowPlayerEvents.refusedMindless(guest)) {
             Kitchen.share(guest, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

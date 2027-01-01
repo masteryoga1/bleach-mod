@@ -342,6 +342,8 @@ public final class KitchenTests {
         helper.assertTrue(helper.getBlockState(pot).getValue(HotPotBlock.BOWLS) == HotPotBlock.FULL - 2, "one who is full took of it again");
         use(helper, three, pot);
         use(helper, hollow, pot);
+        // One who has eaten something else since keeps that.
+        eat(three, Dish.DANGO, false);
         helper.assertTrue(hearts(one) == Meal.MOST_COMPANY && hearts(hollow) == Meal.MOST_COMPANY && HollowBody.satiety(SoulLogic.get(hollow)) == 40.0F + Dish.BROTH_SATIETY, "four have " + hearts(one));
         BlockEntity read = BlockEntity.loadStatic(helper.absolutePos(pot), helper.getBlockState(pot), helper.getBlockEntity(pot).saveWithFullMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
         helper.assertTrue(read instanceof HotPotBlockEntity other && other.isYummy() && other.hasFed(one) && other.hasFed(hollow) && !other.hasFed(four), "it forgets who ate of it");
@@ -350,6 +352,7 @@ public final class KitchenTests {
         four.setGameMode(GameType.SURVIVAL);
         use(helper, four, pot);
         helper.assertTrue(helper.getBlockState(pot).getValue(HotPotBlock.BOWLS) == 1, "left are " + helper.getBlockState(pot));
+        helper.assertTrue(Meal.of(three) == Meal.FOCUS, "the pot took away a dango's good");
         one.getFoodData().setFoodLevel(4);
         use(helper, one, STOVE);
         helper.assertTrue(helper.getBlockState(pot).isAir() && helper.getBlockState(STOVE).is(ModBlocks.LOW_TABLE.get()), "the empty pot stays");

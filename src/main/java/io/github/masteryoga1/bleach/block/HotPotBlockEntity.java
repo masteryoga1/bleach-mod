@@ -39,7 +39,7 @@ public final class HotPotBlockEntity extends BlockEntity {
         return guests.contains(guest.getUUID());
     }
 
-    /** This one eats of it: all who did, and are still about, get the more hearts the more they are. Returns these. */
+    /** This one eats of it: all who did, and are still about, get the more hearts the more they are. Returns all of these. */
     public List<ServerPlayer> feed(ServerPlayer guest, ServerLevel world) {
         guests.add(guest.getUUID());
         setChanged();
@@ -50,6 +50,11 @@ public final class HotPotBlockEntity extends BlockEntity {
             }
         }
         for (ServerPlayer each : about) {
+            // Who has eaten something else since then keeps the good of that.
+            Meal now = Meal.of(each);
+            if (each != guest && now != null && now != Meal.COMPANY) {
+                continue;
+            }
             Meal.COMPANY.give(each, Meal.ticks(yummy), Math.min(about.size(), Meal.MOST_COMPANY) - 1);
         }
         return about;

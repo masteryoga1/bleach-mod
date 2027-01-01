@@ -278,7 +278,7 @@ public final class HollowPlayerEvents {
      * Whether this player is a mindless Gillian (see {@link MenosBody#mindless}), told so on the server and
      * not too often. On both sides, so the client never shows what the server refuses.
      */
-    private static boolean refusedMindless(Player player) {
+    public static boolean refusedMindless(Player player) {
         if (!MenosBody.mindless(player)) {
             return false;
         }
