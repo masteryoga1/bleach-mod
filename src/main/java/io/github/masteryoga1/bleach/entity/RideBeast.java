@@ -62,6 +62,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -195,6 +196,11 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
 
     public boolean isFriend(@Nullable Entity one) {
         return one != null && one.getUUID().equals(getOwnerUUID());
+    }
+
+    /** Whether it is somebody else's and stands about with nobody on it: a hand on it does nothing for this one. */
+    public boolean isNothingTo(Player one) {
+        return !isWild() && !isVehicle() && !isFriend(one);
     }
 
     public int hearts() {
@@ -737,6 +743,12 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         return false;
     }
 
+    /** It looks where it treads: no garden is trampled by it, however it jumps. */
+    @Override
+    public boolean canTrample(BlockState state, BlockPos pos, float fallDistance) {
+        return false;
+    }
+
     @Override
     public boolean canBeAffected(MobEffectInstance effect) {
         return false;
@@ -775,6 +787,15 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
     @Override
     public boolean canUsePortal(boolean allowPassengers) {
         return false;
+    }
+
+    /** So its rider, whom it holds back from a portal too, is told once a second to get off, as at the mod's own gates. */
+    @Override
+    protected void onInsideBlock(BlockState state) {
+        super.onInsideBlock(state);
+        if (state.getBlock() instanceof Portal && tickCount % 20 == 0 && getControllingPassenger() instanceof ServerPlayer rider) {
+            Rides.say(rider, Rides.words("portal"));
+        }
     }
 
     @Override

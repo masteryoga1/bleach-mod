@@ -30,8 +30,6 @@ public final class KeysScreen extends Screen {
     private static final int BIND_ROW = 20;
     /** How far the wheel scrolls at a time. */
     private static final int STEP = 20;
-    /** So many lines every soul has: its page, feeling for others, letting its power out, and poses and dances. */
-    private static final int FEW = 4;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, DARK = 0x8A8A94, TEXT = 0xD8D8D8, GOLD = 0xFFD27F;
 
     @Nullable
@@ -131,7 +129,7 @@ public final class KeysScreen extends Screen {
             y = line(graphics, line, left, y, wide);
         }
         // One with no power at all has next to none.
-        if (lines.size() <= FEW) {
+        if (!KeyBook.hasPower(lines)) {
             for (FormattedCharSequence words : font.split(Component.translatable("screen.bleach.keys.more"), wide)) {
                 graphics.drawString(font, words, left, y, GOLD);
                 y += LINE;

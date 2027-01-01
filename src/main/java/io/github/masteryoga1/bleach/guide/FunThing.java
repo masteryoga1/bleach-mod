@@ -68,8 +68,12 @@ public enum FunThing {
         return Component.translatable(key());
     }
 
+    /** What it is. Where a key belongs to it, the words name that key as the player has it. */
     public Component how() {
-        return Component.translatable(key() + ".how");
+        return switch (this) {
+            case EMOTE, RIDE -> Component.translatable(key() + ".how", Component.keybind("key.bleach." + name().toLowerCase(Locale.ROOT)));
+            default -> Component.translatable(key() + ".how");
+        };
     }
 
     public String command() {

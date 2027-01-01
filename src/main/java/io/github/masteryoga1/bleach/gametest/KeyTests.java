@@ -75,6 +75,16 @@ public final class KeyTests {
         helper.succeed();
     }
 
+    /** One with no power yet is told that more keys come: only what everybody has is on its page, and it is not taken for a power. */
+    @GameTest(template = "empty")
+    public static void aPlainHumanHasNoKeyOfItsOwn(GameTestHelper helper) {
+        long now = helper.getLevel().getGameTime();
+        List<KeyBook.Line> plain = KeyBook.page(ShinigamiTests.soul(SoulState.HUMAN, 40.0F), now);
+        helper.assertTrue(!KeyBook.hasPower(plain), "a Human with no power has one on its page: " + plain);
+        helper.assertTrue(KeyBook.hasPower(KeyBook.page(ShinigamiTests.soul(SoulState.SHINIGAMI, 700.0F), now)), "a Shinigami has no power on its page");
+        helper.succeed();
+    }
+
     private static void says(GameTestHelper helper, SoulData soul, Map<String, Boolean> expected) {
         List<KeyBook.Line> lines = KeyBook.page(soul, helper.getLevel().getGameTime());
         expected.forEach((id, now) -> helper.assertTrue(lines.stream().anyMatch(line -> line.id().equals(id) && line.now() == now),

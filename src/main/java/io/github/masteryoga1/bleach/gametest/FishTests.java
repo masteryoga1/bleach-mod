@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.fish.FishPage;
 import io.github.masteryoga1.bleach.fish.FishRecord;
 import io.github.masteryoga1.bleach.fish.Fishing;
 import io.github.masteryoga1.bleach.fish.SpiritFish;
+import io.github.masteryoga1.bleach.pet.PetHelp;
 import io.github.masteryoga1.bleach.fish.SpiritFish.Rank;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
@@ -233,6 +234,29 @@ public final class FishTests {
                     click(player);
                     helper.assertTrue(player.fishing != null, "it can't throw it again");
                 }).thenSucceed();
+    }
+
+    /** What one pulls out flies to that one, past a friend that stands nearer and that one's fox; with a full bag it lies there for anybody. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void aFishIsWhosePulledItOut(GameTestHelper helper) {
+        ServerPlayer player = fisher(helper), friend = FriendsTests.soul(helper, 9.5, 4.5);
+        Fishing.land(player, SpiritFish.CLOVER_CARP, helper.absoluteVec(MIDDLE));
+        ItemEntity carp = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(16.0), item -> item.getItem().is(ModItems.SPIRIT_FISH.get(SpiritFish.CLOVER_CARP))).getFirst();
+        Vec3 flies = carp.getDeltaMovement();
+        PetHelp.gather(friend, 9.0);
+        helper.assertTrue(carp.getDeltaMovement().equals(flies), "a friend's fox has it");
+        carp.playerTouch(friend);
+        helper.assertTrue(carp.isAlive() && friend.getInventory().countItem(carp.getItem().getItem()) == 0, "a friend has it");
+        carp.playerTouch(player);
+        helper.assertTrue(!carp.isAlive() && player.getInventory().countItem(ModItems.SPIRIT_FISH.get(SpiritFish.CLOVER_CARP).get()) == 1, "who pulled it out has it not");
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().items.set(slot, new ItemStack(Items.STICK, 64));
+        }
+        Fishing.land(player, SpiritFish.LAMP_MINNOW, helper.absoluteVec(MIDDLE));
+        ItemEntity minnow = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(16.0), item -> item.getItem().is(ModItems.SPIRIT_FISH.get(SpiritFish.LAMP_MINNOW))).getFirst();
+        minnow.playerTouch(friend);
+        helper.assertFalse(minnow.isAlive(), "what nobody has room for is lost to all");
+        helper.succeed();
     }
 
     /** A king swims about and goes under. Each pull as it does counts, and the last has it out. */
