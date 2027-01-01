@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenBackdrop;
 import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
 import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
+import io.github.masteryoga1.bleach.zanpakuto.SwordOffer;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoType;
 import java.util.HashMap;
@@ -196,10 +197,11 @@ public final class OwnSwords extends SavedData {
         if (!ZanpakutoLogic.canWield(data) || ShinigamiLogic.isPowerLent(data, now)) {
             return "no_power";
         }
-        if (!data.zanpakuto().named() && !ZanpakutoLogic.canLearnName(data, now)) {
+        // One whose own sword sleeps has earned it already, however it stands with the spirit it goes by now.
+        if (!data.zanpakuto().named() && !ZanpakutoLogic.canLearnName(data, now) && asleep(soul).filter(ZanpakutoBond::named).isEmpty()) {
             return "not_yet";
         }
-        return Duel.isGuest(soul) || VisoredLogic.takenOver(data) ? "not_here" : null;
+        return Duel.isGuest(soul) || VisoredLogic.takenOver(data) || BankaiTrial.trial(soul.getUUID()) != null ? "not_here" : null;
     }
 
     /** Ticks until this soul may change what its own sword does, or go from one sword to the other: 0 when it may. */
@@ -292,6 +294,13 @@ public final class OwnSwords extends SavedData {
             all.swords.computeIfPresent(soul.getUUID(), (id, own) -> new Own(own.design, own.asleep, ZanpakutoBond.NEVER));
             all.setDirty();
         }
+    }
+
+    /** What the page of this soul's sitting says about its own sword, and why what it asked for was not done, if it was not. */
+    public static SwordOffer offer(Player soul, SoulData data, long now, @Nullable String no) {
+        Optional<SwordDesign> made = design(soul);
+        return new SwordOffer(made.orElse(SwordDesign.PLAIN), made.isPresent(), awake(data), asleep(soul).filter(ZanpakutoBond::named).map(ZanpakutoBond::name),
+                (int) Math.min(Integer.MAX_VALUE, rests(soul, now)), Optional.ofNullable(no).map(why -> told(why, soul, now)));
     }
 
     /** Why not, in words, for the soul itself. */

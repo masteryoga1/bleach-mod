@@ -14,6 +14,7 @@ import io.github.masteryoga1.bleach.network.MatesPayload;
 import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
+import io.github.masteryoga1.bleach.network.SwordOfferPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
@@ -61,6 +62,15 @@ public final class ClientPayloads {
             screen.update(payload.page());
         } else {
             minecraft.setScreen(new JinzenScreen(payload.session(), payload.page()));
+        }
+    }
+
+    /** Gives the page of the sitting, or the one a sword is drawn on in it, what it says about that sword. */
+    public static void swordOffer(SwordOfferPayload payload) {
+        if (Minecraft.getInstance().screen instanceof JinzenScreen screen && screen.session() == payload.session()) {
+            screen.offer(payload.offer());
+        } else if (Minecraft.getInstance().screen instanceof SwordScreen screen && screen.session() == payload.session()) {
+            screen.update(payload.offer());
         }
     }
 

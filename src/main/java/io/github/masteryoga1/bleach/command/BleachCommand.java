@@ -2373,6 +2373,7 @@ public final class BleachCommand {
             HollowBody.leaveBodyIfWorn(player, SoulLogic.get(player));
             VisoredEvents.endAll(player, SoulLogic.get(player), player.level().getGameTime());
             FieldTrialEvents.forget(player);
+            OwnSwords.forget(player);
             SoulData fresh = new SoulData();
             QuincyArtsLogic.keepLandingGrace(QuincyArtsLogic.arts(SoulLogic.get(player)), fresh);
             player.setData(SoulAttachments.SOUL, fresh);

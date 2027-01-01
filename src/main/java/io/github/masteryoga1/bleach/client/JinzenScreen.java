@@ -5,12 +5,14 @@ import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStep;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStepKind;
+import io.github.masteryoga1.bleach.zanpakuto.SwordOffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -78,6 +80,14 @@ public final class JinzenScreen extends Screen {
     /** The page's time on the last frame drawn, so a strike is judged on what the player saw. */
     private float shownTime;
 
+    /** What the soul may do about a sword of its own making, or null for nothing now. */
+    @Nullable
+    private SwordOffer offer;
+    /** The world's time from which its sword has rested, and the button to go back to the other, if there is one. */
+    private long restedAt;
+    @Nullable
+    private Button sleepButton;
+
     private List<List<FormattedCharSequence>> paragraphs = List.of();
     private List<FormattedCharSequence> prompt = List.of();
     private final List<Button> choices = new ArrayList<>();
@@ -103,10 +113,38 @@ public final class JinzenScreen extends Screen {
     public void update(JinzenPage page) {
         afterQuestion = asksBeforeTest();
         this.page = page;
+        offer = null;
         pageTicks = 0;
         answered = false;
         if (minecraft != null) {
             rebuildWidgets();
+        }
+    }
+
+    /** The soul may make up a sword of its own now, or has one: a button or two for that beside the one to leave. */
+    public void offer(SwordOffer offer) {
+        this.offer = offer;
+        if (minecraft != null && minecraft.level != null) {
+            restedAt = minecraft.level.getGameTime() + offer.rests();
+            rebuildWidgets();
+        }
+    }
+
+    /** What may be done about a sword of one's own (the smoke test looks). */
+    @Nullable
+    public SwordOffer offer() {
+        return offer;
+    }
+
+    /** Opens the page one's own sword is drawn on (the smoke test does). */
+    public void draw() {
+        if (offer != null && minecraft != null) {
+            BleachNetwork.requestSword(session, SwordOffer.Act.DRAW, offer.design());
+            if (!asksBeforeTest() && activeStep().isPresent()) {
+                // A test is left by it, as the server takes it too.
+                page = new JinzenPage(page.scene(), page.title(), page.lines(), Optional.empty(), page.look(), true);
+            }
+            minecraft.setScreen(new SwordScreen(session, offer, restedAt, this));
         }
     }
 
@@ -180,6 +218,7 @@ public final class JinzenScreen extends Screen {
 
         choices.clear();
         strikeButton = null;
+        sleepButton = null;
         if (step.isPresent()) {
             JinzenStep current = step.get();
             if (current.kind() == JinzenStepKind.QUESTION) {
@@ -201,10 +240,27 @@ public final class JinzenScreen extends Screen {
                         .bounds(left + textWidth / 4, stepTop + TIMER_HEIGHT, textWidth / 2, BUTTON_HEIGHT).build(PageLook.Plate::new));
             }
         }
-        addRenderableWidget(Button.builder(Component.translatable("screen.bleach.jinzen.leave"), pressed -> onClose())
-                .bounds(left + textWidth / 4, panelTop + panelHeight - PADDING - BUTTON_HEIGHT, textWidth / 2, BUTTON_HEIGHT)
-                .build(PageLook.Plate::new));
+        int foot = panelTop + panelHeight - PADDING - BUTTON_HEIGHT;
+        if (offer == null) {
+            foot(Component.translatable("screen.bleach.jinzen.leave"), left + textWidth / 4, foot, textWidth / 2, this::onClose);
+        } else {
+            boolean back = offer.awake();
+            int draw = back ? textWidth / 4 : (textWidth - BUTTON_GAP) / 2, sleep = back ? textWidth * 3 / 8 : 0;
+            foot(Component.translatable("screen.bleach.jinzen.sword" + (!offer.made() ? "" : back ? ".change" : ".wake"), offer.design().name()),
+                    left, foot, draw, this::draw);
+            if (back) {
+                sleepButton = foot(offer.other().map(name -> Component.translatable("screen.bleach.jinzen.sword.back", name))
+                                .orElse(Component.translatable("screen.bleach.jinzen.sword.sleep")), left + draw + BUTTON_GAP, foot, sleep,
+                        () -> BleachNetwork.requestSword(session, SwordOffer.Act.SLEEP, offer.design()));
+                draw += sleep + BUTTON_GAP;
+            }
+            foot(Component.translatable("screen.bleach.jinzen.leave"), left + draw + BUTTON_GAP, foot, textWidth - draw - BUTTON_GAP, this::onClose);
+        }
         updateChoices();
+    }
+
+    private Button foot(Component words, int x, int y, int wide, Runnable press) {
+        return addRenderableWidget(Button.builder(words, pressed -> press.run()).bounds(x, y, wide, BUTTON_HEIGHT).build(PageLook.Plate::new));
     }
 
     /** How tall a step's own part of the panel is, below its prompt. */
@@ -222,6 +278,15 @@ public final class JinzenScreen extends Screen {
         boolean open = !locked();
         for (Button choice : choices) {
             choice.active = open;
+        }
+        if (sleepButton != null && minecraft != null && minecraft.level != null) {
+            long rests = restedAt - minecraft.level.getGameTime();
+            boolean rested = rests <= 0;
+            if (sleepButton.active != rested || sleepButton.getTooltip() == null) {
+                sleepButton.setTooltip(Tooltip.create(rested ? Component.translatable("screen.bleach.jinzen.sword.back.tip")
+                        : Component.translatable("message.bleach.own_sword.rests", (rests + 1199) / 1200)));
+            }
+            sleepButton.active = rested;
         }
         if (strikeButton != null) {
             int ticks = activeStep().map(JinzenStep::ticks).orElse(0);

@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.zanpakuto;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import java.util.Arrays;
 import java.util.Locale;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -81,7 +82,7 @@ public record SwordDesign(String name, String call, String bankai, int blade, in
 
     public SwordDesign {
         name = SwordNames.clean(name, NAME);
-        call = SwordNames.clean(call, CALL);
+        call = SwordNames.clean(call, CALL).replaceAll("[ .,!]+$", ""); // Whoever shows it adds the sign it is called with.
         bankai = SwordNames.clean(bankai, BANKAI);
         blade &= 0xFFFFFF;
         power &= 0xFFFFFF;
@@ -122,6 +123,30 @@ public record SwordDesign(String name, String call, String bankai, int blade, in
     public boolean fightsAs(SwordDesign other) {
         return element == other.element && first == other.first && second == other.second && feel == other.feel
                 && might == other.might;
+    }
+
+    /** The same with this part in place of the one of its kind. */
+    public SwordDesign with(Part part) {
+        return new SwordDesign(name, call, bankai, blade, power, hilt, metal, part instanceof Shape to ? to : shape,
+                part instanceof Guard to ? to : guard, part instanceof Element to ? to : element,
+                part instanceof First to ? to : first, part instanceof Second to ? to : second,
+                part instanceof Feel to ? to : feel, part instanceof Might to ? to : might);
+    }
+
+    /** Whether this part is one of its own. */
+    public boolean has(Part part) {
+        return Arrays.asList(parts()).contains(part);
+    }
+
+    /** The same by these names. */
+    public SwordDesign called(String name, String call, String bankai) {
+        return new SwordDesign(name, call, bankai, blade, power, hilt, metal, shape, guard, element, first, second, feel, might);
+    }
+
+    /** The same in these colours. */
+    public SwordDesign in(SwordColours to) {
+        return new SwordDesign(name, call, bankai, to.blade(), to.power(), to.hilt(), to.metal(), shape, guard, element, first,
+                second, feel, might);
     }
 
     /** The colours it is drawn in, as an item's stack carries them. */

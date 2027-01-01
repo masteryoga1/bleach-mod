@@ -11,6 +11,8 @@ import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenScene;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStep;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStepKind;
+import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
+import io.github.masteryoga1.bleach.zanpakuto.SwordOffer;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -184,7 +186,7 @@ public final class JinzenLogic {
             }
             return;
         }
-        if (!rests(player, data, session, now) && now - session.openedAt >= SESSION_TICKS) {
+        if (!rests(player, data, session, now) && !session.draws && now - session.openedAt >= SESSION_TICKS) {
             stop(player, data);
             return;
         }
@@ -303,6 +305,66 @@ public final class JinzenLogic {
             passed = value == correctPosition(sitting.order);
         }
         return passed ? next(player, data, sitting, spirit, now) : fail(data, sitting, spirit, now);
+    }
+
+    /**
+     * What a soul that sits asks for about a sword of its own making. Once that is done, this page of its sitting is its
+     * sword's word on it. A spirit's test comes first, once its first step is passed.
+     */
+    public static void sword(ServerPlayer player, SoulData data, int session, SwordOffer.Act act, SwordDesign design, long now) {
+        JinzenSession sitting = data.jinzen;
+        if (sitting == null || sitting.id != session || !mayDraw(sitting)) {
+            return;
+        }
+        if (act == SwordOffer.Act.DRAW) {
+            sitting.draws = true;
+            if (!sitting.finished && sitting.step >= 0) {
+                finish(sitting); // A test that is left for it is as one left by opening one's eyes.
+            }
+            return;
+        }
+        boolean had = OwnSwords.design(player).isPresent(), awake = OwnSwords.awake(data);
+        String no = act == SwordOffer.Act.MAKE ? OwnSwords.make(player, data, design, now) : OwnSwords.sleep(player, data, now);
+        if (no != null) {
+            BleachNetwork.offerSword(player, session, OwnSwords.offer(player, data, now, no));
+            return;
+        }
+        sitting.scene = JinzenScene.VISIT;
+        sitting.finished = true;
+        sitting.draws = false;
+        sitting.openedAt = now;
+        sitting.spirit = data.zanpakuto().spirit().orElse(null);
+        Optional<ZanpakutoSpirit> spirit = ZanpakutoSpirits.get(player.level(), data.zanpakuto().spirit());
+        boolean named = data.zanpakuto().named() && spirit.isPresent();
+        Component name = named ? nameOf(data, spirit.get()) : Component.translatable("screen.bleach.jinzen.unknown_name");
+        List<Component> lines = new ArrayList<>();
+        if (act == SwordOffer.Act.SLEEP) {
+            lines.add(Component.translatable("jinzen.bleach.own.sleeps",
+                    OwnSwords.asleep(player).map(ZanpakutoBond::name).orElse(Component.translatable("screen.bleach.jinzen.unknown_name"))));
+            lines.add(named ? Component.translatable("jinzen.bleach.own.other", name) : Component.translatable("jinzen.bleach.own.nameless"));
+        } else {
+            lines.add(Component.translatable(!had ? "jinzen.bleach.own.made" : awake ? "jinzen.bleach.own.changed" : "jinzen.bleach.own.wakes", name));
+            lines.addAll(spirit.map(each -> each.script().visit()).orElse(List.of()));
+            lines.add(Component.translatable("jinzen.bleach.own.keys", Component.keybind("key.bleach.zanpakuto_release"),
+                    spirit.flatMap(ZanpakutoSpirit::command).orElse(name), Component.keybind("key.bleach.zanpakuto_technique")));
+        }
+        sitting.page = new JinzenPage(JinzenScene.VISIT, name, lines, Optional.empty(), lookFor(JinzenScene.VISIT, spirit), true);
+        BleachNetwork.openJinzen(player, session, sitting.page);
+        if (act == SwordOffer.Act.MAKE) {
+            Milestones.grant(player, Milestones.OWN_SWORD);
+        }
+    }
+
+    /** Whether nothing keeps a soul from its own sword now: no test that is past its first step. */
+    private static boolean mayDraw(JinzenSession session) {
+        return session.opened && (session.finished || session.scene != JinzenScene.MEETING || session.step <= 0);
+    }
+
+    /** What this page of its sitting offers the soul about a sword of its own making, if it may have one. */
+    public static Optional<SwordOffer> offer(Player player, SoulData data, int session, long now) {
+        JinzenSession sitting = data.jinzen;
+        return sitting == null || sitting.id != session || !mayDraw(sitting) || OwnSwords.refusal(player, data, now) != null
+                ? Optional.empty() : Optional.of(OwnSwords.offer(player, data, now, null));
     }
 
     /** The step is passed: the next one, or the name after the last. */

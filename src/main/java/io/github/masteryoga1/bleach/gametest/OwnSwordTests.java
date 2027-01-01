@@ -1,19 +1,24 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
-import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents.GatherResult;
+import io.github.masteryoga1.bleach.soul.ShikaiEvents;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoEvents;
+import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
 import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.github.masteryoga1.bleach.zanpakuto.SwordNames;
+import io.github.masteryoga1.bleach.zanpakuto.SwordOffer;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
 import io.netty.buffer.ByteBuf;
@@ -22,11 +27,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -37,6 +47,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** Tests for the swords that players make up: their names, how a soul comes by one, and what each of their parts does. */
 @GameTestHolder(BleachMod.MODID)
@@ -134,6 +145,7 @@ public final class OwnSwordTests {
         SwordDesign read = SwordDesign.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
         helper.assertTrue(read.shape() == SwordDesign.Shape.KATANA && read.name().equals("kHidden") && read.guard() == SwordDesign.Guard.ROUND
                 && read.fightsAs(ONE) && read.call().equals("Roar"), "a broken one came to " + read);
+        helper.assertTrue(ONE.called("Ha!", "Rise, now!! ", "").call().equals("Rise, now") && ONE.called("Ha!", "!", "").name().equals("Ha!"), "it is called with two signs");
         for (int i = 0; i < 300; i++) {
             SwordDesign any = SwordDesign.random(helper.getLevel().random);
             helper.assertTrue(SwordNames.clean(any.name(), "").equals(any.name()) && any.bankai().endsWith(any.name()),
@@ -376,6 +388,61 @@ public final class OwnSwordTests {
         helper.succeed();
     }
 
+    /** Who stands beside several that were struck gets one spark, not one of each. Kills: sparks that pile up. */
+    @GameTest(template = "field")
+    public static void oneSparkMeetsOne(GameTestHelper helper) {
+        for (double z : new double[]{6.5, 8.0, 9.5}) {
+            WhirlTests.husk(helper, 7.0, z);
+        }
+        Husk by = WhirlTests.husk(helper, 10.5, 8.0);
+        press(wielder(helper, of(SwordDesign.Element.THUNDER, SwordDesign.First.RING, SwordDesign.Second.WALL), 4.0), false);
+        int lost = WhirlTests.lost(by);
+        helper.assertTrue(lost == 18, "it lost " + lost + " to the sparks of three");
+        helper.succeed();
+    }
+
+    /** A leap does its wielder no harm though the blade is put away in it, and a trap is set on ground or not at all. */
+    @GameTest(template = "field")
+    public static void aLeapAndATrapEndWell(GameTestHelper helper) {
+        Player leaping = wielder(helper, of(SwordDesign.Element.STONE, SwordDesign.First.LANCE, SwordDesign.Second.LEAP), 5.0);
+        press(leaping, true);
+        leaping.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        leaping.setOnGround(false);
+        leaping.fallDistance = 6.0F;
+        run(helper, leaping, 1, 20);
+        float fell = leaping.fallDistance;
+        leaping.setOnGround(true);
+        run(helper, leaping, 21, 21);
+        leaping.setOnGround(false);
+        leaping.fallDistance = 6.0F;
+        run(helper, leaping, 22, 23);
+        helper.assertTrue(fell == 0.0F && leaping.fallDistance == 6.0F, "it fell " + fell + " in its leap, and after it " + leaping.fallDistance);
+
+        Player high = wielder(helper, of(SwordDesign.Element.STONE, SwordDesign.First.LANCE, SwordDesign.Second.TRAP), 3.0);
+        high.setPos(high.position().add(0.0, 60.0, 0.0));
+        GatherResult none = press(high, true);
+        helper.assertTrue(none == GatherResult.NO_GROUND && SoulLogic.get(high).reiryoku() == SoulLogic.get(high).maxReiryoku(), "in the sky it was " + none);
+        helper.succeed();
+    }
+
+    /**
+     * One whose own sword sleeps may wake it, however little it knows of the spirit it goes by meanwhile. Kills: a soul that
+     * has lost its way back to its sword.
+     */
+    @GameTest(template = "field")
+    public static void aSleepingSwordIsNeverOutOfReach(GameTestHelper helper) {
+        Player soul = ready(helper);
+        SoulData data = SoulLogic.get(soul);
+        helper.assertTrue(make(soul, ONE) == null, "it was not made");
+        OwnSwords.rested(soul);
+        helper.assertTrue(sleep(soul) == null, "it did not sleep");
+        OwnSwords.rested(soul);
+        data.setZanpakuto(data.zanpakuto().withBond(0));
+        String no = make(soul, ONE);
+        helper.assertTrue(no == null && OwnSwords.awake(data), "it was told " + no);
+        helper.succeed();
+    }
+
     /** Whoever wears a shadow does a fifth less. Kills: one that does nothing. */
     @GameTest(template = "field")
     public static void aShadowSoftensBlows(GameTestHelper helper) {
@@ -404,6 +471,87 @@ public final class OwnSwordTests {
         for (int i = 0; i < OwnSwords.MODELS; i++) {
             helper.assertTrue(numbers.get(i) == OwnSwords.FIRST_MODEL + i, "look " + i + " is " + numbers.get(i));
         }
+        helper.succeed();
+    }
+
+    // ---- Its page, in a sitting ----
+
+    /**
+     * A sitting offers a soul its own sword before its spirit's test and after it, never in the midst of it; it stays open
+     * for as long as the soul draws, and its next page is the sword's word. Kills: a test got round, a page for another
+     * sitting, a sitting that ends in the middle of the drawing, a swap while the sword rests, or an offer that changes on
+     * its way.
+     */
+    @GameTest(template = "empty")
+    public static void aSittingOffersIt(GameTestHelper helper) {
+        ServerPlayer soul = GuideTests.joined(helper);
+        SoulData data = ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F);
+        data.setZanpakuto(data.zanpakuto().withBond(ZanpakutoBond.FULL - 1).withSpirit(Optional.of(ZanpakutoSpirits.ZANGETSU.location())));
+        soul.setData(SoulAttachments.SOUL, data);
+        ItemStack held = ZanpakutoTests.asauchi();
+        soul.setItemInHand(InteractionHand.MAIN_HAND, held);
+        long now = helper.getLevel().getGameTime();
+        JinzenLogic.sword(soul, data, 0, SwordOffer.Act.MAKE, ONE, now);
+        helper.assertTrue(OwnSwords.design(soul).isEmpty(), "one that does not sit made a sword");
+        data.setZanpakuto(data.zanpakuto().withBond(ZanpakutoBond.FULL / 2));
+        JinzenLogic.open(soul, data, now);
+        helper.assertTrue(JinzenLogic.offer(soul, data, data.jinzen().id(), now).isEmpty(), "a bond half full is offered a sword");
+
+        data.setZanpakuto(data.zanpakuto().withBond(ZanpakutoBond.FULL));
+        JinzenPage first = JinzenLogic.open(soul, data, now);
+        int session = data.jinzen().id();
+        SwordOffer offer = JinzenLogic.offer(soul, data, session, now).orElse(null);
+        helper.assertTrue(first.step().isPresent() && first.step().get().index() < 0 && offer != null && !offer.made() && !offer.awake()
+                && offer.rests() == 0 && offer.other().isEmpty() && offer.told().isEmpty(), "before the test it was offered " + offer);
+        JinzenPage test = JinzenLogic.answer(soul, data, session, first.step().get().index(), 0, now);
+        helper.assertTrue(test != null && test.step().isPresent() && JinzenLogic.offer(soul, data, session, now).isPresent(), "its first step takes the offer away");
+        JinzenPage second = JinzenLogic.answer(soul, data, session, test.step().get().index(), test.step().get().highlight(), now + 5L);
+        helper.assertTrue(second != null && second.step().isPresent() && second.step().get().index() == 1, "the test did not go on");
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.MAKE, ONE, now);
+        helper.assertTrue(JinzenLogic.offer(soul, data, session, now).isEmpty() && OwnSwords.design(soul).isEmpty() && !data.zanpakuto().named(),
+                "a sword was made in the midst of the test");
+
+        JinzenLogic.open(soul, data, now);
+        session = data.jinzen().id();
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.DRAW, ONE, now);
+        long late = now + JinzenLogic.SESSION_TICKS * 3L;
+        JinzenLogic.tick(soul, data, held, 100, late);
+        helper.assertTrue(data.jinzen() != null && data.jinzen().id() == session, "the sitting ended while the soul drew");
+        JinzenLogic.sword(soul, data, session + 1, SwordOffer.Act.MAKE, ONE, late);
+        helper.assertTrue(OwnSwords.design(soul).isEmpty(), "it was made for another sitting");
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.MAKE, ONE, late);
+        JinzenLogic.tick(soul, data, held, 101, late + 1L);
+        offer = JinzenLogic.offer(soul, data, session, late).orElse(null);
+        helper.assertTrue(OwnSwords.awake(data) && Milestones.has(soul, Milestones.OWN_SWORD) && data.jinzen() != null && offer != null
+                && offer.design().equals(ONE) && offer.made() && offer.awake() && offer.rests() == 12_000, "once made it is offered " + offer);
+
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.SLEEP, ONE, late);
+        helper.assertTrue(OwnSwords.awake(data), "it went to sleep while it rests");
+        SwordOffer refused = OwnSwords.offer(soul, data, late, "rests");
+        RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        SwordOffer.STREAM_CODEC.encode(wire, refused);
+        helper.assertTrue(refused.told().isPresent() && SwordOffer.STREAM_CODEC.decode(wire).equals(refused) && wire.readableBytes() == 0,
+                "it changed on its way");
+        wire.release();
+
+        long rested = late + 12_000L;
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.SLEEP, ONE, rested);
+        offer = JinzenLogic.offer(soul, data, session, rested).orElse(null);
+        helper.assertTrue(!OwnSwords.awake(data) && offer != null && offer.made() && !offer.awake()
+                && offer.other().map(Component::getString).equals(Optional.of(ONE.name())), "asleep, it is offered " + offer);
+        JinzenLogic.tick(soul, data, held, 102, rested + JinzenLogic.SESSION_TICKS);
+        helper.assertTrue(data.jinzen() == null, "the sitting never ends");
+        OwnSwords.forget(soul);
+        helper.succeed();
+    }
+
+    /** Every part has words, and every page word of the sword's is there. Kills: a raw key on the page. */
+    @GameTest(template = "empty")
+    public static void everyPartHasWords(GameTestHelper helper) {
+        Stream.of(SwordDesign.Shape.values(), SwordDesign.Guard.values(), SwordDesign.Element.values(), SwordDesign.First.values(),
+                SwordDesign.Second.values(), SwordDesign.Feel.values()).flatMap(Stream::of).map(SwordDesign.Part.class::cast)
+                .forEach(part -> helper.assertTrue(Language.getInstance().has(part.key()) && Language.getInstance().has(part.key() + ".desc"),
+                        part + " has no words"));
         helper.succeed();
     }
 }

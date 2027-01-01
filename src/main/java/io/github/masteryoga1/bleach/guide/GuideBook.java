@@ -280,6 +280,9 @@ public final class GuideBook {
         steps.add(GuideStep.of("name", view -> view.data().zanpakuto().named()));
         steps.add(GuideStep.of("shikai", view -> view.data().zanpakuto().firstReleaseDone() || view.has(Milestones.SHIKAI),
                 key("zanpakuto_release"), key("zanpakuto_technique"), key("zanpakuto_seal")));
+        if (BleachConfig.get(BleachConfig.OWN_SWORDS)) {
+            steps.add(GuideStep.of("own_sword", view -> view.has(Milestones.OWN_SWORD)).asExtra());
+        }
         if (substitute) {
             steps.add(gate);
             int hollows = BleachConfig.get(BleachConfig.SOUL_FORM_BADGE_HOLLOWS);
