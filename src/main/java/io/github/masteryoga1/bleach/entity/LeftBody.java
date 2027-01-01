@@ -42,7 +42,6 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -147,7 +146,7 @@ public class LeftBody extends PathfinderMob {
         });
         goalSelector.addGoal(2, flees(foe -> foe instanceof Enemy && !fights(foe)));
         goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.5F));
-        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.5, true));
+        goalSelector.addGoal(4, new ClosingMeleeGoal(this, 1.5, true));
         goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.3));
         goalSelector.addGoal(6, new RandomStrollGoal(this, 1.2, 40));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));

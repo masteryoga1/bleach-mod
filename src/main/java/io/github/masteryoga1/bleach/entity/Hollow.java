@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ArenaWaves;
 import io.github.masteryoga1.bleach.soul.BaitEvents;
+import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HollowPack;
@@ -188,6 +189,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     /** What makes it one of a wave of the Hollow arena ({@link io.github.masteryoga1.bleach.soul.WaveArena}); null for any other. Not saved, as it is not. */
     @Nullable
     private ArenaWaves.Foe arenaFoe;
+    /** How far one that came there follows who it is after: more than from one side of the arena to the other. */
+    private static final double ARENA_RANGE = 64.0;
     /** Where a raider stood at its last look round, and how many looks in a row found it there with its prey out of reach. */
     private Vec3 stoodAt = Vec3.ZERO;
     private int stuck;
@@ -627,6 +630,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
         raider = true;
         fragmentRolled = true;
         deathScore = -1;
+        // It finds its way over the whole stage, or one that comes down at the far side stands there for good.
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(ARENA_RANGE);
         applySpawnStats(level().getDifficulty(), foe.size());
     }
 
@@ -639,10 +644,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     /** A raider that stands caught in a tree or a yard, away from its prey, is through its own black smoke and near that prey. */
     private void comeUnstuck(ServerLevel server) {
         LivingEntity after = getTarget();
-        boolean caught = after != null && !kind().isMenos() && !closerThan(after, STUCK_NEAREST) && position().closerThan(stoodAt, 1.0);
-        stuck = caught ? stuck + 1 : 0;
-        stoodAt = position();
-        Vec3 to = stuck < STUCK_LOOKS ? null : SpawnSpots.openGround(server, after, getType(), getScale(), STUCK_NEAREST, 14.0, 20, 4);
+        Vec3 to = kind().isMenos() || !standsCaught(STUCK_LOOKS) ? null
+                : SpawnSpots.openGround(server, after, getType(), getScale(), STUCK_NEAREST, 14.0, 20, 4);
         if (to != null) {
             stuck = 0;
             smoke(server);
@@ -650,6 +653,14 @@ public abstract class Hollow extends Monster implements OwnableEntity {
             getNavigation().stop();
             smoke(server);
         }
+    }
+
+    /** Asked each second: whether it has stood in one place for so many looks, though its prey is out of its reach and no Bakudō holds it. */
+    public boolean standsCaught(int looks) {
+        LivingEntity after = getTarget();
+        stuck = after != null && !BakudoEffect.held(this) && !closerThan(after, STUCK_NEAREST) && position().closerThan(stoodAt, 1.0) ? stuck + 1 : 0;
+        stoodAt = position();
+        return stuck >= looks;
     }
 
     private void smoke(ServerLevel server) {

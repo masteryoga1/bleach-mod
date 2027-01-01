@@ -29,7 +29,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -215,7 +214,7 @@ public abstract class MaterialisedSpirit extends Monster implements BossFloor.Fl
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, CHASE_SPEED, true));
+        goalSelector.addGoal(1, new ClosingMeleeGoal(this, CHASE_SPEED, true));
         goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, LOOK_RANGE));
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
     }

@@ -44,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -363,6 +364,14 @@ public final class XcutionGame {
     /** Whether this block is of his world, where only one who builds in creative mode changes any. */
     private static boolean fixed(LevelAccessor level, @Nullable Player by) {
         return level instanceof Level here && here.dimension() == BleachWorlds.DIGITAL_SPACE && (by == null || !by.isCreative());
+    }
+
+    /** Nor does a Hollow's Cero, or whoever fell through the hole would be under the floor. */
+    @SubscribeEvent
+    static void onGrief(EntityMobGriefingEvent event) {
+        if (fixed(event.getEntity().level(), event.getEntity() instanceof Player by ? by : null)) {
+            event.setCanGrief(false);
+        }
     }
 
     @SubscribeEvent

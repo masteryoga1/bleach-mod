@@ -26,7 +26,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -158,7 +157,7 @@ public class Soldat extends WandenreichQuincy {
         goalSelector.addGoal(0, new FloatGoal(this));
         // Each looks for its own weapon: the archery for the Cross in hand, the cut for a blade's bearer.
         goalSelector.addGoal(2, new QuincyBowGoal<>(this, 1.0));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false) {
+        goalSelector.addGoal(2, new ClosingMeleeGoal(this, 1.0, false) {
             @Override
             public boolean canUse() {
                 return kind() == Kind.BLADE && super.canUse();

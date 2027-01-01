@@ -23,7 +23,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue ARENA;
     public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
-    public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
+    public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_REIRYOKU_BACK, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
     public static final ModConfigSpec.BooleanValue FRIENDS_SHARED_DEEDS;
     public static final ModConfigSpec.BooleanValue KARAKURA_TOWN;
     public static final ModConfigSpec.IntValue TOWN_PASSERS_BY;
@@ -1383,6 +1383,9 @@ public final class BleachConfig {
         ARENA_HARM = builder
                 .comment("What the damage of all that come there is multiplied by.")
                 .defineInRange("foe_damage", 1.0, 0.0, 100.0);
+        ARENA_REIRYOKU_BACK = builder
+                .comment("The share of its maximum reiryoku that each soul that stands there has back for each Hollow that falls; a great one gives four times as much.")
+                .defineInRange("reiryoku_back", 0.05, 0.0, 1.0);
         ARENA_GROWTH = builder
                 .comment("The share of the reiryoku that as many Hollows would have brought in the wild that a beaten wave brings; never less than one at this share.")
                 .defineInRange("growth", 0.8, 0.0, 100.0);

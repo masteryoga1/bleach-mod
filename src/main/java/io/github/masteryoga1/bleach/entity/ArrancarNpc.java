@@ -78,7 +78,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -1759,7 +1758,7 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
     }
 
     /** The blade, at the vanilla pace of a blow a second, after prey out of sight too; only while it may fight. */
-    static final class BladeGoal extends MeleeAttackGoal {
+    static final class BladeGoal extends ClosingMeleeGoal {
         private final ArrancarNpc npc;
 
         BladeGoal(ArrancarNpc npc) {
@@ -1776,6 +1775,11 @@ public class ArrancarNpc extends Monster implements CeroBeam.Caster, OwnableEnti
         @Override
         public boolean canContinueToUse() {
             return npc.mayFight() && super.canContinueToUse();
+        }
+
+        @Override
+        protected boolean closes() {
+            return npc.strikesByHand();
         }
 
         /** Its blow; or, for one that has none, a halt 2.5 blocks from prey it sees, this still the goal that holds it. */

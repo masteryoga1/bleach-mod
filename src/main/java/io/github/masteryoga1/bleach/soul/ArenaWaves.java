@@ -19,8 +19,15 @@ public final class ArenaWaves {
     public static final int GREAT_EVERY = 5, STEP = 10;
     /** The wave in which a common Hollow, an Adjuchas and a Vasto Lorde are as strong as any other of their kind. */
     private static final int COMMON_WAVE = 6, ADJUCHAS_WAVE = 15, VASTO_WAVE = 20;
-    /** How much more health, harm and reiatsu each wave after that one brings, and how much less each before it. */
-    private static final double BODY_MORE = 1.1, HARM_MORE = 1.07, REIATSU_MORE = 1.21, YOUNG_LESS = 0.1;
+    /**
+     * How much more health, harm and reiatsu each wave after that one brings, and how much less each before it. All grow
+     * slowly: with much more health a late wave is won by patience alone, with much more harm the six of the thirtieth fell a
+     * strong soul in the best armour before it can turn round, and a Hollow's reiatsu that is more than three times a soul's
+     * own takes little harm from it, while a Vasto Lorde's weighs on it besides.
+     */
+    private static final double BODY_MORE = 1.07, HARM_MORE = 1.05, REIATSU_MORE = 1.1, YOUNG_LESS = 0.1;
+    /** How much more a wave is worth than the one before it, as if its Hollows' reiatsu grew so. */
+    private static final double WORTH_MORE = 1.21;
     /** How many are in a wave at most, for one soul, and how many of them stand in the arena at once. */
     private static final int MOST = 18, AT_ONCE = 6, AT_ONCE_MOST = 14;
     /** How many more come for each soul that fights beside the first, and how much more a great one of them bears. */
@@ -113,13 +120,13 @@ public final class ArenaWaves {
     // ---- What it is worth ----
 
     /**
-     * What a soul of this maximum reiryoku grows by for having beaten this wave: a share of what as many Hollows of that
-     * reiatsu would have brought it one by one ({@link HollowLogic#killGrowth}), as nothing can be lost there. A great one
+     * What a soul of this maximum reiryoku grows by for having beaten this wave: a share of what as many Hollows, stronger
+     * with each wave, would have brought it one by one ({@link HollowLogic#killGrowth}), as nothing can be lost there. A great one
      * counts as four. Never more than a small share of what it has, or a strong soul would double itself in a few games.
      */
     public static double worth(int wave, float reiryoku) {
         int after = Math.max(0, wave - COMMON_WAVE);
-        float reiatsu = (float) (COMMON_REIATSU * Math.max(0.5, 1.0 - YOUNG_LESS * Math.max(0, COMMON_WAVE - wave)) * Math.pow(REIATSU_MORE, after));
+        float reiatsu = (float) (COMMON_REIATSU * Math.max(0.5, 1.0 - YOUNG_LESS * Math.max(0, COMMON_WAVE - wave)) * Math.pow(WORTH_MORE, after));
         double hunted = Math.max(GROWTH_LEAST, (many(wave, 1) + (isGreat(wave) ? 4 : 0)) * HollowLogic.killGrowth(reiatsu, reiryoku, false));
         return Math.min(hunted * BleachConfig.get(BleachConfig.ARENA_GROWTH), Math.max(GROWTH_FREE, reiryoku * BleachConfig.get(BleachConfig.ARENA_GROWTH_MOST)));
     }

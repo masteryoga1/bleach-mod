@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.BookOfTheEnd;
 import io.github.masteryoga1.bleach.entity.CrossOfScaffold;
 import io.github.masteryoga1.bleach.entity.DirtyBoots;
@@ -15,6 +16,7 @@ import io.github.masteryoga1.bleach.entity.XcutionArt;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.Bout;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.FullbringProgress;
@@ -51,6 +53,7 @@ import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -199,6 +202,9 @@ public final class XcutionGameTests {
             boolean here = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), soul.blockPosition().below(), Blocks.STONE.defaultBlockState(), soul)).isCanceled();
             helper.assertTrue(there != builds && !here, "breaking a block, " + (builds ? "building" : "playing") + ": there " + there + ", here " + here);
         }
+        Adjuchas beast = ModEntities.ADJUCHAS.get().create(level);
+        helper.assertTrue(!EventHooks.canEntityGrief(level, beast) && EventHooks.canEntityGrief(helper.getLevel(), ModEntities.ADJUCHAS.get().create(helper.getLevel())),
+                "a Hollow's Cero breaks a stage, or nothing anywhere");
         helper.succeed();
     }
 

@@ -141,7 +141,7 @@ public final class MenosTests {
         assertNear(helper, gillian.height(), 15.0, EPSILON, "a Gillian's height");
         assertNear(helper, gillian.eyeHeight(), 13.0, EPSILON, "a Gillian's eye height");
         EntityDimensions adjuchas = ModEntities.ADJUCHAS.get().getDimensions();
-        assertNear(helper, adjuchas.width(), 2.0, EPSILON, "an Adjuchas's width");
+        assertNear(helper, adjuchas.width(), 1.95, EPSILON, "an Adjuchas's width");
         assertNear(helper, adjuchas.height(), 2.5, EPSILON, "an Adjuchas's height");
         assertNear(helper, adjuchas.eyeHeight(), 1.9, EPSILON, "an Adjuchas's eye height");
 
