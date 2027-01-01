@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.block.FestivalLanternBlock;
 import io.github.masteryoga1.bleach.block.FestivalLightBlock;
 import io.github.masteryoga1.bleach.block.FireworkTubeBlock;
 import io.github.masteryoga1.bleach.block.FridgeBlock;
+import io.github.masteryoga1.bleach.block.GardenCropBlock;
 import io.github.masteryoga1.bleach.block.GoldfishBowlBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
@@ -18,6 +19,7 @@ import io.github.masteryoga1.bleach.block.LowTableBlock;
 import io.github.masteryoga1.bleach.block.PaperLanternBlock;
 import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
+import io.github.masteryoga1.bleach.block.RicePlantBlock;
 import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.block.SlidingDoorBlock;
 import io.github.masteryoga1.bleach.block.StoveBlock;
@@ -27,6 +29,7 @@ import io.github.masteryoga1.bleach.block.TailoringTableBlock;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
 import io.github.masteryoga1.bleach.block.TrophyShelfBlock;
 import io.github.masteryoga1.bleach.block.WicketBlock;
+import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import java.util.EnumMap;
 import java.util.Map;
@@ -196,6 +199,16 @@ public final class ModBlocks {
             WHITE_FESTIVAL_LANTERN = BLOCKS.register("white_festival_lantern", () -> lantern(MapColor.SAND));
     public static final DeferredBlock<GoldfishBowlBlock> GOLDFISH_BOWL = BLOCKS.register("goldfish_bowl", () -> new GoldfishBowlBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
             .strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY)));
+
+    /** What grows in a garden. */
+    public static final Map<GardenPlant, DeferredBlock<GardenCropBlock>> GARDEN_PLANTS = new EnumMap<>(GardenPlant.class);
+
+    static {
+        for (GardenPlant plant : GardenPlant.values()) {
+            BlockBehaviour.Properties green = BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.DESTROY);
+            GARDEN_PLANTS.put(plant, BLOCKS.register(plant.block(), () -> plant == GardenPlant.RICE ? new RicePlantBlock(green) : new GardenCropBlock(plant, green)));
+        }
+    }
 
     private static FestivalLanternBlock lantern(MapColor colour) {
         return new FestivalLanternBlock(BlockBehaviour.Properties.of().mapColor(colour).strength(0.3F).sound(SoundType.WOOL).noOcclusion().lightLevel(state -> 15).pushReaction(PushReaction.DESTROY));

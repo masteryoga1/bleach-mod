@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.food.Dish;
+import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.ChainOfHellItem;
@@ -15,6 +16,7 @@ import io.github.masteryoga1.bleach.item.EmptyGintoItem;
 import io.github.masteryoga1.bleach.item.FestivalMaskItem;
 import io.github.masteryoga1.bleach.item.FestivalPosterItem;
 import io.github.masteryoga1.bleach.item.FireworkShellItem;
+import io.github.masteryoga1.bleach.item.GardenCropItem;
 import io.github.masteryoga1.bleach.item.GigaiItem;
 import io.github.masteryoga1.bleach.item.GintoItem;
 import io.github.masteryoga1.bleach.item.HellButterflyItem;
@@ -36,6 +38,7 @@ import io.github.masteryoga1.bleach.item.SunKeyItem;
 import io.github.masteryoga1.bleach.item.TemariItem;
 import io.github.masteryoga1.bleach.item.TenshintaiItem;
 import io.github.masteryoga1.bleach.item.WarDeclarationItem;
+import io.github.masteryoga1.bleach.item.WateringCanItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import java.util.EnumMap;
@@ -183,6 +186,16 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> RED_FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.RED_FESTIVAL_LANTERN), WHITE_FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_FESTIVAL_LANTERN),
             GOLDFISH_BOWL = ITEMS.registerSimpleBlockItem(ModBlocks.GOLDFISH_BOWL);
+    /** What the garden's plants give, each its own seed. */
+    public static final Map<GardenPlant, DeferredItem<GardenCropItem>> GARDEN_CROPS = new EnumMap<>(GardenPlant.class);
+
+    static {
+        for (GardenPlant plant : GardenPlant.values()) {
+            GARDEN_CROPS.put(plant, ITEMS.register(plant.item(), () -> new GardenCropItem(plant, ModBlocks.GARDEN_PLANTS.get(plant).get())));
+        }
+    }
+
+    public static final DeferredItem<WateringCanItem> WATERING_CAN = ITEMS.register("watering_can", WateringCanItem::new);
 
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",

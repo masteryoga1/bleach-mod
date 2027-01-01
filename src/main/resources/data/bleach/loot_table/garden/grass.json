@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:block",
+  "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.1}],
+    "entries": [{"type": "minecraft:item", "name": "bleach:rice"}, {"type": "minecraft:item", "name": "bleach:daikon"}, {"type": "minecraft:item", "name": "bleach:edamame"}, {"type": "minecraft:item", "name": "bleach:strawberry"}, {"type": "minecraft:item", "name": "bleach:tea_leaves"}]}],
+  "random_sequence": "bleach:garden/grass"
+}

@@ -27,6 +27,7 @@ STUFF = {
     "bone": ("c8bfa4", "ddd5bc", "eee8d4", "fbf7ea"), "pale": ("b8ab84", "ccc098", "dcd2ae", "ece4c6"),
     "eye": ("08080c", "101018", "181822", "282836"), "steel": ("8c94a2", "a8b0be", "c6ccd6", "e6eaf0"),
     "clay": ("7c3f28", "944f32", "aa6040", "c07a54"), "cream": ("d8c8a8", "e8dabc", "f4ead2", "fff8e8"), "shroom": ("6a4630", "82583c", "9c6e4c", "b88a64"), "flame": ("2a6cf0", "4a94ff", "7cc0ff", "c8ecff"),
+    "pod": ("4c7a26", "649834", "82b446", "a4d062"), "tea": ("6f8a2c", "88a43a", "a2bd4e", "c0d670"),
 }
 PLACES = {name: (i % (SIDE // PATCH) * PATCH, i // (SIDE // PATCH) * PATCH) for i, name in enumerate(STUFF)}
 # How far what is not smooth goes from light to dark.
@@ -212,7 +213,43 @@ def bone_broth():
     return out + [box(4, 5, 9.8, 5, 5.4, 10.8, "leaf"), box(10.8, 5, 5, 11.8, 5.4, 6, "leaf"), box(7.4, 5, 11, 8.4, 5.4, 12, "leaf")]
 
 
-DISHES = {draw.__name__: draw for draw in (onigiri, dango, taiyaki, mochi, sushi, shaved_ice, ramen, curry, bento, mystery_stew, bone_broth)}
+def oden():
+    """Radish, egg, fish cake and a stick of balls, half in their broth."""
+    out = bowl("clay", "crust", "broth", 4.6)
+    out += disc(4, 6.6, 2.5, "cream", 5.2, 6.2) + disc(6.6, 6.75, 1.7, "bone", 5.2, 6.2) + ball(10.6, 5.2, 5.4, 1.9, "crust")
+    out += [box(3.4, 4.2, 9.4, 6.6, 6.4, 12.2, "rice"), box(3.4, 6.4, 9.4, 6.6, 6.7, 12.2, "pink"), box(7.4, 4.6, 7.6, 8.4, 7.2, 9.6, "nori"), box(8.2, 4.6, 8.0, 9.2, 6.8, 9.2, "nori")]
+    for i, what in enumerate(("cake", "meat", "cake")):
+        out += ball(11.2, 5.4 + 1.9 * i, 9.6, 1.35, what)
+    return out + [box(11.0, 4.4, 9.4, 11.4, 13.4, 9.8, "potato")]
+
+
+def edamame_bowl():
+    out = bowl("blue", "porcelain", "pod", 4.2)
+    for i, (x, y, z, turn) in enumerate(((3.2, 4.2, 5.4, 22.5), (7.4, 4.2, 3.6, -22.5), (7.8, 4.2, 9.8, 22.5), (3.4, 4.3, 9.0, -45), (5.4, 5.6, 6.8, 0), (6.4, 6.6, 7.6, 45), (9.0, 5.2, 6.6, -45))):
+        # A pod, with a bump for each bean.
+        here = ("y", turn, (x + 2.6, y, z + 0.9))
+        out.append(box(x, y, z + 0.2, x + 5.2, y + 1.2, z + 1.6, "pod", here))
+        out += [box(x + 0.5 + 1.5 * bean, y - 0.1, z, x + 1.6 + 1.5 * bean, y + 1.6, z + 1.8, "green" if (i + bean) % 3 else "pod", here) for bean in range(3)]
+    return out
+
+
+def strawberry_cake():
+    """A piece of it on a plate: two floors of sponge, cream and berries between them, a strawberry on top."""
+    out = plate("porcelain", "blue")
+    for y0, y1, what in ((1.1, 3.3, "egg"), (3.3, 4.5, "porcelain"), (4.5, 6.7, "egg"), (6.7, 7.9, "porcelain")):
+        out += [box(4.4, y0, 3.4, 11.6, y1, 7.0, what), box(5.3, y0, 7.0, 10.7, y1, 9.6, what), box(6.3, y0, 9.6, 9.7, y1, 11.6, what), box(7.2, y0, 11.6, 8.8, y1, 13.2, what)]
+    out += [box(4.2, 1.1, 2.8, 11.8, 8, 3.4, "porcelain"), box(4.3, 3.5, 4.2, 11.7, 4.3, 5.6, "berry"), box(5.2, 3.5, 7.6, 10.8, 4.3, 9.0, "berry"), box(6.2, 3.5, 10, 9.8, 4.3, 11.2, "berry")]
+    out += disc(7.9, 8.5, 2.2, "porcelain", 8, 6) + [box(6.6, 8.5, 4.6, 9.4, 10.2, 7.4, "berry"), box(7.1, 10.2, 5.1, 8.9, 11.4, 6.9, "berry"), box(7.5, 11.4, 5.5, 8.5, 12.2, 6.5, "berry")]
+    return out + [box(6.9, 8.3, 4.3, 9.1, 8.8, 4.7, "leaf"), box(6.3, 8.3, 5.2, 6.7, 8.8, 6.8, "leaf"), box(9.3, 8.3, 5.2, 9.7, 8.8, 6.8, "leaf"), box(7.5, 7.9, 10, 8.5, 8.9, 11, "porcelain")]
+
+
+def green_tea():
+    """A cup without a handle on its saucer, a stalk afloat in it, which is good luck."""
+    out = disc(0, 0.7, 6.6, "wood") + disc(0.7, 1.6, 2.8, "clay") + disc(1.6, 2.6, 3.9, "clay") + ring(2.6, 8.6, 4.8, "clay") + ring(8.6, 9.2, 4.9, "cream") + disc(2.6, 7.4, 4.1, "tea")
+    return out + [box(7.2, 7.4, 6.2, 7.7, 7.8, 9.0, "leaf")]
+
+
+DISHES = {draw.__name__: draw for draw in (onigiri, dango, taiyaki, mochi, sushi, shaved_ice, ramen, curry, bento, oden, edamame_bowl, strawberry_cake, green_tea, mystery_stew, bone_broth)}
 
 
 def lines(head, elements):

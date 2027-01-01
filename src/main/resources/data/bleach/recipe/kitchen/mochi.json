@@ -3,7 +3,7 @@
   "ingredients": [
     {"tag": "bleach:kitchen/rice", "count": 3},
     {"item": "minecraft:sugar"},
-    {"item": "minecraft:sweet_berries"}
+    {"tag": "bleach:kitchen/berries"}
   ],
   "result": {"id": "bleach:mochi", "count": 2}
 }

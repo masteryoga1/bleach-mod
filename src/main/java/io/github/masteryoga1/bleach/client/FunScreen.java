@@ -103,7 +103,7 @@ public final class FunScreen extends Screen {
             case PET -> new PetScreen(this);
             case TROPHY -> new TrophyScreen(this);
             case FRIENDS -> new FriendsScreen(this);
-            case FESTIVAL, COOK, CLOSET, HOUSE -> null;
+            case FESTIVAL, COOK, GARDEN, CLOSET, HOUSE -> null;
         };
     }
 

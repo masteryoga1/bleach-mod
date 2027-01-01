@@ -27,6 +27,13 @@ public enum Dish implements StringRepresentable {
     CURRY(10, 0.8F, true, Meal.STRONG),
     /** A box with a whole dinner in it. */
     BENTO(14, 0.8F, false, Meal.HEARTY),
+    /** Things boiled in one pot: radish, egg and fish cake. */
+    ODEN(9, 0.8F, true, Meal.WARM),
+    /** Beans in their pods, boiled, with salt. */
+    EDAMAME_BOWL(4, 0.5F, true, Meal.STRONG),
+    STRAWBERRY_CAKE(6, 0.5F, false, Meal.SPRING),
+    /** To drink. */
+    GREEN_TEA(2, 0.4F, true, Meal.FOCUS),
     /** Nobody knows what it does before it is eaten. */
     MYSTERY_STEW(8, 0.6F, true, Meal.alone()),
     /** The one dish that a Hollow can taste; poor fare for anyone else. */
@@ -54,6 +61,10 @@ public enum Dish implements StringRepresentable {
     /** What it may do: nothing, one thing, or one of several. */
     public List<Meal> meals() {
         return meals;
+    }
+
+    public boolean isDrunk() {
+        return this == GREEN_TEA;
     }
 
     /** What it does this time. Only for a dish that does something. */

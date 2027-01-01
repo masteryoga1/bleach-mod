@@ -258,6 +258,8 @@ public final class Milestones {
     public static final String PET = "pet", PET_BEST = "pet_best", PET_ALL = "pet_all";
     /** Cooked a dish, one extra yummy, and every one. Granted as it is done (Kitchen). */
     public static final String COOK = "cook", COOK_YUMMY = "cook_yummy", COOK_ALL = "cook_all", COOK_SHARED = "cook_shared";
+    /** Picked a ripe plant of a garden. Granted as it is done (Garden). */
+    public static final String GARDEN = "garden";
     /** Sent a firework up. Granted as it is lit (FireworkTubeBlock). */
     public static final String FIREWORK = "firework";
     /** Came to the festival in Karakura Town, and saw its great fireworks. Granted when it happens (Festival). */

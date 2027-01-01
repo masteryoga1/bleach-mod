@@ -1,0 +1,5 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [{"item": "bleach:edamame", "count": 4}, {"item": "minecraft:bowl"}],
+  "result": {"id": "bleach:edamame_bowl", "count": 1}
+}

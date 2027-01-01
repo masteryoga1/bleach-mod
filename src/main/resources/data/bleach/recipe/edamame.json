@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "minecraft:wheat_seeds"}, {"item": "minecraft:lime_dye"}],
+  "result": {"count": 1, "id": "bleach:edamame"}
+}
