@@ -29,6 +29,7 @@ import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -85,6 +86,9 @@ public final class KeyBook {
             SEAL = "zanpakuto_seal", TECHNIQUE = "zanpakuto_technique", MASK = "visored_mask", BLUT = "blut", FORM = "quincy_form", DEVOUR = "devour", CERO = "cero",
             KIDO = "kido", GATE = "gate", EMOTE = "emote", RIDE = "ride";
 
+    /** The lines every soul has, with a power or with none. */
+    private static final Set<String> EVERYBODYS = Set.of("page", "sense", "let_out", "emote", "ride");
+
     private final List<Line> lines = new ArrayList<>();
     /** While this is set, what is added is there, but sleeps. */
     private boolean asleep;
@@ -133,6 +137,11 @@ public final class KeyBook {
         List<Line> page = new ArrayList<>(book.lines.stream().filter(Line::now).toList());
         book.lines.stream().filter(line -> !line.now()).forEach(page::add);
         return page;
+    }
+
+    /** Whether any of a page's lines tells of a power, there already or still to come: one with none has only what everybody has. */
+    public static boolean hasPower(List<Line> page) {
+        return page.stream().anyMatch(line -> !EVERYBODYS.contains(line.id()));
     }
 
     private void add(String id, String key, Press press, boolean now, Object... later) {

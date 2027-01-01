@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -41,6 +42,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -573,6 +575,47 @@ public final class RideTests {
             Rides.putAway(player);
         }
         helper.succeed();
+    }
+
+    /** None tramples a garden, whoever sits on it and however high it jumps; a horse does. */
+    @GameTest(template = "field")
+    public static void noneTramplesAGarden(GameTestHelper helper) {
+        BlockPos field = new BlockPos(7, 1, 7);
+        ServerPlayer player = FriendsTests.soul(helper, 3.5, 7.5);
+        for (RideKind kind : RideKind.values()) {
+            helper.setBlock(field, Blocks.FARMLAND);
+            RideBeast body = beside(helper, player, kind);
+            player.startRiding(body);
+            land(helper, field, body);
+            helper.assertBlockPresent(Blocks.FARMLAND, field);
+            Rides.putAway(player);
+        }
+        land(helper, field, helper.spawn(EntityType.HORSE, new Vec3(7.5, 2.0, 7.5)));
+        helper.assertBlockPresent(Blocks.DIRT, field);
+        helper.succeed();
+    }
+
+    /** Who rides into a portal stays where it is, and is told why. */
+    @GameTest(template = "field")
+    public static void aPortalTellsTheRiderToGetOff(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 3.5, 7.5);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        player.startRiding(body);
+        helper.setBlock(BlockPos.containing(helper.relativeVec(body.position())), Blocks.END_PORTAL);
+        body.tickCount = 20;
+        body.move(MoverType.SELF, new Vec3(0.01, 0.0, 0.0));
+        helper.assertTrue(TestPlayers.actionBar(player).stream().anyMatch(line -> GateTests.says(line, "message.bleach.ride.portal", -1)), "the rider is not told");
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(player.getVehicle() == body && body.isAlive() && player.level() == helper.getLevel(), "the portal took it");
+            Rides.putAway(player);
+            helper.succeed();
+        });
+    }
+
+    /** It comes down on this from three blocks up. */
+    private static void land(GameTestHelper helper, BlockPos on, Entity one) {
+        BlockPos at = helper.absolutePos(on);
+        helper.getBlockState(on).getBlock().fallOn(helper.getLevel(), helper.getBlockState(on), at, one, 3.0F);
     }
 
     /** One taken out of the saddle to another place is not put back in it there, also if the land its beast stood in is let go at once. */

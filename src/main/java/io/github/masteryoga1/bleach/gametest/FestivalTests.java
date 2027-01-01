@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.block.GoldfishBowlBlockEntity;
 import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.FestivalCounter;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
+import io.github.masteryoga1.bleach.entity.RideBeast;
 import io.github.masteryoga1.bleach.entity.StallKeeper;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.entity.TownLook;
@@ -22,6 +23,7 @@ import io.github.masteryoga1.bleach.festival.FestivalThing;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.soul.ShinigamiEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulOffer;
@@ -322,6 +324,31 @@ public final class FestivalTests {
         stall.discard();
         player.getInventory().clearContent();
         helper.assertTrue(player.interactOn(friend, InteractionHand.MAIN_HAND) == InteractionResult.PASS, "a friend alone takes a hand");
+        helper.succeed();
+    }
+
+    /** How often this player was told that a beast is somebody else's. */
+    private static long refused(ServerPlayer player) {
+        return TestPlayers.actionBar(player).stream().filter(line -> GateTests.says(line, "message.bleach.ride.not_yours", -1)).count();
+    }
+
+    /** A beast that somebody has left before a stall takes no hand that is held out to it; one's own does, and one that a friend sits on. */
+    @GameTest(template = "field")
+    public static void festivalStallIsReachedPastABeast(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = helper.absoluteVec(new Vec3(8.0, 2.0, 8.0));
+        ServerPlayer player = FriendsTests.soul(helper, 4.9, 8.0), friend = FriendsTests.soul(helper, 4.9, 12.0);
+        RideBeast boar = RideBeast.of(friend, RideKind.BOAR, helper.absoluteVec(new Vec3(5.9, 2.0, 8.0)), 0.0F);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, at.add(0.0, 1.0, 0.0));
+        player.interactOn(boar, InteractionHand.MAIN_HAND);
+        helper.assertTrue(refused(player) == 1L, "a friend's beast says nothing where no stall is");
+        FestivalProp stall = FestivalProp.of(ModEntities.FESTIVAL_PROP.get(), level, FestivalThing.BOP, at.x, at.y, at.z, 90.0F);
+        level.addFreshEntity(stall);
+        helper.assertTrue(player.interactOn(boar, InteractionHand.MAIN_HAND).consumesAction() && refused(player) == 1L, "a friend's beast stands in the way of a hand");
+        helper.assertTrue(boar.isNothingTo(player) && !boar.isNothingTo(friend), "it is nothing to its friend");
+        friend.startRiding(boar);
+        helper.assertFalse(boar.isNothingTo(player), "nobody can climb on behind its friend");
+        stall.discard();
         helper.succeed();
     }
 

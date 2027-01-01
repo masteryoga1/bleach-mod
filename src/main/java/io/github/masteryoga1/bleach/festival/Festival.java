@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.festival;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
+import io.github.masteryoga1.bleach.entity.RideBeast;
 import io.github.masteryoga1.bleach.entity.StallKeeper;
 import io.github.masteryoga1.bleach.item.SparklerItem;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
@@ -97,12 +98,12 @@ public final class Festival {
 
     /**
      * A hand held out to a stall gets there past another player who stands before it, unless it does something to that one: an offer
-     * made or accepted comes first, as this is asked last, and a cube that shuts others in is let be, in either hand. On both sides,
-     * so that what is in the hand is not used too.
+     * made or accepted comes first, as this is asked last, and a cube that shuts others in is let be, in either hand. So it does past
+     * a beast that somebody else has left there. On both sides, so that what is in the hand is not used too.
      */
     private static void reachPast(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
-        if (event.getHand() != InteractionHand.MAIN_HAND || player.isSpectator() || !(event.getTarget() instanceof Player) || player.isHolding(ModItems.CAJA_NEGACION.get())) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || player.isSpectator() || !(event.getTarget() instanceof Player || event.getTarget() instanceof RideBeast beast && beast.isNothingTo(player)) || player.isHolding(ModItems.CAJA_NEGACION.get())) {
             return;
         }
         FestivalProp stall = FestivalProp.behindOthers(player, false);

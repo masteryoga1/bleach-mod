@@ -5,16 +5,18 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForgeMod;
 
 /**
  * From where a player looks at itself while it poses or dances: from in front, and where others do so beside it, from where it sees as many of them as it can,
- * with none of them in the way. The mouse still turns it all. It only has a say while {@link ClientEmotes} has the camera out.
+ * with none of them in the way; never from under water. The mouse still turns it all. It only has a say while {@link ClientEmotes} has the camera out.
  */
 final class DanceCamera {
     /** How far it may swing round from in front, in degrees, the least first. */
@@ -28,9 +30,15 @@ final class DanceCamera {
     /** What swinging round by one degree, and a wall in the way, cost against seeing one friend more. */
     private static final double TURNED = 0.004, WALLED = 2.5;
     private static final float GOES = 0.12F;
+    /** It is raised by so many degrees at a time until it is out of the water, this far over it, and no higher than that over level. */
+    private static final float RAISED = 10.0F, HIGHEST = -30.0F;
+    private static final double OVER_WATER = 0.4;
+    /** So far short of what is in its way it stays. */
+    private static final double SHORT = 0.2;
 
     private static boolean on;
     private static float swing, swingBefore, far, farBefore;
+    private static float lift, liftBefore;
     private static float wantedSwing;
     private static double wantedFar;
 
@@ -49,8 +57,37 @@ final class DanceCamera {
         swingBefore = on ? swing : wantedSwing;
         farBefore = on ? far : (float) wantedFar;
         swing = swingBefore + (wantedSwing - swingBefore) * GOES;
+        float wantedLift = outOfWater(player);
+        liftBefore = on ? lift : wantedLift;
+        lift = liftBefore + (wantedLift - liftBefore) * 2.0F * GOES;
         far = farBefore + ((float) wantedFar - farBefore) * GOES;
         on = true;
+    }
+
+    /** By how many degrees it has to look from further up than its player's look takes it, as of one that looks down into the pond it dances at. */
+    private static float outOfWater(LocalPlayer player) {
+        Vec3 eye = player.getEyePosition();
+        float down = player.getViewXRot(1.0F), turn = player.getViewYRot(1.0F) + wantedSwing;
+        if (player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) {
+            return 0.0F;
+        }
+        float up = 0.0F;
+        while (down - up > HIGHEST && isWet(player, eye, Vec3.directionFromRotation(down - up, turn))) {
+            up += RAISED;
+        }
+        return up;
+    }
+
+    /** Whether it would be in a fluid or right over one this way, as far out as walls and the ground let it: in a shallow pond that is on the floor. */
+    private static boolean isWet(LocalPlayer player, Vec3 eye, Vec3 way) {
+        Vec3 at = reach(player, eye, eye.add(way.scale(wantedFar * player.getScale()))).getLocation().subtract(way.scale(SHORT));
+        return !player.level().getFluidState(BlockPos.containing(at)).isEmpty() || !player.level().getFluidState(BlockPos.containing(at.subtract(0.0, OVER_WATER, 0.0))).isEmpty();
+    }
+
+    /** How far it gets from the player's eye. (For the eye of a camera, so not by way of SpiritClip.) */
+    private static HitResult reach(LocalPlayer player, Vec3 eye, Vec3 at) {
+        ClipContext look = new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player);
+        return player.level().clip(look);
     }
 
     private static void choose(LocalPlayer player, List<AbstractClientPlayer> friends) {
@@ -61,9 +98,7 @@ final class DanceCamera {
             Vec3 way = Vec3.directionFromRotation(player.getViewXRot(1.0F), player.getViewYRot(1.0F) + each), at = eye.add(way.scale(wantedFar * player.getScale()));
             double good = -TURNED * Math.abs(each);
             // A wall brings the camera nearer, so that less is seen.
-            // (For the eye of a camera, so not by way of SpiritClip.)
-            ClipContext look = new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player);
-            HitResult wall = player.level().clip(look);
+            HitResult wall = reach(player, eye, at);
             if (wall.getType() != HitResult.Type.MISS) {
                 good -= WALLED * (1.0 - wall.getLocation().distanceTo(eye) / at.distanceTo(eye));
             }
@@ -88,6 +123,9 @@ final class DanceCamera {
     static void onAngles(ViewportEvent.ComputeCameraAngles event) {
         if (on && event.getCamera().getEntity() == Minecraft.getInstance().player && event.getCamera().isDetached()) {
             event.setYaw(event.getYaw() + Mth.lerp((float) event.getPartialTick(), swingBefore, swing));
+            // While it still comes down from a lift, a quick look up must not take it over its player's head.
+            float own = event.getPitch();
+            event.setPitch(Math.max(own - Mth.lerp((float) event.getPartialTick(), liftBefore, lift), Math.min(own, HIGHEST - RAISED)));
         }
     }
 

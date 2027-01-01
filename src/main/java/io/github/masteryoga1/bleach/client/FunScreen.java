@@ -51,7 +51,7 @@ public final class FunScreen extends Screen {
     private int first, firstLine, recipe;
     private int ticks;
     @Nullable
-    private Button open, earlier, later;
+    private Button open, earlier, later, more;
     /** What lies under the mouse on the crafting table, for its name to be shown last. */
     private ItemStack under = ItemStack.EMPTY;
 
@@ -140,8 +140,25 @@ public final class FunScreen extends Screen {
         return left() + panelWidth() - detailsLeft();
     }
 
+    /** How many rows are in sight. Where not all of them are, the last one's place is the button's that leads to the rest. */
     private int shownRows() {
-        return Math.max(1, (bottom() - LIST_TOP) / ROW);
+        int fit = Math.max(2, (bottom() - LIST_TOP) / ROW);
+        return rows.size() > fit ? fit - 1 : fit;
+    }
+
+    /** How many rows are still to come under those in sight. */
+    private int below() {
+        return Math.max(0, rows.size() - first - shownRows());
+    }
+
+    /** Scrolls the list to this row, as far as it goes, and says on the button how many more there are, or that it leads back up. */
+    private void scroll(int to) {
+        first = Mth.clamp(to, 0, Math.max(0, rows.size() - shownRows()));
+        if (more != null) {
+            more.visible = rows.size() > shownRows();
+            more.setY(LIST_TOP + shownRows() * ROW);
+            more.setMessage(below() > 0 ? Component.translatable("screen.bleach.fun.more", below()) : Component.translatable("screen.bleach.fun.top"));
+        }
     }
 
     /** The thing whose row is at this point, or null. */
@@ -170,6 +187,8 @@ public final class FunScreen extends Screen {
                 .bounds(detailsLeft() + detailsWidth() - 2 * TURN - 2, bottom() - RECIPE, TURN, TURN).build(PageLook.Plate::new));
         later = addRenderableWidget(Button.builder(Component.literal("▶"), button -> turn(1))
                 .bounds(detailsLeft() + detailsWidth() - TURN, bottom() - RECIPE, TURN, TURN).build(PageLook.Plate::new));
+        more = addRenderableWidget(Button.builder(Component.empty(), button -> scroll(below() > 0 ? first + shownRows() : 0))
+                .bounds(left(), bottom() - ROW, listWidth() - 4, ROW - 1).build(PageLook.Plate::new));
         buttons();
         BleachNetwork.requestFun();
     }
@@ -183,6 +202,7 @@ public final class FunScreen extends Screen {
         if (open == null || earlier == null || later == null) {
             return;
         }
+        scroll(first);
         FunBook.Row row = row(chosen);
         boolean here = row != null, crafts = !chosen.recipes().isEmpty();
         open.visible = here && row.may() && chosen.hasPage();
@@ -236,7 +256,6 @@ public final class FunScreen extends Screen {
 
     private void list(GuiGraphics graphics, @Nullable FunThing hovered) {
         int left = left(), wide = listWidth() - 4, shown = shownRows();
-        first = Mth.clamp(first, 0, Math.max(0, rows.size() - shown));
         for (int index = first; index < Math.min(rows.size(), first + shown); index++) {
             FunBook.Row row = rows.get(index);
             int y = LIST_TOP + (index - first) * ROW, to = left + wide - 4;
@@ -356,14 +375,14 @@ public final class FunScreen extends Screen {
         return true;
     }
 
-    /** The wheel scrolls the words, or over the list, that. */
+    /** The wheel scrolls the words, or over the list, that, as its button does for who has no wheel. */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int by = -(int) Math.signum(scrollY);
         if (mouseX >= detailsLeft()) {
             firstLine = Math.max(0, firstLine + by);
         } else {
-            first = Math.max(0, first + by);
+            scroll(first + by);
         }
         return true;
     }
