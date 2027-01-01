@@ -5,11 +5,11 @@ import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -23,16 +23,22 @@ import net.minecraft.util.FormattedCharSequence;
  * is asked again next time.
  */
 public final class BloodlineScreen extends Screen {
-    private static final int PANEL_WIDTH = 260;
+    private static final int PANEL_WIDTH = 300;
     private static final int PADDING = 10;
     private static final int LINE = 11;
     private static final int BUTTON_HEIGHT = 20;
-    private static final int BUTTON_GAP = 4;
+    private static final int BUTTON_GAP = 5;
+    /** As the choices stand on the page: luck comes last. */
+    private static final List<BloodlineChoice> CHOICES = List.of(BloodlineChoice.HUMAN, BloodlineChoice.QUINCY, BloodlineChoice.SURVIVOR, BloodlineChoice.FATE);
 
     private static final int TITLE = 0xFFD27F;
     private static final int TEXT = 0xE6E6E6;
+    private static final int WHAT = 0xB8B8C0;
 
     private List<FormattedCharSequence> body = List.of();
+    /** What each choice means, in the order of {@link #CHOICES}, and where the first line of each stands. */
+    private final List<List<FormattedCharSequence>> meanings = new ArrayList<>();
+    private final List<Integer> meaningTops = new ArrayList<>();
     private int panelTop;
     private int panelHeight;
     /** Set by the first answer, so a second click in the same moment sends nothing more. */
@@ -46,20 +52,29 @@ public final class BloodlineScreen extends Screen {
     protected void init() {
         int textWidth = PANEL_WIDTH - 2 * PADDING;
         body = font.split(Component.translatable("screen.bleach.bloodline.body"), textWidth);
-        BloodlineChoice[] choices = BloodlineChoice.values();
-        panelHeight = PADDING + LINE + 6 + body.size() * LINE + 8
-                + choices.length * (BUTTON_HEIGHT + BUTTON_GAP) - BUTTON_GAP + PADDING;
-        panelTop = Math.max(4, (height - panelHeight) / 2);
-        int left = width / 2 - PANEL_WIDTH / 2 + PADDING;
-        int y = panelTop + panelHeight - PADDING - choices.length * (BUTTON_HEIGHT + BUTTON_GAP) + BUTTON_GAP;
-        for (BloodlineChoice choice : choices) {
-            String key = "screen.bleach.bloodline." + choice.name().toLowerCase(Locale.ROOT);
-            addRenderableWidget(Button.builder(Component.translatable(key), pressed -> choose(choice))
-                    .bounds(left, y, textWidth, BUTTON_HEIGHT)
-                    .tooltip(Tooltip.create(Component.translatable(key + ".tooltip")))
-                    .build(PageLook.Plate::new));
-            y += BUTTON_HEIGHT + BUTTON_GAP;
+        meanings.clear();
+        meaningTops.clear();
+        int below = 0;
+        for (BloodlineChoice choice : CHOICES) {
+            List<FormattedCharSequence> meaning = font.split(Component.translatable(key(choice) + ".what"), textWidth - 4);
+            meanings.add(meaning);
+            below += BUTTON_HEIGHT + 2 + meaning.size() * (LINE - 1) + BUTTON_GAP;
         }
+        panelHeight = PADDING + LINE + 6 + body.size() * LINE + 3 + below - BUTTON_GAP + PADDING - 2;
+        panelTop = Math.max(2, (height - panelHeight) / 2);
+        int left = width / 2 - PANEL_WIDTH / 2 + PADDING;
+        int y = panelTop + PADDING + LINE + 6 + body.size() * LINE + 3;
+        for (int each = 0; each < CHOICES.size(); each++) {
+            BloodlineChoice choice = CHOICES.get(each);
+            addRenderableWidget(Button.builder(Component.translatable(key(choice)), pressed -> choose(choice))
+                    .bounds(left, y, textWidth, BUTTON_HEIGHT).build(PageLook.Plate::new));
+            meaningTops.add(y + BUTTON_HEIGHT + 2);
+            y += BUTTON_HEIGHT + 2 + meanings.get(each).size() * (LINE - 1) + BUTTON_GAP;
+        }
+    }
+
+    private static String key(BloodlineChoice choice) {
+        return "screen.bleach.bloodline." + choice.name().toLowerCase(Locale.ROOT);
     }
 
     /** Sends the answer and closes the question. Only the first answer counts. */
@@ -124,6 +139,13 @@ public final class BloodlineScreen extends Screen {
         for (FormattedCharSequence line : body) {
             graphics.drawString(font, line, left, y, TEXT);
             y += LINE;
+        }
+        for (int each = 0; each < meaningTops.size(); each++) {
+            int at = meaningTops.get(each);
+            for (FormattedCharSequence line : meanings.get(each)) {
+                graphics.drawString(font, line, left + 2, at, WHAT);
+                at += LINE - 1;
+            }
         }
     }
 

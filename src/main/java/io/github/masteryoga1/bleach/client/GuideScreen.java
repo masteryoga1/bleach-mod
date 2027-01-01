@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -19,7 +20,7 @@ import net.minecraft.util.Mth;
 /**
  * The guide's page, opened from the soul screen: every step of this soul's path and of the wide world down the left, what is
  * done ticked and the next one marked, and down the right how to do the one under the mouse, else the one last clicked, else
- * the next; and a button to the page of fun things ({@link FunScreen}). The server works out the rows ({@link io.github.masteryoga1.bleach.guide.GuideBook}) and is asked again while
+ * the next; and buttons to the page of fun things ({@link FunScreen}) and to that of keys ({@link KeysScreen}). The server works out the rows ({@link io.github.masteryoga1.bleach.guide.GuideBook}) and is asked again while
  * the page is open.
  */
 public final class GuideScreen extends Screen {
@@ -99,11 +100,17 @@ public final class GuideScreen extends Screen {
 
     @Override
     protected void init() {
-        fun = addRenderableWidget(Button.builder(Component.translatable("screen.bleach.fun"), button -> minecraft.setScreen(new FunScreen(this)))
-                .bounds(width / 2 - 150, height - BACK_TOP, 148, 20).build(PageLook.Plate::new));
+        fun = button("fun", 0, () -> new FunScreen(this));
+        button("keys", 1, () -> new KeysScreen(this));
         back = addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 + 2, height - BACK_TOP, 148, 20).build(PageLook.Plate::new));
+                .bounds(width / 2 + 52, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
         BleachNetwork.requestGuide();
+    }
+
+    /** A button to another page, in this place from the left. */
+    private Button button(String page, int place, Supplier<Screen> opens) {
+        return addRenderableWidget(Button.builder(Component.translatable("screen.bleach." + page), button -> minecraft.setScreen(opens.get()))
+                .bounds(width / 2 - 150 + place * 101, height - BACK_TOP, 98, 20).build(PageLook.Plate::new));
     }
 
     /** The Back button, or null before the page is shown (the smoke test presses it). */
