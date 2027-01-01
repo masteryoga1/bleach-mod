@@ -89,6 +89,8 @@ public final class WaveArena {
     private static final int ALOFT_TICKS = 5 * SECOND_TICKS, FLIERS_MOST = 4;
     /** What a soul has back after a wave, of its health and reiryoku each, and of its health once it is up again. */
     private static final float MENDED = 0.35F, UP_AGAIN = 0.5F;
+    /** How many seconds a foe may stand still, away from whom it is after, before it is brought elsewhere. */
+    private static final int CAUGHT_LOOKS = 8;
     /** How much Hollow poison, of a hundred, leaves a Quincy after a wave: it would kill within three, however well they fight. */
     private static final float EASED = QuincyLogic.POISON_BLOCK;
     /** How many times as much a great one that falls gives back of a soul's reiryoku as another. */
@@ -457,11 +459,11 @@ public final class WaveArena {
         return best;
     }
 
-    /** Each second: whoever has nobody to go after is given the nearest, whoever got out is brought back, and the last of a long wave shine. */
+    /** Each second: whoever has nobody to go after is given the nearest, whoever got out or is caught somewhere is brought back, and the last of a long wave shine. */
     private void herd(long now) {
         boolean show = now - since > SHOWN_AFTER_TICKS && left() <= SHOWN_LEFT;
         for (Hollow foe : foes()) {
-            if (!stage.room().contains(foe.position())) {
+            if (!stage.room().contains(foe.position()) || foe.standsCaught(CAUGHT_LOOKS)) {
                 Vec3 back = tearSpot();
                 foe.moveTo(back.x, back.y, back.z);
             }

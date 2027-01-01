@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.entity.Adjuchas;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
@@ -298,18 +299,53 @@ public final class ArenaTests {
                 helper.setBlock(x, y, 8, Blocks.STONE);
             }
         }
-        List<SpiderHollow> spiders = Stream.of(3.5, 6.5, 9.5).map(x -> helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), new Vec3(x, 2.0, 7.0))).toList();
-        spiders.subList(1, 3).forEach(spider -> spider.makeArenaFoe(new Foe(HollowKind.SPIDER, 1.0F, 1.0F, 1.0F, 100.0F, false)));
         ServerPlayer prey = soul(helper, 4.5, SoulState.SHINIGAMI, 300.0F);
         prey.setNoGravity(true);
-        prey.setPos(helper.absoluteVec(new Vec3(9.5, 9.0, 11.5)));
-        helper.onEachTick(() -> {
-            spiders.get(2).setTarget(prey);
-            spiders.forEach(spider -> spider.setDeltaMovement(0.0, spider.getDeltaMovement().y, 0.2));
-        });
+        Vec3 high = helper.absoluteVec(new Vec3(9.5, 9.0, 11.5));
+        prey.teleportTo(high.x, high.y, high.z);
+        SpiderHollow after = new SpiderHollow(ModEntities.SPIDER_HOLLOW.get(), helper.getLevel()) {
+            // Outside a game it would let go of any prey.
+            @Override
+            public LivingEntity getTarget() {
+                return prey;
+            }
+        };
+        List<SpiderHollow> spiders = List.of(new SpiderHollow(ModEntities.SPIDER_HOLLOW.get(), helper.getLevel()), new SpiderHollow(ModEntities.SPIDER_HOLLOW.get(), helper.getLevel()), after);
+        spiders.subList(1, 3).forEach(spider -> spider.makeArenaFoe(new Foe(HollowKind.SPIDER, 1.0F, 1.0F, 1.0F, 100.0F, false)));
+        for (int each = 0; each < 3; each++) {
+            spiders.get(each).removeFreeWill();
+            spiders.get(each).setPos(helper.absoluteVec(new Vec3(3.5 + 3.0 * each, 2.0, 7.0)));
+            helper.getLevel().addFreshEntity(spiders.get(each));
+        }
+        helper.onEachTick(() -> spiders.forEach(spider -> spider.setDeltaMovement(0.0, spider.getDeltaMovement().y, 0.2)));
         helper.startSequence().thenExecuteAfter(15, () -> {
             List<Double> up = spiders.stream().map(spider -> spider.getY() - helper.absoluteVec(new Vec3(0.0, 2.0, 0.0)).y).toList();
             helper.assertTrue(up.get(0) > 1.0 && up.get(1) < 0.1 && up.get(2) > 1.0, "how high they are " + up);
         }).thenSucceed();
+    }
+
+    /** An Adjuchas pressed into a corner finds its way out, and one that stands still for long, far from its prey, is known to be caught. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void nobodyStaysInACorner(GameTestHelper helper) {
+        for (int at = 9; at < 14; at++) {
+            for (int y = 2; y < 6; y++) {
+                helper.setBlock(13, y, at, Blocks.STONE);
+                helper.setBlock(at, y, 13, Blocks.STONE);
+            }
+        }
+        ServerPlayer prey = soul(helper, 2.5, SoulState.SHINIGAMI, 300.0F);
+        Adjuchas beast = helper.spawn(ModEntities.ADJUCHAS.get(), new Vec3(12.0, 2.0, 12.0));
+        beast.setPos(helper.absoluteVec(new Vec3(13.0 - beast.getBbWidth() / 2.0, 2.0, 13.0 - beast.getBbWidth() / 2.0)));
+        Vec3 corner = beast.position();
+        SpiderHollow still = helper.spawnWithNoFreeWill(ModEntities.SPIDER_HOLLOW.get(), new Vec3(2.5, 2.0, 13.5));
+        still.setTarget(prey);
+        helper.assertTrue(!still.standsCaught(2) && !still.standsCaught(2) && still.standsCaught(2), "it is not known to be caught");
+        still.setPos(prey.position().add(2.0, 0.0, 0.0));
+        helper.assertTrue(!still.standsCaught(1), "one beside its prey is caught");
+        helper.onEachTick(() -> {
+            prey.setHealth(prey.getMaxHealth());
+            beast.setTarget(prey);
+        });
+        helper.succeedWhen(() -> helper.assertTrue(!beast.position().closerThan(corner, 3.0), "it stays in its corner"));
     }
 }

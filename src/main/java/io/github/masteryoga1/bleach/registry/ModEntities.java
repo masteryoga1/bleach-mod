@@ -553,7 +553,8 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Adjuchas>> ADJUCHAS =
             ENTITY_TYPES.register("adjuchas", () -> EntityType.Builder
                     .<Adjuchas>of(Adjuchas::new, MobCategory.MONSTER)
-                    .sized(2.0F, 2.5F)
+                    // Under two blocks, as a ravager: at two it needs three to find a way, and never leaves a corner.
+                    .sized(1.95F, 2.5F)
                     .eyeHeight(1.9F)
                     .fireImmune()
                     .noSave()

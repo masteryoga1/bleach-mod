@@ -643,10 +643,8 @@ public abstract class Hollow extends Monster implements OwnableEntity {
     /** A raider that stands caught in a tree or a yard, away from its prey, is through its own black smoke and near that prey. */
     private void comeUnstuck(ServerLevel server) {
         LivingEntity after = getTarget();
-        boolean caught = after != null && !kind().isMenos() && !closerThan(after, STUCK_NEAREST) && position().closerThan(stoodAt, 1.0);
-        stuck = caught ? stuck + 1 : 0;
-        stoodAt = position();
-        Vec3 to = stuck < STUCK_LOOKS ? null : SpawnSpots.openGround(server, after, getType(), getScale(), STUCK_NEAREST, 14.0, 20, 4);
+        Vec3 to = kind().isMenos() || !standsCaught(STUCK_LOOKS) ? null
+                : SpawnSpots.openGround(server, after, getType(), getScale(), STUCK_NEAREST, 14.0, 20, 4);
         if (to != null) {
             stuck = 0;
             smoke(server);
@@ -654,6 +652,14 @@ public abstract class Hollow extends Monster implements OwnableEntity {
             getNavigation().stop();
             smoke(server);
         }
+    }
+
+    /** Asked each second: whether it has stood in one place for so many looks, though its prey is out of its reach. */
+    public boolean standsCaught(int looks) {
+        LivingEntity after = getTarget();
+        stuck = after != null && !closerThan(after, STUCK_NEAREST) && position().closerThan(stoodAt, 1.0) ? stuck + 1 : 0;
+        stoodAt = position();
+        return stuck >= looks;
     }
 
     private void smoke(ServerLevel server) {
