@@ -138,8 +138,10 @@ public final class KitchenTests {
             Kitchen.act(player, at, Optional.of(dish), 2);
             helper.assertTrue(stove.phase() == Phase.IDLE, dish + " was cooked twice of what is for one");
             Kitchen.act(player, at, Optional.of(dish), 1);
-            helper.assertTrue(stove.phase() == Phase.COOKS && stove.dish().is(Kitchen.menu().get(i)) && player.getInventory().isEmpty(), dish + " left " + player.getInventory().items);
+            helper.assertTrue(stove.phase() == Phase.COOKS && stove.dish().is(Kitchen.menu().get(i)) && player.getInventory().items.stream().allMatch(stack -> stack.isEmpty() || stack.is(Items.BUCKET)), dish + " left " + player.getInventory().items);
             helper.assertTrue(Kitchen.board(player, at).cards().isEmpty(), "a stove in use has a page");
+            // What milk and water came in is the cook's again.
+            player.getInventory().clearContent();
         }
         helper.succeed();
     }
@@ -303,7 +305,7 @@ public final class KitchenTests {
         for (Dish dish : Dish.values()) {
             player.removeAllEffects();
             ItemStack left = eat(player, dish, false);
-            boolean bowl = List.of(Dish.SHAVED_ICE, Dish.RAMEN, Dish.CURRY, Dish.MYSTERY_STEW, Dish.BONE_BROTH).contains(dish);
+            boolean bowl = List.of(Dish.SHAVED_ICE, Dish.RAMEN, Dish.CURRY, Dish.ODEN, Dish.EDAMAME_BOWL, Dish.GREEN_TEA, Dish.MYSTERY_STEW, Dish.BONE_BROTH).contains(dish);
             helper.assertTrue(bowl ? left.is(Items.BOWL) : left.isEmpty(), dish + " leaves " + left);
             Meal meal = Meal.of(player);
             helper.assertTrue(dish.meals().isEmpty() ? meal == null : dish.meals().contains(meal) && player.getActiveEffects().size() == 1 && player.getEffect(meal.effect()).getDuration() == Meal.ticks(false),

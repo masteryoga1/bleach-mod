@@ -99,6 +99,9 @@ public final class BleachTags {
      */
     public static final TagKey<Block> NEGATES_REIRYOKU = TagKey.create(Registries.BLOCK, BleachMod.id("negates_reiryoku"));
 
+    /** What grows the faster for a watering can's water: all that is sown or planted as a seedling. Packs may add to it. */
+    public static final TagKey<Block> WATERING_HELPS = TagKey.create(Registries.BLOCK, BleachMod.id("watering_helps"));
+
     /**
      * The effects Ransōtengai's threads shake off and keep off while woven: slowness, mining fatigue
      * and weakness, the reiatsu pressure aura's among them.

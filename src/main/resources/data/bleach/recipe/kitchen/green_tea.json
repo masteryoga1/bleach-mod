@@ -1,0 +1,5 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [{"item": "bleach:tea_leaves", "count": 2}, {"item": "minecraft:water_bucket"}, {"item": "minecraft:bowl"}],
+  "result": {"id": "bleach:green_tea", "count": 1}
+}

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.food.Kitchen;
+import io.github.masteryoga1.bleach.garden.Garden;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.race.RaceMedal;
@@ -107,6 +108,7 @@ public final class FunBook {
                 CookRecord record = player.getData(SoulAttachments.COOKED);
                 yield row(thing, view.has(Milestones.COOK), (int) Kitchen.menu().stream().filter(record::has).count(), Kitchen.menu().size());
             }
+            case GARDEN -> row(thing, view.has(Milestones.GARDEN), Garden.had(player), Garden.all().size());
             // A Hollow's hide bears no clothes.
             case CLOSET -> view.data().state() == SoulState.HOLLOW ? null : row(thing, view.has(Milestones.CLOSET), 0, 0);
             case HOUSE -> row(thing, false, 0, 0);

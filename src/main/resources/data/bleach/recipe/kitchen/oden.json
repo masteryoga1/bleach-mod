@@ -1,0 +1,5 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [{"item": "bleach:daikon"}, {"item": "minecraft:egg"}, {"tag": "minecraft:fishes"}, {"item": "minecraft:dried_kelp"}, {"item": "minecraft:bowl"}],
+  "result": {"id": "bleach:oden", "count": 1}
+}

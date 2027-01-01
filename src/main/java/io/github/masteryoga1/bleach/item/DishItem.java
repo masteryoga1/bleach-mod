@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 /** A cooked dish, to be eaten. */
@@ -34,6 +35,11 @@ public final class DishItem extends Item implements Cooked {
             Kitchen.eaten(eater, dish, yummy);
         }
         return left;
+    }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return dish.isDrunk() ? UseAnim.DRINK : super.getUseAnimation(stack);
     }
 
     @Override

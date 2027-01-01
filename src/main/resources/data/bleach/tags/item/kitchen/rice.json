@@ -1,7 +1,1 @@
-{
-  "replace": false,
-  "values": [
-    "minecraft:wheat_seeds",
-    {"id": "#c:crops/rice", "required": false}
-  ]
-}
+{"replace": false, "values": ["bleach:rice", "minecraft:wheat_seeds", {"id": "#c:crops/rice", "required": false}]}

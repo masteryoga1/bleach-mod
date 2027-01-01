@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.util.ExtraCodecs;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -71,6 +72,10 @@ public final class ModComponents {
     /** What a festival's rocket bursts into. Saved, and sent to clients. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Firework>> FIREWORK =
             COMPONENTS.registerComponentType("firework", builder -> builder.persistent(Firework.CODEC).networkSynchronized(Firework.STREAM_CODEC));
+
+    /** How much water there is in a watering can. Saved, and sent to clients. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WATER =
+            COMPONENTS.registerComponentType("water", builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
     private ModComponents() {
     }

@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:strawberry"
+    },
+    "title": {
+      "translate": "advancements.bleach.garden.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.garden.description"
+    }
+  },
+  "criteria": {
+    "garden": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "garden"
+      }
+    }
+  }
+}

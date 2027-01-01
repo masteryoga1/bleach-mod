@@ -1,0 +1,7 @@
+{"values": {
+  "bleach:rice": {"chance": 0.3},
+  "bleach:tea_leaves": {"chance": 0.3},
+  "bleach:edamame": {"chance": 0.5},
+  "bleach:strawberry": {"chance": 0.5},
+  "bleach:daikon": {"chance": 0.65}
+}}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {"C": {"item": "minecraft:copper_ingot"}},
+  "pattern": ["C  ", "CCC", " CC"],
+  "result": {"count": 1, "id": "bleach:watering_can"}
+}
