@@ -149,6 +149,15 @@ public final class EmoteTests {
         helper.assertTrue(does(third, Emote.STARS) && Emotes.join(first, third) == null && does(first, Emote.STARS) && Emotes.of(first).leader() == null, "the first came back as " + Emotes.of(first));
         starts(helper, first, Emote.KICKS, "the first");
         helper.assertTrue(does(third, Emote.KICKS), "the third no longer follows");
+        // Who was led joins somebody else, and brings along those who follow it.
+        starts(helper, second, Emote.WIGGLE, "the second");
+        helper.assertTrue(Emotes.join(first, second) == null && does(first, Emote.WIGGLE) && does(third, Emote.WIGGLE), "the third did not come along: " + Emotes.of(third));
+        starts(helper, second, Emote.OCEAN, "the second");
+        helper.assertTrue(does(first, Emote.OCEAN) && does(third, Emote.OCEAN), "they do not follow the second: " + Emotes.of(first) + ", " + Emotes.of(third));
+        // Nobody does what it can not see.
+        second.setInvisible(true);
+        starts(helper, second, Emote.ROBOT, "the unseen second");
+        helper.assertTrue(does(first, Emote.OCEAN) && Emotes.of(first).leader() == null && Emotes.join(first, second) == null && does(first, Emote.OCEAN), "the first does what the unseen second does: " + Emotes.of(first));
         for (ServerPlayer each : List.of(first, second)) {
             helper.assertTrue(each.getAdvancements().getOrStartProgress(each.server.getAdvancements().get(BleachMod.id(Milestones.DANCE_FRIENDS))).isDone(), "no dance party for who danced with another");
         }

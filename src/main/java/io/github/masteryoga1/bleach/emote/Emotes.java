@@ -87,26 +87,43 @@ public final class Emotes {
     public static Component start(ServerPlayer player, Emote emote) {
         Component not = start(player, emote, null);
         if (not == null) {
-            for (ServerPlayer other : player.serverLevel().players()) {
-                if (other != player && of(other) instanceof Doing doing && player.getUUID().equals(doing.leader) && other.distanceToSqr(player) <= FOLLOWED * FOLLOWED) {
-                    start(other, emote, doing.leader);
-                }
-            }
+            lead(player, player, emote);
         }
         return not;
+    }
+
+    /** Has all who follow this one do the same, and from now on follow the first of them; whoever is too far off or can no longer see that one is let go. */
+    private static void lead(ServerPlayer first, ServerPlayer followed, Emote emote) {
+        for (ServerPlayer other : first.serverLevel().players()) {
+            if (other == first || !(of(other) instanceof Doing doing) || !followed.getUUID().equals(doing.leader)) {
+                continue;
+            }
+            if (other.distanceToSqr(first) > FOLLOWED * FOLLOWED || !sees(other, first)) {
+                other.setData(SoulAttachments.EMOTE, new Doing(doing.emote, doing.since, doing.at, null));
+            } else if (start(other, emote, first.getUUID()) == null) {
+                lead(first, other, emote);
+            }
+        }
+    }
+
+    private static boolean sees(ServerPlayer player, ServerPlayer other) {
+        return (!SoulLogic.isSpirit(other) || SoulLogic.seesSpirits(player)) && !other.isInvisibleTo(player);
     }
 
     /** Does what this other player does, and from now on whatever it does next; or what the one does whom that one joined. Nothing where there is nothing to see. */
     @Nullable
     public static Component join(ServerPlayer player, ServerPlayer other) {
-        if (other == player || other.level() != player.level() || other.distanceToSqr(player) > NEAR * NEAR || !(of(other) instanceof Doing doing)
-                || SoulLogic.isSpirit(other) && !SoulLogic.seesSpirits(player)) {
+        if (other == player || other.level() != player.level() || other.distanceToSqr(player) > NEAR * NEAR || !(of(other) instanceof Doing doing) || !sees(player, other)) {
             return null;
         }
         ServerPlayer first = doing.leader == null ? null : player.server.getPlayerList().getPlayer(doing.leader);
-        boolean led = first != null && first != player && first.level() == player.level() && first.distanceToSqr(player) <= FOLLOWED * FOLLOWED && of(first) != null;
+        boolean led = first != null && first != player && first.level() == player.level() && first.distanceToSqr(player) <= FOLLOWED * FOLLOWED && of(first) != null && sees(player, first);
         // Who is joined by the one it joined leads on.
-        Component not = start(player, doing.emote, first == player ? null : led ? first.getUUID() : other.getUUID());
+        ServerPlayer leads = led || first == player ? first : other;
+        Component not = start(player, doing.emote, leads == player ? null : leads.getUUID());
+        if (not == null) {
+            lead(leads, player, doing.emote);
+        }
         if (not == null && doing.emote.isDance()) {
             Milestones.grant(player, Milestones.DANCE_FRIENDS);
             Milestones.grant(other, Milestones.DANCE_FRIENDS);

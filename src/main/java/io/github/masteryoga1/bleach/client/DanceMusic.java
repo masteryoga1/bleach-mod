@@ -3,7 +3,9 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Tune;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -26,11 +28,10 @@ final class DanceMusic {
     private static final double HEARD = 20.0, OTHERS = 40.0;
     private static final float ALONE = 0.55F, TOGETHER = 0.85F, FADE = 0.08F;
 
-    /** The bar that plays, and a player of records or a band that was heard. */
+    /** The bar that plays, and the records and bands that play too. */
     @Nullable
     private static Bar bar;
-    @Nullable
-    private static SoundInstance other;
+    private static final List<SoundInstance> RECORDS = new ArrayList<>();
 
     private DanceMusic() {
     }
@@ -64,12 +65,12 @@ final class DanceMusic {
     /** What else is played where the player is: the sounds of records and bands that are not ours. */
     static void onPlay(PlaySoundEvent event) {
         if (event.getSound() instanceof SoundInstance sound && sound.getSource() == SoundSource.RECORDS && !sound.getLocation().getPath().startsWith("dance.") && !sound.getLocation().getPath().startsWith("block.note_block")) {
-            other = sound;
+            RECORDS.add(sound);
         }
     }
 
     static void tick(Minecraft minecraft, LocalPlayer player, double before, double now) {
-        AbstractClientPlayer dancer = !BleachClientConfig.danceMusic() || others(minecraft, player) ? null : DanceParty.dancers().stream().filter(each -> each.distanceToSqr(player) <= HEARD * HEARD)
+        AbstractClientPlayer dancer = others(minecraft, player) || !BleachClientConfig.danceMusic() ? null : DanceParty.dancers().stream().filter(each -> each.distanceToSqr(player) <= HEARD * HEARD)
                 .min(Comparator.comparingDouble(each -> each == player ? 0.0 : each.distanceToSqr(player))).orElse(null);
         Tune tune = dancer != null && ClientEmotes.of(dancer) instanceof Emote emote ? emote.tune() : null;
         if (bar != null && bar.tune != tune) {
@@ -93,14 +94,12 @@ final class DanceMusic {
     }
 
     private static boolean others(Minecraft minecraft, LocalPlayer player) {
-        if (other != null && !minecraft.getSoundManager().isActive(other)) {
-            other = null;
-        }
-        return other != null && player.distanceToSqr(other.getX(), other.getY(), other.getZ()) <= OTHERS * OTHERS;
+        RECORDS.removeIf(each -> !minecraft.getSoundManager().isActive(each));
+        return RECORDS.stream().anyMatch(each -> player.distanceToSqr(each.getX(), each.getY(), each.getZ()) <= OTHERS * OTHERS);
     }
 
     static void clear() {
         bar = null;
-        other = null;
+        RECORDS.clear();
     }
 }

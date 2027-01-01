@@ -75,7 +75,7 @@ final class DanceParty {
     }
 
     private static boolean sees(LocalPlayer player, AbstractClientPlayer other, double far) {
-        return other.isAlive() && !other.isSpectator() && !other.isInvisibleTo(player) && other.distanceToSqr(player) <= far * far && !ClientSouls.isHiddenFromViewer(other);
+        return other.isAlive() && !other.isSpectator() && (other == player || !other.isInvisibleTo(player)) && other.distanceToSqr(player) <= far * far && !ClientSouls.isHiddenFromViewer(other);
     }
 
     /** Once a tick, with the clock that all dances go by, before and now. */
@@ -83,7 +83,8 @@ final class DanceParty {
         dancers = level.players().stream().filter(each -> ClientEmotes.of(each) instanceof Emote emote && emote.isDance() && sees(player, each, SEEN)).toList();
         dancers.forEach(each -> LIGHT.putIfAbsent(each, 0.0F));
         LIGHT.replaceAll((each, light) -> Mth.clamp(light + (together(each) ? 1.0F : -1.0F) / FADE, 0.0F, 1.0F));
-        LIGHT.values().removeIf(light -> light <= 0.0F);
+        // The light does not show where one is whom the player no longer sees.
+        LIGHT.entrySet().removeIf(each -> each.getValue() <= 0.0F || !sees(player, each.getKey(), SEEN));
         if (Mth.floor(now / Emote.BEAT) != Mth.floor(before / Emote.BEAT)) {
             dancers.forEach(each -> beat(level, each, Mth.floor(now / Emote.BEAT)));
         }
