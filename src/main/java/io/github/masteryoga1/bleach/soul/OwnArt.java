@@ -115,8 +115,12 @@ public final class OwnArt implements SpiritArt {
     private record Trap(Vec3 at, long whole, long until) {
     }
 
-    /** What eats at a body: so many times more, the next at this game time. */
-    private record Burn(boolean poison, int times, long next) {
+    /** What eats at a body: so many times more, the next at this game time, for so much. */
+    private record Burn(boolean poison, int times, long next, float harm, CeroBeam.Kind kind) {
+    }
+
+    /** What leaves an element on whom it strikes, in this colour: what all of its harm would be, and what one is told who falls by it. */
+    record Brand(SwordDesign.Element element, int colour, float harm, CeroBeam.Kind kind) {
     }
 
     static Out out(SoulData data) {
@@ -483,9 +487,9 @@ public final class OwnArt implements SpiritArt {
                 if (burn.times <= 1) {
                     all.remove();
                 } else {
-                    each.setValue(new Burn(burn.poison, burn.times - 1, now + (burn.poison ? POISON_EVERY : FIRE_EVERY)));
+                    each.setValue(new Burn(burn.poison, burn.times - 1, now + (burn.poison ? POISON_EVERY : FIRE_EVERY), burn.harm, burn.kind));
                 }
-                BankaiArts.strikeBeside(level, wielder, on, ONE, on.position(), harm(wielder, data, burn.poison ? POISON_SHARE : FIRE_SHARE));
+                BankaiArts.strikeBeside(level, wielder, on, burn.kind, on.position(), burn.harm);
             }
         }
     }
@@ -562,6 +566,11 @@ public final class OwnArt implements SpiritArt {
 
     static void touch(ServerLevel level, Player wielder, SoulData data, SwordDesign design, List<LivingEntity> struck, long now,
                               boolean move) {
+        touch(level, wielder, data, new Brand(design.element(), design.power(), harm(wielder, data, 1.0), ONE), struck, now, move);
+    }
+
+    /** The same of whatever bears an element. */
+    static void touch(ServerLevel level, Player wielder, SoulData data, Brand brand, List<LivingEntity> struck, long now, boolean move) {
         if (struck.isEmpty()) {
             return;
         }
@@ -573,20 +582,21 @@ public final class OwnArt implements SpiritArt {
         }
         Set<LivingEntity> sparked = new HashSet<>(struck);
         for (LivingEntity on : struck) {
-            if (!on.isAlive() && design.element() != SwordDesign.Element.LIGHT && design.element() != SwordDesign.Element.THUNDER) {
+            if (!on.isAlive() && brand.element != SwordDesign.Element.LIGHT && brand.element != SwordDesign.Element.THUNDER) {
                 continue;
             }
-            switch (design.element()) {
+            switch (brand.element) {
                 case FIRE, POISON -> {
-                    boolean poison = design.element() == SwordDesign.Element.POISON;
+                    boolean poison = brand.element == SwordDesign.Element.POISON;
                     if (!often) {
-                        out.burns.put(on, new Burn(poison, poison ? POISON_TIMES : FIRE_TIMES, now + (poison ? POISON_EVERY : FIRE_EVERY)));
+                        out.burns.put(on, new Burn(poison, poison ? POISON_TIMES : FIRE_TIMES, now + (poison ? POISON_EVERY : FIRE_EVERY),
+                                brand.harm * (poison ? POISON_SHARE : FIRE_SHARE), brand.kind));
                     }
                 }
                 case ICE -> RimeEffect.lay(on, 1, wielder);
                 case THUNDER -> {
                     if (!often) {
-                        sparked.add(spark(level, wielder, data, design, on, sparked));
+                        sparked.add(spark(level, wielder, brand, on, sparked));
                     }
                 }
                 case WIND -> {
@@ -615,7 +625,7 @@ public final class OwnArt implements SpiritArt {
      * A spark leaps on from whom he struck to the next one near who was not struck and has no spark yet, or stays with the
      * first if nobody is. Returns whom it met.
      */
-    private static LivingEntity spark(ServerLevel level, Player wielder, SoulData data, SwordDesign design, LivingEntity first,
+    private static LivingEntity spark(ServerLevel level, Player wielder, Brand brand, LivingEntity first,
                                       Set<LivingEntity> others) {
         Vec3 from = first.getBoundingBox().getCenter();
         LivingEntity to = BankaiArts.within(level, wielder, from, SPARK_LEAPS).stream().filter(each -> !others.contains(each))
@@ -625,11 +635,11 @@ public final class OwnArt implements SpiritArt {
         }
         Vec3 at = to.getBoundingBox().getCenter();
         if (to != first) {
-            CeroBeam.trace(level, null, new CeroBeam.Shot(from, at, false, false, List.of(), 0), 0.05F, design.power(), 5);
+            CeroBeam.trace(level, null, new CeroBeam.Shot(from, at, false, false, List.of(), 0), 0.05F, brand.colour, 5);
         }
         motes(level, SwordDesign.Element.THUNDER, at, 10, 0.3);
         SpiritSenses.play(to, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.35F, 1.9F, false);
-        BankaiArts.strikeBeside(level, wielder, to, ONE, from, harm(wielder, data, SPARK_SHARE));
+        BankaiArts.strikeBeside(level, wielder, to, brand.kind, from, brand.harm * SPARK_SHARE);
         return to;
     }
 
@@ -665,8 +675,14 @@ public final class OwnArt implements SpiritArt {
                 ClipContext.Fluid.NONE, wielder)).block();
     }
 
+    /** He leaps, and comes down unhurt, whatever is in his hand by then. */
+    static void leaps(Player leaper, SoulData data, Vec3 way, long now) {
+        throwSelf(leaper, way);
+        out(data).leapsUntil = now + LEAP_MOST;
+    }
+
     /** Sends him off this way, which his own game is told at once. */
-    private static void throwSelf(Player wielder, Vec3 way) {
+    static void throwSelf(Player wielder, Vec3 way) {
         wielder.setDeltaMovement(way);
         wielder.hurtMarked = true;
         if (wielder instanceof ServerPlayer player) {

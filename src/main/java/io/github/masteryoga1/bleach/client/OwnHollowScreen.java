@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.github.masteryoga1.bleach.zanpakuto.SwordNames;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -18,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -41,7 +43,7 @@ import org.lwjgl.glfw.GLFW;
 public final class OwnHollowScreen extends Screen {
     private static final int WIDE = 304, HIGH = 240, TITLE_Y = 8, TOP = 24, BOTTOM = 206, DONE_TOP = 212, BUTTON = 20, GAP = 2, OLD = 50;
     private static final int LEFT = 92, RIGHT_X = 100, RIGHT = WIDE - RIGHT_X, FIRST_Y = TOP + BUTTON + 6, GLASS_BOTTOM = FIRST_Y + 110, LINE = 10;
-    private static final int COLUMNS = 13, PITCH = 15, ROWS = 4, TALL = 21, PALETTE_Y = FIRST_Y + BUTTON + 6;
+    private static final int COLUMNS = 13, PITCH = 15, ROWS = 4, TALL = 21, PALETTE_Y = FIRST_Y + BUTTON + 6, MOVES_Y = FIRST_Y + 11 + 2 * (BUTTON + GAP) + 2;
     /** A face among the pictures, and the cell it stands in. */
     private static final int FACE_WIDE = 36, FACE_HIGH = 28, CELL_WIDE = 49, CELL_HIGH = 30;
     private static final int WHITE = 0xFFFFFF, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, GREEN = 0xA0E090, FRAME = 0xFF09090E, CELL = 0xFF3A4258, CHOSEN = 0xFFFFD27F,
@@ -54,7 +56,7 @@ public final class OwnHollowScreen extends Screen {
     private static HollowDesign draft;
 
     private enum Tab {
-        NAME, MASK, SKIN, BACK, REST, COLOUR
+        NAME, MASK, SKIN, BACK, REST, COLOUR, POWER, CERO
     }
 
     /** What has a colour of its own. */
@@ -82,7 +84,7 @@ public final class OwnHollowScreen extends Screen {
     private final Map<Tab, Button> tabs = new EnumMap<>(Tab.class);
     private final Map<Painted, Button> painted = new EnumMap<>(Painted.class);
     /** The button of each part that has one; the masks and what is painted on them are pictures. */
-    private final Map<HollowDesign.Part, Button> parts = new LinkedHashMap<>();
+    private final Map<SwordDesign.Part, Button> parts = new LinkedHashMap<>();
     /** Whether the player has written a name or a call itself, which chance then leaves alone. */
     private boolean written;
     private HollowDesign design;
@@ -102,7 +104,7 @@ public final class OwnHollowScreen extends Screen {
         this.parent = parent;
         Optional<HollowDesign> own = soul().flatMap(soul -> soul.hollow().design());
         written = draft != null || own.isPresent();
-        design = draft != null ? draft : own.orElseGet(() -> HollowDesign.random(random));
+        design = kept(draft != null ? draft : own.orElseGet(() -> HollowDesign.random(random)));
     }
 
     /** Whether this soul has a Hollow to make up. */
@@ -135,9 +137,19 @@ public final class OwnHollowScreen extends Screen {
 
     /** Takes this for what the Hollow is to be (the smoke test does). */
     public void draw(HollowDesign other) {
-        design = other;
-        draft = other;
+        design = kept(other);
+        draft = design;
         told = null;
+    }
+
+    /** Whole minutes until what it does may be another, or 0. */
+    private static long rests() {
+        return soul().map(soul -> (OwnHollows.rests(soul, Minecraft.getInstance().level.getGameTime()) + 1199L) / 1200L).orElse(0L);
+    }
+
+    /** This one, but for what it does while that may not change yet. */
+    private static HollowDesign kept(HollowDesign other) {
+        return rests() <= 0L ? other : soul().flatMap(soul -> soul.hollow().powers().own().arts()).map(other::doing).orElse(other);
     }
 
     /** A whole new Hollow by chance, but for names the player has written itself. */
@@ -201,6 +213,9 @@ public final class OwnHollowScreen extends Screen {
         row(HollowDesign.Back.values(), 3, FIRST_Y + 11);
         row(HollowDesign.Rest.values(), 3, FIRST_Y + 11);
         row(HollowDesign.Hole.values(), 3, FIRST_Y + 11 + 2 * (BUTTON + GAP) + 15);
+        row(SwordDesign.Element.values(), 4, FIRST_Y + 11);
+        row(HollowDesign.Move.values(), 3, MOVES_Y + 11);
+        row(HollowDesign.Cero.values(), 3, FIRST_Y + 11);
         name = box("name", FIRST_Y + 11, name, design.name());
         call = box("call", FIRST_Y + 47, call, design.call());
         name.setResponder(words -> {
@@ -223,10 +238,10 @@ public final class OwnHollowScreen extends Screen {
     }
 
     /** A button for each of these, so many in a row. */
-    private void row(HollowDesign.Part[] all, int columns, int y) {
+    private void row(SwordDesign.Part[] all, int columns, int y) {
         int wide = (RIGHT - (columns - 1) * GAP) / columns;
         for (int each = 0; each < all.length; each++) {
-            HollowDesign.Part part = all[each];
+            SwordDesign.Part part = all[each];
             parts.put(part, plate(Component.translatable(part.key()), RIGHT_X + each % columns * (wide + GAP), y + each / columns * (BUTTON + GAP), wide,
                     () -> draw(design.with(part))));
         }
@@ -268,11 +283,19 @@ public final class OwnHollowScreen extends Screen {
             button.visible = tab == Tab.COLOUR;
             button.active = each != paints;
         });
-        parts.forEach((part, button) -> button.visible = tab == switch (part) {
-            case HollowDesign.Horns horns -> Tab.MASK;
-            case HollowDesign.Hide hide -> Tab.SKIN;
-            case HollowDesign.Back back -> Tab.BACK;
-            default -> Tab.REST;
+        boolean rests = rests() > 0L;
+        parts.forEach((part, button) -> {
+            Tab on = switch (part) {
+                case HollowDesign.Horns horns -> Tab.MASK;
+                case HollowDesign.Hide hide -> Tab.SKIN;
+                case HollowDesign.Back back -> Tab.BACK;
+                case SwordDesign.Element element -> Tab.POWER;
+                case HollowDesign.Move move -> Tab.POWER;
+                case HollowDesign.Cero cero -> Tab.CERO;
+                default -> Tab.REST;
+            };
+            button.visible = tab == on;
+            button.active = !rests || on != Tab.POWER && on != Tab.CERO || design.has(part);
         });
         name.visible = call.visible = tab == Tab.NAME;
         make.active = mayMake();
@@ -422,18 +445,40 @@ public final class OwnHollowScreen extends Screen {
                 colours(graphics, mouseX, mouseY);
                 yield PALETTE_Y + ROWS * TALL + 4;
             }
+            case POWER -> {
+                heading(graphics, "element", FIRST_Y);
+                heading(graphics, "move", MOVES_Y);
+                yield MOVES_Y + 11 + 2 * (BUTTON + GAP) + 2;
+            }
+            case CERO -> {
+                heading(graphics, "cero", FIRST_Y);
+                yield FIRST_Y + 11 + 2 * (BUTTON + GAP) + 6;
+            }
         };
         faces(graphics, mouseX, mouseY);
-        for (Map.Entry<HollowDesign.Part, Button> each : parts.entrySet()) {
+        for (Map.Entry<SwordDesign.Part, Button> each : parts.entrySet()) {
             Button button = each.getValue();
             if (button.visible && design.has(each.getKey())) {
                 graphics.renderOutline(button.getX() - 1, button.getY() - 1, button.getWidth() + 2, BUTTON + 2, CHOSEN);
             }
         }
+        int y = top() + words;
+        SwordDesign.Part pointed = parts.entrySet().stream().filter(each -> each.getValue().visible && each.getValue().isHovered()).map(Map.Entry::getKey)
+                .findFirst().orElse(null);
+        Component rests = Component.translatable("screen.bleach.own_hollow.rests", rests());
         if (told != null) {
-            lines(graphics, told, top() + words, refused ? GOLD : GREEN);
+            lines(graphics, told, y, refused ? GOLD : GREEN);
+        } else if (tab != Tab.POWER && tab != Tab.CERO) {
+            lines(graphics, help(), y, TEXT);
+        } else if (pointed != null) {
+            lines(graphics, about(pointed), y, WHITE);
+        } else if (tab == Tab.POWER && rests() > 0L) {
+            lines(graphics, rests, y, GOLD);
+        } else if (tab == Tab.POWER) {
+            lines(graphics, about(design.arts().move()), lines(graphics, about(design.arts().element()), y, TEXT), TEXT);
         } else {
-            lines(graphics, help(), top() + words, TEXT);
+            y = lines(graphics, about(design.arts().cero()), y, TEXT) + 6;
+            lines(graphics, rests() > 0L ? rests : help(), y, rests() > 0L ? GOLD : TEXT);
         }
     }
 
@@ -487,11 +532,17 @@ public final class OwnHollowScreen extends Screen {
         }
     }
 
-    /** Words over as many lines as they need. */
-    private void lines(GuiGraphics graphics, Component words, int y, int colour) {
+    /** What a part of its power does. */
+    private static Component about(SwordDesign.Part part) {
+        return Component.translatable("screen.bleach.sword.about", Component.translatable(part.key()).withStyle(ChatFormatting.GOLD), Component.translatable(part.key() + ".desc"));
+    }
+
+    /** Words over as many lines as they need. Returns where the next would begin. */
+    private int lines(GuiGraphics graphics, Component words, int y, int colour) {
         for (FormattedCharSequence line : font.split(words, RIGHT)) {
             graphics.drawString(font, line, left() + RIGHT_X, y, colour);
             y += LINE;
         }
+        return y;
     }
 }

@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.HollowPowers;
 import io.github.masteryoga1.bleach.soul.HollowProgress;
+import io.github.masteryoga1.bleach.soul.OwnGift;
 import io.github.masteryoga1.bleach.soul.Pounce;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
@@ -27,6 +28,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
+import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.ShareLogic;
@@ -207,18 +209,26 @@ public final class ReiryokuHud {
                 drawThinBar(graphics, sx + WIDTH + ART_GAP, y, left <= 0L ? 1.0F : 1.0F - share(left, powers.regrowRest()),
                         left <= 0L ? REGROWTH_READY : REGROWTH_RESTS);
                 HollowGift gift = HollowGifts.borne(data);
-                if (gift != null) {
+                if (OwnGift.taken(data)) {
+                    drawOwn(graphics, player, data, true, sx + WIDTH + ART_GAP + ART_WIDTH + 3, y);
+                } else if (gift != null) {
                     drawLetter(graphics, gift.mark(), gift.colour(), powers.giftReadyAt() - player.level().getGameTime(), powers.giftRest(),
                             sx + WIDTH + ART_GAP + ART_WIDTH + 3, y + HEIGHT - LETTER_HEIGHT);
                 }
             }
         } else if (maskShown) {
             renderVisoredMask(graphics, data, sx, y, player.level().getGameTime());
+            if (VisoredLogic.isMasked(data) && data.hollow().design().isPresent() && !QuincyLogic.canUsePowers(data)) {
+                drawOwn(graphics, player, data, true, sx + WIDTH + 4, y);
+            }
         }
 
         // An Arrancar has none of those three. Its power answers only in Resurrección, so till then its number is grey.
-        AspectLogic.borne(data).ifPresent(aspect -> drawLetter(graphics, String.valueOf(aspect.seat()), aspect.colour(),
-                (ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_RESURRECCION) == 0 ? Integer.MAX_VALUE
+        boolean released = (ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_RESURRECCION) != 0;
+        if (ArrancarLogic.isArrancar(data) && OwnGift.taken(data)) {
+            drawOwn(graphics, player, data, released, x + WIDTH + 4, y);
+        } else AspectLogic.borne(data).ifPresent(aspect -> drawLetter(graphics, String.valueOf(aspect.seat()), aspect.colour(),
+                !released ? Integer.MAX_VALUE
                         : AspectLogic.record(data).readyAt() - player.level().getGameTime(),
                 AspectLogic.record(data).rests(), x + WIDTH + 4, y + HEIGHT - LETTER_HEIGHT));
 
@@ -398,6 +408,12 @@ public final class ReiryokuHud {
      * A Quincy's letter, that of a power a Hollow has eaten, the number of the seat whose power an Arrancar has taken up, or whose share a Fullbringer has, at a gauge's foot: grey while it rests,
      * its own colour rising in it, and whole once it answers again.
      */
+    /** A star in its own colour, for the move of a Hollow one made up oneself. */
+    private static void drawOwn(GuiGraphics graphics, LocalPlayer player, SoulData data, boolean awake, int x, int y) {
+        drawLetter(graphics, "★", data.hollow().design().orElseThrow().look().power(), awake ? OwnGift.readyAt(data) - player.level().getGameTime() : Integer.MAX_VALUE,
+                OwnGift.rest(data), x, y + HEIGHT - LETTER_HEIGHT);
+    }
+
     private static void drawLetter(GuiGraphics graphics, String shown, int colour, long left, int rest, int x, int y) {
         Font font = Minecraft.getInstance().font;
         if (left <= 0L) {

@@ -10461,6 +10461,25 @@ def fx_bolt(core):
     return fx_canvas(16, strength, core, 8)
 
 
+def fx_spike(core):
+    """A great bone that stands out of the ground, bent a little to one side: its dark side and its cracks, and what of it is in the light."""
+    c = Canvas(16, 32)
+    for y in range(32):
+        up = (31.5 - y) / 32.0
+        middle, half = 7.0 + 4.0 * up ** 1.8, 5.6 * (1.0 - up) ** 0.72 + 0.4
+        joint = abs((up * 3.4 + 0.15) % 1.0 - 0.5) < 0.06
+        for x in range(16):
+            side = (x + 0.5 - middle) / half
+            if abs(side) > 1.0:
+                continue
+            shade = 92 if abs(side) > 1.0 - 1.1 / half else 150 if side > 0.35 or joint else 186 + int(24 * fx_hash(x, y // 3, 7))
+            if not core:
+                c.put(x, y, (shade, shade, shade, 255))
+            elif -0.62 < side < -0.05 and not joint and fx_hash(x, y // 2, 19) > 0.12:
+                c.put(x, y, (255, 255, 255, 210 if up > 0.12 else 110))
+    return c
+
+
 # ---- The people of Karakura Town ----
 
 TOWN_LIGHT, TOWN_TAN = rgb(244, 212, 186), rgb(222, 180, 144)
@@ -11539,7 +11558,7 @@ for fx_part in ("outer", "core"):
         for fx_frame in range(fx_frames):
             TEXTURES["particle/%s_%s_%d.png" % (fx_name, fx_part, fx_frame)] = (
                 lambda draw=fx_draw, frame=fx_frame, core=fx_part == "core": draw(frame, core))
-    for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt)):
+    for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt), ("spike", fx_spike)):
         TEXTURES["particle/%s_%s.png" % (fx_name, fx_part)] = lambda draw=fx_draw, core=fx_part == "core": draw(core)
 
 # What the closet may dye on the clothes: cloth, edges (the brightest colour first) and folds. A kosode's hems and a hakama's ties are of the

@@ -49,7 +49,7 @@ public final class HollowGiftTests {
     }
 
     /** A mock Hollow of this form with 900 reiryoku, on its feet, that has eaten so many of each of these kinds, and hears what it is told. */
-    private static Player hollow(GameTestHelper helper, HollowTier tier, List<Component> told, int eaten, HollowGift... gifts) {
+    static Player hollow(GameTestHelper helper, HollowTier tier, List<Component> told, int eaten, HollowGift... gifts) {
         Player player = NamedEspadaSupport.soul(helper.getLevel(), GameType.SURVIVAL, SoulState.HOLLOW, 900.0F, helper.absoluteVec(SPOT), told);
         SoulData data = soul(player);
         data.setTier(PowerPath.HOLLOW, tier.tier());

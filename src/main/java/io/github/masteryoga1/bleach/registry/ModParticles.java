@@ -42,6 +42,9 @@ public final class ModParticles {
     /** What is left in the air by a step too fast to see, along the way it is sent. */
     public static final DeferredHolder<ParticleType<?>, PowerParticle.Kind> STEP = kind("step");
 
+    /** A bone that comes up out of the ground the way it is sent, and goes back. */
+    public static final DeferredHolder<ParticleType<?>, PowerParticle.Kind> SPIKE = kind("spike");
+
     /** Leaves on their way down from the garden's trees. */
     public static final Map<GardenTree, DeferredHolder<ParticleType<?>, SimpleParticleType>> FALLING = new EnumMap<>(GardenTree.class);
 
