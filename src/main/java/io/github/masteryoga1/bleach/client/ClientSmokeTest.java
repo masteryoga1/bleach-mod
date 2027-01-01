@@ -1585,6 +1585,7 @@ public final class ClientSmokeTest {
                 if (minecraft.screen instanceof SwordScreen page) {
                     page.draw(SwordDesign.PLAIN.with(SwordDesign.Shape.SCYTHE).with(SwordDesign.Guard.STAR));
                     page.open(1);
+                    page.resize(minecraft, page.width, page.height); // While nobody writes in any of its boxes.
                 }
                 for (SwordDesign.Shape shape : SwordDesign.Shape.values()) {
                     for (SwordDesign.Guard guard : SwordDesign.Guard.values()) {

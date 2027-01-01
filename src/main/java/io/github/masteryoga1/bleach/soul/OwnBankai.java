@@ -46,6 +46,8 @@ record OwnBankai(String id, double cost, int waitSeconds) implements BankaiArt {
     /** How much of any harm an armour lets through. */
     private static final float ARMOUR_LETS = 0.75F;
     private static final double RUNS = 0.2, JUMPS = 0.15, FLOATS = -0.4;
+    /** As far as one with wings has ever fallen. */
+    private static final float FALLS = 1.5F;
     /** The little blades of a swarm that go for whom he struck, the ticks between them, how hard each is, and how far they go. */
     private static final int BLADES = 3, BLADE_EVERY = 3;
     private static final float BLADE_SHARE = 0.07F;
@@ -82,6 +84,9 @@ record OwnBankai(String id, double cost, int waitSeconds) implements BankaiArt {
         put(player, Attributes.MOVEMENT_SPEED, winged ? RUNS : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         put(player, Attributes.JUMP_STRENGTH, winged ? JUMPS : 0.0, AttributeModifier.Operation.ADD_VALUE);
         put(player, Attributes.FALL_DAMAGE_MULTIPLIER, winged ? -1.0 : 0.0, AttributeModifier.Operation.ADD_VALUE);
+        if (winged) {
+            player.fallDistance = Math.min(player.fallDistance, FALLS); // A fall counts from where the wings are gone.
+        }
         put(player, Attributes.GRAVITY, winged && !player.isShiftKeyDown() ? FLOATS : 0.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 

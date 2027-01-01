@@ -514,6 +514,15 @@ public final class OwnSwordTests {
         JinzenLogic.open(soul, data, now);
         session = data.jinzen().id();
         JinzenLogic.sword(soul, data, session, SwordOffer.Act.DRAW, ONE, now);
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.DRAW, ONE, now + 11_000L);
+        JinzenLogic.tick(soul, data, held, 100, now + 11_999L);
+        boolean draws = data.jinzen() != null && data.jinzen().id() == session;
+        JinzenLogic.tick(soul, data, held, 100, now + 12_000L);
+        helper.assertTrue(draws && (data.jinzen() == null || data.jinzen().id() != session), "who opens the page anew may sit on for ever");
+
+        JinzenLogic.open(soul, data, now);
+        session = data.jinzen().id();
+        JinzenLogic.sword(soul, data, session, SwordOffer.Act.DRAW, ONE, now);
         long late = now + JinzenLogic.SESSION_TICKS * 3L;
         JinzenLogic.tick(soul, data, held, 100, late);
         helper.assertTrue(data.jinzen() != null && data.jinzen().id() == session, "the sitting ended while the soul drew");

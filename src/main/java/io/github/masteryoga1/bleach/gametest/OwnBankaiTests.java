@@ -140,9 +140,11 @@ public final class OwnBankaiTests {
     @GameTest(template = "field")
     public static void whatTheBodyHasOfIt(GameTestHelper helper) {
         List<Object> log = new ArrayList<>();
+        List<Float> fallen = new ArrayList<>();
         Husk foe = WhirlTests.husk(helper, 7.0, 8.0);
         for (SwordDesign.Might might : SwordDesign.Might.values()) {
             Player soul = wielder(helper, of(might), 0);
+            soul.fallDistance = 50.0F;
             BankaiForms.keep(soul, SoulLogic.get(soul));
             List<Long> on = body(soul);
             soul.invulnerableTime = 0;
@@ -154,12 +156,14 @@ public final class OwnBankaiTests {
             log.add(body(soul).getLast());
             ShikaiEvents.forceSeal(soul, SoulLogic.get(soul), null);
             log.add(body(soul));
+            fallen.add(soul.fallDistance);
             soul.discard();
         }
         List<Long> none = List.of(3000L, 0L, 100L, 420L, 1000L, 80L);
         helper.assertTrue(log.equals(List.of("STORM " + none + " 29", 80L, none, "GIANT [4500, 0, 100, 420, 1000, 80] 29", 80L, none,
                 "ARMOUR [3000, 1000, 100, 420, 1000, 80] 22", 80L, none, "WINGS [3000, 0, 120, 570, 0, 48] 29", 80L, none,
                 "SWARM " + none + " 29", 80L, none)), "they had " + log);
+        helper.assertTrue(fallen.equals(List.of(50.0F, 50.0F, 50.0F, 1.5F, 50.0F)), "once it is over they have fallen " + fallen);
         helper.succeed();
     }
 

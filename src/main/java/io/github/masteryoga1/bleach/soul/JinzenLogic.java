@@ -319,7 +319,9 @@ public final class JinzenLogic {
             return;
         }
         if (act == SwordOffer.Act.DRAW) {
-            sitting.drawsUntil = now + DRAW_TICKS;
+            if (sitting.drawsUntil == SoulData.NEVER) { // Who goes out of the page and in again gets no more.
+                sitting.drawsUntil = now + DRAW_TICKS;
+            }
             if (!sitting.finished && sitting.step >= 0) {
                 finish(sitting); // A test that is left for it is as one left by opening one's eyes.
             }

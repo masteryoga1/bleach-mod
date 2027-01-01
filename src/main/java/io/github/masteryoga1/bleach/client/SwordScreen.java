@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
 import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.github.masteryoga1.bleach.zanpakuto.SwordNames;
 import io.github.masteryoga1.bleach.zanpakuto.SwordOffer;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -278,7 +279,7 @@ public final class SwordScreen extends Screen {
     /** Whoever is writing goes on writing in a window of another size. */
     @Override
     protected void repositionElements() {
-        int writes = name == null ? -1 : List.of(name, call, bankai).indexOf(getFocused());
+        int writes = name == null ? -1 : Arrays.asList(name, call, bankai).indexOf(getFocused()); // Nobody writes, mostly, and that is null.
         super.repositionElements();
         if (writes >= 0) {
             setFocused(List.of(name, call, bankai).get(writes));
