@@ -19,19 +19,14 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * A little spirit, with what shines of it, its ribbon, and over its head the bubble with what it would love to eat. The
  * unaware never see it, as with every spirit (see {@code EntityRenderDispatcherMixin}).
  */
 public final class SpiritPetRenderer extends EntityRenderer<SpiritPet> {
-    private static final ResourceLocation BUBBLE = texture("bubble");
     /** How many ticks lie between two blinks, and how many one takes. */
     private static final int BLINKS = 90, BLINK = 4;
-    /** How near the eye must be for the bubble to be drawn. */
-    private static final double BUBBLE_RANGE = 24.0;
 
     private final Map<PetKind, SpiritPetModel> models = new EnumMap<>(PetKind.class);
     private final Map<PetKind, ResourceLocation[]> textures = new EnumMap<>(PetKind.class);
@@ -64,8 +59,8 @@ public final class SpiritPetRenderer extends EntityRenderer<SpiritPet> {
         poseStack.translate(0.0F, -1.501F, 0.0F);
         draw(pet, partialTick, poseStack, buffer, packedLight);
         poseStack.popPose();
-        if (pet.wants() && entityRenderDispatcher.distanceToSqr(pet) < BUBBLE_RANGE * BUBBLE_RANGE) {
-            bubble(pet, partialTick, poseStack, buffer);
+        if (pet.wants()) {
+            SnackBubble.draw(entityRenderDispatcher, items, pet, pet.kind().snack(), pet.getBbHeight() + (burns(pet) ? 0.62 : 0.42), 0.8F, partialTick, poseStack, buffer);
         }
         super.render(pet, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
@@ -94,31 +89,9 @@ public final class SpiritPetRenderer extends EntityRenderer<SpiritPet> {
         model.show(false);
     }
 
-    /** What it thinks of, in a bubble that faces the eye. */
-    private void bubble(SpiritPet pet, float partialTick, PoseStack poseStack, MultiBufferSource buffer) {
-        poseStack.pushPose();
-        poseStack.translate(0.0, pet.getBbHeight() + (burns(pet) ? 0.62 : 0.42) + Mth.sin((pet.tickCount + partialTick) * 0.1F) * 0.03, 0.0);
-        poseStack.mulPose(entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(0.8F, 0.8F, 0.8F);
-        PoseStack.Pose pose = poseStack.last();
-        VertexConsumer paper = buffer.getBuffer(RenderType.entityCutoutNoCull(BUBBLE));
-        corner(paper, pose, -0.34F, -0.36F, 0.0F, 1.0F);
-        corner(paper, pose, 0.34F, -0.36F, 1.0F, 1.0F);
-        corner(paper, pose, 0.34F, 0.32F, 1.0F, 0.0F);
-        corner(paper, pose, -0.34F, 0.32F, 0.0F, 0.0F);
-        poseStack.translate(0.0F, 0.06F, 0.02F);
-        poseStack.scale(0.36F, 0.36F, 0.02F);
-        items.renderStatic(new ItemStack(pet.kind().snack()), ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, buffer, pet.level(), 0);
-        poseStack.popPose();
-    }
-
     /** The flame's own tip is as high as another's bubble. */
     private static boolean burns(SpiritPet pet) {
         return pet.kind() == PetKind.WISP;
-    }
-
-    private static void corner(VertexConsumer paper, PoseStack.Pose pose, float x, float y, float u, float v) {
-        paper.addVertex(pose, x, y, 0.0F).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
 
     @Override

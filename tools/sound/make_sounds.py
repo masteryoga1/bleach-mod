@@ -939,6 +939,19 @@ def firework_crackle(b):
                (0.5, crackle(b, long, 46.0, 0.014, 1300.0) * line(long, (0.0, 0.2), (0.4, 1.0), (long, 0.0))))
 
 
+def ride_whistle(b):
+    """Two fingers in the mouth: one short, one that climbs and hangs, for whoever listens for it far off."""
+    def blown(seconds, *points):
+        t = times(seconds)
+        pitch = glide(seconds, *points) * (1.0 + 0.006 * np.sin(2 * np.pi * 24.0 * t))
+        loud = line(seconds, (0.0, 0.0), (0.02, 1.0), (seconds * 0.75, 0.9), (seconds, 0.0))
+        return mix(seconds, (1.0, sine(pitch) * loud), (0.12, sine(pitch * 2.0) * loud), (0.1, even(band(b.noise(seconds), 2600.0, 0.8)) * loud))
+
+    low = b.about(1500.0)
+    return echoed(b, mix(0.9, (0.9, blown(0.16, (0.0, low * 0.9), (0.16, low * 1.25))),
+                         (1.0, np.concatenate([np.zeros(int(0.22 * RATE)), blown(0.5, (0.0, low), (0.16, low * 1.6), (0.34, low * 1.62), (0.5, low * 1.2))]))), 0.7, 0.18, 4200.0)
+
+
 def taiko(b, high=118.0, low=58.0, half=0.16):
     """A great drum struck in the middle of its skin."""
     return mix(0.9, (1.0, thump(b, 0.9, b.about(high), b.about(low), half)), (0.35, sine(np.full(int(0.5 * RATE), low * 2.3)) * fall(0.5, 0.06)),
@@ -1186,6 +1199,7 @@ SOUNDS = {
     "festival/don": (festival_don, 2, -17.0),
     "festival/ka": (festival_ka, 2, -20.0),
     "festival/music": (festival_music, 2, -21.0),
+    "ride/whistle": (ride_whistle, 2, -20.0),
     "dance/disco": (dance_disco, 4, -21.0),
     "dance/bounce": (dance_bounce, 4, -21.0),
     "dance/lantern": (dance_lantern, 4, -21.0),
