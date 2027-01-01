@@ -33,6 +33,10 @@ import io.github.masteryoga1.bleach.pet.Pet;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.pet.WildPets;
+import io.github.masteryoga1.bleach.ride.Ride;
+import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.ride.Rides;
+import io.github.masteryoga1.bleach.ride.WildRides;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcEvents;
@@ -364,6 +368,7 @@ public final class BleachCommand {
     public static void register(RegisterCommandsEvent event) {
         MissionsCommand.register(event.getDispatcher());
         PetsCommand.register(event.getDispatcher());
+        RidesCommand.register(event.getDispatcher());
         ArenaCommand.register(event.getDispatcher());
         RaceCommand.register(event.getDispatcher());
         TreasureCommand.register(event.getDispatcher());
@@ -487,6 +492,7 @@ public final class BleachCommand {
                 .then(xcution())
                 .then(Commands.literal("mission").then(missions()))
                 .then(Commands.literal("pet").then(pets()))
+                .then(Commands.literal("ride").then(rides()))
                 .then(FestivalCommand.operators())
                 .then(Commands.literal("karakura")
                         .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
@@ -1884,6 +1890,18 @@ public final class BleachCommand {
                 .then(Commands.literal("hungry").executes(context -> moved(context, "pet.hungry", "pet.none_along", Pets::starve)))
                 .then(Commands.literal("gift").executes(context -> moved(context, "pet.gift", "pet.none_along", Pets::giftNow)))
                 .then(Commands.literal("wild").executes(context -> moved(context, "pet.wild", "pet.wild.failed", player -> WildPets.come(player) != null)));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> rides() {
+        LiteralArgumentBuilder<CommandSourceStack> give = Commands.literal("give"), forget = Commands.literal("forget"), hearts = Commands.literal("hearts");
+        for (RideKind kind : RideKind.values()) {
+            give.then(Commands.literal(kind.getSerializedName()).executes(context -> moved(context, "ride.give", "ride.give.failed", player -> Rides.befriend(player, kind, null))));
+            forget.then(Commands.literal(kind.getSerializedName()).executes(context -> moved(context, "ride.forget", "ride.failed", player -> Rides.forget(player, kind))));
+            hearts.then(Commands.literal(kind.getSerializedName()).then(Commands.argument("hearts", IntegerArgumentType.integer(1, Ride.MOST_HEARTS)).executes(context ->
+                    moved(context, "ride.hearts", "ride.failed", player -> Rides.setHearts(player, kind, IntegerArgumentType.getInteger(context, "hearts"))))));
+        }
+        return Commands.argument("players", EntityArgument.players()).then(give).then(forget).then(hearts)
+                .then(Commands.literal("wild").executes(context -> moved(context, "ride.wild", "ride.wild.failed", player -> WildRides.come(player) != null)));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> goteiOrders() {

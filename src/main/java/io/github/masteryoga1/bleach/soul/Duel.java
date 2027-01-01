@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.mixin.PlayerAccessor;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.pet.Pets;
+import io.github.masteryoga1.bleach.ride.Rides;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.ArrayList;
@@ -392,6 +393,8 @@ public final class Duel {
     static void noteDown(ServerPlayer soul) {
         // Its little spirit's ball belongs in the bag.
         Pets.putAway(soul);
+        // And nobody is noted down in the saddle.
+        Rides.putAway(soul);
         SoulData data = SoulLogic.get(soul);
         calm(soul, data, soul.level().getGameTime());
         CompoundTag note = new CompoundTag(), food = new CompoundTag();

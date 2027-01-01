@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.hunt.HuntRecord;
 import io.github.masteryoga1.bleach.pet.PetRecord;
 import io.github.masteryoga1.bleach.race.RaceRecord;
+import io.github.masteryoga1.bleach.ride.RideRecord;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
 import java.util.List;
 import java.util.function.Supplier;
@@ -183,6 +184,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<PetRecord>> PETS = ATTACHMENT_TYPES.register("pets",
             () -> AttachmentType.builder(() -> PetRecord.NONE)
                     .serialize(PetRecord.CODEC, record -> !record.equals(PetRecord.NONE)).copyOnDeath().build());
+
+    /** A player's beasts to ride ({@code Rides}). Kept through death; never sent: their bodies show what others see. */
+    public static final Supplier<AttachmentType<RideRecord>> RIDES = ATTACHMENT_TYPES.register("rides",
+            () -> AttachmentType.builder(() -> RideRecord.NONE)
+                    .serialize(RideRecord.CODEC, record -> !record.equals(RideRecord.NONE)).copyOnDeath().build());
 
     /** Which dishes a player has cooked ({@code Kitchen}). Kept through death; only the kitchen's page is told. */
     public static final Supplier<AttachmentType<CookRecord>> COOKED = ATTACHMENT_TYPES.register("cooked",

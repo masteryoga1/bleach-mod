@@ -12,4 +12,8 @@ public interface LivingEntityAccessor {
 
     @Accessor("lastHurt")
     void bleach$setLastHurt(float harm);
+
+    /** Whether it wants to jump: for a player that rides, whether its jump key is down, which both sides know. */
+    @Accessor("jumping")
+    boolean bleach$wantsToJump();
 }

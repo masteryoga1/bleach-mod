@@ -1,0 +1,397 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.JsonOps;
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.RideBeast;
+import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.ride.Ride;
+import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.ride.RideRecord;
+import io.github.masteryoga1.bleach.ride.Rides;
+import io.github.masteryoga1.bleach.ride.WildRides;
+import io.github.masteryoga1.bleach.soul.Duel;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.XcutionGame;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The beasts to ride: how they make friends, how they come and are left, who sits on them, what they run down, and that none is ever lost. */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class RideTests {
+    private RideTests() {
+    }
+
+    /** One that is this player's friend and stands beside it. */
+    private static RideBeast beside(GameTestHelper helper, ServerPlayer player, RideKind kind) {
+        helper.assertTrue(Rides.befriend(player, kind, null) && Rides.bodyOf(player) == null, "no " + kind + " for a friend");
+        Component not = Rides.call(player, kind);
+        RideBeast body = Rides.bodyOf(player);
+        helper.assertTrue(not == null && body != null && body.kind() == kind && body.isFriend(player), "no " + kind + " came: " + (not == null ? body : not.getString()));
+        Vec3 near = player.position().add(2.0, 0.0, 0.0);
+        body.moveTo(near.x, near.y, near.z, 0.0F, 0.0F);
+        return body;
+    }
+
+    private static void touch(ServerPlayer player, RideBeast body, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        body.interact(player, InteractionHand.MAIN_HAND);
+    }
+
+    private static boolean told(ServerPlayer player, String key) {
+        return Stream.concat(TestPlayers.chat(player).stream(), TestPlayers.actionBar(player).stream()).anyMatch(line -> GateTests.says(line, "message.bleach.ride." + key, -1));
+    }
+
+    /** Each has its words, eats its snack, is found by its name, and is a beast all see that no world saves. */
+    @GameTest(template = "empty")
+    public static void everyRideIsWhole(GameTestHelper helper) {
+        for (RideKind kind : RideKind.values()) {
+            String key = "ride.bleach." + kind.getSerializedName();
+            for (String each : List.of(key, key + ".home", key + ".help", Rides.type(kind).getDescriptionId())) {
+                helper.assertTrue(Language.getInstance().has(each), each + " has no words");
+            }
+            helper.assertTrue(kind.eats(new ItemStack(kind.snack())) && kind.eats(new ItemStack(ModItems.STAR_COOKIE.get())) && !kind.eats(new ItemStack(Items.COAL)), kind + " eats something else");
+            helper.assertTrue(RideKind.named(kind.getSerializedName()) == kind && RideKind.byId(kind.ordinal()) == kind && kind.names().size() >= 3
+                    && kind.names().stream().allMatch(name -> name.length() <= Ride.NAME_LENGTH), kind + " is named otherwise");
+            helper.assertTrue(!ModEntities.RIDES.get(kind).get().canSerialize() && !Rides.type(kind).is(SoulLogic.SPIRITS), kind + " is saved, or unseen by the unaware");
+        }
+        helper.succeed();
+    }
+
+    /** Three snacks let one climb on, and who sits out the wild ride that follows is its friend: that very body, which it steers from then on. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void threeSnacksAndAWildRideMakeAFriend(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 6.5, 7.5);
+        RideBeast wild = RideBeast.loose(helper.getLevel(), RideKind.BOAR, helper.absoluteVec(new Vec3(8.5, 2.0, 7.5)));
+        helper.assertTrue(wild != null && wild.isWild() && wild.wants(), "no wild one: " + wild);
+        ItemStack apples = new ItemStack(Items.APPLE, 8);
+        touch(player, wild, new ItemStack(Items.COAL, 2));
+        helper.assertTrue(!player.isPassenger() && told(player, "wants"), "it lets a stranger on, or does not say what it wants");
+        for (int i = 0; i < RideBeast.SNACKS; i++) {
+            helper.assertFalse(player.isPassenger(), "it lets one on after " + i);
+            touch(player, wild, apples);
+        }
+        helper.assertTrue(apples.getCount() == 8 - RideBeast.SNACKS && told(player, "climb_on"), "it ate " + (8 - apples.getCount()));
+        touch(player, wild, ItemStack.EMPTY);
+        helper.assertTrue(player.getVehicle() == wild && wild.bucks() && wild.isWild() && wild.getControllingPassenger() == null && !Rides.record(player).has(RideKind.BOAR), "no wild ride");
+        ServerPlayer other = FriendsTests.soul(helper, 4.5, 4.5);
+        helper.assertFalse(other.startRiding(wild), "two sit on a wild one");
+        helper.startSequence().thenExecuteAfter(RideBeast.WILD_TICKS / 2, () ->
+                helper.assertTrue(wild.isWild() && wild.bucks() && player.getVehicle() == wild && told(player, "hold_on"), "it is tame too soon, or threw it off")
+        ).thenWaitUntil(() -> helper.assertTrue(Rides.record(player).has(RideKind.BOAR), "no friend yet")).thenExecute(() -> {
+            Ride ride = Rides.record(player).ride(RideKind.BOAR);
+            helper.assertTrue(ride.hearts() == 1 && RideKind.BOAR.names().contains(ride.name()) && Rides.record(player).company() == RideKind.BOAR && Rides.bodyOf(player) == wild && !wild.isWild()
+                    && !wild.wants() && !wild.bucks() && wild.getName().getString().equals(ride.name()) && wild.getControllingPassenger() == player && Rides.rides(player), "no friend came of it: " + ride);
+            helper.assertFalse(Rides.befriend(player, RideKind.BOAR, null), "it has two of a kind");
+            // Another of the kind takes nothing from this one.
+            RideBeast second = RideBeast.loose(helper.getLevel(), RideKind.BOAR, helper.absoluteVec(new Vec3(3.5, 2.0, 11.5)));
+            touch(player, second, apples);
+            helper.assertTrue(apples.getCount() == 5 && told(player, "have"), "a second one ate too");
+            second.discard();
+        }).thenSucceed();
+    }
+
+    /** Who gets off in the middle of the wild ride is no friend, but may climb on again without another snack. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void gettingOffTheWildRideIsNoHarm(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 6.5, 7.5);
+        RideBeast wild = RideBeast.loose(helper.getLevel(), RideKind.BOAR, helper.absoluteVec(new Vec3(8.5, 2.0, 7.5)));
+        ItemStack apples = new ItemStack(Items.APPLE, 3);
+        for (int i = 0; i < 4; i++) {
+            touch(player, wild, apples);
+        }
+        helper.assertTrue(player.getVehicle() == wild, "it did not climb on");
+        helper.startSequence().thenExecuteAfter(30, player::stopRiding).thenExecuteAfter(RideBeast.WILD_TICKS, () -> {
+            helper.assertTrue(wild.isWild() && !wild.bucks() && wild.wants() && Rides.record(player).kinds().isEmpty(), "it made friends with nobody on its back");
+            touch(player, wild, ItemStack.EMPTY);
+            helper.assertTrue(player.getVehicle() == wild && wild.bucks(), "it forgot its snacks");
+        }).thenSucceed();
+    }
+
+    /** At a whistle it runs up, at another its friend climbs on, and one more says how to get off; sent home it is gone, and comes again. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void itComesAtAWhistle(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5);
+        Rides.whistle(player);
+        helper.assertTrue(told(player, "none") && Rides.bodyOf(player) == null, "what came to one that has none?");
+        Rides.befriend(player, RideKind.BOAR, null);
+        Vec3 far = helper.absoluteVec(new Vec3(12.5, 2.0, 12.5));
+        Rides.whistle(player);
+        RideBeast body = Rides.bodyOf(player);
+        helper.assertTrue(body != null && told(player, "comes") && !player.isPassenger(), "nothing came");
+        body.moveTo(far.x, far.y, far.z, 0.0F, 0.0F);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(body.distanceTo(player) < 4.0, "it is not there yet")).thenExecuteAfter(5, () -> {
+            Rides.whistle(player);
+            helper.assertTrue(player.getVehicle() == body && Rides.rides(player) && Rides.bodyOf(player) == body, "it did not climb on");
+            Rides.whistle(player);
+            helper.assertTrue(told(player, "sneak") && Rides.rides(player), "a whistle on its back does something else");
+            helper.assertTrue(Rides.sendHome(player) == null && body.isRemoved() && !player.isPassenger() && Rides.record(player).company() == null && Rides.sendHome(player) != null, "it did not go home");
+            Rides.look(player);
+            helper.assertTrue(Rides.bodyOf(player) == null, "one at home stands there");
+            helper.assertTrue(Rides.call(player, RideKind.BOAR) == null && Rides.bodyOf(player) != null, "it does not come again");
+        }).thenSucceed();
+    }
+
+    /** It stands where it was left as its friend comes back, and under that one if it sat there as it left the game. */
+    @GameTest(template = "field")
+    public static void itIsWhereItWasLeft(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        Vec3 left = helper.absoluteVec(new Vec3(11.5, 2.0, 9.5));
+        body.moveTo(left.x, left.y, left.z, 0.0F, 0.0F);
+        Rides.look(player);
+        Rides.putAway(player);
+        helper.assertTrue(body.isRemoved() && Rides.bodyOf(player) == null && Rides.record(player).company() == RideKind.BOAR, "it is not put away");
+        Rides.look(player);
+        RideBeast again = Rides.bodyOf(player);
+        helper.assertTrue(again != null && again != body && again.position().distanceTo(left) < 1.5, "it is not where it was left: " + again);
+        player.startRiding(again);
+        Rides.look(player);
+        RideRecord riding = Rides.record(player);
+        helper.assertTrue(riding.riding(), "nobody noted down that it rides");
+        Rides.putAway(player);
+        helper.assertTrue(!player.isPassenger() && !Rides.record(player).riding(), "it is put away with its friend in the air");
+        // As the player's file has it, had it left the game in the saddle.
+        player.setData(SoulAttachments.RIDES, RideRecord.CODEC.parse(NbtOps.INSTANCE, RideRecord.CODEC.encodeStart(NbtOps.INSTANCE, riding).getOrThrow()).getOrThrow());
+        Rides.look(player);
+        helper.assertTrue(Rides.bodyOf(player) != null && player.getVehicle() == Rides.bodyOf(player), "it does not sit on it again: " + Rides.bodyOf(player));
+        // But nobody wakes in the saddle that died in it.
+        Rides.look(player);
+        player.setHealth(0.0F);
+        Rides.look(player);
+        player.setHealth(20.0F);
+        Rides.look(player);
+        helper.assertTrue(!player.isPassenger() && Rides.bodyOf(player) != null && !Rides.record(player).riding(), "it is thrown into the saddle");
+        helper.succeed();
+    }
+
+    /** A friend sits behind whoever rides its own, and nobody else or alone; and gets down as that one does. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void aFriendSitsBehind(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5), behind = FriendsTests.soul(helper, 4.5, 8.5), third = FriendsTests.soul(helper, 8.5, 8.5);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        touch(behind, body, ItemStack.EMPTY);
+        helper.assertTrue(!behind.isPassenger() && told(behind, "not_yours"), "it carries a stranger off");
+        touch(player, body, ItemStack.EMPTY);
+        touch(behind, body, ItemStack.EMPTY);
+        touch(third, body, ItemStack.EMPTY);
+        helper.assertTrue(player.getVehicle() == body && behind.getVehicle() == body && !third.isPassenger() && told(third, "full") && body.getControllingPassenger() == player, "they sit otherwise: " + body.getPassengers());
+        Vec3 first = body.getPassengerRidingPosition(player), second = body.getPassengerRidingPosition(behind), ahead = Vec3.directionFromRotation(0.0F, body.getYRot());
+        helper.assertTrue(first.subtract(second).dot(ahead) > 0.5, "the friend does not sit behind: " + first + ", " + second);
+        player.stopRiding();
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(!behind.isPassenger() && !body.isVehicle() && body.isAlive(), "it goes on without its friend");
+            helper.succeed();
+        });
+    }
+
+    /** At a gallop it knocks aside what its friend may strike, and no villager, no player and no beast of somebody's; at a trot nothing. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void itRunsDownFoes(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 2.5, 7.5), other = FriendsTests.soul(helper, 9.5, 8.3);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        Vec3 start = helper.absoluteVec(new Vec3(3.5, 2.0, 7.5));
+        body.moveTo(start.x, start.y, start.z, -90.0F, 0.0F);
+        player.startRiding(body);
+        Husk foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(8.5, 2.0, 7.5));
+        var villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(9.5, 2.0, 6.9));
+        float whole = villager.getHealth(), his = other.getHealth();
+        player.setSprinting(false);
+        int[] step = {0};
+        Runnable run = () -> {
+            // As the one that steers it says where it is, tick by tick: 12 blocks a second.
+            step[0]++;
+            body.moveTo(start.x + 0.6 * (step[0] % 13), start.y, start.z, -90.0F, 0.0F);
+        };
+        var way = helper.startSequence();
+        for (int i = 0; i < 12; i++) {
+            way.thenExecuteAfter(1, run);
+        }
+        way.thenExecute(() -> {
+            helper.assertTrue(foe.getHealth() == foe.getMaxHealth(), "it runs down whom it only trots past");
+            body.moveTo(start.x, start.y, start.z, -90.0F, 0.0F);
+            player.setSprinting(true);
+            step[0] = 0;
+        }).thenIdle(2);
+        for (int i = 0; i < 12; i++) {
+            way.thenExecuteAfter(1, () -> {
+                player.setSprinting(true);
+                run.run();
+            });
+        }
+        way.thenExecute(() -> {
+            helper.assertTrue(foe.getHealth() < foe.getMaxHealth() && foe.getLastHurtByMob() == player, "it did not run its foe down: " + foe.getHealth());
+            helper.assertTrue(villager.getHealth() == whole && other.getHealth() == his, "it runs down whoever stands there");
+        }).thenSucceed();
+    }
+
+    /** It grows fonder by the blocks it is ridden, faster and hardier with each heart, and stops at the fifth. */
+    @GameTest(template = "field", timeoutTicks = 100)
+    public static void roadsMakeHearts(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 3.5, 7.5);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        double slow = body.fullSpeed();
+        float frail = body.getMaxHealth();
+        helper.assertTrue(Math.abs(slow - RideKind.BOAR.speed() * BleachConfig.get(BleachConfig.RIDE_SPEED)) < 0.01, "it runs " + slow);
+        player.startRiding(body);
+        Vec3 start = body.position();
+        int[] step = {0};
+        var way = helper.startSequence();
+        for (int i = 0; i < 10; i++) {
+            way.thenExecuteAfter(1, () -> body.moveTo(start.x + 0.5 * ++step[0], start.y, start.z, -90.0F, 0.0F));
+        }
+        way.thenIdle(2).thenExecute(() -> {
+            Rides.look(player);
+            int bond = Rides.record(player).ride(RideKind.BOAR).bond();
+            helper.assertTrue(bond >= 3 && bond <= 6, "five blocks made it " + bond + " fonder");
+            Rides.grow(player, RideKind.BOAR, Ride.bondOf(2) - bond - 1);
+            helper.assertTrue(body.hearts() == 1 && !told(player, "hearts"), "a heart too soon");
+            Rides.grow(player, RideKind.BOAR, 1);
+            helper.assertTrue(body.hearts() == 2 && told(player, "hearts") && body.fullSpeed() > slow && body.getMaxHealth() > frail, "no second heart");
+            Rides.grow(player, RideKind.BOAR, 1_000_000);
+            Ride ride = Rides.record(player).ride(RideKind.BOAR);
+            helper.assertTrue(ride.hearts() == Ride.MOST_HEARTS && ride.bond() == Ride.bondOf(Ride.MOST_HEARTS) && body.hearts() == Ride.MOST_HEARTS && told(player, "hearts.most"), "no five hearts: " + ride);
+            helper.assertTrue(body.fullSpeed() < slow * 1.25, "it runs " + body.fullSpeed());
+        }).thenSucceed();
+    }
+
+    /** No player's blow, fall or wall harms it; what else strikes it does, and hurt too much it runs home, rests, and is well again. */
+    @GameTest(template = "field")
+    public static void itNeverDies(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        ServerLevel level = helper.getLevel();
+        Husk foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(12.5, 2.0, 12.5));
+        helper.assertTrue(!body.hurt(level.damageSources().playerAttack(player), 50.0F) && !body.hurt(level.damageSources().fall(), 50.0F) && !body.hurt(level.damageSources().inWall(), 50.0F)
+                && !body.hurt(level.damageSources().drown(), 50.0F) && body.getHealth() == body.getMaxHealth(), "it is harmed by what should not");
+        helper.assertTrue(body.hurt(level.damageSources().mobAttack(foe), 10.0F) && body.getHealth() < body.getMaxHealth(), "nothing harms it");
+        float hurt = body.getHealth();
+        ItemStack apples = new ItemStack(Items.APPLE, 2);
+        touch(player, body, apples);
+        helper.assertTrue(body.getHealth() > hurt && apples.getCount() == 1 && !player.isPassenger(), "an apple does it no good");
+        // Sent home and called again it is no better for it.
+        float whole = body.getHealth();
+        Rides.sendHome(player);
+        Rides.call(player, RideKind.BOAR);
+        body = Rides.bodyOf(player);
+        helper.assertTrue(body.getHealth() == whole && whole < body.getMaxHealth(), "the way home healed it: " + whole + ", then " + body.getHealth());
+        player.startRiding(body);
+        body.invulnerableTime = 0;
+        body.hurt(level.damageSources().mobAttack(foe), 1000.0F);
+        helper.assertTrue(body.isRemoved() && !player.isPassenger() && told(player, "hurt") && Rides.record(player).has(RideKind.BOAR) && Rides.record(player).company() == null, "it is not home");
+        Rides.whistle(player);
+        helper.assertTrue(Rides.bodyOf(player) == null && told(player, "rests"), "it comes before it has rested");
+        Ride tired = Rides.record(player).ride(RideKind.BOAR);
+        long most = BleachConfig.get(BleachConfig.RIDE_REST) * 20L, now = level.getGameTime();
+        helper.assertTrue(tired.rests(now, most) > most - 20L && tired.rests(now + most, most) == 0L && tired.rests(now - 2L * most, most) == 0L, "it rests " + tired.rests(now, most));
+        Rides.setHearts(player, RideKind.BOAR, 1);
+        helper.assertTrue(Rides.call(player, RideKind.BOAR) == null && Rides.bodyOf(player).getHealth() == Rides.bodyOf(player).getMaxHealth(), "it is not well again");
+        // A wild one is nobody's to hurt.
+        RideBeast wild = RideBeast.loose(level, RideKind.BOAR, helper.absoluteVec(new Vec3(11.5, 2.0, 4.5)));
+        helper.assertTrue(!wild.hurt(level.damageSources().mobAttack(foe), 50.0F) && !wild.hurt(level.damageSources().playerAttack(player), 50.0F), "a wild one is hunted");
+        wild.discard();
+        helper.succeed();
+    }
+
+    /** What is saved comes back as it was, one of an unknown kind and a broken one too; and it is kept through death. */
+    @GameTest(template = "field")
+    public static void noRideIsLost(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5);
+        RideBeast body = beside(helper, player, RideKind.BOAR);
+        ItemStack dye = new ItemStack(Items.LIME_DYE, 2), tag = new ItemStack(Items.NAME_TAG);
+        tag.set(DataComponents.CUSTOM_NAME, Component.literal("Bonnie"));
+        touch(player, body, dye);
+        touch(player, body, tag);
+        helper.assertTrue(dye.getCount() == 1 && tag.isEmpty() && !player.isPassenger() && body.cloth() == (DyeColor.LIME.getTextureDiffuseColor() & 0xFFFFFF) && body.getName().getString().equals("Bonnie"), "no new cloth, or no name");
+        helper.assertTrue(Rides.rename(player, RideKind.BOAR, " \u00a7 ") != null, "it may be called nothing");
+        RideRecord record = Rides.record(player);
+        helper.assertTrue(RideRecord.CODEC.parse(NbtOps.INSTANCE, RideRecord.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow()).getOrThrow().equals(record), "it comes back otherwise: " + record);
+        RideRecord later = RideRecord.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"out\": \"dragon\", \"spot\": 5, \"rides\": {\"dragon\": {\"name\": \"Smoke\", \"bond\": 77}, \"boar\": {\"name\": 5, \"bond\": \"much\", \"hat\": true}}}")).getOrThrow();
+        helper.assertTrue(later.rides().get("dragon").bond() == 77 && later.kinds().equals(List.of(RideKind.BOAR)) && later.company() == null && later.spot().isEmpty() && later.ride(RideKind.BOAR).hearts() == 1, "read as " + later);
+        ServerPlayer copy = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "again"));
+        copy.restoreFrom(player, false);
+        helper.assertTrue(Rides.record(copy).equals(record), "death took it: " + Rides.record(copy));
+        helper.succeed();
+    }
+
+    /** Wild ones come only to who has none of a kind that lives there, to the unaware too, and none with the config or the game rule off. */
+    @GameTest(template = "field", batch = "wildRides")
+    public static void wildRidesComeToWhoHasNone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(7.5, 2.0, 7.5)), near = FriendsTests.soul(helper, 12.5, 12.5), has = FriendsTests.soul(helper, 3.5, 12.5);
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 5.0F));
+        helper.assertTrue(WildRides.strangers(player).equals(List.of(RideKind.BOAR)), "here live " + WildRides.strangers(player));
+        double lonely = WildRides.chance(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE));
+        helper.assertTrue(WildRides.chance(player) > lonely * 2.0, "an apple lures none");
+        Rides.befriend(has, RideKind.BOAR, null);
+        GameRules.BooleanValue spawning = helper.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean before = spawning.get();
+        try {
+            spawning.set(false, helper.getLevel().getServer());
+            helper.assertTrue(WildRides.come(player) == null, "one came though nothing spawns");
+            spawning.set(true, helper.getLevel().getServer());
+            KidoTests.withConfig(BleachConfig.RIDES, false, () -> helper.assertTrue(WildRides.come(player) == null && Rides.call(has, RideKind.BOAR) != null, "one came though there are none"));
+            KidoTests.withConfig(BleachConfig.RIDE_MINUTES, 0.0, () -> helper.assertTrue(WildRides.chance(player) == 0.0, "they come though the config says never"));
+            RideBeast wild = null;
+            for (int i = 0; i < 20 && wild == null; i++) {
+                wild = WildRides.come(player);
+            }
+            helper.assertTrue(wild != null && wild.isWild() && wild.kind() == RideKind.BOAR && told(player, "near") && told(near, "near") && !told(has, "near"), "none came, or the wrong ones were told: " + wild);
+            helper.assertTrue(WildRides.come(player) == null, "a second came");
+            wild.discard();
+            Rides.befriend(player, RideKind.BOAR, null);
+            helper.assertTrue(WildRides.strangers(player).isEmpty() && WildRides.come(player) == null && WildRides.chance(player) < lonely * 5.0, "more come though it has one");
+        } finally {
+            spawning.set(before, helper.getLevel().getServer());
+        }
+        helper.succeed();
+    }
+
+    /** Who rides into a duel is let down first and has its beast back after, where it was left; and it is with no onlooker. */
+    @GameTest(template = "field", timeoutTicks = 600)
+    public static void noneIsRiddenIntoADuel(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5), two = FriendsTests.soul(helper, 4.5, 9.5);
+        RideBeast body = beside(helper, one, RideKind.BOAR);
+        helper.startSequence().thenWaitUntil(() -> DuelTests.free(helper)).thenExecute(() -> {
+            one.startRiding(body);
+            helper.assertTrue(Duel.begin(one, two), "no duel: " + Duel.refusal(one) + ", " + Duel.refusal(two));
+        }).thenIdle(Rides.LOOK_TICKS + 2).thenExecute(() -> {
+            helper.assertTrue(Duel.isGuest(one) && !one.isPassenger() && Rides.bodyOf(one) == null && body.isRemoved() && Rides.call(one, RideKind.BOAR) != null, "it rides in a duel");
+            XcutionGame.leave(two);
+        }).thenWaitUntil(() -> helper.assertTrue(!Duel.isGuest(one) && Rides.bodyOf(one) != null && Rides.bodyOf(one).level() == helper.getLevel(), "it is not back from the duel")).thenExecute(() -> {
+            one.setGameMode(GameType.SPECTATOR);
+            Rides.look(one);
+            helper.assertTrue(Rides.bodyOf(one) == null && Rides.call(one, RideKind.BOAR) != null, "it is with an onlooker");
+            one.setGameMode(GameType.SURVIVAL);
+            Rides.look(one);
+            helper.assertTrue(Rides.bodyOf(one) != null, "it is not back");
+        }).thenSucceed();
+    }
+}

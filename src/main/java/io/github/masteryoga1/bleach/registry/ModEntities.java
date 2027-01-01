@@ -110,6 +110,7 @@ import io.github.masteryoga1.bleach.entity.Poww;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.RideBeast;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
@@ -169,8 +170,11 @@ import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
+import io.github.masteryoga1.bleach.ride.RideKind;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -1672,6 +1676,22 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build(BleachMod.id("spirit_pet").toString()));
 
+    /** The beasts to ride, by kind, wild or a player's: never saved, as what one is lives with its friend. They count to no crowd of beasts. */
+    public static final Map<RideKind, DeferredHolder<EntityType<?>, EntityType<RideBeast>>> RIDES = new EnumMap<>(Map.of(
+            RideKind.BOAR, ride(RideKind.BOAR, 1.4F, 1.5F)));
+
+    private static DeferredHolder<EntityType<?>, EntityType<RideBeast>> ride(RideKind kind, float wide, float high) {
+        String name = "ride_" + kind.getSerializedName();
+        return ENTITY_TYPES.register(name, () -> EntityType.Builder
+                .<RideBeast>of((type, level) -> new RideBeast(type, level, kind), MobCategory.MISC)
+                .sized(wide, high)
+                .eyeHeight(high * 0.8F)
+                .noSave()
+                .clientTrackingRange(8)
+                .updateInterval(2)
+                .build(BleachMod.id(name).toString()));
+    }
+
     /** Little Nel, and Pesche and Dondochakka who look after her: spirits, never saved ({@link io.github.masteryoga1.bleach.world.EndlessTag}). */
     public static final DeferredHolder<EntityType<?>, EntityType<NelFriend>> NEL = nelFriend("nel", 0.5F, 1.05F, 0.85F);
     public static final DeferredHolder<EntityType<?>, EntityType<NelFriend>> PESCHE = nelFriend("pesche", 0.6F, 2.0F, 1.75F);
@@ -1867,6 +1887,7 @@ public final class ModEntities {
         event.put(STALL_KEEPER.get(), Mob.createMobAttributes().build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
         event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
+        RIDES.values().forEach(type -> event.put(type.get(), RideBeast.createAttributes().build()));
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());
         event.put(BAMBIETTA.get(), Sternritter.createAttributes().build());
         event.put(AS_NODT.get(), Sternritter.createAttributes().build());

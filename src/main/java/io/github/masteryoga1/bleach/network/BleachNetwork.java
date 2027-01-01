@@ -117,7 +117,7 @@ public final class BleachNetwork {
      * 82: to join somebody in one.
      * 83: which of the passers-by dance along.
      */
-    private static final String VERSION = "83";
+    private static final String VERSION = "84";
 
     private BleachNetwork() {
     }
@@ -159,6 +159,7 @@ public final class BleachNetwork {
                 .playToServer(MissionActPayload.TYPE, MissionActPayload.STREAM_CODEC, MissionActPayload::handle)
                 .playToClient(MissionPagePayload.TYPE, MissionPagePayload.STREAM_CODEC, MissionPagePayload::handle)
                 .playToServer(PetActPayload.TYPE, PetActPayload.STREAM_CODEC, PetActPayload::handle)
+                .playToServer(RideKeyPayload.TYPE, RideKeyPayload.STREAM_CODEC, RideKeyPayload::handle)
                 .playToClient(PetPagePayload.TYPE, PetPagePayload.STREAM_CODEC, PetPagePayload::handle)
                 .playToServer(ArenaActPayload.TYPE, ArenaActPayload.STREAM_CODEC, ArenaActPayload::handle)
                 .playToClient(ArenaPagePayload.TYPE, ArenaPagePayload.STREAM_CODEC, ArenaPagePayload::handle)
@@ -371,6 +372,11 @@ public final class BleachNetwork {
     /** Sends a player the Little Friends page as it stands for it, and opens it there if it is to. */
     public static void sendPets(ServerPlayer player, PetPage.Board board, boolean opens) {
         PacketDistributor.sendToPlayer(player, new PetPagePayload(board, opens));
+    }
+
+    /** Tells the server that the player whistles for its beast. */
+    public static void requestRide() {
+        PacketDistributor.sendToServer(new RideKeyPayload());
     }
 
     /** Tells the server what was pressed on the Little Friends page, and about which. */

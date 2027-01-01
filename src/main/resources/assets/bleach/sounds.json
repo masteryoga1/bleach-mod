@@ -2773,5 +2773,32 @@
     "sounds": [
       "bleach:dance/rock4"
     ]
+  },
+  "player.ride_whistle": {
+    "subtitle": "subtitles.bleach.player.ride_whistle",
+    "sounds": [
+      "bleach:ride/whistle1",
+      "bleach:ride/whistle2"
+    ]
+  },
+  "entity.ride_boar.grunts": {
+    "subtitle": "subtitles.bleach.entity.ride_boar.grunts",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.ambient",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.ride_boar.squeals": {
+    "subtitle": "subtitles.bleach.entity.ride_boar.squeals",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pig.death",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
   }
 }

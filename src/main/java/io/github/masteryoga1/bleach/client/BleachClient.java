@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.entity.LetztPfeil;
 import io.github.masteryoga1.bleach.entity.NelFriend;
 import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
+import io.github.masteryoga1.bleach.entity.RideBeast;
 import io.github.masteryoga1.bleach.entity.Runuganga;
 import io.github.masteryoga1.bleach.entity.SandLizard;
 import io.github.masteryoga1.bleach.entity.ScorpionHollow;
@@ -41,6 +42,8 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModMenus;
+import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.ride.Rides;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import java.util.List;
@@ -223,6 +226,7 @@ public final class BleachClient {
         event.register(GateKeys.OPEN);
         event.register(SenseKeys.SENSE);
         event.register(EMOTE_KEY);
+        event.register(RideKeys.WHISTLE);
     }
 
     /** A firework bears the two colours it bursts into. */
@@ -429,6 +433,7 @@ public final class BleachClient {
                 ModEntities.LUPPI.get(), new LuppiModel(context.bakeLayer(BleachModelLayers.LUPPI))));
         event.registerEntityRenderer(ModEntities.NELLIEL.get(), NellielRenderer::new);
         event.registerEntityRenderer(ModEntities.BAWABAWA.get(), BawabawaRenderer::new);
+        event.registerEntityRenderer(Rides.type(RideKind.BOAR), BoarRenderer::new);
         event.registerEntityRenderer(ModEntities.ORIHIME.get(), OrihimeRenderer::new);
         event.registerEntityRenderer(ModEntities.ROKA.get(), RokaRenderer::new);
         event.registerEntityRenderer(ModEntities.TESSAI.get(), TessaiRenderer::new);
@@ -692,6 +697,7 @@ public final class BleachClient {
         KidoKeys.tick(minecraft);
         GateKeys.tick(minecraft);
         SenseKeys.tick(minecraft);
+        RideKeys.tick(minecraft);
 
         if (minecraft.level != null) {
             SpiritShimmer.tick(minecraft);
@@ -702,6 +708,8 @@ public final class BleachClient {
     private static void onCameraDistance(CalculateDetachedCameraDistanceEvent event) {
         if (event.getCamera().getEntity().getVehicle() instanceof Bawabawa) {
             event.setDistance(event.getDistance() + 7.0F);
+        } else if (event.getCamera().getEntity().getVehicle() instanceof RideBeast) {
+            event.setDistance(event.getDistance() + 1.5F);
         }
     }
 

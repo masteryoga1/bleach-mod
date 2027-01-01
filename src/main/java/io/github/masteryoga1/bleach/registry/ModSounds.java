@@ -289,6 +289,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> NEL_CRIES = variable("entity.nel.cries");
     /** Bawabawa comes out, or goes back in. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BAWABAWA_CALLS = variable("entity.bawabawa.calls");
+    /** A player whistles for the beast it rides. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> RIDE_WHISTLE = variable("player.ride_whistle");
+    /** A great boar of the Rukongai: at ease, and glad or hurt. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOAR_GRUNTS = variable("entity.ride_boar.grunts");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOAR_SQUEALS = variable("entity.ride_boar.squeals");
     /** Szayelaporro's Sealing Engine humming, and higher as it undoes a release. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAL_ENGINE_HUM = variable("entity.seal_engine.hum");
     /** The Sealing Engine broken. */

@@ -44,6 +44,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue MISSION_GROWTH_SHARE, MISSION_GROWTH_LEAST;
     public static final ModConfigSpec.BooleanValue PETS;
     public static final ModConfigSpec.DoubleValue PET_MINUTES;
+    public static final ModConfigSpec.BooleanValue RIDES;
+    public static final ModConfigSpec.DoubleValue RIDE_MINUTES, RIDE_SPEED;
+    public static final ModConfigSpec.IntValue RIDE_REST;
     public static final ModConfigSpec.DoubleValue MEAL_MINUTES;
     public static final ModConfigSpec SPEC;
 
@@ -6270,6 +6273,24 @@ public final class BleachConfig {
                         + " it has no friend of a kind that lives there; three times as often for one that has none at all. Not with"
                         + " mob spawning off. 0 for never.")
                 .defineInRange("wild_minutes", 6.0, 0.0, 100_000.0);
+        builder.pop();
+
+        builder.push("rides");
+        RIDES = builder
+                .comment("Whether beasts to ride may be made friends with and whistled for. Off, those a player has wait at home.")
+                .define("enabled", true);
+        RIDE_MINUTES = builder
+                .comment("A wild beast to ride comes by a soul about once in this many minutes, as long as it has none of a kind that"
+                        + " lives there; three times as often for one that has none at all, and five times as often for one that holds"
+                        + " what it loves to eat. Not with mob spawning off. 0 for never.")
+                .defineInRange("wild_minutes", 8.0, 0.0, 100_000.0);
+        RIDE_SPEED = builder
+                .comment("How many times as fast as ours all of them are. A boar at full speed runs 12 blocks a second at first, and a"
+                        + " fifth more once it is as fond of its friend as can be.")
+                .defineInRange("speed", 1.0, 0.1, 4.0);
+        RIDE_REST = builder
+                .comment("For how many seconds one that was hurt too much rests at home.")
+                .defineInRange("rest_seconds", 60, 0, 86_400);
         builder.pop();
 
         builder.push("xcution");
