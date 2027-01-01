@@ -2800,5 +2800,54 @@
         "pitch": 0.75
       }
     ]
+  },
+  "entity.ride_eel.calls": {
+    "subtitle": "subtitles.bleach.entity.ride_eel.calls",
+    "sounds": [
+      {
+        "name": "minecraft:entity.strider.ambient",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.ride_eel.giggles": {
+    "subtitle": "subtitles.bleach.entity.ride_eel.giggles",
+    "sounds": [
+      {
+        "name": "minecraft:entity.strider.happy",
+        "type": "event",
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.ride_ray.sings": {
+    "subtitle": "subtitles.bleach.entity.ride_ray.sings",
+    "sounds": [
+      {
+        "name": "minecraft:entity.dolphin.ambient",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.ride_ray.chirps": {
+    "subtitle": "subtitles.bleach.entity.ride_ray.chirps",
+    "sounds": [
+      {
+        "name": "minecraft:entity.dolphin.play",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.ride_ray.flaps": {
+    "subtitle": "subtitles.bleach.entity.ride_ray.flaps",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event"
+      }
+    ]
   }
 }

@@ -433,7 +433,9 @@ public final class BleachClient {
                 ModEntities.LUPPI.get(), new LuppiModel(context.bakeLayer(BleachModelLayers.LUPPI))));
         event.registerEntityRenderer(ModEntities.NELLIEL.get(), NellielRenderer::new);
         event.registerEntityRenderer(ModEntities.BAWABAWA.get(), BawabawaRenderer::new);
-        event.registerEntityRenderer(Rides.type(RideKind.BOAR), BoarRenderer::new);
+        event.registerEntityRenderer(Rides.type(RideKind.BOAR), context -> new RideRenderer(context, RideKind.BOAR, new BoarModel(context.bakeLayer(BleachModelLayers.BOAR)), 0.9F));
+        event.registerEntityRenderer(Rides.type(RideKind.EEL), EelRenderer::new);
+        event.registerEntityRenderer(Rides.type(RideKind.RAY), context -> new RideRenderer(context, RideKind.RAY, new RayModel(context.bakeLayer(BleachModelLayers.RAY)), 1.0F));
         event.registerEntityRenderer(ModEntities.ORIHIME.get(), OrihimeRenderer::new);
         event.registerEntityRenderer(ModEntities.ROKA.get(), RokaRenderer::new);
         event.registerEntityRenderer(ModEntities.TESSAI.get(), TessaiRenderer::new);
@@ -708,8 +710,8 @@ public final class BleachClient {
     private static void onCameraDistance(CalculateDetachedCameraDistanceEvent event) {
         if (event.getCamera().getEntity().getVehicle() instanceof Bawabawa) {
             event.setDistance(event.getDistance() + 7.0F);
-        } else if (event.getCamera().getEntity().getVehicle() instanceof RideBeast) {
-            event.setDistance(event.getDistance() + 1.5F);
+        } else if (event.getCamera().getEntity().getVehicle() instanceof RideBeast beast) {
+            event.setDistance(event.getDistance() + (beast.kind() == RideKind.BOAR ? 1.5F : 3.0F));
         }
     }
 

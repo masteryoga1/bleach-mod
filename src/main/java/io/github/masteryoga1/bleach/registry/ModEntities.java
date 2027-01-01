@@ -111,6 +111,8 @@ import io.github.masteryoga1.bleach.entity.QuincyElder;
 import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.RideBeast;
+import io.github.masteryoga1.bleach.entity.RideEel;
+import io.github.masteryoga1.bleach.entity.RideRay;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.entity.Roka;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
@@ -182,6 +184,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -1678,12 +1681,18 @@ public final class ModEntities {
 
     /** The beasts to ride, by kind, wild or a player's: never saved, as what one is lives with its friend. They count to no crowd of beasts. */
     public static final Map<RideKind, DeferredHolder<EntityType<?>, EntityType<RideBeast>>> RIDES = new EnumMap<>(Map.of(
-            RideKind.BOAR, ride(RideKind.BOAR, 1.4F, 1.5F)));
+            RideKind.BOAR, ride(RideKind.BOAR, RideBeast::new, 1.4F, 1.5F),
+            RideKind.EEL, ride(RideKind.EEL, RideEel::new, 1.2F, 1.0F),
+            RideKind.RAY, ride(RideKind.RAY, RideRay::new, 1.6F, 0.9F)));
 
-    private static DeferredHolder<EntityType<?>, EntityType<RideBeast>> ride(RideKind kind, float wide, float high) {
+    private interface RideBody {
+        RideBeast of(EntityType<? extends RideBeast> type, Level level, RideKind kind);
+    }
+
+    private static DeferredHolder<EntityType<?>, EntityType<RideBeast>> ride(RideKind kind, RideBody body, float wide, float high) {
         String name = "ride_" + kind.getSerializedName();
         return ENTITY_TYPES.register(name, () -> EntityType.Builder
-                .<RideBeast>of((type, level) -> new RideBeast(type, level, kind), MobCategory.MISC)
+                .<RideBeast>of((type, level) -> body.of(type, level, kind), MobCategory.MISC)
                 .sized(wide, high)
                 .eyeHeight(high * 0.8F)
                 .noSave()

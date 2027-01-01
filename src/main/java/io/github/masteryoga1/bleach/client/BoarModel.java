@@ -1,7 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.RideBeast;
-import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -14,22 +13,20 @@ import net.minecraft.util.Mth;
  * A great boar: high at the shoulder, with a mane, a long head and four tusks ({@code tools/art/rides.py} draws it). Its cloth
  * and the bow on its back are parts by themselves, drawn in the colour it was dyed, and only on one that is somebody's.
  */
-public final class BoarModel extends HierarchicalModel<RideBeast> {
+public final class BoarModel extends RideModel {
     /** The steps of its legs over the ground it covers, and how far they swing. */
     private static final float STRIDE = 0.62F, SWING = 0.95F;
     /** The pace from which it gallops: both legs of a pair go together then. */
     private static final float GALLOPS = 0.75F;
-    private static final String CLOTH = "cloth";
 
-    private final ModelPart root, body, head, mane, tail, cloth, rightEar, leftEar, rightFront, leftFront, rightHind, leftHind;
+    private final ModelPart body, head, mane, tail, rightEar, leftEar, rightFront, leftFront, rightHind, leftHind;
 
     public BoarModel(ModelPart root) {
-        this.root = root;
+        super(root, root.getChild("body").getChild(CLOTH));
         body = root.getChild("body");
         head = body.getChild("head");
         mane = body.getChild("mane");
         tail = body.getChild("tail");
-        cloth = body.getChild(CLOTH);
         rightEar = head.getChild("right_ear");
         leftEar = head.getChild("left_ear");
         rightFront = root.getChild("right_front_leg");
@@ -67,13 +64,7 @@ public final class BoarModel extends HierarchicalModel<RideBeast> {
 
         // A cloth over its back, and on its rump the great bow.
         PartDefinition cloth = body.addOrReplaceChild(CLOTH, CubeListBuilder.create().texOffs(26, 54).addBox(-8.0F, -9.0F, 1.0F, 16.0F, 9.0F, 7.0F), PartPose.ZERO);
-        PartDefinition bow = cloth.addOrReplaceChild("bow", CubeListBuilder.create().texOffs(96, 54).addBox(-1.5F, -2.0F, -1.5F, 3.0F, 3.0F, 3.0F), PartPose.offset(0.0F, -8.9F, 10.5F));
-        for (int side = -1; side <= 1; side += 2) {
-            bow.addOrReplaceChild(side < 0 ? "right_loop" : "left_loop", CubeListBuilder.create().texOffs(74, 54).mirror(side > 0).addBox(side < 0 ? -6.0F : 0.0F, -2.5F, -1.0F, 6.0F, 5.0F, 2.0F),
-                    PartPose.offsetAndRotation(side * 1.0F, -0.8F, 0.0F, 0.0F, side * 0.2F, side * -0.35F));
-            bow.addOrReplaceChild(side < 0 ? "right_end" : "left_end", CubeListBuilder.create().texOffs(110, 54).mirror(side > 0).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 7.0F, 1.0F),
-                    PartPose.offsetAndRotation(side * 1.3F, 0.4F, 1.2F, 0.55F, 0.0F, side * -0.3F));
-        }
+        bow(cloth, PartPose.offset(0.0F, -8.9F, 10.5F), 96, 54, 74, 54, 110, 54);
 
         for (int side = -1; side <= 1; side += 2) {
             String name = side < 0 ? "right" : "left";
@@ -84,19 +75,8 @@ public final class BoarModel extends HierarchicalModel<RideBeast> {
     }
 
     @Override
-    public ModelPart root() {
-        return root;
-    }
-
-    /** All but the cloth, or the cloth alone. */
-    void show(boolean dyed) {
-        root.getAllParts().forEach(part -> part.skipDraw = dyed);
-        cloth.getAllParts().forEach(part -> part.skipDraw = !dyed);
-    }
-
-    @Override
     public void setupAnim(RideBeast boar, float walked, float pace, float age, float headYaw, float headPitch) {
-        root.getAllParts().forEach(ModelPart::resetPose);
+        root().getAllParts().forEach(ModelPart::resetPose);
         float step = walked * STRIDE, gallop = Mth.clamp((pace - GALLOPS) * 5.0F, 0.0F, 1.0F);
         // At a trot the legs go crosswise, at a gallop the front ones together and the hind ones after them.
         rightFront.xRot = swing(step, 0.0F, 0.25F, gallop) * pace;

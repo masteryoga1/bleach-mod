@@ -6836,5 +6836,21 @@
   "subtitles.bleach.entity.ride_boar.grunts": "Great Boar grunts",
   "subtitles.bleach.entity.ride_boar.squeals": "Great Boar squeals happily",
   "death.attack.bleach.ride_ram": "%1$s was run over by %2$s",
-  "death.attack.bleach.ride_ram.item": "%1$s was run over by %2$s"
+  "death.attack.bleach.ride_ram.item": "%1$s was run over by %2$s",
+  "entity.bleach.ride_eel": "Dune Eel",
+  "entity.bleach.ride_ray": "Sky Ray",
+  "ride.bleach.eel": "Dune Eel",
+  "ride.bleach.eel.home": "lives in Hueco Mundo, and in deserts and badlands of the Human World",
+  "ride.bleach.eel.help": "It swims through sand faster than anything can run! On hard ground it is slower. Two friends can sit behind you.",
+  "ride.bleach.ray": "Sky Ray",
+  "ride.bleach.ray.home": "lives in Soul Society, and by rivers, on beaches and on high mountains of the Human World",
+  "ride.bleach.ray.help": "It can fly! Hold jump to go up, and sneak to go down. Look down at water to dive in. In a fight it is scared and flies low. A friend can sit behind you.",
+  "message.bleach.ride.steer": "Hold %s to gallop, %s to jump, %s to get off",
+  "message.bleach.ride.fly": "Hold %s to fly up, %s to come down and get off",
+  "message.bleach.ride.low": "A fight! %s is scared and flies low now",
+  "subtitles.bleach.entity.ride_eel.calls": "Dune Eel gurgles",
+  "subtitles.bleach.entity.ride_eel.giggles": "Dune Eel giggles",
+  "subtitles.bleach.entity.ride_ray.sings": "Sky Ray sings",
+  "subtitles.bleach.entity.ride_ray.chirps": "Sky Ray chirps happily",
+  "subtitles.bleach.entity.ride_ray.flaps": "Sky Ray flaps its wings"
 }

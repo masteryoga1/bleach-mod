@@ -22,6 +22,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -79,6 +80,8 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Byte> DATA_FLAGS = SynchedEntityData.defineId(RideBeast.class, EntityDataSerializers.BYTE);
     /** It thinks of food; it throws itself about under its first rider. */
     private static final int WANTS = 1, BUCKS = 2;
+    /** For one that flies: that it keeps low. */
+    protected static final int FLIES_LOW = 4;
 
     /** What it does to those it runs down. */
     public static final ResourceKey<DamageType> RAM = ResourceKey.create(Registries.DAMAGE_TYPE, BleachMod.id("ride_ram"));
@@ -98,13 +101,15 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
     private static final int COMES_WITHIN = 160;
 
     /** The blocks a second of a ridden creature for each point of its speed over common ground. */
-    private static final double PACE = 43.17;
+    protected static final double PACE = 43.17;
     /** The share of its full speed at which it goes until it is spurred on. */
     private static final float TROT = 0.68F;
     /** The most it turns in a tick, in degrees. */
     private static final float TURN = 16.0F;
     /** How far each seat is behind the one before it. */
     private static final double NEXT_SEAT = 0.72;
+    /** How long after a friend climbed on it is told how to steer, once the game has said how to get off. */
+    private static final int GREETS_AFTER = 5;
     private static final double HEALTH = 40.0;
     private static final float HEALTH_PER_HEART = 5.0F;
     private static final ResourceLocation HEARTY = BleachMod.id("ride_hearts");
@@ -112,7 +117,7 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
     private final RideKind kind;
 
     // Server side, never saved.
-    private int age, calling, bucking, hurtAt = -1000;
+    private int age, calling, bucking, hurtAt = -1000, greets;
     private double ridden;
     private Vec3 before = Vec3.ZERO;
     /** How many snacks a wild one has had, and of whom. */
@@ -162,11 +167,11 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         builder.define(DATA_FLAGS, (byte) 0);
     }
 
-    private boolean flag(int flag) {
+    protected boolean flag(int flag) {
         return (entityData.get(DATA_FLAGS) & flag) != 0;
     }
 
-    private void flag(int flag, boolean on) {
+    protected void flag(int flag, boolean on) {
         byte flags = entityData.get(DATA_FLAGS);
         entityData.set(DATA_FLAGS, (byte) (on ? flags | flag : flags & ~flag));
     }
@@ -382,10 +387,13 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         super.tickRidden(rider, input);
         setRot(Mth.approachDegrees(getYRot(), rider.getYRot(), TURN), 0.0F);
         yRotO = yBodyRot = yHeadRot = getYRot();
-        if (!isControlledByLocalInstance()) {
-            return;
+        if (isControlledByLocalInstance()) {
+            steer(rider, ((LivingEntityAccessor) rider).bleach$wantsToJump());
         }
-        boolean jumps = ((LivingEntityAccessor) rider).bleach$wantsToJump();
+    }
+
+    /** What its rider's own game has it do beside running: it swims, and jumps. */
+    protected void steer(Player rider, boolean jumps) {
         Vec3 going = getDeltaMovement();
         if (isInWater()) {
             // It swims with its back out of the water, whoever sits on it, and hops ashore where it meets one.
@@ -415,6 +423,32 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         return 1.0F;
     }
 
+    /** Whether it knocks aside whom it runs into at a gallop. */
+    protected boolean rams() {
+        return true;
+    }
+
+    /** How hard it leaps, again and again, under its first rider. */
+    protected double hop() {
+        return 0.34;
+    }
+
+    /** How it is steered, in words, for whoever has just climbed on. */
+    protected MutableComponent steering() {
+        return Rides.words("steer", Component.keybind("key.sprint"), Component.keybind("key.jump"), Component.keybind("key.sneak"));
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        greets = GREETS_AFTER;
+    }
+
+    /** The blocks a second it makes under this rider, here and now. */
+    public double paceOf(Player rider) {
+        return getRiddenSpeed(rider) * PACE;
+    }
+
     /** The blocks a second it makes at the most, as things are. */
     public double fullSpeed() {
         return getAttributeValue(Attributes.MOVEMENT_SPEED) * PACE * Ride.quickness(hearts());
@@ -431,7 +465,7 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
     public Vec3 getDismountLocationForPassenger(LivingEntity rider) {
         double off = (getBbWidth() + rider.getBbWidth()) * 0.5 + 0.3;
         for (float turn : new float[] {90.0F, -90.0F, 180.0F, 0.0F}) {
-            Vec3 at = position().add(Vec3.directionFromRotation(0.0F, getYRot() + turn).scale(off));
+            Vec3 at = new Vec3(rider.getX(), getY(), rider.getZ()).add(Vec3.directionFromRotation(0.0F, getYRot() + turn).scale(off));
             for (double up = 1.0; up >= -2.0; up--) {
                 Vec3 place = DismountHelper.findSafeDismountLocation(rider.getType(), level(), BlockPos.containing(at.x, getY() + up, at.z), false);
                 if (place != null) {
@@ -449,7 +483,7 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         super.tick();
         if (level() instanceof ServerLevel server) {
             serverTick(server);
-        } else if (onGround() && walkAnimation.speed() > 0.8F && isVehicle()) {
+        } else if (onGround() && rams() && walkAnimation.speed() > 0.8F && isVehicle()) {
             dust();
         }
     }
@@ -491,11 +525,19 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         }
         calling = 0;
         restrictTo(blockPosition(), ROAMS);
+        if (greets > 0 && --greets == 0) {
+            Rides.say(friend, steering());
+        }
+        if (getY() < server.getMinBuildHeight()) {
+            // It has run off the edge of the world: who falls by itself is caught, where anybody is.
+            Rides.goesHome(this, false);
+            return;
+        }
         double speed = moved.length();
         if (speed < 3.0) {
             ridden += speed;
         }
-        if (friend.isSprinting() && speed * 20.0 > RAMS_FROM * fullSpeed()) {
+        if (rams() && friend.isSprinting() && speed * 20.0 > RAMS_FROM * fullSpeed()) {
             runDown(server, friend, moved);
         }
     }
@@ -537,7 +579,7 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
             Rides.say(rider, Rides.words("hold_on", bucking / 20).withStyle(ChatFormatting.YELLOW));
         }
         if (onGround() && bucking % 9 == 0) {
-            setDeltaMovement(getDeltaMovement().add(0.0, 0.34, 0.0));
+            setDeltaMovement(getDeltaMovement().add(0.0, hop(), 0.0));
             hasImpulse = true;
         }
         if (--bucking <= 0) {
