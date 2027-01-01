@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.DankuWall;
@@ -34,6 +35,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -605,7 +607,7 @@ public final class KidoEvents {
      * call goes on the caster's action bar (for a bind shrugged off, that it was), and Kidō trains, with the strike
      * bonus when a creature other than a training dummy was struck or bound and twice over for a chant; when a Hollow
      * was among those struck or bound, an unbound Asauchi leans to kidō. Creative pays, waits, misfires, trains and
-     * leans nothing.
+     * leans nothing. The first cast that goes off earns an advancement, and the first chanted one another.
      *
      * <p>The one entry for every way of casting. Tells nothing; the caller does. Returns the refusal (a misfire is
      * {@link KidoLogic.Refusal#MISFIRED}), or null when cast. Takes the spell itself, not its holder, so a game test can
@@ -693,6 +695,13 @@ public final class KidoEvents {
             SoulLogic.addStatXp(player, data, Stat.KIDO, KidoLogic.xp(spell, form, struckOne));
             if (struck.stream().anyMatch(target -> target instanceof Hollow)) {
                 ZanpakutoEvents.lean(player, data, ZanpakutoType.KIDO, 1, now);
+            }
+        }
+        // Whatever it struck; a misfire, a refusal and a heal returned before this.
+        if (player instanceof ServerPlayer caster) {
+            Milestones.grant(caster, Milestones.KIDO);
+            if (form == KidoLogic.Form.CHANT) {
+                Milestones.grant(caster, Milestones.KIDO_CHANT);
             }
         }
         return null;

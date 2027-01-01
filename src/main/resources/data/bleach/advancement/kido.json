@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:trained",
+  "display": {
+    "icon": {
+      "id": "minecraft:fire_charge"
+    },
+    "title": {
+      "translate": "advancements.bleach.kido.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.kido.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "kido": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "kido"
+      }
+    }
+  }
+}

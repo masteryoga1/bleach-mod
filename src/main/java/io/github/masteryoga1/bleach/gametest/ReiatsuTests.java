@@ -261,8 +261,9 @@ public final class ReiatsuTests {
     @GameTest(template = "empty")
     public static void advancementsLoad(GameTestHelper helper) {
         for (String name : List.of("root", "trained", "rising_reiatsu", "crushing_pressure", "plus", "encroachment", "hollow",
-                "passed_on", "enrolled", "graduated", "konso", "substitute", "shunpo", "reishi_footing", "shihakusho",
-                "garganta", "first_hollow", "mask_strike", "purified", "fishbone_d", "soul_burial", "jinzen",
+                "passed_on", "enrolled", "graduated", "kido", "kido_chant", "konso", "substitute", "shunpo",
+                "reishi_footing", "shihakusho", "garganta", "first_hollow", "mask_strike", "purified",
+                "fishbone_d", "soul_burial", "jinzen",
                 "asauchi_bond", "zanpakuto_name", "shikai", "getsuga_tensho", "quincy", "heilig_pfeil", "hirenkyaku",
                 "blut_vene", "blut_arterie", "quincy_garb", "hollow_poison", "last_quincy", "devoured", "cannibal",
                 "mutated", "pounce", "regrowth", "gift", "pack", "crown", "cero_astado",
