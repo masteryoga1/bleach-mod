@@ -5,7 +5,6 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
-import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.soul.AspectLogic;
@@ -38,7 +37,6 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredGame;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
-import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -518,6 +516,7 @@ public final class GuideBook {
 
     // ---- The wide world ----
 
+    /** The adventure's steps; what there is to do beside it has its own page ({@link FunBook}). */
     private static List<GuideStep> world(GuideView soul) {
         SoulState state = soul.data().state();
         boolean hollow = state == SoulState.HOLLOW, arrancar = state == SoulState.ARRANCAR;
@@ -535,15 +534,6 @@ public final class GuideBook {
                 KarakuraTown.middle(soul.player().server) == null ? town.asExtra() : town,
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? guard.asExtra() : guard),
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? stories.asExtra() : stories),
-                unless(KarakuraTown.middle(soul.player().server) == null, GuideStep.of("festival", view -> view.has(Milestones.FESTIVAL)).way(GuideView::karakura).asExtra()),
-                unless(!soul.onMissions(), GuideStep.of("mission", view -> view.has(Milestones.MISSION)).asExtra()),
-                unless(!BleachConfig.get(BleachConfig.ARENA), GuideStep.of("arena", view -> view.has(Milestones.ARENA)).asExtra()),
-                // A Hollow's hide bears no clothes.
-                unless(hollow, GuideStep.of("closet", view -> view.has(Milestones.CLOSET)).asExtra()),
-                unless(!Pets.enabled(), GuideStep.of("pet", view -> view.has(Milestones.PET)).asExtra()),
-                GuideStep.of("cook", view -> view.has(Milestones.COOK)).asExtra(),
-                GuideStep.of("friends", view -> view.has(Milestones.FRIENDS), key("soul_screen")).asExtra(),
-                GuideStep.of("trophy", view -> view.has(Milestones.TROPHY), Trophy.values().length, key("soul_screen")).asExtra(),
                 // Those who never come for a Hollow or an Arrancar are no step on its way. They come only by luck, a Shrieker
                 // in some two hours, so nobody is told to wait for them.
                 unless(arrancar, GuideStep.of("grand_fisher", view -> view.has(Milestones.GRAND_FISHER)).strength(120).asExtra()),

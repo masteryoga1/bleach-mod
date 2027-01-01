@@ -68,7 +68,7 @@ public final class Trophies {
             if (trophy != null && !player.getData(SoulAttachments.TROPHIES).has(trophy)) {
                 boolean had = hand(player, trophy);
                 Component name = new ItemStack(trophy.item()).getDisplayName();
-                player.sendSystemMessage((had ? words("won", name) : words("won.waits", name, soulScreen(), page())).withStyle(ChatFormatting.GOLD));
+                player.sendSystemMessage((had ? words("won", name) : words("won.waits", name, soulScreen(), fun(), page())).withStyle(ChatFormatting.GOLD));
             }
         }
     }
@@ -108,7 +108,7 @@ public final class Trophies {
         TrophyRecord record = player.getData(SoulAttachments.TROPHIES);
         int waiting = TrophyPage.waiting(player);
         if (waiting > record.told()) {
-            player.sendSystemMessage(words("waiting", waiting, soulScreen(), page()).withStyle(ChatFormatting.GOLD));
+            player.sendSystemMessage(words("waiting", waiting, soulScreen(), fun(), page()).withStyle(ChatFormatting.GOLD));
         }
         if (waiting != record.told()) {
             player.setData(SoulAttachments.TROPHIES, record.withTold(waiting));
@@ -117,6 +117,10 @@ public final class Trophies {
 
     private static Component soulScreen() {
         return Component.keybind("key.bleach.soul_screen").withStyle(ChatFormatting.YELLOW);
+    }
+
+    private static Component fun() {
+        return Component.translatable("screen.bleach.fun").withStyle(ChatFormatting.YELLOW);
     }
 
     private static Component page() {

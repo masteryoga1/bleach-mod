@@ -1,0 +1,115 @@
+package io.github.masteryoga1.bleach.guide;
+
+import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.festival.Festival;
+import io.github.masteryoga1.bleach.food.CookRecord;
+import io.github.masteryoga1.bleach.food.Kitchen;
+import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.Pets;
+import io.github.masteryoga1.bleach.soul.ArenaRecord;
+import io.github.masteryoga1.bleach.soul.MissionRecord;
+import io.github.masteryoga1.bleach.soul.Missions;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.WaveArena;
+import io.github.masteryoga1.bleach.trophy.Trophies;
+import io.github.masteryoga1.bleach.trophy.Trophy;
+import io.github.masteryoga1.bleach.world.KarakuraTown;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * The page of all there is to do for fun ({@link FunThing}), as it stands for a player: what it has tried, how far it is, and
+ * what is good to know now, such as when the festival is. Worked out on the server each time it is asked; nothing is saved.
+ */
+public final class FunBook {
+    /**
+     * One thing on the page.
+     *
+     * @param may   whether it is for this player now; why not is in the notes
+     * @param done  whether this player has tried it
+     * @param have  how far it is of {@code need}, or 0 of 0 for what is not counted
+     * @param notes what is good to know now
+     */
+    public record Row(FunThing thing, boolean may, boolean done, int have, int need, List<Component> notes) {
+        private static final int MAX_NOTES = 4;
+        public static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC = StreamCodec.composite(FunThing.STREAM_CODEC, Row::thing,
+                ByteBufCodecs.BOOL, Row::may, ByteBufCodecs.BOOL, Row::done, ByteBufCodecs.VAR_INT, Row::have, ByteBufCodecs.VAR_INT, Row::need,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NOTES)), Row::notes, Row::new);
+
+        public Row {
+            notes = List.copyOf(notes);
+        }
+    }
+
+    private FunBook() {
+    }
+
+    /** The whole page for this player, without what its world has turned off. */
+    public static List<Row> page(ServerPlayer player) {
+        GuideView view = GuideView.of(player);
+        return Arrays.stream(FunThing.values()).map(thing -> row(view, thing)).filter(Objects::nonNull).toList();
+    }
+
+    @Nullable
+    private static Row row(GuideView view, FunThing thing) {
+        ServerPlayer player = view.player();
+        return switch (thing) {
+            case MISSION -> {
+                String not = SoulLogic.hasSoul(player) ? Missions.refusal(player, view.data()) : "no_power";
+                if ("off".equals(not)) {
+                    yield null;
+                }
+                if (not != null) {
+                    yield not(thing, view.has(Milestones.MISSION), "mission.none." + not);
+                }
+                MissionRecord board = Missions.board(player, view.data());
+                yield row(thing, view.has(Milestones.MISSION), board.finished(), board.offers().size());
+            }
+            case ARENA -> {
+                String not = WaveArena.refusal(player);
+                if ("off".equals(not)) {
+                    yield null;
+                }
+                ArenaRecord record = WaveArena.record(player);
+                // What only stands in the way for a moment, such as a fall, its own page says.
+                yield "blind".equals(not) || "peaceful".equals(not) ? not(thing, view.has(Milestones.ARENA), "arena.not." + not)
+                        : row(thing, view.has(Milestones.ARENA), 0, 0, record.best() > 0 ? Component.translatable("guide.bleach.fun.arena.best", record.best()) : null);
+            }
+            case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length) : null;
+            case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
+                    KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());
+            case COOK -> {
+                CookRecord record = player.getData(SoulAttachments.COOKED);
+                yield row(thing, view.has(Milestones.COOK), (int) Kitchen.menu().stream().filter(record::has).count(), Kitchen.menu().size());
+            }
+            // A Hollow's hide bears no clothes.
+            case CLOSET -> view.data().state() == SoulState.HOLLOW ? null : row(thing, view.has(Milestones.CLOSET), 0, 0);
+            case HOUSE -> row(thing, false, 0, 0);
+            case TROPHY -> row(thing, view.has(Milestones.TROPHY), (int) Arrays.stream(Trophy.values()).filter(trophy -> Trophies.isWon(player, trophy)).count(),
+                    Trophy.values().length);
+            case FRIENDS -> row(thing, view.has(Milestones.FRIENDS), 0, 0);
+        };
+    }
+
+    private static Row row(FunThing thing, boolean done, int have, int need, @Nullable Component... notes) {
+        return new Row(thing, true, done, have, need, Stream.of(notes).filter(Objects::nonNull).toList());
+    }
+
+    /** One that is not for this player now, and why, in the words its own page has for it. */
+    private static Row not(FunThing thing, boolean done, String why) {
+        return new Row(thing, false, done, 0, 0, List.of(Component.translatable("message.bleach." + why).withStyle(ChatFormatting.GOLD)));
+    }
+}

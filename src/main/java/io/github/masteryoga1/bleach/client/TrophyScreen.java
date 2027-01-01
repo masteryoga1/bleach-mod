@@ -20,7 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The Trophies page, opened from the soul screen: every trophy there is down the left, those still to win as dark shapes, and
+ * The Trophies page, opened from the page of fun things: every trophy there is down the left, those still to win as dark shapes, and
  * down the right the one last clicked: how it is won, and buttons to take it, or all that wait. The server says how each
  * stands ({@link TrophyPage}) and is asked again while the page is open.
  */

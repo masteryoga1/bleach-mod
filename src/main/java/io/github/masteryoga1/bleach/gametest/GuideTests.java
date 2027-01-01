@@ -56,7 +56,7 @@ public final class GuideTests {
     }
 
     /** A soul of every kind the page has a chapter for, by what to call it when it fails. */
-    private static Map<String, SoulData> souls() {
+    static Map<String, SoulData> souls() {
         Map<String, SoulData> souls = new LinkedHashMap<>();
         souls.put("a Human", ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
         souls.put("a Substitute", ShinigamiTests.substitute(60.0F));
@@ -89,16 +89,16 @@ public final class GuideTests {
         return souls;
     }
 
-    private static ServerPlayer joined(GameTestHelper helper) {
+    static ServerPlayer joined(GameTestHelper helper) {
         return TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 1.0, 1.5));
     }
 
-    private static String key(Component words) {
+    static String key(Component words) {
         return words.getContents() instanceof TranslatableContents translated ? translated.getKey() : "";
     }
 
     /** Every key these words and what is put into them are made of. */
-    private static void keys(Component words, Set<String> into) {
+    static void keys(Component words, Set<String> into) {
         if (words.getContents() instanceof TranslatableContents translated) {
             into.add(translated.getKey());
             for (Object arg : translated.getArgs()) {

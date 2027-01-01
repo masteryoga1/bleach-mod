@@ -94,6 +94,13 @@ final class PageLook {
         }
     }
 
+    /** A bar two pixels wide beside what is scrolled: how much of the whole is seen, and how far down that is. */
+    static void scrollBar(GuiGraphics graphics, int x, int top, int bottom, float seen, float down) {
+        int track = bottom - top, thumb = Math.max(8, Math.round(track * seen)), at = top + Math.round((track - thumb) * down);
+        graphics.fill(x, top, x + 2, bottom, 0xFF303030);
+        graphics.fill(x, at, x + 2, at + thumb, 0xFFA0A0A0);
+    }
+
     /** A gauge standing up in its frame, filled from the foot, lit along its left side and at the top of what is in it. */
     static void gauge(GuiGraphics graphics, int x, int y, int wide, int high, float share, int colour) {
         graphics.fill(x, y, x + wide, y + high, EDGE);

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.ClosetPagePayload;
 import io.github.masteryoga1.bleach.network.FireworkPayload;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
+import io.github.masteryoga1.bleach.network.FunPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.network.KitchenPagePayload;
 import io.github.masteryoga1.bleach.network.MatesPayload;
@@ -65,6 +66,13 @@ public final class ClientPayloads {
     /** Gives the guide's page what it asked for, if it is still open. */
     public static void guide(GuidePayload payload) {
         if (Minecraft.getInstance().screen instanceof GuideScreen screen) {
+            screen.update(payload.rows());
+        }
+    }
+
+    /** Gives the page of fun things how it stands, if it is still open. */
+    public static void fun(FunPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof FunScreen screen) {
             screen.update(payload.rows());
         }
     }

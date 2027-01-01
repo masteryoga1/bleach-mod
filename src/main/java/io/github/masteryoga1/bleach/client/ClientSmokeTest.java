@@ -91,6 +91,7 @@ import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
+import io.github.masteryoga1.bleach.guide.FunThing;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
@@ -1256,10 +1257,15 @@ public final class ClientSmokeTest {
                 command(minecraft, "advancement grant @s only bleach:grand_fisher");
             }
             case 224 -> {
-                expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.trophiesButton() != null, "the soul screen offered no Trophies page");
-                if (minecraft.screen instanceof SoulStatsScreen stats && stats.trophiesButton() != null) {
-                    stats.trophiesButton().onPress();
+                expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.funButton() != null, "the soul screen offered no page of fun things");
+                if (minecraft.screen instanceof SoulStatsScreen stats && stats.funButton() != null) {
+                    stats.funButton().onPress();
                 }
+            }
+            case 230 -> {
+                expect(minecraft, minecraft.screen instanceof FunScreen page && page.rows().size() > 6, "the page of fun things never came");
+                shot(minecraft, "fun");
+                open(minecraft, FunThing.TROPHY);
             }
             case 236 -> {
                 expect(minecraft, minecraft.screen instanceof TrophyScreen page && page.stands().size() == Trophy.values().length
@@ -1276,17 +1282,18 @@ public final class ClientSmokeTest {
                     stats.guideButton().onPress();
                 }
             }
-            case 248 -> {
+            case 245 -> {
                 expect(minecraft, minecraft.screen instanceof GuideScreen guide && guide.rows().size() > 10
                         && guide.rows().stream().anyMatch(row -> row.mark() == GuideRow.Mark.NOW),
                         "the guide's page never came");
                 shot(minecraft, "guide");
                 command(minecraft, "bleach mission @s give feed");
                 command(minecraft, "bleach pet @s give fox");
-                if (minecraft.screen instanceof GuideScreen guide && guide.petsButton() != null) {
-                    guide.petsButton().onPress();
+                if (minecraft.screen instanceof GuideScreen guide && guide.funButton() != null) {
+                    guide.funButton().onPress();
                 }
             }
+            case 248 -> open(minecraft, FunThing.PET);
             case 252 -> {
                 expect(minecraft, minecraft.screen instanceof PetScreen page && page.board() != null && page.board().along().filter(PetKind.FOX::equals).isPresent(),
                         "the Little Friends page never came, or without the fox");
@@ -1294,9 +1301,7 @@ public final class ClientSmokeTest {
                 if (minecraft.screen instanceof PetScreen page) {
                     page.onClose();
                 }
-                if (minecraft.screen instanceof GuideScreen guide && guide.missionsButton() != null) {
-                    guide.missionsButton().onPress();
-                }
+                open(minecraft, FunThing.MISSION);
             }
             case 256 -> {
                 expect(minecraft, minecraft.screen instanceof MissionScreen page && page.board() != null && page.board().cards().stream().anyMatch(card ->
@@ -6697,6 +6702,16 @@ public final class ClientSmokeTest {
 
     private static double horizontalDistance(Vec3 a, Vec3 b) {
         return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+    }
+
+    /** On the page of fun things, chooses this one and presses the button to its own page. */
+    private static void open(Minecraft minecraft, FunThing thing) {
+        expect(minecraft, minecraft.screen instanceof FunScreen, "the page of fun things was not there to open " + thing);
+        if (minecraft.screen instanceof FunScreen page) {
+            page.choose(thing);
+            expect(minecraft, page.openButton() != null && page.openButton().visible, "the page of fun things had no button for " + thing);
+            page.openButton().onPress();
+        }
     }
 
     /** Saves a screenshot to {@code screenshots/} for a person to look over. A failure here is only logged. */

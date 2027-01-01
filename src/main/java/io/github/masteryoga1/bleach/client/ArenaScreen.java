@@ -16,7 +16,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 /**
- * The Hollow arena's page, opened by its machine or {@code /arena}: on the left how far this player has come and the buttons to
+ * The Hollow arena's page, opened by its machine, {@code /arena} or the page of fun things: on the left how far this player has come and the buttons to
  * begin, on the right the world's best. The server says all of it ({@link ArenaPage}) and is asked again while the page is open.
  */
 public final class ArenaScreen extends Screen {
@@ -34,6 +34,9 @@ public final class ArenaScreen extends Screen {
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, GREEN = 0x7FCF6F, RED = 0xFF8070, BLUE = 0x8FD8FF;
     private static final int[] PLACES = {0xFFE35C, 0xD8DCE8, 0xE0A070};
 
+    /** The page it was opened from, or null. */
+    @Nullable
+    private final Screen parent;
     private ArenaPage.Board board;
     /** Why what was last asked for was not done, or null; it is read in place of what this player has done. */
     @Nullable
@@ -42,9 +45,28 @@ public final class ArenaScreen extends Screen {
     private Button stop;
     private final Button[] starts = new Button[STARTS], joins = new Button[JOINS];
 
+    /** As the server opens it, with what it says. */
     public ArenaScreen(ArenaPage.Board board) {
+        this(null, board);
+    }
+
+    /** From another page; the server is asked how things stand. */
+    public ArenaScreen(Screen parent) {
+        this(parent, ArenaPage.Board.EMPTY);
+    }
+
+    private ArenaScreen(@Nullable Screen parent, ArenaPage.Board board) {
         super(Component.translatable("screen.bleach.arena"));
+        this.parent = parent;
         this.board = board;
+    }
+
+    /** Back to the page it came from, by the button or Escape. */
+    @Override
+    public void onClose() {
+        if (minecraft != null) {
+            minecraft.setScreen(parent);
+        }
     }
 
     public void update(ArenaPage.Board fresh, @Nullable Component why) {
@@ -87,7 +109,7 @@ public final class ArenaScreen extends Screen {
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).bounds(width / 2 - 100, height - DONE_TOP, 200, BUTTON).build(PageLook.Plate::new));
+        addRenderableWidget(Button.builder(parent == null ? CommonComponents.GUI_DONE : CommonComponents.GUI_BACK, button -> onClose()).bounds(width / 2 - 100, height - DONE_TOP, 200, BUTTON).build(PageLook.Plate::new));
         for (int each = 0; each < STARTS; each++) {
             int which = each;
             starts[each] = own(button -> {
@@ -98,7 +120,7 @@ public final class ArenaScreen extends Screen {
         }
         stop = own(button -> {
             ask(ArenaPage.Act.STOP, 0, Util.NIL_UUID);
-            onClose();
+            minecraft.setScreen(null);
         });
         for (int each = 0; each < JOINS; each++) {
             int which = each;
@@ -109,6 +131,9 @@ public final class ArenaScreen extends Screen {
             });
         }
         buttons();
+        if (parent != null) {
+            ask(ArenaPage.Act.LOOK, 0, Util.NIL_UUID);
+        }
     }
 
     private Button own(Button.OnPress press) {
