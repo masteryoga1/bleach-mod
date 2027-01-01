@@ -1,7 +1,9 @@
 package io.github.masteryoga1.bleach.soul;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
+import io.github.masteryoga1.bleach.entity.LeftBody;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
@@ -14,6 +16,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
@@ -196,7 +199,8 @@ public final class KidoHeal {
     /**
      * One pulse: ends the heal, told, when its cost would leave less than {@link KidoLogic#MIN_LEFT}; else the next is
      * due a pulse from now, and one that mends ({@link #mends}) rests the healer's reiryoku, is paid, busies the hands,
-     * trains Kidō and is seen and heard. Creative pays, waits and trains nothing.
+     * trains Kidō and is seen and heard; the first that mends another, not its own body, earns Way of Return. Creative
+     * pays, waits and trains nothing.
      */
     private static void pulse(Player healer, SoulData data, long now) {
         Channel channel = data.kidoHeal;
@@ -215,6 +219,11 @@ public final class KidoHeal {
             return;
         }
         Orders.mended(healer, patient, patient.getHealth() - before);
+        // Another: not the healer, nor the body it stepped out of.
+        if (channel.patient() != null && !(channel.patient() instanceof LeftBody body && body.isOf(healer))
+                && healer instanceof ServerPlayer mender) {
+            Milestones.grant(mender, Milestones.KAIDO);
+        }
         TookPart.healed(patient, healer);
         // The healer's own reiryoku rests for the second after, so tapping the key gains nothing over holding it.
         data.kidoHealRestUntil = now + PULSE_TICKS;
