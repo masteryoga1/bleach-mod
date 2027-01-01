@@ -679,11 +679,7 @@ public final class BleachClient {
         }
         advancedArtKeyWasDown = ADVANCED_ART_KEY.isDown();
 
-        while (EMOTE_KEY.consumeClick()) {
-            if (minecraft.player != null && minecraft.screen == null) {
-                minecraft.setScreen(new EmoteScreen(null));
-            }
-        }
+        EmoteScreen.tick(minecraft);
 
         ZanpakutoKeys.tick(minecraft);
         QuincyClient.tick(minecraft);

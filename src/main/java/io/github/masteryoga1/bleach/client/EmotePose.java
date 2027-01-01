@@ -5,6 +5,8 @@ import io.github.masteryoga1.bleach.emote.Emote;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,6 +21,9 @@ public final class EmotePose {
     @Nullable
     private static LivingEntity drawn;
     private static List<ClientEmotes.Part> parts = List.of();
+    /** The model that was posed for it, which all players of its kind share. */
+    @Nullable
+    private static PlayerModel<?> posed;
     /** What the page shows its own player do, whatever it does, or null. */
     @Nullable
     private static ClientEmotes.Part shown;
@@ -32,9 +37,19 @@ public final class EmotePose {
         parts = shown != null ? List.of(shown) : player.isSpectator() || player.deathTime > 0 ? List.of() : ClientEmotes.parts(player, partialTick);
     }
 
+    /** The next player is drawn with the same model: what the game itself never sets is put back where it was. */
     public static void end() {
         drawn = null;
         parts = List.of();
+        if (posed != null) {
+            for (ModelPart part : new ModelPart[] {posed.head, posed.body, posed.rightArm, posed.leftArm, posed.rightLeg, posed.leftLeg, posed.hat, posed.jacket, posed.rightSleeve, posed.leftSleeve,
+                    posed.rightPants, posed.leftPants}) {
+                PartPose first = part.getInitialPose();
+                part.setPos(first.x, first.y, first.z);
+                part.zRot = first.zRot;
+            }
+            posed = null;
+        }
     }
 
     /** Draws something in which the player is seen doing this, at this beat of it. */
@@ -69,6 +84,7 @@ public final class EmotePose {
         if (entity != drawn || parts.isEmpty()) {
             return;
         }
+        posed = model;
         parts.forEach(part -> part.stance().pose(model.body, model.head, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg, look * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD, part.share()));
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);

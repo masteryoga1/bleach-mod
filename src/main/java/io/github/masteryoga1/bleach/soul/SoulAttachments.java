@@ -211,6 +211,9 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<Emotes.Doing>> EMOTE = ATTACHMENT_TYPES.register("emote",
             () -> AttachmentType.builder(() -> new Emotes.Doing(Emote.READY, 0L, Vec3.ZERO)).build());
 
+    /** Server side only: when the player last asked for one. Never saved. */
+    public static final Supplier<AttachmentType<Long>> EMOTE_ASKED = ATTACHMENT_TYPES.register("emote_asked", () -> AttachmentType.builder(() -> Long.MIN_VALUE / 2).build());
+
     /** Reishi footing: whether the player stands on hardened reishi, and at what height. Never saved. */
     public static final Supplier<AttachmentType<FootingState>> FOOTING = ATTACHMENT_TYPES.register("footing",
             () -> AttachmentType.builder(() -> new FootingState()).build());

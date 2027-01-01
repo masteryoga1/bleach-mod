@@ -3,12 +3,15 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -39,6 +42,8 @@ public final class EmoteScreen extends Screen {
     /** The last one done, by the key once more. */
     @Nullable
     private static Emote last;
+    /** Whether its key was struck out in the world, and the page is still to come. */
+    private static boolean called;
 
     @Nullable
     private final Screen parent;
@@ -46,10 +51,30 @@ public final class EmoteScreen extends Screen {
     /** The one shown in the middle, and since when. */
     private Emote shown = last != null ? last : Emote.SHUFFLE;
     private long since = Util.getMillis();
+    /** Whether the key that opened it was let go since, and was struck again: one held down goes on being struck. */
+    private boolean letGo, struck;
 
     public EmoteScreen(@Nullable Screen parent) {
         super(Component.translatable("screen.bleach.emote"));
         this.parent = parent;
+    }
+
+    /**
+     * Opens it at its key. In creative that key held down with a number keeps the hotbar, as the game has it from the start, so there the page waits until the key
+     * is let go, and stays away if a number came with it.
+     */
+    static void tick(Minecraft minecraft) {
+        while (BleachClient.EMOTE_KEY.consumeClick()) {
+            called = true;
+        }
+        if (minecraft.player == null || minecraft.screen != null) {
+            called = false;
+        } else if (called && minecraft.player.isCreative() && BleachClient.EMOTE_KEY.isDown()) {
+            called = Arrays.stream(minecraft.options.keyHotbarSlots).noneMatch(KeyMapping::isDown);
+        } else if (called) {
+            called = false;
+            minecraft.setScreen(new EmoteScreen(null));
+        }
     }
 
     /** The button of this one (the smoke test presses it). */
@@ -139,14 +164,24 @@ public final class EmoteScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
         if (BleachClient.EMOTE_KEY.matches(key, scan)) {
-            if (last != null) {
-                doIt(last);
-            } else {
-                onClose();
-            }
+            struck = letGo;
             return true;
         }
         return super.keyPressed(key, scan, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int modifiers) {
+        if (!BleachClient.EMOTE_KEY.matches(key, scan)) {
+            return super.keyReleased(key, scan, modifiers);
+        }
+        letGo = true;
+        if (struck && last != null) {
+            doIt(last);
+        } else if (struck) {
+            onClose();
+        }
+        return true;
     }
 
     @Override

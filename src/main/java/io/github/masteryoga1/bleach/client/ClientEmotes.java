@@ -1,12 +1,12 @@
 package io.github.masteryoga1.bleach.client;
 
+import com.google.common.collect.MapMaker;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -39,7 +39,8 @@ final class ClientEmotes {
     record Part(Stance stance, float share) {
     }
 
-    private static final Map<Player, Act> ACTS = new WeakHashMap<>();
+    /** By the very player, not by its number as the game compares them: one that comes into sight again is another. */
+    private static final Map<Player, Act> ACTS = new MapMaker().weakKeys().makeMap();
     private static double clock;
     /** Whether the camera has stepped out of its player's eyes for this, to go back after. */
     private static boolean outside;

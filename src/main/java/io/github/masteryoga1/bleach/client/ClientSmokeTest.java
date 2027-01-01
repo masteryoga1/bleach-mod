@@ -188,6 +188,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -1382,6 +1383,8 @@ public final class ClientSmokeTest {
             }
             case 300 -> {
                 expect(minecraft, minecraft.screen instanceof ClosetScreen, "the closet's page never came");
+                // All players share their model: none may keep what one danced.
+                expect(minecraft, minecraft.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer shared && shared.getModel().head.zRot == 0.0F && shared.getModel().body.zRot == 0.0F && shared.getModel().rightLeg.x == -1.9F, "the dance stayed in the model");
                 if (minecraft.screen instanceof ClosetScreen page) {
                     page.pick(15);
                     page.pick(ClothesLook.Picture.FLAMES);
