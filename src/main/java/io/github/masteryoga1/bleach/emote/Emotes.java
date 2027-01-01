@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.emote;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -94,8 +96,9 @@ public final class Emotes {
         }
     }
 
+    /** A blow ends it; an empty belly does not, or a hungry Hollow could not dance for long. */
     private static void onHurt(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0.0F) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0.0F && !event.getSource().is(DamageTypes.STARVE) && !event.getSource().is(HollowBody.SOUL_HUNGER)) {
             stop(player);
         }
     }

@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.block.StoveBlockEntity;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Extra;
+import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.entity.Aaroniero;
 import io.github.masteryoga1.bleach.entity.AcademyInstructor;
 import io.github.masteryoga1.bleach.entity.Adjuchas;
@@ -1359,11 +1360,27 @@ public final class ClientSmokeTest {
             case 282 -> {
                 expect(minecraft, minecraft.screen instanceof HuntScreen page && (page.board().land().isPresent() || page.board().not().isPresent()) && page.aloneButton().visible, "the treasure hunts' page never came");
                 shot(minecraft, "treasure");
-                minecraft.setScreen(null);
+                command(minecraft, "emote");
+            }
+            case 286 -> {
+                expect(minecraft, minecraft.screen instanceof EmoteScreen, "the page of poses and dances never came");
+                shot(minecraft, "emotes");
+                if (minecraft.screen instanceof EmoteScreen page) {
+                    page.button(Emote.STOMP).onPress();
+                }
+            }
+            case 292 -> {
+                expect(minecraft, minecraft.screen == null && ClientEmotes.of(player) == Emote.STOMP && !minecraft.options.getCameraType().isFirstPerson(), "the player does not dance, or cannot see itself");
+                shot(minecraft, "dance");
+                minecraft.options.keyAttack.setDown(true);
+            }
+            case 294 -> {
+                minecraft.options.keyAttack.setDown(false);
+                expect(minecraft, ClientEmotes.of(player) == null, "a blow did not end the dance");
                 BlockPos closet = BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2.0);
                 minecraft.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(closet), Direction.NORTH, closet, false));
             }
-            case 288 -> {
+            case 300 -> {
                 expect(minecraft, minecraft.screen instanceof ClosetScreen, "the closet's page never came");
                 if (minecraft.screen instanceof ClosetScreen page) {
                     page.pick(15);
@@ -1371,7 +1388,7 @@ public final class ClientSmokeTest {
                     page.pick(Extra.STRAW_HAT);
                 }
             }
-            case 296 -> {
+            case 306 -> {
                 ItemStack kosode = player.getItemBySlot(EquipmentSlot.CHEST);
                 expect(minecraft, Closet.look(kosode).picture() == ClothesLook.Picture.FLAMES, "the closet did not dress the kosode");
                 expect(minecraft, ClothesTextures.of(kosode, ShihakushoLayer.OUTER, false) != ShihakushoLayer.OUTER, "the dressed kosode has no texture of its own");
@@ -1380,7 +1397,7 @@ public final class ClientSmokeTest {
                 minecraft.setScreen(null);
                 command(minecraft, "setblock ~ ~ ~2 air");
             }
-            case 300 -> {
+            case 308 -> {
                 expect(minecraft, soul.state() == SoulState.SHINIGAMI && soul.tier(PowerPath.SHINIGAMI) >= 1,
                         "the client never saw the Shinigami");
                 expect(minecraft, player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SHIHAKUSHO_KOSODE.get())

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -27,9 +28,11 @@ public final class EmoteScreen extends Screen {
     private static final int MOST_COLUMN = 130, LEAST_MIDDLE = 84, LEAST_ROW = 12, MOST_ROW = 18;
     /** How far above the bottom the Back button's top edge is, as the soul screen's Done. */
     private static final int BACK_TOP = 28, BUTTON = 20;
-    private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, GOLD = 0xFFD27F, STAGE = 0x50000000, EDGE = 0xFF6A6A78;
+    private static final int WHITE = 0xFFFFFF, GOLD = 0xFFD27F, SKY = 0xFF55628C, FLOOR = 0xFF9AA3C0, EDGE = 0xFF6A6A78;
     /** How much of the height between the two columns a standing player takes, and its own height in blocks. */
     private static final float SEEN = 0.66F, TALL = 1.8F;
+    /** How much smaller a beast is shown, which is longer than it is high. */
+    private static final float BEAST = 0.6F;
     /** One tick, in milliseconds. */
     private static final float TICK = 50.0F;
 
@@ -164,15 +167,16 @@ public final class EmoteScreen extends Screen {
         PageLook.heading(graphics, font, Component.translatable("screen.bleach.emote.poses"), left(), TOP, columnWidth(), GOLD);
         PageLook.heading(graphics, font, Component.translatable("screen.bleach.emote.dances"), middleRight() + BETWEEN, TOP, columnWidth(), GOLD);
         int from = middleLeft(), to = middleRight(), top = TOP, foot = bottom() - BUTTON - 4;
-        graphics.fill(from, top, to, foot, STAGE);
+        // Light enough for a body all in black.
+        graphics.fillGradient(from, top, to, foot, SKY, FLOOR);
         graphics.renderOutline(from, top, to - from, foot - top, EDGE);
         if (minecraft != null && minecraft.player != null) {
-            int size = Math.round(Math.min((foot - top) * SEEN / TALL, (to - from) * 0.5F));
+            int size = Math.round(Math.min((foot - top) * SEEN / TALL, (to - from) * 0.5F) * ((ClientSouls.appearance(minecraft.player).hollowLook() & HollowPlayerLogic.LOOK_ADJUCHAS) != 0 ? BEAST : 1.0F));
             EmotePose.show(shown, (Util.getMillis() - since) / TICK / Emote.BEAT,
                     () -> InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, from + 1, top + 1, to - 1, foot - 1, size, 0.0625F, mouseX, mouseY, minecraft.player));
         }
         Component stop = Component.translatable("screen.bleach.emote.stop");
         int wide = to - from - 6;
-        PageLook.fitted(graphics, font, stop, (from + to - Math.min(wide, font.width(stop))) / 2, foot - 11, wide, GREY);
+        PageLook.fitted(graphics, font, stop, (from + to - Math.min(wide, font.width(stop))) / 2, foot - 11, wide, WHITE);
     }
 }
