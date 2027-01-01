@@ -1,0 +1,73 @@
+{
+  "parent": "bleach:item/own/scythe_cross",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        9.99,
+        1.52
+      ],
+      "scale": [
+        1.713,
+        1.713,
+        1.713
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        9.99,
+        1.52
+      ],
+      "scale": [
+        1.713,
+        1.713,
+        1.713
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        6.85,
+        1.13
+      ],
+      "scale": [
+        1.37,
+        1.37,
+        1.37
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        6.85,
+        1.13
+      ],
+      "scale": [
+        1.37,
+        1.37,
+        1.37
+      ]
+    }
+  }
+}

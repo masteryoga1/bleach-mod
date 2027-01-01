@@ -129,7 +129,7 @@ public final class BleachNetwork {
      * 88: the colours of a sword somebody made up.
      * 89: the page to make one up on.
      */
-    private static final String VERSION = "89";
+    private static final String VERSION = "90";
 
     private BleachNetwork() {
     }

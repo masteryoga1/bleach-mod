@@ -51,6 +51,8 @@ public final class JinzenLogic {
     public static final int SETTLE_TICKS = 60;
     /** How long the world inside the blade stays open, but for a duty that has its member sit on ({@link #REST_TICKS}). */
     public static final int SESSION_TICKS = 2400;
+    /** How long it stays open at the least from when a soul turns to the page on which it draws its own sword. */
+    private static final int DRAW_TICKS = 12_000;
     /** How long the Eighth's duty has a member sit under the open sky, once the world has opened: three minutes. */
     public static final int REST_TICKS = 3600;
     /** Lateness forgiven on a timed step, for the trip the answer makes to the server. */
@@ -186,7 +188,7 @@ public final class JinzenLogic {
             }
             return;
         }
-        if (!rests(player, data, session, now) && !session.draws && now - session.openedAt >= SESSION_TICKS) {
+        if (!rests(player, data, session, now) && now >= session.drawsUntil && now - session.openedAt >= SESSION_TICKS) {
             stop(player, data);
             return;
         }
@@ -317,7 +319,7 @@ public final class JinzenLogic {
             return;
         }
         if (act == SwordOffer.Act.DRAW) {
-            sitting.draws = true;
+            sitting.drawsUntil = now + DRAW_TICKS;
             if (!sitting.finished && sitting.step >= 0) {
                 finish(sitting); // A test that is left for it is as one left by opening one's eyes.
             }
@@ -331,7 +333,7 @@ public final class JinzenLogic {
         }
         sitting.scene = JinzenScene.VISIT;
         sitting.finished = true;
-        sitting.draws = false;
+        sitting.drawsUntil = SoulData.NEVER;
         sitting.openedAt = now;
         sitting.spirit = data.zanpakuto().spirit().orElse(null);
         Optional<ZanpakutoSpirit> spirit = ZanpakutoSpirits.get(player.level(), data.zanpakuto().spirit());

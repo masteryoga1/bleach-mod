@@ -1,0 +1,73 @@
+{
+  "parent": "bleach:item/own/scythe_round",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        14.1,
+        2.21
+      ],
+      "scale": [
+        2.306,
+        2.306,
+        2.306
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        14.1,
+        2.21
+      ],
+      "scale": [
+        2.306,
+        2.306,
+        2.306
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        9.37,
+        1.13
+      ],
+      "scale": [
+        1.845,
+        1.845,
+        1.845
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        9.37,
+        1.13
+      ],
+      "scale": [
+        1.845,
+        1.845,
+        1.845
+      ]
+    }
+  }
+}

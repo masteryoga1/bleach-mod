@@ -66,7 +66,7 @@ public final class OwnSwordTests {
     }
 
     /** One with a full bond that knows no name yet, with a nameless Asauchi in hand. */
-    private static Player ready(GameTestHelper helper) {
+    static Player ready(GameTestHelper helper) {
         SoulData data = ZanpakutoTests.soul(SoulState.SHINIGAMI, 500.0F);
         data.setZanpakuto(data.zanpakuto().withBond(ZanpakutoBond.FULL).withSpirit(Optional.of(ZanpakutoSpirits.TOBIUME.location())));
         Player soul = ZanpakutoTests.mock(helper, data);

@@ -30,14 +30,14 @@ import org.lwjgl.glfw.GLFW;
 /**
  * The page a player draws its own sword on, in the middle of a sitting in Jinzen: on the left the sword as it would be, on
  * the right its parts, a tab for each few of them. All of it is only on this page until the big button is pressed; the
- * server judges that, and answers with a page of the sitting. What is drawn is kept while the game runs, should the page
- * close before that.
+ * server judges that, and answers with a page of the sitting. What is drawn is kept until the player leaves the world, should
+ * the page close before that.
  */
 public final class SwordScreen extends Screen {
     private static final int WIDE = 304, HIGH = 240, TITLE_Y = 8, TOP = 24, BOTTOM = 206, DONE_TOP = 212, BUTTON = 20;
     private static final int LEFT = 92, RIGHT_X = 100, RIGHT = WIDE - RIGHT_X;
     /** How wide the tabs are. */
-    private static final int[] TAB_WIDE = {36, 38, 46, 38, 38};
+    private static final int[] TAB_WIDE = {28, 34, 28, 34, 34, 36};
     private static final int FIRST_Y = TOP + BUTTON + 6, WORDS_Y = 168, LINE = 10;
     /** How many choices stand in a row, and the room between them. */
     private static final int GAP = 2;
@@ -47,12 +47,12 @@ public final class SwordScreen extends Screen {
     private static final float GUARD_X = 4.5F, GUARD_Y = 11.7F;
     private static final int WHITE = 0xFFFFFF, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, FRAME = 0xFF09090E, CELL = 0xFF3A4258, CHOSEN = 0xFFFFD27F, OVER = 0xFFFFFFFF;
 
-    /** What was drawn and not made yet, in this run of the game. */
+    /** What was drawn in this world and not made yet. */
     @Nullable
     private static SwordDesign draft;
 
     private enum Tab {
-        NAME, SHAPE, COLOUR, POWER, MOVES
+        NAME, SHAPE, COLOUR, POWER, MOVES, BANKAI
     }
 
     /** What has a colour of its own. */
@@ -70,7 +70,7 @@ public final class SwordScreen extends Screen {
 
         private SwordColours paint(SwordColours old, int colour) {
             return new SwordColours(this == BLADE ? colour : old.blade(), this == POWER ? colour : old.power(),
-                    this == HILT ? colour : old.hilt(), this == METAL ? colour : old.metal());
+                    this == HILT ? colour : old.hilt(), this == METAL ? colour : old.metal(), old.might());
         }
     }
 
@@ -93,7 +93,7 @@ public final class SwordScreen extends Screen {
     /** The part the words below are about, when the mouse is on none. */
     @Nullable
     private SwordDesign.Part about;
-    private EditBox name, call;
+    private EditBox name, call, bankai;
     private Button make;
     /** What the sword looks like released and sealed, and the cells' small ones, made anew when the design changes. */
     private ItemStack released = ItemStack.EMPTY, sealed = ItemStack.EMPTY;
@@ -108,6 +108,11 @@ public final class SwordScreen extends Screen {
         written = draft != null || offer.made();
         design = draft != null ? draft : offer.made() ? offer.design() : SwordDesign.random(random);
         drawn();
+    }
+
+    /** The player leaves this world: what it drew there is no matter of another's. */
+    static void forget() {
+        draft = null;
     }
 
     public int session() {
@@ -162,6 +167,7 @@ public final class SwordScreen extends Screen {
         // Each box tells of its new words as if they were written.
         name.setValue(any.name());
         call.setValue(any.call());
+        bankai.setValue(any.bankai());
         written = false;
         draw(any);
     }
@@ -220,11 +226,21 @@ public final class SwordScreen extends Screen {
         row(SwordDesign.Feel.values(), 2, second + 11);
         row(SwordDesign.First.values(), 3, FIRST_Y + 11);
         row(SwordDesign.Second.values(), 3, second + 11);
+        row(SwordDesign.Might.values(), 3, FIRST_Y + 11);
         name = box("name", FIRST_Y + 11, name, design.name());
         call = box("call", FIRST_Y + 47, call, design.call());
+        bankai = box("bankai", FIRST_Y + 83, bankai, design.bankai());
         name.setResponder(words -> {
             written = true;
-            draw(design.called(words, design.call(), design.bankai()));
+            SwordDesign now = design.named(words);
+            if (!now.bankai().equals(design.bankai())) {
+                bankai.setValue(now.bankai()); // The great name goes along with the small one.
+            }
+            draw(now);
+        });
+        bankai.setResponder(words -> {
+            written = true;
+            draw(design.called(design.name(), design.call(), words));
         });
         call.setResponder(words -> {
             written = true;
@@ -262,10 +278,10 @@ public final class SwordScreen extends Screen {
     /** Whoever is writing goes on writing in a window of another size. */
     @Override
     protected void repositionElements() {
-        boolean names = name != null && name.isFocused(), calls = call != null && call.isFocused();
+        int writes = name == null ? -1 : List.of(name, call, bankai).indexOf(getFocused());
         super.repositionElements();
-        if (names || calls) {
-            setFocused(names ? name : call);
+        if (writes >= 0) {
+            setFocused(List.of(name, call, bankai).get(writes));
         }
     }
 
@@ -287,8 +303,9 @@ public final class SwordScreen extends Screen {
             button.visible = tab == Tab.COLOUR;
             button.active = each != paints;
         });
-        parts.forEach((part, button) -> button.visible = tab == (part instanceof SwordDesign.Element || part instanceof SwordDesign.Feel ? Tab.POWER : Tab.MOVES));
-        name.visible = call.visible = tab == Tab.NAME;
+        parts.forEach((part, button) -> button.visible = tab == (part instanceof SwordDesign.Element || part instanceof SwordDesign.Feel ? Tab.POWER
+                : part instanceof SwordDesign.Might ? Tab.BANKAI : Tab.MOVES));
+        name.visible = call.visible = bankai.visible = tab == Tab.NAME;
         make.active = mayMake();
     }
 
@@ -402,6 +419,7 @@ public final class SwordScreen extends Screen {
             case NAME -> {
                 heading(graphics, "name", FIRST_Y);
                 heading(graphics, "call", FIRST_Y + 36);
+                heading(graphics, "bankai", FIRST_Y + 72);
             }
             case SHAPE -> pictures(graphics, mouseX, mouseY);
             case COLOUR -> colours(graphics, mouseX, mouseY);
@@ -414,6 +432,13 @@ public final class SwordScreen extends Screen {
                 heading(graphics, Component.translatable("screen.bleach.sword.first", key), FIRST_Y);
                 heading(graphics, Component.translatable("screen.bleach.sword.second", minecraft.options.keyShift.getTranslatedKeyMessage(), key),
                         parts.get(SwordDesign.Second.WALL).getY() - top() - 11);
+            }
+            case BANKAI -> {
+                heading(graphics, "might", FIRST_Y);
+                int y = FIRST_Y + 11 + 2 * (BUTTON + GAP) + 4;
+                heading(graphics, "great", y);
+                lines(graphics, Component.translatable("screen.bleach.sword.great.desc", Component.translatable("bankai_art.bleach.dairin"),
+                        Component.translatable("bankai_art.bleach.tenchu")), top() + y + 12, TEXT);
             }
         }
         for (Map.Entry<SwordDesign.Part, Button> each : parts.entrySet()) {
@@ -439,8 +464,10 @@ public final class SwordScreen extends Screen {
         graphics.fill(x, y, x + LEFT, y + LEFT, FRAME);
         graphics.fillGradient(x + 1, y + 1, x + LEFT - 1, y + LEFT - 1, 0xFF3C4660, 0xFF1C2030);
         item(graphics, released, x + 6, y + 6, 5.0F);
-        PageLook.fitted(graphics, font, Component.literal(design.name()), x, y + LEFT + 4, LEFT, 0xFF000000 | bright(design.power()));
-        PageLook.fitted(graphics, font, Component.translatable("screen.bleach.sword.calls", design.call()), x, y + LEFT + 15, LEFT, TEXT);
+        boolean great = tab == Tab.BANKAI;
+        PageLook.fitted(graphics, font, Component.literal(great ? design.bankai() : design.name()), x, y + LEFT + 4, LEFT, 0xFF000000 | bright(design.power()));
+        PageLook.fitted(graphics, font, great ? Component.translatable("screen.bleach.sword.great.called")
+                : Component.translatable("screen.bleach.sword.calls", design.call()), x, y + LEFT + 15, LEFT, TEXT);
         int small = y + LEFT + 29;
         graphics.fill(x, small, x + 34, small + 34, FRAME);
         graphics.fillGradient(x + 1, small + 1, x + 33, small + 33, 0xFF3C4660, 0xFF1C2030);
@@ -526,7 +553,7 @@ public final class SwordScreen extends Screen {
             lines(graphics, offer.told().get(), y, GOLD);
             return;
         }
-        boolean shut = rests() > 0 && (!offer.awake() || !offer.design().fightsAs(design) || tab == Tab.POWER || tab == Tab.MOVES);
+        boolean shut = rests() > 0 && (!offer.awake() || !offer.design().fightsAs(design) || tab == Tab.POWER || tab == Tab.MOVES || tab == Tab.BANKAI);
         if (shut) {
             y = lines(graphics, Component.translatable("screen.bleach.sword.rests" + (offer.awake() ? "" : ".asleep"), (rests() + 1199) / 1200), y, GOLD);
         }

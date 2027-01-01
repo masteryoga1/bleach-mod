@@ -383,7 +383,8 @@ public final class BleachConfig {
             BANKAI_DANGYO_NO_FUCHI_SHARE, BANKAI_ITOKIRIBASAMI_SHARE, BANKAI_TSUKI_TSUKI_NO_MAI_SHARE,
             BANKAI_RYUMON_KAIKA_SHARE, BANKAI_NIGIRI_TSUBUSHI_SHARE, BANKAI_DANGAI_JOE_FACTOR,
             BANKAI_MUMYO_SHARE, BANKAI_TSUI_NO_NE_SHARE, BANKAI_TOMOGUI_SHARE, BANKAI_RAKKA_SHARE,
-            BANKAI_PROMETHEUS_SHARE, BANKAI_EIN_HELDENLEBEN_SHARE, BANKAI_SANDBAG_BEAT_SHARE, BANKAI_DANCHI_SHARE;
+            BANKAI_PROMETHEUS_SHARE, BANKAI_EIN_HELDENLEBEN_SHARE, BANKAI_SANDBAG_BEAT_SHARE, BANKAI_DANCHI_SHARE,
+            BANKAI_DAIRIN_SHARE, BANKAI_TENCHU_SHARE;
     public static final ModConfigSpec.IntValue BANKAI_DANGAI_JOE_SECONDS;
     public static final ModConfigSpec.IntValue BANKAI_MUGETSU_POWERLESS_MINUTES;
 
@@ -2634,6 +2635,8 @@ public final class BleachConfig {
         BANKAI_SANDBAG_BEAT_SHARE = artShare(builder, "sandbag_beat",
                 "each of the twelve blows of Sandbag Beat, Tekken Tachikaze's first art,", 0.14);
         BANKAI_DANCHI_SHARE = artShare(builder, "danchi", "Danchi, its last art,", 2.5);
+        BANKAI_DAIRIN_SHARE = artShare(builder, "dairin", "Dairin, the first art of every sword of a player's own making,", 1.5);
+        BANKAI_TENCHU_SHARE = artShare(builder, "tenchu", "Tenchū, its last art,", 3.0);
         BANKAI_SENNEN_HYORO_SHARE = artShare(builder, "sennen_hyoro", "Sennen Hyōrō, Daiguren Hyōrinmaru's first art,", 1.25);
         BANKAI_SENNEN_HYORO_HOLD_SECONDS = builder
                 .comment("Seconds Sennen Hyōrō and Hyōten Hyakkasō hold a body no stronger than their wielder; a stronger one less, or not at all.")

@@ -76,7 +76,7 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
             return DataResult.error(() -> "command: a " + spirit.type().getSerializedName()
                     + " spirit needs a release command; only a constant_release spirit may leave it out");
         }
-        if (spirit.ability() == Ability.DESIGNED) {
+        if (spirit.ability() == Ability.DESIGNED || spirit.bankai().filter(bankai -> bankai.ability() == BankaiAbility.DESIGNED).isPresent()) {
             return DataResult.error(() -> "ability: designed is only for the swords that players make up");
         }
         if (!isFraction(spirit.releaseCost())) {
@@ -381,7 +381,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Kinshara Butōdan's: golden dancers, and whoever hears their music suffers what they dance. */
         TROUPE("troupe"),
         /** Tekken Tachikaze's: a knuckle blade for each fist, and every blow of them explodes. */
-        FISTS("fists");
+        FISTS("fists"),
+        /** What its owner chose for the Bankai of a zanpakutō of their own making ({@link SwordDesign.Might}): in no file. */
+        DESIGNED("designed");
 
         public static final Codec<BankaiAbility> CODEC = StringRepresentable.fromEnum(BankaiAbility::values);
 

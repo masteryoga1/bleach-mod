@@ -1,0 +1,73 @@
+{
+  "parent": "bleach:item/own/fang_flower",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        7.69,
+        1.12
+      ],
+      "scale": [
+        1.381,
+        1.381,
+        1.381
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        7.69,
+        1.12
+      ],
+      "scale": [
+        1.381,
+        1.381,
+        1.381
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        5.45,
+        1.13
+      ],
+      "scale": [
+        1.105,
+        1.105,
+        1.105
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        5.45,
+        1.13
+      ],
+      "scale": [
+        1.105,
+        1.105,
+        1.105
+      ]
+    }
+  }
+}

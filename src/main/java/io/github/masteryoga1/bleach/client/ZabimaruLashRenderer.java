@@ -170,25 +170,31 @@ public final class ZabimaruLashRenderer extends EntityRenderer<ZabimaruLash> {
      */
     static void segment(VertexConsumer consumer, PoseStack.Pose pose, int light, float halfWidth, float halfHeight,
                         float halfLength) {
+        segment(consumer, pose, light, -1, halfWidth, halfHeight, halfLength);
+    }
+
+    /** The same in this colour. */
+    static void segment(VertexConsumer consumer, PoseStack.Pose pose, int light, int colour, float halfWidth, float halfHeight,
+                        float halfLength) {
         float x0 = -halfWidth;
         float x1 = halfWidth;
         float y0 = -halfHeight;
         float y1 = halfHeight;
         float z0 = -halfLength;
         float z1 = halfLength;
-        quad(consumer, pose, light, 0, 0, -1, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
-        quad(consumer, pose, light, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
-        quad(consumer, pose, light, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
-        quad(consumer, pose, light, 0, 1, 0, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
-        quad(consumer, pose, light, -1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
-        quad(consumer, pose, light, 1, 0, 0, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
+        quad(consumer, pose, light, colour, 0, 0, -1, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
+        quad(consumer, pose, light, colour, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+        quad(consumer, pose, light, colour, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+        quad(consumer, pose, light, colour, 0, 1, 0, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
+        quad(consumer, pose, light, colour, -1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+        quad(consumer, pose, light, colour, 1, 0, 0, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
     }
 
-    private static void quad(VertexConsumer consumer, PoseStack.Pose pose, int light, float nx, float ny, float nz,
+    private static void quad(VertexConsumer consumer, PoseStack.Pose pose, int light, int colour, float nx, float ny, float nz,
                              float... corners) {
         for (int i = 0; i < 4; i++) {
             consumer.addVertex(pose, corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2])
-                    .setColor(-1)
+                    .setColor(colour)
                     .setUv(i == 0 || i == 1 ? 0.0F : 1.0F, i == 0 || i == 3 ? 0.0F : 1.0F)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
                     .setLight(light)

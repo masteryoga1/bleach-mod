@@ -143,6 +143,19 @@ public record SwordDesign(String name, String call, String bankai, int blade, in
         return new SwordDesign(name, call, bankai, blade, power, hilt, metal, shape, guard, element, first, second, feel, might);
     }
 
+    /** The same by this name, which its Bankai's goes along with as long as the old one ends it, whole or cut off for want of room. */
+    public SwordDesign named(String to) {
+        String now = SwordNames.clean(to, NAME);
+        boolean full = bankai.length() >= SwordNames.LONGEST - 1; // A space that it was cut off at is gone.
+        for (int at = 0; at < bankai.length(); at++) {
+            String end = bankai.substring(at);
+            if (end.equals(name) || full && name.startsWith(end)) {
+                return called(now, call, bankai.substring(0, at) + now);
+            }
+        }
+        return called(now, call, bankai);
+    }
+
     /** The same in these colours. */
     public SwordDesign in(SwordColours to) {
         return new SwordDesign(name, call, bankai, to.blade(), to.power(), to.hilt(), to.metal(), shape, guard, element, first,
@@ -151,7 +164,7 @@ public record SwordDesign(String name, String call, String bankai, int blade, in
 
     /** The colours it is drawn in, as an item's stack carries them. */
     public SwordColours colours() {
-        return new SwordColours(blade, power, hilt, metal);
+        return new SwordColours(blade, power, hilt, metal, might);
     }
 
     /** One choice of a part: saved and sent as its own name, and told in words by its key. */
@@ -276,7 +289,7 @@ public record SwordDesign(String name, String call, String bankai, int blade, in
         }
     }
 
-    /** What its Bankai brings. */
+    /** The one great thing that its Bankai brings beside its two arts ({@code OwnBankai}). */
     public enum Might implements Part {
         STORM, GIANT, ARMOUR, WINGS, SWARM
     }

@@ -35,8 +35,8 @@ public final class JinzenSession {
     int[] order = new int[0];
     /** Whether nothing more can happen but opening one's eyes. */
     boolean finished;
-    /** Whether the soul is drawing a sword of its own, for which the world stays open. */
-    boolean draws;
+    /** Until when the world stays open at the least, as the soul is drawing a sword of its own. */
+    long drawsUntil = SoulData.NEVER;
     /** The page the soul is looking at. */
     JinzenPage page;
 
