@@ -41,7 +41,11 @@ public final class PetScreen extends Screen {
     /** How far above the bottom the Back button's top edge is, as the other pages'. */
     private static final int BACK_TOP = 28, BUTTON = 20;
     /** The picture's height, and the box of the name under it. */
-    private static final int PICTURE = 62, NAME = 16;
+    private static final int PICTURE = 62, SMALL_PICTURE = 46, NAME = 16;
+    /** Where the window is this low and the details this narrow, the picture makes room for the words. */
+    private static final int LOW = 260, NARROW = 200;
+    /** How long an answer of the server's is there to read. */
+    private static final int SAID_TICKS = 120;
     private static final int ASK_TICKS = 20;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, TEXT = 0xD8D8D8, GOLD = 0xFFD27F, NOT = 0xFF8080;
     private static final int ROW_FILL = 0x38B0B0D0, ALONG_FILL = 0x70806020, HOVER_FILL = 0x40FFFFFF, CHOSEN_EDGE = 0xFFFFD27F, MEADOW = 0x50406848, MEADOW_LOW = 0x90203828;
@@ -64,6 +68,10 @@ public final class PetScreen extends Screen {
     private EditBox name;
     /** The chosen one's name as the server knows it. */
     private String called = "";
+    /** Why what was asked for last could not be done, and how long that stands there. */
+    @Nullable
+    private Component said;
+    private int saidTicks;
 
     public PetScreen(@Nullable Screen parent) {
         super(Component.translatable("screen.bleach.pets"));
@@ -73,6 +81,10 @@ public final class PetScreen extends Screen {
     /** What the server says. Until something is clicked, the one that comes along is shown, else the first there is. */
     public void update(PetPage.Board fresh) {
         board = fresh;
+        fresh.said().ifPresent(why -> {
+            said = why;
+            saidTicks = SAID_TICKS;
+        });
         if (!picked) {
             chosen = fresh.along().or(() -> fresh.cards().stream().filter(card -> card.pet().isPresent()).map(PetPage.Card::kind).findFirst()).orElse(chosen);
         }
@@ -103,7 +115,7 @@ public final class PetScreen extends Screen {
         Pet pet = card(chosen).pet().orElse(null);
         press.visible = name.visible = pet != null;
         press.setMessage(Component.translatable("message.bleach.pet.click." + (board.along().filter(chosen::equals).isPresent() ? "home" : "call")));
-        if (pet != null && (!name.isFocused() || name.getValue().equals(called))) {
+        if (pet != null && name.getValue().equals(called) && !called.equals(pet.name())) {
             called = pet.name();
             name.setValue(called);
         }
@@ -141,8 +153,12 @@ public final class PetScreen extends Screen {
         return board == null || x < left() || x >= left() + listWidth() || index < 0 || index >= board.cards().size() ? null : board.cards().get(index).kind();
     }
 
+    private int pictureHeight() {
+        return height < LOW && detailsWidth() < NARROW ? SMALL_PICTURE : PICTURE;
+    }
+
     private boolean onPicture(double x, double y) {
-        return x >= detailsLeft() && x < detailsLeft() + detailsWidth() && y >= TOP && y < TOP + PICTURE;
+        return x >= detailsLeft() && x < detailsLeft() + detailsWidth() && y >= TOP && y < TOP + pictureHeight();
     }
 
     // ---- The page ----
@@ -151,8 +167,11 @@ public final class PetScreen extends Screen {
     protected void init() {
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose()).bounds(width / 2 - 100, height - BACK_TOP, 200, BUTTON).build(PageLook.Plate::new));
         press = addRenderableWidget(Button.builder(Component.empty(), button -> press()).bounds(detailsLeft(), bottom() - BUTTON, detailsWidth(), BUTTON).build(PageLook.Plate::new));
-        name = addRenderableWidget(new EditBox(font, detailsLeft(), TOP + PICTURE + 3, detailsWidth(), NAME, Component.translatable("screen.bleach.pets.name")));
+        // What is being written outlasts a window of another size.
+        String written = name == null ? "" : name.getValue();
+        name = addRenderableWidget(new EditBox(font, detailsLeft(), TOP + pictureHeight() + 3, detailsWidth(), NAME, Component.translatable("screen.bleach.pets.name")));
         name.setMaxLength(Pet.NAME_LENGTH);
+        name.setValue(written);
         press.visible = name.visible = false;
         show();
         ask(PetPage.Act.LOOK, "");
@@ -164,6 +183,8 @@ public final class PetScreen extends Screen {
 
     private void press() {
         if (board != null) {
+            picked = true;
+            said = null;
             saveName();
             ask(board.along().filter(chosen::equals).isPresent() ? PetPage.Act.HOME : PetPage.Act.CALL, "");
         }
@@ -193,6 +214,7 @@ public final class PetScreen extends Screen {
         setFocused(null);
         chosen = kind;
         picked = true;
+        said = null;
         called = "";
         if (name != null) {
             name.setValue("");
@@ -217,6 +239,13 @@ public final class PetScreen extends Screen {
     @Override
     public void tick() {
         ticks++;
+        if (saidTicks > 0 && --saidTicks == 0) {
+            said = null;
+        }
+        if (name != null && !name.isFocused()) {
+            // However the box was left, what is in it counts.
+            saveName();
+        }
         if (ticks % ASK_TICKS == 0) {
             ask(PetPage.Act.LOOK, "");
         }
@@ -233,7 +262,7 @@ public final class PetScreen extends Screen {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         PageLook.sheet(graphics, left() - 7, TITLE_Y - 6, left() + panelWidth() + 7, height - BACK_TOP - 2);
         if (board != null) {
-            graphics.fillGradient(detailsLeft(), TOP, detailsLeft() + detailsWidth(), TOP + PICTURE, MEADOW, MEADOW_LOW);
+            graphics.fillGradient(detailsLeft(), TOP, detailsLeft() + detailsWidth(), TOP + pictureHeight(), MEADOW, MEADOW_LOW);
         }
     }
 
@@ -279,8 +308,9 @@ public final class PetScreen extends Screen {
     private void details(GuiGraphics graphics, PetPage.Card card, int mouseX, int mouseY, float partialTick) {
         int x = detailsLeft(), wide = detailsWidth(), middle = x + wide / 2;
         float yaw = Mth.clamp((middle - mouseX) * 0.5F, -50.0F, 50.0F), pitch = Mth.clamp((mouseY - TOP - 35) * 0.4F, -30.0F, 30.0F);
-        picture(graphics, card, middle, TOP + PICTURE - (card.kind() == PetKind.WISP ? 2 : 10), 46, yaw, pitch, partialTick);
-        int y = TOP + PICTURE + 3;
+        int high = pictureHeight();
+        picture(graphics, card, middle, TOP + high - (card.kind() == PetKind.WISP ? 2 : 10), 46 * high / PICTURE, yaw, pitch, partialTick);
+        int y = TOP + high + 3;
         List<FormattedCharSequence> lines = new ArrayList<>();
         if (card.pet().isPresent()) {
             Pet pet = card.pet().get();
@@ -309,7 +339,9 @@ public final class PetScreen extends Screen {
             lines.addAll(font.split(Component.translatable("screen.bleach.pets.home", card.kind().home()), wide));
             lines.addAll(font.split(Component.translatable("screen.bleach.pets.loves", card.kind().snack().getDescription()).withColor(GOLD), wide));
         }
-        board.said().ifPresent(said -> lines.addAll(0, font.split(said.copy().withColor(NOT), wide)));
+        if (said != null) {
+            lines.addAll(0, font.split(said.copy().withColor(NOT), wide));
+        }
         int foot = card.pet().isPresent() ? bottom() - BUTTON - 2 : bottom();
         for (FormattedCharSequence line : lines) {
             if (y + LINE > foot) {

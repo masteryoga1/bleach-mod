@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -23,8 +24,10 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -51,6 +54,10 @@ public final class PetHelp {
     /** How far the pup smells a Hollow, and for how many ticks it says no more of one. */
     private static final double SMELL = 24.0, SMELL_MORE = 48.0;
     private static final int QUIET = 300;
+    /** How long after a creature's last blow the toad lets the flames be: a fight's fire is the fight's. */
+    private static final int FIGHT = 100;
+    /** Whose bag a thing fell out of at a death: on the item itself. */
+    private static final String FELL_FROM = "bleach:fell_from";
 
     private PetHelp() {
     }
@@ -81,13 +88,17 @@ public final class PetHelp {
             case PUP -> smell(player, best ? SMELL_MORE : SMELL);
             case TOAD -> {
                 // It swallows the flames: at once as a best friend, else within a second.
-                if (player.isOnFire() && !player.isInLava()) {
+                if (player.isOnFire() && !player.isInLava() && !fights(player)) {
                     player.setRemainingFireTicks(best ? 0 : Math.min(player.getRemainingFireTicks(), 20));
                 }
             }
             case CAT, SPARROW -> {
             }
         }
+    }
+
+    private static boolean fights(ServerPlayer player) {
+        return player.getLastHurtByMob() != null && player.tickCount - player.getLastHurtByMobTimestamp() < FIGHT;
     }
 
     private static void light(ServerPlayer player) {
@@ -99,7 +110,7 @@ public final class PetHelp {
         }
     }
 
-    /** What lies about in sight comes to the player, unless it sneaks: nothing that somebody threw, that is kept for another or that may not be taken yet. */
+    /** What lies about in sight comes to the player, unless it sneaks: nothing that somebody threw or lost by dying, that is kept for another or that may not be taken yet. */
     public static void gather(ServerPlayer player, double reach) {
         if (player.isShiftKeyDown()) {
             return;
@@ -117,8 +128,18 @@ public final class PetHelp {
     }
 
     private static boolean mayGather(ServerPlayer player, ItemEntity item) {
+        CompoundTag marks = item.getPersistentData();
         return !item.hasPickUpDelay() && !item.isPassenger() && ((ItemEntityAccessor) item).bleach$getThrower() == null
-                && (item.getTarget() == null || item.getTarget().equals(player.getUUID())) && !item.getPersistentData().getBoolean(LEAVE_IT);
+                && (item.getTarget() == null || item.getTarget().equals(player.getUUID())) && !marks.getBoolean(LEAVE_IT)
+                && (!marks.hasUUID(FELL_FROM) || marks.getUUID(FELL_FROM).equals(player.getUUID()));
+    }
+
+    /** What the dead drop waits for them, as far as a fox goes: anyone may still pick it up. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            event.getDrops().forEach(item -> item.getPersistentData().putUUID(FELL_FROM, player.getUUID()));
+        }
     }
 
     /** It growls at a Hollow it has not told of yet, and looks which way that is. */
@@ -156,13 +177,13 @@ public final class PetHelp {
         }
     }
 
-    /** Only plain fire and lava: a spirit art's flames are a fight's. */
+    /** Only plain fire and lava, and not in a fight: a spirit art's flames are that fight's. */
     @SubscribeEvent
     static void onHurt(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         if (event.getEntity() instanceof ServerPlayer player && source.getEntity() == null
                 && (source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.ON_FIRE) || source.is(DamageTypes.LAVA) || source.is(DamageTypes.HOT_FLOOR) || source.is(DamageTypes.CAMPFIRE))) {
-            int help = from(player, PetKind.TOAD);
+            int help = fights(player) ? 0 : from(player, PetKind.TOAD);
             if (help > 0) {
                 event.setAmount(event.getAmount() * (help > 1 ? COOLER : COOL));
             }

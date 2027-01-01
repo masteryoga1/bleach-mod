@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.pet.PetKind.Gait;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpawnSpots;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
@@ -309,10 +310,30 @@ public final class SpiritPet extends Entity {
             return false;
         }
         wake();
+        if (ball != null && ball.getVehicle() == this) {
+            // One mouth holds one ball.
+            ball.stopRiding();
+        }
         ball = thrown;
         carries = false;
         fetching = heldUp = 0;
         return true;
+    }
+
+    /** Whatever takes it away, the ball in its mouth goes back into its friend's bag, or stays there where that one cannot have it now. */
+    @Override
+    public void remove(RemovalReason reason) {
+        ItemEntity held = ball;
+        ball = null;
+        if (held != null && held.getVehicle() == this && level() instanceof ServerLevel server) {
+            held.stopRiding();
+            ServerPlayer friend = entityData.get(DATA_FRIEND).map(server.getServer().getPlayerList()::getPlayer).orElse(null);
+            if (friend != null && friend.isAlive() && !friend.isSpectator() && !Duel.isGuest(friend) && !held.isRemoved()) {
+                friend.getInventory().placeItemBackInInventory(held.getItem().copy());
+                held.discard();
+            }
+        }
+        super.remove(reason);
     }
 
     /** Goes home in a puff. */
@@ -489,7 +510,7 @@ public final class SpiritPet extends Entity {
     private void play(ServerPlayer friend, ItemEntity thrown, double far) {
         flag(SITS, false);
         boolean has = thrown.getVehicle() == this;
-        if (thrown.isRemoved() || isShy() || !has && (thrown.isPassenger() || distanceToSqr(thrown) > FETCHES * FETCHES)) {
+        if (thrown.isRemoved() || !friend.isAlive() || isShy() || !has && (thrown.isPassenger() || distanceToSqr(thrown) > FETCHES * FETCHES)) {
             if (thrown.isRemoved() && carries && far < FOLLOWS) {
                 Pets.played(friend, this);
             }

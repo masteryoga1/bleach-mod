@@ -403,13 +403,18 @@ public final class Pets {
             return;
         }
         SpiritPet body = bodyOf(player);
-        if (pet.hearts() >= BRINGS && body != null && !body.isShy() && Math.abs(now - pet.giftAt()) >= GIFT_REST && player.getRandom().nextInt(GIFT_ODDS) == 0) {
+        if (mayBring(pet, now) && body != null && !body.isShy() && player.getRandom().nextInt(GIFT_ODDS) == 0) {
             bring(player, body);
         }
         PetHelp.tick(player, kind, pet.hearts());
     }
 
-    /** It lays something it has found at its friend's feet. */
+    /** Whether it is fond enough to bring something, and a day is over since it last did. */
+    public static boolean mayBring(Pet pet, long now) {
+        return pet.hearts() >= BRINGS && Math.abs(now - pet.giftAt()) >= GIFT_REST;
+    }
+
+    /** It lays something it has found at its friend's feet, for that one alone. */
     public static void bring(ServerPlayer player, SpiritPet body) {
         LootParams params = new LootParams.Builder(player.serverLevel()).withParameter(LootContextParams.ORIGIN, body.position())
                 .withParameter(LootContextParams.THIS_ENTITY, body).create(LootContextParamSets.GIFT);
@@ -419,6 +424,7 @@ public final class Pets {
             player.sendSystemMessage(words("gift", body.getName(), stack.getDisplayName()).withStyle(ChatFormatting.LIGHT_PURPLE));
             ItemEntity item = new ItemEntity(player.level(), body.getX(), body.getY() + 0.3, body.getZ(), stack);
             item.setDeltaMovement(player.position().subtract(body.position()).multiply(0.1, 0.0, 0.1).add(0.0, 0.2, 0.0));
+            item.setTarget(player.getUUID());
             player.level().addFreshEntity(item);
         }
         body.beGlad();

@@ -76,7 +76,7 @@ public final class DuelTests {
     }
 
     /** The other tests here may have all the stages for a while. */
-    private static void free(GameTestHelper helper) {
+    static void free(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(BleachWorlds.DIGITAL_SPACE);
         helper.assertTrue(GameStage.DUELS.stream().anyMatch(stage -> !Duel.taken(level, stage)), "no stage is free");
     }
