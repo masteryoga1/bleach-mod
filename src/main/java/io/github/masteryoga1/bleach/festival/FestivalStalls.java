@@ -2,11 +2,15 @@ package io.github.masteryoga1.bleach.festival;
 
 import io.github.masteryoga1.bleach.entity.FestivalCounter;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
+import io.github.masteryoga1.bleach.entity.StallKeeper;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +33,17 @@ public final class FestivalStalls {
     private static final Map<FestivalGame, Set<UUID>> TOLD = new EnumMap<>(FestivalGame.class);
     /** The most points anybody has made at each game tonight. Not saved. */
     private static final Map<FestivalGame, Integer> BEST = new EnumMap<>(FestivalGame.class);
+    /** The stalls whose keeper calls to who comes: the drum and those that sell. The games tell how they go instead. */
+    private static final Set<FestivalThing> CALLING = EnumSet.of(FestivalThing.DRUM, FestivalThing.FOOD,
+            FestivalThing.FIREWORKS, FestivalThing.PRIZES);
+    /** How many lines each of their keepers has: {@link #callKey}. */
+    public static final int CALLS = 3;
+    /** The name of the prize stall's keeper. */
+    public static final String PRIZE_KEEPER = "entity.bleach.festival.prize_keeper";
+    /** How far from its stall a keeper stands, at most. */
+    private static final double KEEPER_REACH = 2.5;
+    /** Who has been called to at each stall tonight: once a night is enough. Not saved. */
+    private static final Map<FestivalThing, Set<UUID>> CALLED = new EnumMap<>(FestivalThing.class);
 
     private FestivalStalls() {
     }
@@ -37,6 +52,17 @@ public final class FestivalStalls {
         TREATED.clear();
         TOLD.clear();
         BEST.clear();
+        CALLED.clear();
+    }
+
+    /** Whether the keeper of this thing calls to who comes. */
+    public static boolean calls(FestivalThing thing) {
+        return CALLING.contains(thing);
+    }
+
+    /** One of the lines the keeper of this stall calls out, counted from 1. */
+    public static String callKey(FestivalThing stall, int line) {
+        return "message.bleach.festival.keeper." + stall.name().toLowerCase(Locale.ROOT) + "." + line;
     }
 
     /** Whether this one has not played this game tonight; it has now. */
@@ -67,6 +93,7 @@ public final class FestivalStalls {
         if (!serves(visitor, prop)) {
             return;
         }
+        call(visitor, prop);
         switch (prop.thing()) {
             case DRUM -> drum(visitor, prop);
             case FOOD -> {
@@ -81,6 +108,25 @@ public final class FestivalStalls {
                 }
             }
         }
+    }
+
+    /** The keeper of this stall calls out to this one, if it has a keeper and this is its first time there tonight. */
+    private static void call(ServerPlayer visitor, FestivalProp stall) {
+        if (!calls(stall.thing())) {
+            return;
+        }
+        StallKeeper keeper = stall.level()
+                .getEntitiesOfClass(StallKeeper.class, stall.getBoundingBox().inflate(KEEPER_REACH)).stream()
+                .min(Comparator.comparingDouble(stall::distanceToSqr)).orElse(null);
+        if (keeper != null && CALLED.computeIfAbsent(stall.thing(), any -> new HashSet<>()).add(visitor.getUUID())) {
+            visitor.sendSystemMessage(Component.translatable("chat.type.text", speaker(keeper, stall.thing()),
+                    Component.translatable(callKey(stall.thing(), 1 + visitor.getRandom().nextInt(CALLS)))));
+        }
+    }
+
+    /** The name a keeper calls out under: that of its coat, but the prize stall's keeper wears the snack seller's. */
+    public static Component speaker(StallKeeper keeper, FestivalThing stall) {
+        return stall == FestivalThing.PRIZES ? Component.translatable(PRIZE_KEEPER) : keeper.getDisplayName();
     }
 
     /** The skin sounds, or its rim for who crouches. */

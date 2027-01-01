@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -143,7 +144,10 @@ public final class FestivalTests {
         helper.succeed();
     }
 
-    /** What the stalls sell costs something and is something, and everything said there has words. */
+    /**
+     * What the stalls sell costs something and is something, and everything said there, the keepers' calls too, has
+     * words.
+     */
     @GameTest(template = "empty")
     public static void festivalStallsSellForEmeralds(GameTestHelper helper) {
         for (FestivalThing stall : List.of(FestivalThing.FOOD, FestivalThing.FIREWORKS)) {
@@ -162,6 +166,16 @@ public final class FestivalTests {
         for (FestivalGame game : FestivalGame.values()) {
             keys.addAll(List.of("container.bleach.festival." + game.key(), "message.bleach.festival.game.how." + game.key(), "message.bleach.festival.game.bar." + game.key()));
         }
+        for (FestivalThing thing : FestivalThing.values()) {
+            if (FestivalStalls.calls(thing)) {
+                IntStream.rangeClosed(1, FestivalStalls.CALLS)
+                        .forEach(line -> keys.add(FestivalStalls.callKey(thing, line)));
+            }
+        }
+        keys.add(FestivalStalls.PRIZE_KEEPER);
+        helper.assertTrue(FestivalStalls.calls(FestivalThing.FOOD) && FestivalStalls.calls(FestivalThing.DRUM)
+                && !FestivalStalls.calls(FestivalThing.GOLDFISH) && !FestivalStalls.calls(FestivalThing.GATE),
+                "the wrong keepers call out");
         List<String> missing = keys.stream().filter(key -> !Language.getInstance().has(key)).toList();
         helper.assertTrue(missing.isEmpty(), "no words for " + missing);
         helper.succeed();
@@ -398,8 +412,20 @@ public final class FestivalTests {
             helper.assertTrue(TestPlayers.chat(visitor).size() == heard + 1, "a passer-by looks through a spirit");
             passer.discard();
             visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 100.0F));
+            int before = TestPlayers.chat(visitor).size();
             food.interact(visitor, InteractionHand.MAIN_HAND);
             FestivalStalls.use(visitor, food);
+            // Its keeper called out once, though a hand was laid on it twice.
+            List<String> lines = IntStream.rangeClosed(1, FestivalStalls.CALLS)
+                    .mapToObj(line -> FestivalStalls.callKey(FestivalThing.FOOD, line)).toList();
+            long calls = TestPlayers.chat(visitor).subList(before, TestPlayers.chat(visitor).size()).stream()
+                    .filter(said -> said.getContents() instanceof TranslatableContents chat
+                            && chat.getArgs().length == 2 && chat.getArgs()[0] instanceof Component name
+                            && name.getString().equals(keepers.getFirst().getDisplayName().getString())
+                            && chat.getArgs()[1] instanceof Component line
+                            && line.getContents() instanceof TranslatableContents words
+                            && lines.contains(words.getKey())).count();
+            helper.assertTrue(calls == 1, "the snack stall's keeper called out " + calls + " times");
             int snacks = visitor.getInventory().countItem(ModItems.CANDY_APPLE.get()) + visitor.getInventory().countItem(ModItems.COTTON_CANDY.get()) + visitor.getInventory().countItem(ModItems.TAKOYAKI.get());
             helper.assertTrue(snacks == 1 && visitor.containerMenu != visitor.inventoryMenu, "for nothing there were " + snacks + " snacks, and the counter is " + visitor.containerMenu);
             visitor.closeContainer();
