@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -89,6 +90,7 @@ public final class MenosPlayerRenderer extends LivingEntityRenderer<AbstractClie
         adjuchas = new MenosPlayerRenderer(context,
                 new AdjuchasModel<AbstractClientPlayer>(context.bakeLayer(BleachModelLayers.ADJUCHAS)),
                 HollowKind.ADJUCHAS, ADJUCHAS_FIT, ADJUCHAS_BACK_SHIFT, false);
+        adjuchas.addLayer(new OwnHollowLayer<>(adjuchas, model -> HollowPartsLayer.Frame.of((AdjuchasModel<?>) model)));
         adjuchas.addLayer(new HollowPartsLayer<>(adjuchas, context.getModelSet(),
                 model -> HollowPartsLayer.Frame.of((AdjuchasModel<?>) model)));
     }
@@ -241,10 +243,12 @@ public final class MenosPlayerRenderer extends LivingEntityRenderer<AbstractClie
         public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player,
                            float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                            float netHeadYaw, float headPitch) {
-            if (player.isInvisible()) {
+            SoulAppearance look = ClientSouls.appearance(player);
+            // All Gillians look alike, but an Adjuchas wears the mask it made up (see OwnHollowLayer).
+            if (player.isInvisible() || look.ownHollow().isPresent() && getParentModel() instanceof AdjuchasModel<?>) {
                 return;
             }
-            boolean broken = (ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_MASK_CRACKED) != 0;
+            boolean broken = (look.hollowLook() & HollowPlayerLogic.LOOK_MASK_CRACKED) != 0;
             renderColoredCutoutModel(getParentModel(), broken ? cracked : mask, poseStack, buffer, packedLight, player, -1);
         }
     }

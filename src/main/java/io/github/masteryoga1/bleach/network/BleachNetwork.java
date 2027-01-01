@@ -128,8 +128,9 @@ public final class BleachNetwork {
      * 87: what Grandpa Nagi does.
      * 88: the colours of a sword somebody made up.
      * 89: the page to make one up on.
+     * 91: how a Hollow looks that somebody made up.
      */
-    private static final String VERSION = "90";
+    private static final String VERSION = "91";
 
     private BleachNetwork() {
     }

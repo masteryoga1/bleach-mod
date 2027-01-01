@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.netty.buffer.ByteBuf;
+import java.util.Optional;
 import java.util.function.IntFunction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,9 +29,11 @@ import net.minecraft.world.entity.LivingEntity;
  * @param goteiLook   the number of the post the soul shows in the Gotei 13 ({@link GoteiLook#post}), or 0 for none
  * @param bodyLook    whether a living soul is out of its body, or another's is in a gigai, and whether Shunkō is about
  *                    it, as the {@code LOOK_} bits of {@link BodyRecord}
+ * @param ownHollow   how the Hollow looks that the soul made up itself, if it did and has one now ({@link OwnHollows#look})
  */
 public record SoulAppearance(SoulState state, float chainFraction, boolean reiatsuReleased, int sheathModel,
-                             BlutMode blut, int quincyLook, int hollowLook, int goteiLook, int bodyLook) {
+                             BlutMode blut, int quincyLook, int hollowLook, int goteiLook, int bodyLook,
+                             Optional<HollowDesign.Look> ownHollow) {
     public static final SoulAppearance NONE = new SoulAppearance(SoulState.HUMAN, 0.0F, false, -1, BlutMode.OFF, 0, 0);
 
     /** Chain shown in steps of a tenth, so trackers only hear about it ten times over its life. */
@@ -39,17 +42,18 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
     private static final IntFunction<SoulState> STATE_BY_ID =
             ByIdMap.continuous(SoulState::ordinal, SoulState.values(), ByIdMap.OutOfBoundsStrategy.ZERO);
 
-    /** The three bit sets and the post, sent together so the record codec stays within six pairs. */
-    private record Looks(int quincy, int hollow, int gotei, int body) {
+    /** The three bit sets, the post and the own Hollow, sent together so the record codec stays within six pairs. */
+    private record Looks(int quincy, int hollow, int gotei, int body, Optional<HollowDesign.Look> own) {
         static final StreamCodec<ByteBuf, Looks> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Looks::quincy,
                 ByteBufCodecs.VAR_INT, Looks::hollow,
                 ByteBufCodecs.VAR_INT, Looks::gotei,
                 ByteBufCodecs.VAR_INT, Looks::body,
+                ByteBufCodecs.optional(HollowDesign.Look.STREAM_CODEC), Looks::own,
                 Looks::new);
     }
 
-    // Six pairs, the most StreamCodec.composite takes: the four looks travel as one nested pair.
+    // Six pairs, the most StreamCodec.composite takes: the looks travel as one nested pair.
     // The lambdas spell out their (boxed) types, so inference never has to guess through them.
     public static final StreamCodec<ByteBuf, SoulAppearance> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(STATE_BY_ID, SoulState::ordinal), SoulAppearance::state,
@@ -58,10 +62,11 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
             ByteBufCodecs.VAR_INT, SoulAppearance::sheathModel,
             BlutMode.STREAM_CODEC, SoulAppearance::blut,
             Looks.STREAM_CODEC,
-            (SoulAppearance look) -> new Looks(look.quincyLook(), look.hollowLook(), look.goteiLook(), look.bodyLook()),
+            (SoulAppearance look) -> new Looks(look.quincyLook(), look.hollowLook(), look.goteiLook(), look.bodyLook(),
+                    look.ownHollow()),
             (SoulState state, Float chain, Boolean released, Integer sheath, BlutMode blut, Looks looks) ->
                     new SoulAppearance(state, chain, released, sheath, blut, looks.quincy(), looks.hollow(), looks.gotei(),
-                            looks.body()));
+                            looks.body(), looks.own()));
 
     /** An appearance without Blut, as every soul but a Quincy's looks. */
     public SoulAppearance(SoulState state, float chainFraction, boolean reiatsuReleased, int sheathModel) {
@@ -86,6 +91,13 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
         this(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, 0, 0);
     }
 
+    /** An appearance with no Hollow of its own making. */
+    public SoulAppearance(SoulState state, float chainFraction, boolean reiatsuReleased, int sheathModel,
+                          BlutMode blut, int quincyLook, int hollowLook, int goteiLook, int bodyLook) {
+        this(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, goteiLook, bodyLook,
+                Optional.empty());
+    }
+
     /** Never null: an appearance sent without Blut has none. */
     public SoulAppearance {
         blut = blut == null ? BlutMode.OFF : blut;
@@ -104,19 +116,19 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
     /** The same appearance with these Hollow look bits instead. */
     public SoulAppearance withHollowLook(int look) {
         return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, look, goteiLook,
-                bodyLook);
+                bodyLook, ownHollow);
     }
 
     /** The same appearance with these body look bits instead. */
     public SoulAppearance withBodyLook(int look) {
         return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, goteiLook,
-                look);
+                look, ownHollow);
     }
 
     /** The same appearance with the post of this number instead. */
     public SoulAppearance withGoteiLook(int number) {
         return new SoulAppearance(state, chainFraction, reiatsuReleased, sheathModel, blut, quincyLook, hollowLook, number,
-                bodyLook);
+                bodyLook, ownHollow);
     }
 
     /**
@@ -133,7 +145,8 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
                 : Mth.ceil(data.chainFraction() * CHAIN_STEPS) / (float) CHAIN_STEPS;
         return new SoulAppearance(data.state(), chain, data.isReiatsuReleased(), -1, QuincyLogic.activeBlut(data),
                 QuincyArtsLogic.quincyLook(data), HollowPlayerLogic.hollowLook(data), 0,
-                data.body().look() | (dressed ? BodyRecord.LOOK_GARB : 0) | (HollowCrown.wears(data) ? BodyRecord.LOOK_CROWN : 0));
+                data.body().look() | (dressed ? BodyRecord.LOOK_GARB : 0) | (HollowCrown.wears(data) ? BodyRecord.LOOK_CROWN : 0),
+                OwnHollows.look(data));
     }
 
     /**
@@ -147,6 +160,6 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
                 ShinigamiLogic.sheathedModel(entity), soul.blut(), soul.quincyLook(),
                 HollowPlayerLogic.hollowLook(data, now), GoteiLook.of(data, now),
                 soul.bodyLook() | (data.shunko ? BodyRecord.LOOK_SHUNKO : 0)
-                        | (entity.hasEffect(ModEffects.LIQUID) ? BodyRecord.LOOK_LIQUID : 0));
+                        | (entity.hasEffect(ModEffects.LIQUID) ? BodyRecord.LOOK_LIQUID : 0), soul.ownHollow());
     }
 }

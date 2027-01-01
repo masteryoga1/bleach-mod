@@ -4,10 +4,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import java.util.Optional;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -105,7 +107,8 @@ public final class HollowPlayerClient {
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
-        graphics.setColor(1.0F, tint, tint, EDGE_ALPHA);
+        int bone = half ? 0xFFFFFF : ClientSouls.appearance(player).ownHollow().map(HollowDesign.Look::bone).orElse(0xFFFFFF);
+        graphics.setColor((bone >> 16 & 255) / 255.0F, tint * (bone >> 8 & 255) / 255.0F, tint * (bone & 255) / 255.0F, EDGE_ALPHA);
         graphics.blit(texture, 0, 0, -90, 0.0F, 0.0F, half ? width / 2 : width, height, width, height);
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
@@ -152,7 +155,10 @@ public final class HollowPlayerClient {
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
         ModelPart arm = right ? model.rightArm : model.leftArm;
         ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
-        if (hollow) {
+        Optional<HollowDesign.Look> own = ClientSouls.appearance(player).ownHollow();
+        if (hollow && own.isPresent()) {
+            OwnHollowArt.arm(new OwnHollowArt.Brush(poseStack, buffer, light, OverlayTexture.NO_OVERLAY), own.get(), arm, sleeve);
+        } else if (hollow) {
             VertexConsumer claws = buffer.getBuffer(RenderType.entityCutoutNoCull(HollowBodyLayer.TEXTURE));
             arm.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);
             sleeve.render(poseStack, claws, light, OverlayTexture.NO_OVERLAY);

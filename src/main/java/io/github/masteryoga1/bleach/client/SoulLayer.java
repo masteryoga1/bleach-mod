@@ -109,13 +109,16 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
             if (released) {
                 renderReleasedBody(poseStack, buffer, packedLight, player, look);
             } else {
-                renderHole(poseStack, buffer, packedLight, player);
+                renderHole(poseStack, buffer, packedLight, player, look);
             }
             if (bareHead && released) {
                 renderMask(poseStack, buffer, packedLight, player, look);
             } else if (bareHead) {
                 renderFragment(poseStack, buffer, packedLight, player, look);
             }
+        } else if ((look.hollowLook() & HollowPlayerLogic.LOOK_MASK) != 0 && bareHead && look.ownHollow().isPresent()
+                && viewerSeesSpirits()) {
+            renderMask(poseStack, buffer, packedLight, player, look);
         } else if ((look.hollowLook() & (HollowPlayerLogic.LOOK_MASK | HollowPlayerLogic.LOOK_TAKEN_OVER)) != 0 && bareHead
                 && viewerSeesSpirits()) {
             // Only those who see spirits see it: a Substitute's living body is seen by all, but not its mask. A mask that is
@@ -140,7 +143,7 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
     }
 
     /**
-     * The mask on the posed head, in the shape the player's id gives, and the eyes over it, glowing at
+     * The mask on the posed head, the one its player made up or in the shape the player's id gives, and the eyes over it, glowing at
      * full brightness, while the Hollow is ravenous. The mask is built in head space, so the head's own
      * pose is all it needs.
      */
@@ -148,6 +151,11 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
                             AbstractClientPlayer player, SoulAppearance look) {
         poseStack.pushPose();
         getParentModel().getHead().translateAndRotate(poseStack);
+        if (look.ownHollow().isPresent()) {
+            OwnHollowArt.mask(brush(poseStack, buffer, packedLight, player), look.ownHollow().get(), look);
+            poseStack.popPose();
+            return;
+        }
         int bits = look.hollowLook();
         mask.setup(HollowPlayerLogic.maskVariant(player.getUUID()), (bits & HollowPlayerLogic.LOOK_DEVOURING) != 0);
         ResourceLocation texture = (bits & HollowPlayerLogic.LOOK_MASK_CRACKED) != 0 ? MASK_CRACKED : MASK;
@@ -209,6 +217,10 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
      */
     private void renderFragment(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                                 AbstractClientPlayer player, SoulAppearance look) {
+        if (look.ownHollow().isPresent()) {
+            OwnHollowArt.rest(brush(poseStack, buffer, packedLight, player), look.ownHollow().get(), getParentModel());
+            return;
+        }
         renderFragment(mask, getParentModel().getHead(), poseStack, buffer, packedLight,
                 LivingEntityRenderer.getOverlayCoords(player, 0.0F), HollowPlayerLogic.maskVariant(player.getUUID()),
                 (look.hollowLook() & HollowPlayerLogic.LOOK_MASK_CRACKED) != 0);
@@ -229,10 +241,15 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         poseStack.popPose();
     }
 
-    /** A sealed Arrancar player's hole, at its throat, sternum or belly by player. */
-    private void renderHole(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player) {
+    private static OwnHollowArt.Brush brush(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player) {
+        return new OwnHollowArt.Brush(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F));
+    }
+
+    /** A sealed Arrancar player's hole, at its throat, sternum or belly: where its player put it, or else by player. */
+    private void renderHole(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player,
+                            SoulAppearance look) {
         renderHole(getParentModel(), poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F),
-                ArrancarLogic.holePlace(player.getUUID()));
+                look.ownHollow().map(own -> own.hole().ordinal()).orElseGet(() -> ArrancarLogic.holePlace(player.getUUID())));
     }
 
     /**
@@ -278,6 +295,10 @@ public final class SoulLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
      */
     private void renderReleasedBody(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                                     AbstractClientPlayer player, SoulAppearance look) {
+        if (look.ownHollow().isPresent()) {
+            OwnHollowArt.body(brush(poseStack, buffer, packedLight, player), look.ownHollow().get(), look, getParentModel());
+            return;
+        }
         renderColoredCutoutModel(getParentModel(), HollowBodyLayer.TEXTURE, poseStack, buffer, packedLight, player, -1);
         if ((look.hollowLook() & HollowPlayerLogic.LOOK_VASTO_LORDE) != 0) {
             renderColoredCutoutModel(getParentModel(), HollowBodyLayer.VASTO_LORDE_TEXTURE, poseStack, buffer,

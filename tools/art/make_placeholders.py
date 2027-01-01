@@ -27,6 +27,7 @@ import closet  # noqa: E402
 import extras  # noqa: E402
 import finish  # noqa: E402
 import fish  # noqa: E402
+import own_hollow  # noqa: E402
 import own_sword  # noqa: E402
 import festival  # noqa: E402
 import food  # noqa: E402
@@ -11630,6 +11631,7 @@ TEXTURES.update(hollows.TEXTURES)
 TEXTURES.update(pets.TEXTURES)
 TEXTURES.update(rides.TEXTURES)
 TEXTURES.update(fish.TEXTURES)
+TEXTURES.update(own_hollow.TEXTURES)
 TEXTURES.update(own_sword.TEXTURES)
 TEXTURES.update(tank.TEXTURES)
 TEXTURES.update(trophies.TEXTURES)

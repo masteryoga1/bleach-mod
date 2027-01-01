@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.Adjuchas;
+import io.github.masteryoga1.bleach.soul.HollowDesign;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -10,6 +11,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * An Adjuchas: a long, low beast on four legs with a beast's skull for a mask and a hole through its
@@ -122,5 +124,13 @@ public final class AdjuchasModel<T extends LivingEntity> extends HierarchicalMod
         horns.visible = variant == Adjuchas.VARIANT_HORNS;
         spikes.visible = variant == Adjuchas.VARIANT_SPIKES;
         tailTip.visible = variant == Adjuchas.VARIANT_TAIL;
+        // One that a player made up has horns and spikes of its own, or none.
+        if (adjuchas instanceof Player) {
+            ClientSouls.appearance(adjuchas).ownHollow().ifPresent(own -> {
+                horns.visible = false;
+                spikes.visible = false;
+                tailTip.visible = own.back() == HollowDesign.Back.TAIL;
+            });
+        }
     }
 }
