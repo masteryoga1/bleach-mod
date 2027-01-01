@@ -155,12 +155,20 @@ public final class SwordScreen extends Screen {
 
     private void choose(SwordDesign.Part part) {
         about = part;
-        draw(design.with(part));
+        draw(kept(design.with(part)));
+    }
+
+    /**
+     * What may be drawn of this now: a sword that rests goes on doing what it does, and its other powers are only told of. With
+     * one of them on the page, not even a new name could be had before the rest is over.
+     */
+    private SwordDesign kept(SwordDesign other) {
+        return offer.made() && offer.awake() && rests() > 0 ? other.doing(offer.design()) : other;
     }
 
     /** A whole new sword by chance, but for names the player has written itself. */
     private void surprise() {
-        SwordDesign any = SwordDesign.random(random);
+        SwordDesign any = kept(SwordDesign.random(random));
         if (written) {
             draw(any.called(design.name(), design.call(), design.bankai()));
             return;
@@ -204,6 +212,7 @@ public final class SwordScreen extends Screen {
 
     @Override
     protected void init() {
+        design = kept(design); // What was drawn in an earlier sitting may be of another power.
         plate(CommonComponents.GUI_BACK, 0, DONE_TOP, LEFT, this::back);
         make = plate(Component.translatable("screen.bleach.sword.make" + (!offer.made() ? "" : offer.awake() ? ".change" : ".wake")), RIGHT_X, DONE_TOP, RIGHT, this::make);
         plate(Component.translatable("screen.bleach.sword.surprise"), 0, BOTTOM - BUTTON, LEFT, this::surprise);
