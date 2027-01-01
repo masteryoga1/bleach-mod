@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.block.RakedSandBlock;
 import io.github.masteryoga1.bleach.command.BleachCommand;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.config.SettingsFile;
+import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.entity.BossBar;
 import io.github.masteryoga1.bleach.entity.BossFloor;
 import io.github.masteryoga1.bleach.entity.Harribel;
@@ -78,6 +79,7 @@ public final class BleachMod {
         BossFloor.register(NeoForge.EVENT_BUS);
         BossLedger.register(NeoForge.EVENT_BUS);
         Harribel.register(NeoForge.EVENT_BUS);
+        Emotes.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(BleachCommand::register);
         NeoForge.EVENT_BUS.addListener(RakedSandBlock::onTool);
     }

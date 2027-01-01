@@ -368,6 +368,7 @@ public final class BleachCommand {
         RaceCommand.register(event.getDispatcher());
         TreasureCommand.register(event.getDispatcher());
         FestivalCommand.register(event.getDispatcher());
+        EmoteCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("info")

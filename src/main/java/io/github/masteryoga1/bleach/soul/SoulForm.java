@@ -103,7 +103,7 @@ public final class SoulForm {
     }
 
     /** Dead or only watching, or held fast by a Negación, a Caja or a bind. */
-    static boolean isHeld(Player player) {
+    public static boolean isHeld(Player player) {
         return !player.isAlive() || player.isSpectator() || Negacion.held(player) || BakudoEffect.held(player)
                 || BakudoEffect.bound(player);
     }

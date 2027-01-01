@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.network;
 
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.Outfits;
+import io.github.masteryoga1.bleach.emote.Emote;
+import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.food.Kitchen;
@@ -111,8 +113,9 @@ public final class BleachNetwork {
      * 78: the races' page, one more trophy and one more fun thing.
      * 79: how a treasure hunt stands.
      * 80: the page of the treasure hunts, one more trophy and one more fun thing.
+     * 81: the poses and dances, one more fun thing.
      */
-    private static final String VERSION = "80";
+    private static final String VERSION = "81";
 
     private BleachNetwork() {
     }
@@ -168,7 +171,10 @@ public final class BleachNetwork {
                 .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle)
                 .playToClient(HuntPayload.TYPE, HuntPayload.STREAM_CODEC, HuntPayload::handle)
                 .playToServer(HuntActPayload.TYPE, HuntActPayload.STREAM_CODEC, HuntActPayload::handle)
-                .playToClient(HuntPagePayload.TYPE, HuntPagePayload.STREAM_CODEC, HuntPagePayload::handle);
+                .playToClient(HuntPagePayload.TYPE, HuntPagePayload.STREAM_CODEC, HuntPagePayload::handle)
+                .playToServer(EmoteActPayload.TYPE, EmoteActPayload.STREAM_CODEC, EmoteActPayload::handle)
+                .playToClient(EmotePayload.TYPE, EmotePayload.STREAM_CODEC, EmotePayload::handle)
+                .playToClient(OpenEmotesPayload.TYPE, OpenEmotesPayload.STREAM_CODEC, OpenEmotesPayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -302,6 +308,26 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the page of the treasure hunts, with the friend to go along with. */
     public static void requestHuntAct(HuntPage.Act act, UUID friend) {
         PacketDistributor.sendToServer(new HuntActPayload(act, friend));
+    }
+
+    /** Tells all who see this player, and itself, what pose it strikes now or what it dances, or that it has stopped. */
+    public static void broadcastEmote(ServerPlayer player, Optional<Emote> emote) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new EmotePayload(player.getId(), emote, player.level().getGameTime()));
+    }
+
+    /** Tells one player what another does, when it starts seeing it. */
+    public static void sendEmote(ServerPlayer viewer, ServerPlayer target, Emotes.Doing doing) {
+        PacketDistributor.sendToPlayer(viewer, new EmotePayload(target.getId(), Optional.of(doing.emote()), doing.since()));
+    }
+
+    /** Tells the server to strike this pose or dance this, or with none, to stop. */
+    public static void requestEmote(Optional<Emote> emote) {
+        PacketDistributor.sendToServer(new EmoteActPayload(emote));
+    }
+
+    /** Opens a player's page of poses and dances. */
+    public static void openEmotes(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, OpenEmotesPayload.INSTANCE);
     }
 
     /** Sends a player the looks it has kept, for the page of the closet here, which it opens or not. */

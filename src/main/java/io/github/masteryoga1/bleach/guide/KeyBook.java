@@ -83,7 +83,7 @@ public final class KeyBook {
 
     private static final String SOUL = "soul_screen", LET_OUT = "reiatsu_release", SENSE = "sense", STEP = "flash_step", ART = "advanced_art", RELEASE = "zanpakuto_release",
             SEAL = "zanpakuto_seal", TECHNIQUE = "zanpakuto_technique", MASK = "visored_mask", BLUT = "blut", FORM = "quincy_form", DEVOUR = "devour", CERO = "cero",
-            KIDO = "kido", GATE = "gate";
+            KIDO = "kido", GATE = "gate", EMOTE = "emote";
 
     private final List<Line> lines = new ArrayList<>();
     /** While this is set, what is added is there, but sleeps. */
@@ -126,6 +126,9 @@ public final class KeyBook {
         book.asleep = gigai;
         book.add(arrancar ? "pesquisa" : "sense", SENSE, arrancar ? Press.HOLD : Press.ONCE, aware);
         book.add("let_out", LET_OUT, Press.ONCE, aware);
+        // Everybody dances, in a gigai too.
+        book.asleep = false;
+        book.add("emote", EMOTE, Press.ONCE, true);
         List<Line> page = new ArrayList<>(book.lines.stream().filter(Line::now).toList());
         book.lines.stream().filter(line -> !line.now()).forEach(page::add);
         return page;

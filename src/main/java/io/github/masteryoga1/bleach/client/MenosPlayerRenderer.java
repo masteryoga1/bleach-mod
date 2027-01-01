@@ -180,6 +180,11 @@ public final class MenosPlayerRenderer extends LivingEntityRenderer<AbstractClie
                 poseStack.translate(0.0F, -sunk / scale, 0.0F);
             }
         }
+        if (upright) {
+            EmotePose.placeGiant(player, poseStack);
+        } else {
+            EmotePose.placeBeast(player, poseStack);
+        }
     }
 
     private static void lieDown(AbstractClientPlayer player, PoseStack poseStack, float partialTick) {

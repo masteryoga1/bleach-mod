@@ -12,6 +12,7 @@ public final class BleachClientConfig {
     public static final ModConfigSpec.BooleanValue HOLLOW_MASK_OVERLAY;
     public static final ModConfigSpec.DoubleValue CAMERA_SHAKE;
     public static final ModConfigSpec.BooleanValue SHOW_FRIENDS;
+    public static final ModConfigSpec.BooleanValue EMOTE_CAMERA;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -29,6 +30,9 @@ public final class BleachClientConfig {
         SHOW_FRIENDS = builder
                 .comment("Whether the top left corner shows how the friends on your team are, and where.")
                 .define("show_friends", true);
+        EMOTE_CAMERA = builder
+                .comment("Whether you see yourself from outside while you strike a pose or dance.")
+                .define("emote_camera", true);
         SPEC = builder.build();
     }
 
@@ -48,6 +52,11 @@ public final class BleachClientConfig {
     /** Whether to show how the friends are, or the default before the config has loaded. */
     public static boolean matesShown() {
         return SPEC.isLoaded() ? SHOW_FRIENDS.get() : SHOW_FRIENDS.getDefault();
+    }
+
+    /** Whether the camera steps out to look at a player that poses or dances, or the default before the config has loaded. */
+    public static boolean emoteCamera() {
+        return SPEC.isLoaded() ? EMOTE_CAMERA.get() : EMOTE_CAMERA.getDefault();
     }
 
     /** How much great powers shake the screen, from 0 to 1, or the default before the config has loaded. */

@@ -30,8 +30,8 @@ public final class KeysScreen extends Screen {
     private static final int BIND_ROW = 20;
     /** How far the wheel scrolls at a time. */
     private static final int STEP = 20;
-    /** So many lines every soul has: its page, feeling for others and letting its power out. */
-    private static final int FEW = 3;
+    /** So many lines every soul has: its page, feeling for others, letting its power out, and poses and dances. */
+    private static final int FEW = 4;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, DARK = 0x8A8A94, TEXT = 0xD8D8D8, GOLD = 0xFFD27F;
     private static final int CAP_EDGE = 0xFF0C0C10, CAP_TOP = 0xFFE8E4D8, CAP_FOOT = 0xFFA8A294, CAP_INK = 0xFF202028, ASLEEP_TOP = 0xFF6A6A72, ASLEEP_FOOT = 0xFF48484E;
 

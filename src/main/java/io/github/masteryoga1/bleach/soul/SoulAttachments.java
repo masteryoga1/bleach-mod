@@ -3,9 +3,11 @@ package io.github.masteryoga1.bleach.soul;
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.Outfits;
+import io.github.masteryoga1.bleach.emote.Emote;
+import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.food.CookRecord;
-import io.github.masteryoga1.bleach.garden.GardenRecord;
 import io.github.masteryoga1.bleach.friends.TookPart;
+import io.github.masteryoga1.bleach.garden.GardenRecord;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.hunt.HuntRecord;
 import io.github.masteryoga1.bleach.pet.PetRecord;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -203,6 +206,10 @@ public final class SoulAttachments {
     /** Server side only: who struck a creature, whom it struck and who healed it, for {@link TookPart}. Never saved. */
     public static final Supplier<AttachmentType<TookPart.Memory>> TOOK_PART = ATTACHMENT_TYPES.register("took_part",
             () -> AttachmentType.builder(TookPart.Memory::new).build());
+
+    /** Server side only: the pose a player holds or the dance it dances, while it does ({@link Emotes}). Never saved. */
+    public static final Supplier<AttachmentType<Emotes.Doing>> EMOTE = ATTACHMENT_TYPES.register("emote",
+            () -> AttachmentType.builder(() -> new Emotes.Doing(Emote.READY, 0L, Vec3.ZERO)).build());
 
     /** Reishi footing: whether the player stands on hardened reishi, and at what height. Never saved. */
     public static final Supplier<AttachmentType<FootingState>> FOOTING = ATTACHMENT_TYPES.register("footing",

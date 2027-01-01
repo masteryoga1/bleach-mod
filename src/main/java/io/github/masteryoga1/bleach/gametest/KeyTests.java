@@ -68,7 +68,7 @@ public final class KeyTests {
         SoulData soul = ShinigamiTests.soul(SoulState.SHINIGAMI, 700.0F);
         soul.setBody(BodyRecord.WORN);
         List<KeyBook.Line> lines = KeyBook.page(soul, helper.getLevel().getGameTime());
-        helper.assertTrue(lines.stream().filter(KeyBook.Line::now).map(KeyBook.Line::id).toList().equals(List.of("page", "gigai")), "in a gigai it can do " + lines);
+        helper.assertTrue(lines.stream().filter(KeyBook.Line::now).map(KeyBook.Line::id).toList().equals(List.of("page", "gigai", "emote")), "in a gigai it can do " + lines);
         for (KeyBook.Line line : lines) {
             helper.assertTrue(line.stand() != KeyBook.Stand.LATER && Language.getInstance().has(GuideTests.key(line.words())), "in a gigai it has yet to get " + line);
         }

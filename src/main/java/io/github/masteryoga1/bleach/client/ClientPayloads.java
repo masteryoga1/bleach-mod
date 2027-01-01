@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.ClosetPagePayload;
+import io.github.masteryoga1.bleach.network.EmotePayload;
 import io.github.masteryoga1.bleach.network.FireworkPayload;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.FunPagePayload;
@@ -21,8 +22,10 @@ import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Client halves of payload handlers that need client-only classes. Common code may call these, but
@@ -184,5 +187,17 @@ public final class ClientPayloads {
     /** Outlines the souls this player just felt, in place of the last (see {@link SenseKeys#marked}). */
     public static void sensed(SensedPayload payload) {
         SenseKeys.mark(payload);
+    }
+
+    /** What a player in sight does, or this client's own. */
+    public static void emote(EmotePayload payload) {
+        if (Minecraft.getInstance().level instanceof ClientLevel level && level.getEntity(payload.entityId()) instanceof Player player) {
+            ClientEmotes.set(player, payload.emote(), payload.since());
+        }
+    }
+
+    /** Opens the page of poses and dances. */
+    public static void openEmotes() {
+        Minecraft.getInstance().setScreen(new EmoteScreen(null));
     }
 }

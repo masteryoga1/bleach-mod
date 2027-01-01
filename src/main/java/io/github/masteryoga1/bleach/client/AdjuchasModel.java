@@ -114,6 +114,7 @@ public final class AdjuchasModel<T extends LivingEntity> extends HierarchicalMod
         head.xRot = headPitch * Mth.DEG_TO_RAD + Mth.sin(attackTime * Mth.PI) * BITE
                 - (MenosPlayerRenderer.chargingCero(adjuchas) ? CERO_TILT : 0.0F);
         tail.yRot = Mth.cos(ageInTicks * TAIL_SWAY_SPEED) * TAIL_SWAY;
+        EmotePose.of(adjuchas).forEach(part -> part.stance().poseBeast(head, rightFrontLeg, leftFrontLeg, rightHindLeg, leftHindLeg, tail, part.share()));
         // Resetting the pose leaves visibility alone, so the form is set every frame. The mask layer
         // draws this same posed model, so what is hidden here is hidden under the mask too. The same
         // pick as Adjuchas#variant(), made here from any creature's UUID so a player gets a form too.
