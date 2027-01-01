@@ -583,23 +583,26 @@ public final class GardenTests {
         helper.succeed();
     }
 
-    /** A shallow pond that freezes does the koi in it no harm. */
+    /**
+     * A shallow pond that freezes does the koi in it no harm, and once it thaws the koi swims again. It swims at the top
+     * and leaps just clear of the water now and then, for a few ticks, so the test waits for it to be back in.
+     */
     @GameTest(template = "field", timeoutTicks = 300)
     public static void koiSleepInTheIce(GameTestHelper helper) {
         dig(helper);
         Koi koi = koi(helper, KoiColour.SHOWA, 4.5);
         koi.setAirSupply(20);
         BlockPos.betweenClosed(SPOT.offset(-1, 0, -1), SPOT.offset(1, 0, 1)).forEach(at -> helper.setBlock(at, Blocks.ICE));
-        helper.runAfterDelay(160, () -> {
-            helper.assertTrue(koi.isAlive() && koi.getHealth() == koi.getMaxHealth(), "in the ice it has " + koi.getHealth() + " of its health");
-            BlockPos.betweenClosed(SPOT.offset(-1, 0, -1), SPOT.offset(1, 0, 1)).forEach(at -> helper.setBlock(at, Blocks.WATER));
-        });
-        helper.runAfterDelay(220, () -> {
-            helper.assertTrue(koi.isAlive() && koi.isInWater() && koi.getHealth() == koi.getMaxHealth(), "after the thaw it has " + koi.getHealth() + " at " + koi.position());
+        // Never harmed, in the ice or after it: checked on every tick, not only at the end.
+        helper.onEachTick(() -> helper.assertTrue(koi.isAlive() && koi.getHealth() == koi.getMaxHealth(),
+                "at tick " + helper.getTick() + " it has " + koi.getHealth() + " of its health"));
+        helper.runAfterDelay(160, () -> BlockPos.betweenClosed(SPOT.offset(-1, 0, -1), SPOT.offset(1, 0, 1))
+                .forEach(at -> helper.setBlock(at, Blocks.WATER)));
+        helper.runAfterDelay(220, () -> helper.succeedWhen(() -> {
+            helper.assertTrue(koi.isInWater(), "after the thaw it is out of the water at " + koi.position());
             koi.discard();
             clear(helper);
-            helper.succeed();
-        });
+        }));
     }
 
     /** A dispenser lets a koi out of its bucket, as it does any fish. */
