@@ -45,6 +45,8 @@ public final class KitchenScreen extends Screen {
     private Kitchen.Board board;
     private ResourceLocation chosen;
     private int times = 1, ticks;
+    /** The first row of dishes that is seen, where a pack has added more than there is room for. */
+    private int row;
     private Button cook, fewer, more;
 
     public KitchenScreen(Kitchen.Board board) {
@@ -109,8 +111,27 @@ public final class KitchenScreen extends Screen {
 
     @Nullable
     private Kitchen.Card at(double x, double y) {
-        int column = Mth.floor((x - left()) / CELL), row = Mth.floor((y - TOP) / CELL), index = row * ACROSS + column;
-        return column < 0 || column >= ACROSS || row < 0 || index >= board.cards().size() ? null : board.cards().get(index);
+        int column = Mth.floor((x - left()) / CELL), down = Mth.floor((y - TOP) / CELL), index = (row + down) * ACROSS + column;
+        return column < 0 || column >= ACROSS || down < 0 || down >= rowsSeen() || index >= board.cards().size() ? null : board.cards().get(index);
+    }
+
+    private int rows() {
+        return Mth.positiveCeilDiv(board.cards().size(), ACROSS);
+    }
+
+    /** As many rows as leave room for a line below them. */
+    private int rowsSeen() {
+        return Math.min(rows(), Math.max(1, (bottom() - TOP - LINE - 3) / CELL));
+    }
+
+    private int lastRow() {
+        return rows() - rowsSeen();
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        row = Mth.clamp(row - (int) Math.signum(scrollY), 0, lastRow());
+        return true;
     }
 
     // ---- The page ----
@@ -198,13 +219,13 @@ public final class KitchenScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         PageLook.title(graphics, font, title, width / 2, TITLE_Y, panelWidth() / 2);
         Kitchen.Card hovered = at(mouseX, mouseY);
-        for (int i = 0; i < board.cards().size(); i++) {
-            cell(graphics, board.cards().get(i), left() + i % ACROSS * CELL, TOP + i / ACROSS * CELL, hovered);
+        row = Math.min(row, lastRow());
+        for (int i = row * ACROSS; i < Math.min(board.cards().size(), (row + rowsSeen()) * ACROSS); i++) {
+            cell(graphics, board.cards().get(i), left() + i % ACROSS * CELL, TOP + (i / ACROSS - row) * CELL, hovered);
         }
-        int under = TOP + Mth.positiveCeilDiv(board.cards().size(), ACROSS) * CELL + 3;
-        List<Dish> own = List.of(Dish.values());
-        long yummy = board.cards().stream().filter(Kitchen.Card::yummy).count();
-        PageLook.fitted(graphics, font, Component.translatable("screen.bleach.kitchen.stars", yummy, own.size()).withColor(GOLD), left(), under, ACROSS * CELL, GOLD);
+        int under = TOP + rowsSeen() * CELL + 3;
+        long yummy = board.cards().stream().filter(Kitchen.Card::yummy).map(card -> dish(card).getItem()).distinct().count();
+        PageLook.fitted(graphics, font, Component.translatable("screen.bleach.kitchen.stars", yummy, Dish.values().length).withColor(GOLD), left(), under, ACROSS * CELL, GOLD);
         for (FormattedCharSequence line : font.split(Component.translatable("screen.bleach.kitchen.stir"), ACROSS * CELL)) {
             under += LINE;
             if (under + LINE > bottom()) {

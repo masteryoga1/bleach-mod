@@ -289,8 +289,8 @@ def lid(y, turn=None):
 
 def stove_model(phase):
     hot = phase in ("cooks", "bubbles")
-    out = [solid(0, 0, 0, 16, 1, 16, "dark", cull=("down", "north", "south", "east", "west")), solid(0, 1, 0, 4, 10, 16, "clay", ("down",), cull=("north", "south", "east")),
-           solid(12, 1, 0, 16, 10, 16, "clay", ("down",), cull=("north", "south", "west")), solid(4, 1, 7, 12, 10, 16, "clay", ("down", "east", "west"), cull=("south",)),
+    out = [solid(0, 0, 0, 16, 1, 16, "dark", cull=("down", "north", "south", "east", "west")), solid(0, 1, 0, 4, 10, 16, "clay", ("down",), cull=("north", "south", "west")),
+           solid(12, 1, 0, 16, 10, 16, "clay", ("down",), cull=("north", "south", "east")), solid(4, 1, 7, 12, 10, 16, "clay", ("down", "east", "west"), cull=("south",)),
            solid(4, 7, 0, 12, 10, 7, "clay", ("east", "west", "south"), cull=("north",)), solid(3.5, 6.5, -0.4, 12.5, 7.5, 0.4, "iron"), solid(3, 1, -0.4, 4, 7.5, 0.4, "iron"), solid(12, 1, -0.4, 13, 7.5, 0.4, "iron"),
            solid(4, 1.02, 0, 12, 1.5, 7, "soot"), solid(4, 1.5, 6.9, 12, 7, 7, "soot", ("south", "east", "west", "up", "down")),
            solid(0, 10, 0, 16, 11, 16, "dark", cull=("north", "south", "east", "west"))]

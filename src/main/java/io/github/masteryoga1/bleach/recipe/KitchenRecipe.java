@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.recipe;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.masteryoga1.bleach.registry.ModRecipes;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
@@ -56,7 +57,8 @@ public record KitchenRecipe(List<SizedIngredient> needs, ItemStack result) imple
     /** What would be taken from each stack for so many times this, or null if that is more than there is. */
     private int[] taken(Larder larder, int times) {
         int[] taken = new int[larder.size()];
-        for (SizedIngredient need : needs) {
+        // What there is least of first, or one need might take the only thing that would do for another.
+        for (SizedIngredient need : needs.stream().sorted(Comparator.comparingInt(larder::count)).toList()) {
             int left = need.count() * times;
             for (int i = 0; i < taken.length && left > 0; i++) {
                 ItemStack stack = larder.getItem(i);

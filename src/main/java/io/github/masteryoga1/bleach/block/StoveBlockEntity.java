@@ -5,6 +5,8 @@ import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.item.DishItem;
 import io.github.masteryoga1.bleach.registry.ModBlockEntities;
 import io.github.masteryoga1.bleach.registry.ModComponents;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -38,8 +40,8 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
     private ItemStack dish = ItemStack.EMPTY;
     private int cooked, stirs;
     private boolean stirred;
-    /** When a hand was last on it: one that is held down comes back every few ticks, and is no stir. */
-    private long touched;
+    /** When each player's hand was last on it: one that is held down comes back every few ticks, and is no stir. */
+    private final Map<UUID, Long> touched = new HashMap<>();
     @Nullable
     private UUID cook;
 
@@ -61,6 +63,7 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
         cooked = 0;
         stirs = 0;
         stirred = false;
+        touched.clear();
         cook = player.getUUID();
         become(Phase.COOKS);
         sound(SoundEvents.FIRECHARGE_USE, 0.4F, 1.4F);
@@ -100,8 +103,8 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
     /** A spoon in the pot: counts if the pot bubbled up. */
     void stir(ServerPlayer player) {
         long now = player.level().getGameTime();
-        boolean held = Math.abs(now - touched) < HELD, good = phase() == Phase.BUBBLES && !stirred && !held;
-        touched = now;
+        Long last = touched.put(player.getUUID(), now);
+        boolean held = last != null && Math.abs(now - last) < HELD, good = phase() == Phase.BUBBLES && !stirred && !held;
         if (good) {
             stirred = true;
             stirs++;

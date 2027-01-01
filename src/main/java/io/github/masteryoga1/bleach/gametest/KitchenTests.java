@@ -35,6 +35,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -48,6 +49,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -144,6 +146,10 @@ public final class KitchenTests {
         Kitchen.act(player, at, Optional.of(id(Dish.TAIYAKI)), 1);
         helper.assertTrue(stove.phase() == Phase.IDLE && player.getInventory().countItem(Items.WHEAT) == 18, "it cooked what it should not");
         player.setPos(player.position().add(0.0, 0.0, 30.0));
+        player.setGameMode(GameType.SPECTATOR);
+        Kitchen.act(player, at, Optional.of(id(Dish.TAIYAKI)), 1);
+        helper.assertTrue(stove.phase() == Phase.IDLE, "a spectator cooks");
+        player.setGameMode(GameType.SURVIVAL);
         Kitchen.act(player, at, Optional.of(id(Dish.TAIYAKI)), 3);
         helper.assertTrue(stove.dish().getCount() == 6 && player.getInventory().countItem(Items.WHEAT) == 12, "three times taiyaki are " + stove.dish());
         helper.setBlock(STOVE, Blocks.AIR);
@@ -168,20 +174,27 @@ public final class KitchenTests {
         KitchenRecipe.Larder larder = new KitchenRecipe.Larder(bag);
         helper.assertTrue(taiyaki.times(larder, 9) == 2 && !taiyaki.take(larder, 3, left::add) && left.isEmpty() && bag.getFirst().getCount() == 5, "it takes what is not enough");
         helper.assertTrue(taiyaki.take(larder, 2, left::add) && left.size() == 1 && ItemStack.matches(left.getFirst(), new ItemStack(Items.GLASS_BOTTLE, 2)), "left is " + left);
+        // A need that only one thing will do for comes before one that it would do for as well, wherever that lies.
+        KitchenRecipe both = new KitchenRecipe(List.of(SizedIngredient.of(ItemTags.FISHES, 1), SizedIngredient.of(Items.COD, 1)), new ItemStack(Items.BOWL));
+        helper.assertTrue(both.times(new KitchenRecipe.Larder(List.of(new ItemStack(Items.COD), new ItemStack(Items.SALMON))), 9) == 1, "one need took what only another can use");
         helper.assertTrue(bag.get(0).getCount() == 1 && bag.get(1).getCount() == 1 && bag.get(2).isEmpty() && bag.get(3).getCount() == 1, "the bag holds " + bag);
         helper.succeed();
     }
 
-    /** Stirred each time it bubbles up, a dish is extra yummy; not stirred, or with the hand held down all the time, it is done all the same, but plain. */
+    /** Stirred each time it bubbles up, a dish is extra yummy, whoever else has a hand on the pot; not stirred, or with the hand held down all the time, it is done all the same, but plain. */
     @GameTest(template = "field", timeoutTicks = 260)
     public static void stirringMakesItYummy(GameTestHelper helper) {
-        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5), other = FriendsTests.soul(helper, 5.5, 1.5);
         BlockPos plain = STOVE.east(3), held = STOVE.west(3);
         for (BlockPos at : List.of(STOVE, plain, held)) {
             stove(helper, at).cook(player, new ItemStack(item(Dish.DANGO), 2));
         }
         helper.onEachTick(() -> {
             StoveBlockEntity good = helper.getBlockEntity(STOVE), lazy = helper.getBlockEntity(held);
+            // The other one's hand is held down, and never counts nor hinders.
+            if (good.phase().isHot()) {
+                use(helper, other, STOVE);
+            }
             if (good.phase() == Phase.BUBBLES) {
                 use(helper, player, STOVE);
             }

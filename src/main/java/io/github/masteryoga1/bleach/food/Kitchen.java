@@ -83,7 +83,7 @@ public final class Kitchen {
     /** The idle stove here that this player stands by, or null. */
     @Nullable
     private static StoveBlockEntity idle(ServerPlayer player, BlockPos pos) {
-        return player.canInteractWithBlock(pos, LEEWAY) && player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof StoveBlockEntity stove
+        return !player.isSpectator() && player.canInteractWithBlock(pos, LEEWAY) && player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof StoveBlockEntity stove
                 && stove.phase() == StoveBlock.Phase.IDLE ? stove : null;
     }
 
