@@ -27,6 +27,9 @@ public class RideEel extends RideBeast {
     private static final double SADDLE = 1.0, NEXT_SEAT = 1.0;
     private static final float ON_HARD_GROUND = 0.5F;
 
+    /** How wide a ring it lies in, in a picture, from the middle. */
+    private static final double COIL = 1.5;
+
     private final BodyTrail trail = new BodyTrail();
     /** Whether the ground it last touched was sand. */
     private boolean sandy;
@@ -66,6 +69,17 @@ public class RideEel extends RideBeast {
     /** The place on the ground so far behind its head, along the way it came. */
     public Vec3 behind(double back, float partialTick) {
         return trail.behind(this, back, partialTick);
+    }
+
+    /** In a picture it lies in a ring. */
+    @Override
+    protected void pose() {
+        trail.ring(position(), COIL, LENGTHS * GAP);
+    }
+
+    @Override
+    public double pictureOffset() {
+        return -COIL;
     }
 
     /** All of it, so that it is drawn while any of it is in view. */

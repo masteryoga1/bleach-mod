@@ -15,6 +15,8 @@ import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.race.RaceMedal;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceTrack;
+import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.ride.Rides;
 import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.MenosBody;
@@ -116,6 +118,8 @@ public final class FunBook {
                         hunt != null ? Component.translatable("guide.bleach.fun.hunt.now", hunt.clue(), Hunt.STOPS) : not != null ? not : Component.translatable("guide.bleach.fun.hunt.here", HuntLand.at(player).title()));
             }
             case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length, fog(player)) : null;
+            case RIDE -> Rides.enabled() ? row(thing, view.has(Milestones.RIDE), Rides.record(player).kinds().size(), RideKind.values().length,
+                    MenosBody.isGiant(player) ? Component.translatable("guide.bleach.fun.ride.giant").withStyle(ChatFormatting.GOLD) : null) : null;
             case EMOTE -> row(thing, view.has(Milestones.EMOTE), 0, 0);
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());

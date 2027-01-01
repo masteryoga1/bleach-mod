@@ -85,7 +85,8 @@ public final class PetScreen extends Screen {
             said = why;
             saidTicks = SAID_TICKS;
         });
-        if (!picked) {
+        // Nor while a name is being written: it would be another's.
+        if (!picked && (name == null || !name.isFocused())) {
             chosen = fresh.along().or(() -> fresh.cards().stream().filter(card -> card.pet().isPresent()).map(PetPage.Card::kind).findFirst()).orElse(chosen);
         }
         // One that wears another ribbon now is drawn anew.
@@ -362,7 +363,8 @@ public final class PetScreen extends Screen {
         }
     }
 
-    private static void hearts(GuiGraphics graphics, int full, int x, int y) {
+    /** A friend's hearts, so many of them full. */
+    static void hearts(GuiGraphics graphics, int full, int x, int y) {
         for (int heart = 0; heart < Pet.MOST_HEARTS; heart++) {
             for (int down = 0; down < HEART_SHAPE.length; down++) {
                 for (int over = 0; over < HEART_SHAPE[down].length(); over++) {

@@ -46,6 +46,15 @@ final class BodyTrail {
         }
     }
 
+    /** Lays a body this long in a ring this wide from the middle, behind a head that looks south. */
+    void ring(Vec3 head, double wide, double length) {
+        way.clear();
+        for (double along = 0.0; along <= length + 1.0; along += 0.25) {
+            double turn = along / wide;
+            way.add(new Step(head.add(wide - wide * Math.cos(turn), 0.0, -wide * Math.sin(turn)), false));
+        }
+    }
+
     /** The way its body lies as it is set down: straight behind it, or the nearest to that with no wall close by. */
     private static Vec3 back(Entity head) {
         for (float turn : ASIDE) {

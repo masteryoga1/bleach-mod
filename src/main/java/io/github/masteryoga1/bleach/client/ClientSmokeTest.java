@@ -100,6 +100,7 @@ import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
@@ -1292,6 +1293,7 @@ public final class ClientSmokeTest {
                 shot(minecraft, "guide");
                 command(minecraft, "bleach mission @s give feed");
                 command(minecraft, "bleach pet @s give fox");
+                command(minecraft, "bleach ride @s give eel");
                 if (minecraft.screen instanceof GuideScreen guide && guide.funButton() != null) {
                     guide.funButton().onPress();
                 }
@@ -1353,29 +1355,34 @@ public final class ClientSmokeTest {
                 shot(minecraft, "arena");
                 command(minecraft, "race");
             }
-            case 276 -> {
+            case 275 -> {
                 expect(minecraft, minecraft.screen instanceof RaceScreen page && page.board().lanes().size() == RaceTrack.values().length && page.aloneButton(RaceTrack.ROOFS).active, "the races' page never came");
                 shot(minecraft, "races");
                 command(minecraft, "treasure");
             }
-            case 282 -> {
+            case 280 -> {
                 expect(minecraft, minecraft.screen instanceof HuntScreen page && (page.board().land().isPresent() || page.board().not().isPresent()) && page.aloneButton().visible, "the treasure hunts' page never came");
                 shot(minecraft, "treasure");
+                command(minecraft, "rides");
+            }
+            case 284 -> {
+                expect(minecraft, minecraft.screen instanceof RideScreen page && page.board().cards().get(RideKind.EEL.ordinal()).ride().isPresent() && page.callButton().visible, "the page of the animals to ride never came, or without the eel");
+                shot(minecraft, "rides");
                 command(minecraft, "emote");
             }
-            case 286 -> {
+            case 288 -> {
                 expect(minecraft, minecraft.screen instanceof EmoteScreen, "the page of poses and dances never came");
                 shot(minecraft, "emotes");
                 if (minecraft.screen instanceof EmoteScreen page) {
                     page.button(Emote.STOMP).onPress();
                 }
             }
-            case 292 -> {
+            case 293 -> {
                 expect(minecraft, minecraft.screen == null && ClientEmotes.of(player) == Emote.STOMP && !minecraft.options.getCameraType().isFirstPerson(), "the player does not dance, or cannot see itself");
                 shot(minecraft, "dance");
                 minecraft.options.keyAttack.setDown(true);
             }
-            case 294 -> {
+            case 295 -> {
                 minecraft.options.keyAttack.setDown(false);
                 expect(minecraft, ClientEmotes.of(player) == null, "a blow did not end the dance");
                 BlockPos closet = BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2.0);

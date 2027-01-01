@@ -256,6 +256,8 @@ public final class Milestones {
     public static final String CLOSET = "closet";
     /** Made friends with a little spirit, had the last heart of one, and has one of every kind. Granted when it happens (Pets). */
     public static final String PET = "pet", PET_BEST = "pet_best", PET_ALL = "pet_all";
+    /** Made friends with a beast to ride, has one that runs as fast as it ever will, and has one of every kind. Granted when it happens (Rides). */
+    public static final String RIDE = "ride", RIDE_BEST = "ride_best", RIDE_ALL = "ride_all";
     /** Cooked a dish, one extra yummy, and every one. Granted as it is done (Kitchen). */
     public static final String COOK = "cook", COOK_YUMMY = "cook_yummy", COOK_ALL = "cook_all", COOK_SHARED = "cook_shared";
     /** Picked a ripe plant of a garden, and had all there is to have in one. Granted as it is done (Garden). */

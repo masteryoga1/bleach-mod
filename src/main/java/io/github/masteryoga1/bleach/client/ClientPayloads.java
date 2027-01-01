@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
 import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
+import io.github.masteryoga1.bleach.network.RidePagePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -114,6 +115,16 @@ public final class ClientPayloads {
             Minecraft.getInstance().setScreen(new PetScreen(null));
         }
         if (Minecraft.getInstance().screen instanceof PetScreen screen) {
+            screen.update(payload.board());
+        }
+    }
+
+    /** Opens the page of the animals to ride, or gives it how they are, if it is still open. */
+    public static void rides(RidePagePayload payload) {
+        if (!(Minecraft.getInstance().screen instanceof RideScreen) && payload.opens()) {
+            Minecraft.getInstance().setScreen(new RideScreen(null));
+        }
+        if (Minecraft.getInstance().screen instanceof RideScreen screen) {
             screen.update(payload.board());
         }
     }

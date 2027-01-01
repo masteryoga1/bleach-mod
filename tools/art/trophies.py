@@ -1040,6 +1040,36 @@ aaaaaayyaaaaaa
 .totttyytttot.
 .toooooooooot.
 ..tttttttttt.."""),
+    "ride_best": ("deed", "", """
+..rr......rr..
+.rrrr.rr.rrrr.
+.rrrrrxxrrrrr.
+..rr.rrrr.rr..
+.tt.r.rr.r.tt.
+.tottttttttot.
+..toooooooot..
+..okkoooookk..
+..ookoooooko..
+..oooppppooo..
+.w.ppkppkpp.w.
+.wwppkppkppww.
+..woppppppow..
+...otttttto..."""),
+    "ride_all": ("deed", "", """
+......bb......
+..bbbbccbbbb..
+.bbccbccbccbb.
+bb...bbbb...bb
+......bb......
+......b.......
+..tt..........
+.tootttt..zz..
+tookooooo.zkz.
+wtoooooot.zz..
+..t.t.t.t.zzz.
+....zz.....zz.
+.zzzzzzzzzzzz.
+..zz..zzzz...."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.
