@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.guide;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.soul.AdvancedArt;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.AspectLogic;
@@ -21,6 +22,7 @@ import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.ShareLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
@@ -37,24 +39,45 @@ import net.minecraft.network.chat.Component;
  */
 public final class KeyBook {
     /** How a key is pressed for it. */
-    public enum Press { ONCE, SNEAK, HOLD, TWICE }
+    public enum Press {
+        ONCE, SNEAK, HOLD, SNEAK_HOLD, TWICE;
+
+        public boolean sneaks() {
+            return this == SNEAK || this == SNEAK_HOLD;
+        }
+
+        public boolean holds() {
+            return this == HOLD || this == SNEAK_HOLD;
+        }
+    }
+
+    /** Whether a soul can do it now; has it, but not while it is in a gigai, or its power lent or sealed; or has yet to get it. */
+    public enum Stand { NOW, ASLEEP, LATER }
 
     /**
      * One line of the page.
      *
      * @param id    what its words are called after
      * @param key   the key's name, as the controls have it
-     * @param now   whether the soul can do it yet
+     * @param stand whether the soul can do it now, has it but not at this moment, or has yet to get it
      * @param later what its words on how to get there are filled in with
      */
-    public record Line(String id, String key, Press press, boolean now, List<Object> later) {
+    public record Line(String id, String key, Press press, Stand stand, List<Object> later) {
+        public boolean now() {
+            return stand == Stand.NOW;
+        }
+
         public Component title() {
             return Component.translatable("guide.bleach.keys." + id);
         }
 
-        /** What it does, or, while it sleeps, when it wakes. */
+        /** What it does, or when it wakes. */
         public Component words() {
-            return now ? Component.translatable("guide.bleach.keys." + id + ".how") : Component.translatable("guide.bleach.keys." + id + ".later", later.toArray());
+            return switch (stand) {
+                case NOW -> Component.translatable("guide.bleach.keys." + id + ".how");
+                case ASLEEP -> Component.translatable("guide.bleach.keys.asleep");
+                case LATER -> Component.translatable("guide.bleach.keys." + id + ".later", later.toArray());
+            };
         }
     }
 
@@ -63,6 +86,8 @@ public final class KeyBook {
             KIDO = "kido", GATE = "gate";
 
     private final List<Line> lines = new ArrayList<>();
+    /** While this is set, what is added is there, but sleeps. */
+    private boolean asleep;
 
     private KeyBook() {
     }
@@ -71,6 +96,12 @@ public final class KeyBook {
     public static List<Line> page(SoulData data, long now) {
         KeyBook book = new KeyBook();
         book.add("page", SOUL, Press.ONCE, true);
+        // In a gigai one key lets the soul out, and no other does anything.
+        boolean gigai = SoulForm.inGigai(data);
+        if (gigai) {
+            book.add("gigai", RELEASE, Press.ONCE, true);
+            book.asleep = true;
+        }
         boolean hollow = HollowPlayerLogic.isHollow(data), arrancar = ArrancarLogic.isArrancar(data), aware = SoulLogic.isAware(data);
         if (hollow) {
             book.hollow(data);
@@ -84,12 +115,15 @@ public final class KeyBook {
                 book.fullbring(data, now);
             }
             if (QuincyLogic.isAwakened(data) || QuincyLogic.isLatent(data) && data.state() == SoulState.HUMAN) {
+                book.asleep = QuincyLogic.isAwakened(data) && !QuincyLogic.canUsePowers(data);
                 book.quincy(data, now);
             }
             if (ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isStudent(data)) {
+                book.asleep = SoulForm.artsShut(data) || ShinigamiLogic.isPowerLent(data, now);
                 book.shinigami(data, now);
             }
         }
+        book.asleep = gigai;
         book.add(arrancar ? "pesquisa" : "sense", SENSE, arrancar ? Press.HOLD : Press.ONCE, aware);
         book.add("let_out", LET_OUT, Press.ONCE, aware);
         List<Line> page = new ArrayList<>(book.lines.stream().filter(Line::now).toList());
@@ -98,7 +132,7 @@ public final class KeyBook {
     }
 
     private void add(String id, String key, Press press, boolean now, Object... later) {
-        lines.add(new Line(id, key.contains(".") ? key : "key.bleach." + key, press, now, List.of(later)));
+        lines.add(new Line(id, key.contains(".") ? key : "key.bleach." + key, press, asleep ? Stand.ASLEEP : now ? Stand.NOW : Stand.LATER, List.of(later)));
     }
 
     private void hollow(SoulData data) {
@@ -107,7 +141,7 @@ public final class KeyBook {
         add("sight", DEVOUR, Press.SNEAK, true);
         add("cero", CERO, Press.HOLD, menos);
         if (HollowCrown.wears(data)) {
-            add("black_cero", CERO, Press.SNEAK, true);
+            add("black_cero", CERO, Press.SNEAK_HOLD, true);
         }
         add("pounce", STEP, Press.ONCE, adjuchas);
         add("regrow", SEAL, Press.ONCE, adjuchas);
@@ -126,7 +160,7 @@ public final class KeyBook {
         add("reseal", SEAL, Press.ONCE, true);
         add("bala", TECHNIQUE, Press.HOLD, true);
         add("cero", CERO, Press.HOLD, true);
-        add("gran_rey", CERO, Press.SNEAK, GranReyCero.eligible(data));
+        add("gran_rey", CERO, Press.SNEAK_HOLD, GranReyCero.eligible(data));
         add("sonido", STEP, Press.ONCE, true);
         add("aspect", ART, Press.ONCE, AspectLogic.borne(data).isPresent());
         add("garganta", GATE, Press.HOLD, true);
@@ -168,16 +202,22 @@ public final class KeyBook {
     }
 
     private void quincy(SoulData data, long now) {
-        boolean awake = QuincyLogic.isAwakened(data), wings = QuincyArtsLogic.vollUnlocked(data);
-        add("bow", "key.use", Press.HOLD, awake);
-        add("blut", BLUT, Press.ONCE, QuincyLogic.blutUnlocked(data, BlutMode.VENE));
-        add("hirenkyaku", STEP, Press.ONCE, QuincyLogic.knowsHirenkyaku(data));
-        if (!ShinigamiLogic.hasShinigamiPower(data)) {
+        // One that is a Shinigami too holds its Cross for a Quincy's arts.
+        boolean both = ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isStudent(data);
+        add("bow", "key.use", Press.HOLD, QuincyLogic.isAwakened(data));
+        add(QuincyLogic.blutUnlocked(data, BlutMode.ARTERIE) ? "blut_both" : "blut", BLUT, Press.ONCE, QuincyLogic.blutUnlocked(data, BlutMode.VENE));
+        add(both ? "hirenkyaku_cross" : "hirenkyaku", STEP, Press.ONCE, QuincyLogic.knowsHirenkyaku(data));
+        if (!both) {
             footing(data, now);
         }
-        add(wings ? "vollstandig" : "letzt", FORM, wings ? Press.ONCE : Press.TWICE, wings || QuincyArtsLogic.gloveMastered(data));
+        boolean wings = QuincyArtsLogic.vollUnlocked(data);
+        if (wings || data.quincy().arts().stage() != QuincyStage.UNTOUCHED) {
+            add("vollstandig", FORM, Press.ONCE, wings);
+        } else {
+            add("letzt", FORM, Press.TWICE, QuincyArtsLogic.gloveMastered(data));
+        }
         if (wings) {
-            add("letter", ART, Press.ONCE, SchriftLogic.letter(data).isPresent());
+            add(SchriftLogic.needsCross(data) ? "letter_cross" : "letter", ART, Press.ONCE, SchriftLogic.letter(data).isPresent());
         }
     }
 

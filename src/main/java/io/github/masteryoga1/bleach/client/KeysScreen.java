@@ -151,7 +151,7 @@ public final class KeysScreen extends Screen {
     /** One of them, its keys at the left and its name and words beside them. Returns where the next begins. */
     private int line(GuiGraphics graphics, KeyBook.Line line, int left, int y, int wide) {
         int x = left;
-        if (line.press() == KeyBook.Press.SNEAK) {
+        if (line.press().sneaks()) {
             x = cap(graphics, Component.translatable("screen.bleach.keys.sneak"), x, y, KEYS - CAP - 14, line.now());
             graphics.drawString(font, "+", x + 2, y + 3, GREY);
             x += 10;
@@ -162,8 +162,8 @@ public final class KeysScreen extends Screen {
         int from = left + KEYS, room = wide - KEYS;
         Component name = line.title();
         PageLook.fitted(graphics, font, name, from, y, room, line.now() ? WHITE : GREY);
-        if (line.press() == KeyBook.Press.HOLD || line.press() == KeyBook.Press.TWICE) {
-            Component how = Component.translatable("screen.bleach.keys." + (line.press() == KeyBook.Press.HOLD ? "hold" : "twice"));
+        if (line.press().holds() || line.press() == KeyBook.Press.TWICE) {
+            Component how = Component.translatable("screen.bleach.keys." + (line.press().holds() ? "hold" : "twice"));
             if (font.width(name) + 6 + font.width(how) <= room) {
                 graphics.drawString(font, how, from + font.width(name) + 6, y, line.now() ? GOLD : DARK);
             }

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.guide.KeyBook;
+import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import java.util.HashSet;
@@ -58,6 +59,18 @@ public final class KeyTests {
         says(helper, souls.get("a Quincy"), Map.of("bow", true, "hirenkyaku", true, "letzt", false));
         says(helper, souls.get("one with Quincy blood asleep"), Map.of("bow", false, "blut", false));
         says(helper, souls.get("a Plus"), Map.of("gnaw", true));
+        helper.succeed();
+    }
+
+    /** In a gigai every art sleeps, which is not the same as still to come, and the key that lets the soul out is there. */
+    @GameTest(template = "empty")
+    public static void inAGigaiTheKeysSleep(GameTestHelper helper) {
+        for (SoulData soul : List.of(ShinigamiTests.soul(SoulState.SHINIGAMI, 700.0F), GuideTests.souls().get("a Quincy"))) {
+            soul.setBody(BodyRecord.WORN);
+            List<KeyBook.Line> lines = KeyBook.page(soul, helper.getLevel().getGameTime());
+            helper.assertTrue(lines.stream().filter(KeyBook.Line::now).map(KeyBook.Line::id).toList().equals(List.of("page", "gigai")), "in a gigai can do " + lines);
+            helper.assertTrue(lines.stream().noneMatch(line -> line.stand() == KeyBook.Stand.LATER), "in a gigai has yet to get " + lines);
+        }
         helper.succeed();
     }
 
