@@ -1257,7 +1257,7 @@ public final class ClientSmokeTest {
                 command(minecraft, "advancement grant @s only bleach:grand_fisher");
             }
             case 224 -> {
-                expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.funButton() != null, "the soul screen offered no page of fun things");
+                expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.funButton() != null && !stats.next().isEmpty(), "the soul screen offered no page of fun things, or never said what is next");
                 if (minecraft.screen instanceof SoulStatsScreen stats && stats.funButton() != null) {
                     stats.funButton().onPress();
                 }

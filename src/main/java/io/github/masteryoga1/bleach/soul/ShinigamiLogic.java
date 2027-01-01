@@ -63,42 +63,6 @@ public final class ShinigamiLogic {
         return now < data.shinigami().powerLentUntil();
     }
 
-    /**
-     * The last part of the {@code screen.bleach.soul.next.*} key that says what this soul can do next.
-     * A Shinigami, Substitute or student whose Asauchi bond is full hears {@code .bonded} (sit in
-     * Jinzen); a Shinigami or Substitute who knows the name hears {@code .named} (release it). A
-     * Quincy who has passed on and whom the Academy will not take hears {@code quincy.rukongai}. A
-     * Hollow hears {@code hollow} until it has devoured a soul, and {@code hollow.fed} after. A soul with
-     * Shinigami power and a Hollow rooted in it hears about that Hollow instead, until it is beaten, and
-     * then about its mask, until it first wears it (see {@link VisoredLogic#nextStepKey}).
-     */
-    public static String nextStepKey(SoulData data, long now) {
-        if (isPowerLent(data, now)) {
-            return "lent";
-        }
-        String visored = VisoredLogic.nextStepKey(data, now);
-        if (visored != null) {
-            return visored;
-        }
-        return switch (data.state()) {
-            case HUMAN -> isSubstitute(data) ? "substitute" + bondStep(data.zanpakuto()) : QuincyLogic.nextStepKey(data, now);
-            case RUKONGAI -> !data.shinigami().enrolled()
-                    ? (QuincyLogic.blocksShinigamiPower(data) ? "quincy.rukongai" : "rukongai")
-                    : data.zanpakuto().isFull() && !data.zanpakuto().named() ? "student.bonded" : "student";
-            case SHINIGAMI -> "shinigami" + bondStep(data.zanpakuto());
-            case HOLLOW -> HollowPlayerLogic.nextStepKey(data);
-            default -> data.state().getSerializedName();
-        };
-    }
-
-    /** {@code .named} once the name is known, {@code .bonded} once the bond is full, and nothing before. */
-    private static String bondStep(ZanpakutoBond bond) {
-        if (bond.named()) {
-            return ".named";
-        }
-        return bond.isFull() ? ".bonded" : "";
-    }
-
     /** The {@code message.bleach.direction.*} key for the compass point from here towards {@code dx, dz}. */
     public static String compassKey(double dx, double dz) {
         // North is towards negative Z, east towards positive X.

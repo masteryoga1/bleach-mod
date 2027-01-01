@@ -414,35 +414,6 @@ public final class VisoredTests {
         helper.assertFalse(VisoredLogic.duelReady(data, readyAt - 1L), "the Hollow was ready a tick early");
         helper.assertTrue(VisoredLogic.duelReady(data, readyAt), "the Hollow was not ready after 20 minutes");
 
-        // The soul screen: the Hollow's lines while it waits, the mask's once it is beaten, and the usual ones otherwise.
-        helper.assertTrue("hollowfied".equals(ShinigamiLogic.nextStepKey(data, now)),
-                "the stirring Hollow's next step is " + ShinigamiLogic.nextStepKey(data, now));
-        helper.assertTrue("hollowfied.ready".equals(ShinigamiLogic.nextStepKey(data, readyAt)),
-                "the ready Hollow's next step is " + ShinigamiLogic.nextStepKey(data, readyAt));
-        VisoredLogic.setRecord(data, rooted.withLosses(1));
-        helper.assertTrue("hollowfied.waiting".equals(ShinigamiLogic.nextStepKey(data, now)),
-                "the resting Hollow's next step is " + ShinigamiLogic.nextStepKey(data, now));
-        VisoredLogic.setRecord(data, rooted);
-        long lentUntil = data.shinigami().powerLentUntil();
-        data.setShinigami(data.shinigami().withPowerLentUntil(now + 1_000L));
-        helper.assertTrue("lent".equals(ShinigamiLogic.nextStepKey(data, now)),
-                "a lender's next step is " + ShinigamiLogic.nextStepKey(data, now));
-        data.setShinigami(data.shinigami().withPowerLentUntil(lentUntil));
-        withConfig(BleachConfig.VISORED_ENABLED, false, () -> helper.assertTrue(
-                "shinigami.named".equals(ShinigamiLogic.nextStepKey(data, now)),
-                "with the path off the next step is " + ShinigamiLogic.nextStepKey(data, now)));
-        VisoredLogic.setRecord(data, rooted.withSubduedAt(now));
-        helper.assertTrue("visored".equals(ShinigamiLogic.nextStepKey(data, now)),
-                "a Visored who has never worn its mask hears " + ShinigamiLogic.nextStepKey(data, now));
-        VisoredLogic.setRecord(data, rooted.withSubduedAt(now).withMaskChangedAt(now));
-        helper.assertTrue("shinigami.named".equals(ShinigamiLogic.nextStepKey(data, now)),
-                "a Visored's next step is " + ShinigamiLogic.nextStepKey(data, now));
-        VisoredLogic.setRecord(data, rooted);
-        data.setState(SoulState.HOLLOW);
-        helper.assertTrue("hollow".equals(ShinigamiLogic.nextStepKey(data, now)),
-                "a Hollow with a rooted record hears " + ShinigamiLogic.nextStepKey(data, now));
-        data.setState(SoulState.SHINIGAMI);
-
         // The voice: once every 5 minutes on the soul's own tick, the ready line once it can be faced.
         UUID id = player.getUUID();
         long first = voiceTick(id, now);
@@ -460,6 +431,7 @@ public final class VisoredTests {
         VisoredLogic.setRecord(data, ShinigamiProgress.Visored.NONE);
         helper.assertTrue(VisoredLogic.voiceKey(data, id, first) == null, "a soul with no Hollow heard one");
         VisoredLogic.setRecord(data, rooted);
+        long lentUntil = data.shinigami().powerLentUntil();
         data.setShinigami(data.shinigami().withPowerLentUntil(first + 1L));
         helper.assertTrue(VisoredLogic.voiceKey(data, id, first) == null, "the Hollow spoke while the power was lent");
         data.setShinigami(data.shinigami().withPowerLentUntil(lentUntil));
@@ -894,22 +866,9 @@ public final class VisoredTests {
             HollowPlayerTests.assertClose(helper, creativeData.reiryoku(), 0.0, "a creative Visored's reiryoku");
             assertStart(helper, substitute, now, false, VisoredEvents.MaskStart.PUT_ON, "a Visored Substitute");
 
-            // The soul screen tells a new Visored how to call the mask, until it first has.
-            helper.assertTrue("visored".equals(ShinigamiLogic.nextStepKey(freshData, now)),
-                    "a new Visored's next step is " + ShinigamiLogic.nextStepKey(freshData, now));
-            long freshLent = freshData.shinigami().powerLentUntil();
-            freshData.setShinigami(freshData.shinigami().withPowerLentUntil(now + 1_000L));
-            helper.assertTrue("lent".equals(ShinigamiLogic.nextStepKey(freshData, now)),
-                    "a lending Visored's next step is " + ShinigamiLogic.nextStepKey(freshData, now));
-            freshData.setShinigami(freshData.shinigami().withPowerLentUntil(freshLent));
-            withConfig(BleachConfig.VISORED_ENABLED, false, () -> helper.assertTrue(
-                    "shinigami.named".equals(ShinigamiLogic.nextStepKey(freshData, now)),
-                    "with the path off a new Visored's next step is " + ShinigamiLogic.nextStepKey(freshData, now)));
             assertStart(helper, fresh, now, false, VisoredEvents.MaskStart.PUT_ON, "a new Visored");
             VisoredEvents.onMaskKey(fresh, freshData, now);
             helper.assertFalse(VisoredLogic.isMasked(freshData), "the Hollow Mask key did not take the mask off");
-            helper.assertTrue("shinigami.named".equals(ShinigamiLogic.nextStepKey(freshData, now)),
-                    "a Visored who has worn its mask hears " + ShinigamiLogic.nextStepKey(freshData, now));
         } finally {
             if (host.isPassenger()) {
                 host.stopRiding();

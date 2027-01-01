@@ -1,23 +1,23 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
-import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarRank;
+import io.github.masteryoga1.bleach.soul.AspectLogic;
 import io.github.masteryoga1.bleach.soul.BaitRecord;
 import io.github.masteryoga1.bleach.soul.BankaiLogic;
 import io.github.masteryoga1.bleach.soul.BankaiMastery;
-import io.github.masteryoga1.bleach.soul.DevourLogic;
-import io.github.masteryoga1.bleach.soul.FullbringLogic;
+import io.github.masteryoga1.bleach.soul.EmperorsCup;
 import io.github.masteryoga1.bleach.soul.FullHollow;
-import io.github.masteryoga1.bleach.soul.MaskLesson;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
-import io.github.masteryoga1.bleach.soul.GranReyCero;
 import io.github.masteryoga1.bleach.soul.Hierro;
 import io.github.masteryoga1.bleach.soul.HollowCrown;
 import io.github.masteryoga1.bleach.soul.HollowGifts;
@@ -27,11 +27,11 @@ import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.HuntRecord;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
+import io.github.masteryoga1.bleach.soul.MaskLesson;
 import io.github.masteryoga1.bleach.soul.MenosEvolution;
 import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.Pounce;
 import io.github.masteryoga1.bleach.soul.PowerPath;
-import io.github.masteryoga1.bleach.soul.EmperorsCup;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyForms;
@@ -40,8 +40,8 @@ import io.github.masteryoga1.bleach.soul.QuincyProgress;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
 import io.github.masteryoga1.bleach.soul.QuincyTeaching;
 import io.github.masteryoga1.bleach.soul.Regrowth;
-import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SanreiProgress;
+import io.github.masteryoga1.bleach.soul.SchriftLogic;
 import io.github.masteryoga1.bleach.soul.SegundaEtapa;
 import io.github.masteryoga1.bleach.soul.ShareLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -56,8 +56,6 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.soul.ZanpakutoLogic;
-import io.github.masteryoga1.bleach.world.AcademyLocator;
-import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,14 +64,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 
 /**
  * The soul screen: state, the body a living soul has left, a member's division, seat and order, reiryoku, a Plus's Chain of Fate or a Hollow's soul hunger,
@@ -89,15 +85,10 @@ import net.minecraft.world.level.Level;
  */
 public final class SoulStatsScreen extends Screen {
     private static final int PANEL_WIDTH = 260;
-    /** Where the title sits in the full and compact layouts, and in the tight one. */
-    private static final int TOP = 16, TIGHT_TOP = 6;
-    private static final int LINE = 12;
-    /** The rows' spacing on a screen too short for the full layout, which also drops the gaps between sections. */
-    private static final int COMPACT_LINE = 10;
-    /** The rows' spacing, a line of text each, when even the compact rows would reach the Done button. */
-    private static final int TIGHT_LINE = 9;
-    /** The space between sections in the full layout. */
-    private static final int GAP = 6;
+    /** Where the title sits on a full page, just below the page's upper edge. */
+    private static final int TIGHT_TOP = 6;
+    /** From the widest to the closest, where the title sits, how far the rows are apart, and how much more the sections are. */
+    private static final int[][] SPACINGS = {{16, 12, 6}, {16, 11, 5}, {13, 10, 5}, {10, 10, 2}, {TIGHT_TOP, 10, 0}, {TIGHT_TOP, 9, 1}, {TIGHT_TOP, 9, 0}};
     /** How far above the bottom the Done button's top edge is. */
     private static final int DONE_TOP = 28;
     /** The space between the buttons along the bottom. */
@@ -112,6 +103,8 @@ public final class SoulStatsScreen extends Screen {
     private static final int LETZT = 0xFFC890;
     private static final int VOLLSTANDIG = 0xFFD86A;
     private static final float TICKS_PER_SECOND = 20.0F;
+    /** How often it asks what is next, in ticks, and how many steps it shows: one of the soul's path and one of the world. */
+    private static final int ASK_TICKS = 40, STEPS = 2;
     private static final int XP_FILL = 0xFF6FBF4F;
     /** The guide's button. */
     @Nullable
@@ -126,8 +119,31 @@ public final class SoulStatsScreen extends Screen {
     @Nullable
     private Button body;
 
+    /** The guide's next steps, or none before the server has said them. */
+    private List<GuideRow> next = List.of();
+    private int ticks;
+
     public SoulStatsScreen() {
         super(Component.translatable("screen.bleach.soul"));
+    }
+
+    /** What the server says the guide's page holds: here only what is next is read. */
+    public void update(List<GuideRow> rows) {
+        List<GuideRow> now = rows.stream().filter(row -> row.mark() == GuideRow.Mark.NOW).toList();
+        // Its own path's chapter is the first and the world's the last. What it is still too weak for out there waits.
+        next = now.size() < STEPS ? now : now.getLast().tooHard() ? now.subList(0, 1) : List.of(now.getFirst(), now.getLast());
+    }
+
+    /** The next steps the screen shows (the smoke test reads them). */
+    public List<GuideRow> next() {
+        return next;
+    }
+
+    @Override
+    public void tick() {
+        if (++ticks % ASK_TICKS == 0) {
+            BleachNetwork.requestGuide();
+        }
     }
 
     @Override
@@ -147,6 +163,7 @@ public final class SoulStatsScreen extends Screen {
         kido = spells ? button(Component.translatable("screen.bleach.kido"), 2, count, wide,
                 pressed -> minecraft.setScreen(new KidoScreen(this))) : null;
         button(CommonComponents.GUI_DONE, count - 1, count, wide, pressed -> onClose());
+        BleachNetwork.requestGuide();
     }
 
     /** One of the buttons along the bottom, in this place from the left. */
@@ -199,23 +216,18 @@ public final class SoulStatsScreen extends Screen {
             return;
         }
         SoulData data = player.getData(SoulAttachments.SOUL);
-        List<FormattedCharSequence> next = font.split(nextStep(player, data), PANEL_WIDTH);
-        // Everything stays above the Done button: when the rows and the next step would reach it, the rows
-        // close up; when they still would, the rows close up to a line of text each and start higher; when
-        // they still would (the most a soul shows, such as a Hollow that was a Quincy), the two section
-        // headings go; and what still does not fit of the next step is left out.
+        List<FormattedCharSequence> next = below(player, data).stream().flatMap(words -> font.split(words, PANEL_WIDTH).stream()).toList();
+        // Everything stays above the buttons: the rows stand as far apart as they can, closer the more a soul has to show, and
+        // when they would still not fit (the most a soul shows, such as a Hollow that was a Quincy), the two section headings
+        // go, and what still does not fit of the last lines is left out. Room is kept for what is next before the server says it.
         int bottom = height - DONE_TOP - 4;
-        int below = next.size() * font.lineHeight;
-        int y;
-        if (drawRows(null, player, data, TOP, LINE, GAP, true) + below <= bottom) {
-            y = drawRows(graphics, player, data, TOP, LINE, GAP, true);
-        } else if (drawRows(null, player, data, TOP, COMPACT_LINE, 0, true) + below <= bottom) {
-            y = drawRows(graphics, player, data, TOP, COMPACT_LINE, 0, true);
-        } else if (drawRows(null, player, data, TIGHT_TOP, TIGHT_LINE, 0, true) + below <= bottom) {
-            y = drawRows(graphics, player, data, TIGHT_TOP, TIGHT_LINE, 0, true);
-        } else {
-            y = drawRows(graphics, player, data, TIGHT_TOP, TIGHT_LINE, 0, false);
+        int below = Math.max(next.size(), STEPS + 1) * font.lineHeight;
+        int fit = 0;
+        while (fit < SPACINGS.length && drawRows(null, player, data, SPACINGS[fit][0], SPACINGS[fit][1], SPACINGS[fit][2], true) + below > bottom) {
+            fit++;
         }
+        int[] spacing = SPACINGS[Math.min(fit, SPACINGS.length - 1)];
+        int y = drawRows(graphics, player, data, spacing[0], spacing[1], spacing[2], fit < SPACINGS.length);
         int left = width / 2 - PANEL_WIDTH / 2;
         for (FormattedCharSequence text : next) {
             if (y + font.lineHeight > bottom) {
@@ -372,7 +384,7 @@ public final class SoulStatsScreen extends Screen {
         for (Stat stat : Stat.values()) {
             if (graphics != null) {
                 int level = data.level(stat);
-                graphics.drawString(font, stat.displayName(), left + 6, y, WHITE);
+                PageLook.fitted(graphics, font, Component.translatable("screen.bleach.soul.stat." + stat.getSerializedName()), left + 6, y, 110, WHITE);
                 graphics.drawString(font, Component.translatable("screen.bleach.soul.level", level), left + 120, y, GREY);
                 float progress = level >= maxLevel ? 1.0F : (float) data.xp(stat) / SoulData.xpToNextLevel(level);
                 int barLeft = left + 165;
@@ -440,6 +452,10 @@ public final class SoulStatsScreen extends Screen {
                 if (arrancar) {
                     text(graphics, Component.translatable("screen.bleach.soul.rank", ArrancarRank.of(data).label()),
                             left + 12, y, WHITE);
+                    y += line;
+                    // The release is the server's to know: this client sees it only in the look the server sends.
+                    boolean released = (ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_RESURRECCION) != 0;
+                    text(graphics, Component.translatable("screen.bleach.soul.hierro", Math.round(Hierro.share(data, released) * 100.0F)), left + 12, y, GREY);
                     y += line;
                     text(graphics, SegundaEtapa.screenLine(data, player.level().getGameTime()), left + 12, y, GREY);
                     y += line;
@@ -730,159 +746,42 @@ public final class SoulStatsScreen extends Screen {
     }
 
     /**
-     * What this soul can do next. In Soul Society a Plus, a soul that may enrol and a student are shown the
-     * way to the Academy, unless they are already there; a Plus in another world but the Overworld is told
-     * that its chain holds there, or in the Dangai that no Shinigami on duty comes there, and a Plus who could
-     * gnaw its own chain is told it can, with the Devour key. A Hollow is told how to feed with
-     * that key and, once it has, how many souls are within it. A Menos
-     * is told its form, the Cero key, and how far it has come towards the next form; an Adjuchas also
-     * how long it may go without a Hollow before it sinks back, wherever the server lets it, and a Gillian how
-     * to call down Negación, where the server lets it. An Adjuchas or Vasto Lorde is told it can tear off its
-     * mask, where the server lets it; an Arrancar, the name of its blade and the keys that release and seal it,
-     * the Cero key, the keys for Sonído, Bala and Pesquisa, how much of a blow from a soul as strong as it is its
-     * Hierro turns aside, released or not as it is now, and what a Gran Rey Cero costs or how much maximum
-     * reiryoku it still needs.
+     * What is under the rows: first what cannot wait, then the guide's next steps, one of the soul's own path and one of the
+     * wide world, once the server has said them, and where to read how they are done.
      */
-    private static Component nextStep(Player player, SoulData data) {
-        String key = ShinigamiLogic.nextStepKey(data, player.level().getGameTime());
-        Component devour = HollowKeys.DEVOUR.getTranslatedKeyMessage();
-        if (key.equals("hollow")) {
-            return Component.translatable("screen.bleach.soul.next.hollow", devour);
+    private List<Component> below(Player player, SoulData data) {
+        List<Component> words = new ArrayList<>();
+        Component pressing = pressing(player, data);
+        if (pressing != null) {
+            words.add(pressing);
         }
-        if (key.equals("hollow.fed")) {
-            return Component.translatable("screen.bleach.soul.next.hollow.fed", devour, data.hollow().souls(),
-                    BleachConfig.get(BleachConfig.GILLIAN_SOULS), data.hollow().risingHollows(),
-                    BleachConfig.get(BleachConfig.GILLIAN_HOLLOWS));
+        for (GuideRow row : next) {
+            Component title = row.need() > 1 ? row.title().copy().append(" (").append(Component.translatable("screen.bleach.guide.count", row.have(), row.need())).append(")") : row.title().copy();
+            words.add(Component.translatable("screen.bleach.soul.next" + (row == next.getFirst() ? "" : ".or"), title.copy().withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GOLD));
         }
-        Component menos = menosStep(key, data, devour);
-        if (menos != null) {
-            if (!ArrancarLogic.canTear(HollowTier.of(data)) || !BleachConfig.get(BleachConfig.NATURAL_ARRANCAR)) {
-                return menos;
-            }
-            return menos.copy().append(" ").append(Component.translatable("screen.bleach.soul.next.hollow.tear",
-                    ZanpakutoKeys.RELEASE.getTranslatedKeyMessage()));
+        if (!next.isEmpty()) {
+            words.add(Component.translatable("screen.bleach.soul.next.how"));
         }
-        if (key.equals("arrancar")) {
-            // The release is the server's to know: this client sees it only in the look the server sends.
-            boolean released = (ClientSouls.appearance(player).hollowLook() & HollowPlayerLogic.LOOK_RESURRECCION) != 0;
-            return Component.translatable("screen.bleach.soul.next.arrancar",
-                    ArrancarLogic.blade(player.getUUID()).displayName(), ZanpakutoKeys.RELEASE.getTranslatedKeyMessage(),
-                    ZanpakutoKeys.SEAL.getTranslatedKeyMessage(), HollowKeys.CERO.getTranslatedKeyMessage())
-                    .append(" ").append(Component.translatable("screen.bleach.soul.next.arrancar.arts",
-                            BleachClient.FLASH_STEP_KEY.getTranslatedKeyMessage(),
-                            ZanpakutoKeys.TECHNIQUE.getTranslatedKeyMessage(), devour,
-                            Math.round(Hierro.share(data, released) * 100.0F)))
-                    .append(" ").append(granReyCero(data));
-        }
-        if (!key.equals("plus")) {
-            // A soul that may enrol, or is training, is shown the way to the Academy too (see withWay).
-            Component step = Component.translatable("screen.bleach.soul.next." + key, keysOf(key));
-            // Kept to soul form, a Substitute can take no other step before it has its badge.
-            boolean strict = SoulForm.strict() && key.startsWith("substitute");
-            Component badge = strict || key.equals("substitute.named") ? SubstituteBadgeItem.whence(player, data) : null;
-            if (badge != null) {
-                return strict ? badge : step.copy().append(" ").append(badge);
-            }
-            return key.equals("rukongai") || key.startsWith("student") ? withWay(step, player) : step;
-        }
-        // The Shinigami on duty is promised only where the server sends one: in the Overworld, not in creative or spectator.
-        boolean duty = BleachConfig.get(BleachConfig.KONSO_DUTY_SHINIGAMI) && !player.isCreative() && !player.isSpectator();
-        boolean overworld = player.level().dimension() == Level.OVERWORLD;
-        Component plus;
-        // No Shinigami on duty comes to Soul Society, where the chain holds: there the Academy itself is the way.
-        if (player.level().dimension() == BleachWorlds.SOUL_SOCIETY) {
-            plus = withWay(Component.translatable("screen.bleach.soul.next.plus.academy"), player);
-        } else if (!SoulLogic.chainWearsIn(player.level().dimension())) {
-            plus = Component.translatable(
-                    duty ? "screen.bleach.soul.next.plus.holds.duty" : "screen.bleach.soul.next.plus.holds");
-        } else if (!overworld && duty) {
-            plus = Component.translatable("screen.bleach.soul.next.plus.elsewhere");
-        } else {
-            plus = Component.translatable("screen.bleach.soul.next.plus");
-        }
-        if (overworld && duty) {
-            plus = plus.copy().append(" ").append(Component.translatable("screen.bleach.soul.next.plus.duty"));
-        }
-        // Only where the server would let it gnaw: not for a Quincy, nor with Hollowfication or gnawing off.
-        if (DevourLogic.gnawRefusal(player, data) == DevourLogic.Gnaw.GNAWING) {
-            return plus.copy().append(" ").append(Component.translatable("screen.bleach.soul.next.plus.gnaw", devour));
-        }
-        return plus;
+        return words;
     }
 
-    /** The keys the words of this step name, in their order. */
-    private static Object[] keysOf(String step) {
-        return switch (step) {
-            case "shinigami.named", "substitute.named" -> new Object[] {Component.keybind("key.bleach.zanpakuto_release")};
-            case "quincy.2" -> new Object[] {Component.keybind("key.bleach.flash_step"), Component.keybind("key.bleach.blut")};
-            case "quincy.glove_mastered", "quincy.vollstandig" ->
-                    new Object[] {Component.keybind("key.bleach.quincy_form")};
-            case "visored" -> new Object[] {Component.keybind("key.bleach.visored_mask")};
-            default -> new Object[0];
-        };
-    }
-
-    /**
-     * This step, and after it the way to the Academy from the soul's block, in Soul Society only and not at the Academy
-     * itself, where "about 50 blocks away" would mislead.
-     */
-    private static Component withWay(Component step, Player player) {
-        BlockPos at = player.blockPosition();
-        if (player.level().dimension() != BleachWorlds.SOUL_SOCIETY || AcademyLocator.atAcademy(at)) {
-            return step;
-        }
-        return step.copy().append(" ").append(AcademyLocator.wayLine(at));
-    }
-
-    /**
-     * The next step of a Menos, by its step key, or null for any other key. The counts are those the server
-     * last sent, read against the server's own settings, as the HUD reads them. Each Gillian step ends with
-     * how to call down Negación, unless the server has it off for players, and each Adjuchas step with the
-     * minutes left before it sinks back, unless the server has regression off.
-     */
+    /** What a soul must know now, whatever its next step is, or null: its power lent or burning out, its soul poisoned, or its will soon to drown. */
     @Nullable
-    private static Component menosStep(String key, SoulData data, Component devour) {
-        Component cero = HollowKeys.CERO.getTranslatedKeyMessage();
-        HollowProgress.Evolution evolution = data.hollow().evolution();
-        HollowTier.Regression regression = BleachConfig.get(BleachConfig.ADJUCHAS_REGRESSION);
-        Component step = switch (key) {
-            // In soft mode each fall back into a Gillian asks for as many Hollows again.
-            case "hollow.gillian" -> Component.translatable("screen.bleach.soul.next.hollow.gillian", devour, cero,
-                    evolution.tierHollows(), BleachConfig.get(BleachConfig.ADJUCHAS_HOLLOWS)
-                            * (regression == HollowTier.Regression.SOFT ? 1L + evolution.regressions() : 1L),
-                    evolution.tierMenos(), BleachConfig.get(BleachConfig.ADJUCHAS_MENOS));
-            case "hollow.adjuchas" -> Component.translatable("screen.bleach.soul.next.hollow.adjuchas", devour, cero,
-                    evolution.tierHollows(), BleachConfig.get(BleachConfig.VASTO_HOLLOWS), evolution.tierMenos(),
-                    BleachConfig.get(BleachConfig.VASTO_ADJUCHAS));
-            case "hollow.gillian.lost", "hollow.adjuchas.stalled", "hollow.adjuchas.full" ->
-                    Component.translatable("screen.bleach.soul.next." + key, devour, cero);
-            case "hollow.vasto_lorde" -> Component.translatable("screen.bleach.soul.next.hollow.vasto_lorde", cero);
-            default -> null;
-        };
-        if (step != null && key.startsWith("hollow.gillian") && BleachConfig.get(BleachConfig.NEGACION_PLAYER_CAST)) {
-            step = step.copy().append(" ").append(Component.translatable("screen.bleach.soul.next.hollow.gillian.negacion",
-                    ZanpakutoKeys.TECHNIQUE.getTranslatedKeyMessage()));
+    private static Component pressing(Player player, SoulData data) {
+        if (ShinigamiLogic.isPowerLent(data, player.level().getGameTime())) {
+            return Component.translatable("screen.bleach.soul.next.lent");
         }
-        if (step == null || !key.startsWith("hollow.adjuchas") || regression == HollowTier.Regression.OFF) {
-            return step;
+        if (QuincyLogic.isAwakened(data) && data.quincy().poison() >= QuincyLogic.POISON_BLOCK) {
+            return Component.translatable("screen.bleach.soul.next.quincy.poisoned");
         }
-        return step.copy().append(" ").append(Component.translatable("screen.bleach.soul.next.hollow.adjuchas.clock",
-                MenosEvolution.minutesLeft(data)));
-    }
-
-    /**
-     * An Arrancar's Gran Rey Cero: how to fire it and what it costs (its blood in hearts, its reiryoku and the
-     * wait after it), or, until it holds a seat among the Espada, what a seat needs and the maximum reiryoku it
-     * has. Both read only the synced soul and the server's settings, which this client has.
-     */
-    private static Component granReyCero(SoulData data) {
-        if (GranReyCero.eligible(data)) {
-            return Component.translatable("screen.bleach.soul.next.arrancar.gran_rey_cero",
-                    HollowKeys.CERO.getTranslatedKeyMessage(), GranReyCero.bloodHearts(), Math.round(GranReyCero.cost(data)),
-                    BleachConfig.get(BleachConfig.GRAN_REY_CERO_COOLDOWN_SECONDS));
+        if (QuincyArtsLogic.inLetzt(data)) {
+            return Component.translatable("screen.bleach.soul.next.quincy.letzt_stil");
         }
-        return Component.translatable("screen.bleach.soul.next.arrancar.gran_rey_cero.locked",
-                Math.round(ArrancarRank.espadaMinMaxReiryoku()), Math.round(data.maxReiryoku()));
+        if (HollowTier.of(data) == HollowTier.ADJUCHAS && BleachConfig.get(BleachConfig.ADJUCHAS_REGRESSION) != HollowTier.Regression.OFF) {
+            return Component.translatable("screen.bleach.soul.next.hollow.adjuchas.clock", MenosEvolution.minutesLeft(data));
+        }
+        // Kept to soul form, a Substitute can take no other step before it has its badge.
+        return SoulForm.strict() && ShinigamiLogic.isSubstitute(data) ? SubstituteBadgeItem.whence(player, data) : null;
     }
 
     @Override

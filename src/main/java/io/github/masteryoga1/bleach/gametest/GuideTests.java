@@ -74,6 +74,9 @@ public final class GuideTests {
         souls.put("a Plus", ShinigamiTests.soul(SoulState.PLUS, 40.0F));
         souls.put("a Rukongai soul", ShinigamiTests.soul(SoulState.RUKONGAI, 40.0F));
         souls.put("a student", ShinigamiTests.student(40.0F));
+        SoulData passed = QuincyTests.quincy(Bloodline.ECHT, 1, 40.0F);
+        passed.setState(SoulState.RUKONGAI);
+        souls.put("a Quincy who has passed on", passed);
         souls.put("a Shinigami", ShinigamiTests.soul(SoulState.SHINIGAMI, 700.0F));
         for (int tier = 1; tier <= 4; tier++) {
             SoulData hollow = ShinigamiTests.soul(SoulState.HOLLOW, 200.0F);
@@ -270,6 +273,17 @@ public final class GuideTests {
     /** The keys of the steps on this page with one of these marks. */
     private static List<String> marked(List<GuideRow> rows, GuideRow.Mark... marks) {
         return rows.stream().filter(row -> List.of(marks).contains(row.mark())).map(row -> key(row.title())).toList();
+    }
+
+    /** The Academy does not take an awakened Quincy, so its page does not send one there. */
+    @GameTest(template = "empty")
+    public static void noQuincyIsSentToTheAcademy(GameTestHelper helper) {
+        ServerPlayer player = joined(helper);
+        player.setData(SoulAttachments.SOUL, souls().get("a Quincy who has passed on"));
+        helper.assertTrue(GuideBook.page(player).stream().noneMatch(row -> key(row.title()).equals(STEP + "student.academy")), "a Quincy is sent to the Academy");
+        player.setData(SoulAttachments.SOUL, souls().get("a Rukongai soul"));
+        helper.assertTrue(GuideBook.page(player).stream().anyMatch(row -> key(row.title()).equals(STEP + "student.academy")), "a soul of the Rukongai is not sent to the Academy");
+        helper.succeed();
     }
 
     /**

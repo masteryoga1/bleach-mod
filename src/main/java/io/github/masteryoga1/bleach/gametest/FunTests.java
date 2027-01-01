@@ -22,6 +22,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
@@ -79,6 +81,16 @@ public final class FunTests {
                 helper.assertTrue(crafting.getIngredients().stream().allMatch(need -> need.isEmpty() || need.getItems().length > 0), recipe + " needs what is not there");
             }
         }
+        helper.succeed();
+    }
+
+    /** Everything of the mod's made on a crafting table comes into the recipe book some time, so that no one needs a wiki for it. */
+    @GameTest(template = "empty")
+    public static void theRecipeBookLearnsEveryRecipe(GameTestHelper helper) {
+        Set<ResourceLocation> learnt = new HashSet<>();
+        helper.getLevel().getServer().getAdvancements().getAllAdvancements().forEach(each -> learnt.addAll(each.value().rewards().recipes()));
+        helper.getLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream().map(RecipeHolder::id).filter(id -> id.getNamespace().equals(BleachMod.MODID))
+                .forEach(id -> helper.assertTrue(learnt.contains(id), "no advancement puts " + id + " into the recipe book"));
         helper.succeed();
     }
 

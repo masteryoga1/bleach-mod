@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -17,6 +18,8 @@ import net.minecraft.network.codec.StreamCodec;
 public record GuideRow(Mark mark, Component title, Component how, List<Component> notes, int have, int need) {
     /** The most notes a step may have. */
     public static final int MAX_NOTES = 4;
+    /** The note of a step that needs more strength than the soul has. */
+    static final String WEAK = "guide.bleach.strength.weak";
     public static final StreamCodec<RegistryFriendlyByteBuf, GuideRow> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(index -> Mark.values()[Math.floorMod(index, Mark.values().length)], Mark::ordinal),
             GuideRow::mark,
@@ -32,5 +35,10 @@ public record GuideRow(Mark mark, Component title, Component how, List<Component
 
     public GuideRow {
         notes = List.copyOf(notes);
+    }
+
+    /** Whether the step is one this soul is still too weak for. */
+    public boolean tooHard() {
+        return notes.stream().anyMatch(note -> note.getContents() instanceof TranslatableContents words && words.getKey().equals(WEAK));
     }
 }

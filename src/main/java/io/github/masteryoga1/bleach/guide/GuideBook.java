@@ -148,7 +148,7 @@ public final class GuideBook {
         if (!done && step.strength() > 0) {
             notes.add(view.reiryoku() >= step.strength()
                     ? Component.translatable("guide.bleach.strength.ready", view.reiryoku()).withStyle(ChatFormatting.GREEN)
-                    : Component.translatable("guide.bleach.strength.weak", view.reiryoku(), step.strength())
+                    : Component.translatable(GuideRow.WEAK, view.reiryoku(), step.strength())
                             .withStyle(ChatFormatting.GOLD));
         }
         if (next && (step.strength() > view.reiryoku() || step.growing())) {
@@ -214,7 +214,7 @@ public final class GuideBook {
                 }
             }
             case PLUS -> chapters.add(new Chapter("plus", plus(), false));
-            case RUKONGAI -> chapters.add(new Chapter("student", student(), false));
+            case RUKONGAI -> chapters.add(new Chapter("student", QuincyLogic.blocksShinigamiPower(data) ? List.of(GuideStep.of("quincy", any -> false)) : student(), false));
             case SHINIGAMI -> chapters.add(new Chapter("shinigami", shinigami(view, false), false));
             case HOLLOW -> chapters.add(new Chapter("hollow", hollow(data), false));
             case ARRANCAR -> chapters.add(new Chapter("arrancar", arrancar(view), false));

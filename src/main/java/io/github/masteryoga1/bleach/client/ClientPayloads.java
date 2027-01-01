@@ -63,9 +63,11 @@ public final class ClientPayloads {
         }
     }
 
-    /** Gives the guide's page what it asked for, if it is still open. */
+    /** Gives the guide's page, or the soul screen for its last lines, what it asked for, if it is still open. */
     public static void guide(GuidePayload payload) {
         if (Minecraft.getInstance().screen instanceof GuideScreen screen) {
+            screen.update(payload.rows());
+        } else if (Minecraft.getInstance().screen instanceof SoulStatsScreen screen) {
             screen.update(payload.rows());
         }
     }

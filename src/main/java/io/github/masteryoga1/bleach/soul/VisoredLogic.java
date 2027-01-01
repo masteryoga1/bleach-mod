@@ -251,34 +251,6 @@ public final class VisoredLogic {
     }
 
     /**
-     * The soul screen's next step while a Hollow is rooted and not yet beaten, as the last part of a
-     * {@code screen.bleach.soul.next.*} key: {@code hollowfied} while it stirs, {@code hollowfied.waiting} while
-     * it rests after beating its host, and {@code hollowfied.ready} once it can be faced; once it is beaten,
-     * {@code visored} (the Hollow Mask key) until the first mask is worn, and {@code full_hollow} once it can be faced whole
-     * ({@link FullHollow#duelReady}). Null, so the soul hears its usual line,
-     * with the path off, with no Hollow, once the mask has been worn, and for a soul without Shinigami power: a
-     * Hollow or an Arrancar with a rooted record hears its own line, not one about Jinzen.
-     */
-    @Nullable
-    public static String nextStepKey(SoulData data, long now) {
-        if (!enabled() || !ShinigamiLogic.hasShinigamiPower(data)) {
-            return null;
-        }
-        ShinigamiProgress.Visored record = record(data);
-        if (!record.rooted()) {
-            return null;
-        }
-        if (record.subdued()) {
-            return record.maskChangedAt() == ShinigamiProgress.NEVER ? "visored"
-                    : FullHollow.duelReady(data, now) ? "full_hollow" : null;
-        }
-        if (now >= record.duelReadyAt()) {
-            return "hollowfied.ready";
-        }
-        return record.losses() > 0 ? "hollowfied.waiting" : "hollowfied";
-    }
-
-    /**
      * Puts the record's clocks back in reach of the game time, for a world whose time was changed or a save
      * copied between worlds: no wound, rooting, win or change of the mask lies in the future, no wait is longer
      * than the longest the config gives (the stirring or the rest after a fight, and the longest wait after a

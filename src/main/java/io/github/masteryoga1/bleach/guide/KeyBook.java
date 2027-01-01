@@ -210,9 +210,11 @@ public final class KeyBook {
         if (!both) {
             footing(data, now);
         }
+        add("ginto", "key.use", Press.HOLD, QuincyLogic.tier(data) >= QuincyArtsLogic.GINTO_TIER);
         boolean wings = QuincyArtsLogic.vollUnlocked(data);
         if (wings || data.quincy().arts().stage() != QuincyStage.UNTOUCHED) {
             add("vollstandig", FORM, Press.ONCE, wings);
+            add("sklaverei", FORM, Press.SNEAK, wings);
         } else {
             add("letzt", FORM, Press.TWICE, QuincyArtsLogic.gloveMastered(data));
         }

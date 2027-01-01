@@ -111,7 +111,7 @@ public final class QuincyArtsLogic {
     public static final int GRITZ_BOSS_DIVISOR = 4;
 
     /** The Gintō tier, and the tier of Heizen, the glove and Letzt Stil. */
-    private static final int GINTO_TIER = 2;
+    public static final int GINTO_TIER = 2;
     private static final int GLOVE_TIER = 3;
     /** How far behind the shooter the body's middle may be: point-blank shots still count. */
     private static final double HEART_BEHIND = -0.6;
@@ -764,25 +764,6 @@ public final class QuincyArtsLogic {
         long clamped = Math.max(0L, ticks);
         long seconds = clamped / 20L + (clamped % 20L == 0L ? 0L : 1L);
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
-    }
-
-    /**
-     * The {@code screen.bleach.soul.next.*} key past the third tier, for an awakened soul that Hollow
-     * poison is not getting to (see {@link QuincyLogic#nextStepKey}): wear the glove, train in it,
-     * tear it, spend the burning power, wait out the seal or win the power back, then train on to
-     * Vollständig.
-     */
-    public static String nextStepKey(SoulData data, long now) {
-        QuincyArts arts = arts(data);
-        return switch (arts.stage()) {
-            case UNTOUCHED -> arts.glove().worn()
-                    ? (arts.glove().mastered() ? "quincy.glove_mastered" : "quincy.glove")
-                    : "quincy." + QuincyLogic.tier(data);
-            case LETZT_STIL -> "quincy.letzt_stil";
-            case SEALED -> !sealedWaitOver(data, now) ? "quincy.sealed"
-                    : waitsForArrow() ? "quincy.sealed_ready_arrow" : "quincy.sealed_ready";
-            case RESTORED -> vollUnlocked(data) ? "quincy.vollstandig" : "quincy.restored";
-        };
     }
 
     /**
