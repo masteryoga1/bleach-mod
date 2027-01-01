@@ -401,6 +401,11 @@ public final class ModSounds {
             KUSHANADA_WINDS = variable("entity.kushanada.winds"), KUSHANADA_STOMP = variable("entity.kushanada.stomp"),
             KUSHANADA_BITE = variable("entity.kushanada.bite");
 
+    /** The festival: a rocket on its way up, one bursting, its last stars; a drum's skin and its rim; and the band, which plays eight seconds at a time. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIREWORK_RISE = variable("festival.rise"), FIREWORK_BOOM = variable("festival.boom"),
+            FIREWORK_CRACKLE = variable("festival.crackle"), FESTIVAL_DON = variable("festival.don"), FESTIVAL_KA = variable("festival.ka"),
+            FESTIVAL_MUSIC = variable("festival.music");
+
     private static DeferredHolder<SoundEvent, SoundEvent> variable(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(BleachMod.id(name)));
     }

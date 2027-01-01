@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Cover;
+import io.github.masteryoga1.bleach.festival.Firework;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.trophy.WonBy;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
@@ -66,6 +67,10 @@ public final class ModComponents {
     /** On a dish: it was stirred well, and is extra yummy. Saved, and sent to clients. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> YUMMY =
             COMPONENTS.registerComponentType("yummy", builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
+    /** What a festival's rocket bursts into. Saved, and sent to clients. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Firework>> FIREWORK =
+            COMPONENTS.registerComponentType("firework", builder -> builder.persistent(Firework.CODEC).networkSynchronized(Firework.STREAM_CODEC));
 
     private ModComponents() {
     }

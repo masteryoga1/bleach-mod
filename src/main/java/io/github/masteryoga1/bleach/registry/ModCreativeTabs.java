@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
+import io.github.masteryoga1.bleach.festival.Firework;
+import io.github.masteryoga1.bleach.item.FireworkShellItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -35,14 +37,18 @@ public final class ModCreativeTabs {
     }
 
     /**
-     * Lists every item this mod registers, in registration order, with the division banner once for each division in
-     * order. It reads only the item registry and writes only to the output it is given.
+     * Lists every item this mod registers, in registration order, with the division banner once for each division and
+     * the firework once for each kind, in order. It reads only the item registry and writes only to the output it is given.
      */
     public static void fill(CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output) {
         for (DeferredHolder<Item, ? extends Item> item : ModItems.ITEMS.getEntries()) {
             if (item.get() == ModItems.DIVISION_BANNER.get()) {
                 for (DivisionBannerBlock.Division division : DivisionBannerBlock.Division.values()) {
                     output.accept(DivisionBannerBlock.stack(division));
+                }
+            } else if (item.get() == ModItems.FIREWORK_SHELL.get()) {
+                for (Firework kind : Firework.values()) {
+                    output.accept(FireworkShellItem.of(kind, 1));
                 }
             } else {
                 output.accept(item.get());

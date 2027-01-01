@@ -10,6 +10,7 @@
     "bleach:arcade_machine",
     "bleach:closet",
     "bleach:fridge",
+    "bleach:firework_tube",
     "bleach:counter"
   ]
 }
