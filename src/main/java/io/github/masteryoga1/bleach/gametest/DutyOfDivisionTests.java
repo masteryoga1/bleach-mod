@@ -347,7 +347,7 @@ public final class DutyOfDivisionTests {
         officer.discard();
         helper.assertTrue(unschooled.level(Stat.HOHO) == 1, "word carried left the weakest art as it was");
 
-        Player healer = KidoTests.caster(helper, GameType.SURVIVAL, KidoTests.shinigami(600.0F, KidoHeal.SELF_LEVEL));
+        Player healer = KidoTests.caster(helper, GameType.SURVIVAL, KidoTests.shinigami(600.0F, 40));
         healer.setPos(helper.absoluteVec(new Vec3(0.5, 1.0, 0.5)));
         Player patient = member(helper, Division.SIXTH, new ArrayList<>());
         giveDuty(helper, healer, Division.FOURTH);

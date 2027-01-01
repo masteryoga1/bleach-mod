@@ -89,8 +89,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * strength and breaks under a bigger one ({@link KidoWard}). A Bakudō of {@link KidoSpell.Shape#WALL} raises a Dankū
  * before the caster, an entity that stops what is shot at it ({@link DankuWall}). A Kaidō of
  * {@link KidoSpell.Shape#HEAL} is channelled while the key is held, a pulse a second, on the first creature in reach or
- * from Kidō 40 on the healer itself ({@link KidoHeal}). A spell's trace, sound and particles are seen and heard only by
- * those who see spirits; what it does to a creature anyone can see.
+ * from a Kidō level (40 by default) on the healer itself ({@link KidoHeal}). A spell's trace, sound and particles are
+ * seen and heard only by those who see spirits; what it does to a creature anyone can see.
  * Creative pays nothing, waits for nothing, never misfires and trains nothing. One art at a time: no Kidō while a
  * Getsuga Tenshō or a Cero gathers, and one that begins to gather breaks a chant, a gather or a heal.
  *

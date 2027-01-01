@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.LeftBody;
@@ -28,21 +29,14 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Kaidō, channelled on the Kidō key: while it is held, a pulse a second heals the patient chosen at the press, its
- * reiryoku first if it is below half, then its body by Kubo's four tiers, or from Kidō 40 the healer's own wounds. Each
- * pulse that does something is paid, trains Kidō and rests the healer's own reiryoku for a second. The channel is a
- * transient in the soul; everything takes a Player, so game tests can use mock players.
+ * reiryoku first if it is below a share of its maximum, then its body by Kubo's four tiers, or from a Kidō level the
+ * healer's own wounds; the numbers are settings ([kido.kaido]). Each pulse that does something is paid, trains Kidō
+ * and rests the healer's own reiryoku for a second. The channel is a transient in the soul; everything takes a Player,
+ * so game tests can use mock players.
  */
 public final class KidoHeal {
     /** Ticks between pulses: one a second. */
     public static final int PULSE_TICKS = 20;
-    /** The Kidō level from which a healer with no one in reach heals its own wounds. */
-    public static final int SELF_LEVEL = 40;
-    /** The share of the tier's healing a healer gives its own wounds. */
-    public static final float SELF_SHARE = 0.5F;
-    /** Below this share of its maximum, a patient's reiryoku is refilled before its body is healed. */
-    public static final float REFILL_BELOW = 0.5F;
-    /** How many times a pulse's cost a refill gives, at the patient's own rate of regeneration. */
-    public static final float REFILL_FACTOR = 2.0F;
     /** How much further than the spell's reach a patient may stand once chosen, in blocks. */
     public static final double REACH_SLACK = 0.5;
     /** What the healer reads as it begins on another: the spell's title. */
@@ -61,6 +55,11 @@ public final class KidoHeal {
     private static final float PULSE_VOLUME = 0.5F;
 
     private KidoHeal() {
+    }
+
+    /** The Kidō level from which a healer with no one in reach heals its own wounds: the setting's. */
+    public static int selfLevel() {
+        return BleachConfig.get(BleachConfig.KAIDO_SELF_LEVEL);
     }
 
     /**
@@ -267,30 +266,32 @@ public final class KidoHeal {
     }
 
     /**
-     * The reiryoku a pulse of this cost gives this patient: none without a soul, at half its maximum or more, or for a
-     * player whose own reiryoku may not refill now; else twice the cost at its own rate of regeneration, never above
-     * the normal rate. Changes nothing.
+     * The reiryoku a pulse of this cost gives this patient: none without a soul, at the refill_below share of its
+     * maximum or more, or for a player whose own reiryoku may not refill now; else refill_factor times the cost, less
+     * where its own regeneration is slowed and never more for a bonus. Changes nothing.
      */
     public static float refillFor(LivingEntity patient, float cost, long now) {
         if (!SoulLogic.hasSoul(patient)) {
             return 0.0F;
         }
         SoulData soul = SoulLogic.get(patient);
-        if (soul.reiryoku() >= REFILL_BELOW * soul.maxReiryoku()
+        if (soul.reiryoku() >= BleachConfig.get(BleachConfig.KAIDO_REFILL_BELOW) * soul.maxReiryoku()
                 || patient instanceof Player player && !SoulEvents.mayRegenerate(player, soul, now)) {
             return 0.0F;
         }
         // No faster than its own regeneration: lent power, Hollow poison and hunger slow it; a garb's bonus does not.
-        return (float) (REFILL_FACTOR * cost * Math.min(1.0, ShinigamiLogic.regenMultiplier(patient, soul, now)));
+        return (float) (BleachConfig.get(BleachConfig.KAIDO_REFILL_FACTOR) * cost
+                * Math.min(1.0, ShinigamiLogic.regenMultiplier(patient, soul, now)));
     }
 
     /**
-     * The health a pulse of this tier heals a body at this health of this maximum: its rate (half for oneself), never
-     * past the tier's share of the maximum, and 0 there or above.
+     * The health a pulse of this tier heals a body at this health of this maximum: its rate (the self_share of it for
+     * oneself), never past the tier's share of the maximum, and 0 there or above.
      */
     public static float healFor(Tier tier, boolean self, float health, float maxHealth) {
         float room = tier.upTo() * maxHealth - health;
-        return room <= 0.0F ? 0.0F : Math.min(tier.perSecond() * (self ? SELF_SHARE : 1.0F), room);
+        float share = self ? (float) BleachConfig.get(BleachConfig.KAIDO_SELF_SHARE) : 1.0F;
+        return room <= 0.0F ? 0.0F : Math.min(tier.perSecond() * share, room);
     }
 
     /** The highest tier reached at this Kidō level, and {@link Tier#STOP_BLEEDING} below every other. */
@@ -338,9 +339,9 @@ public final class KidoHeal {
                 && healer.hasLineOfSight(patient);
     }
 
-    /** Whether this healer may heal itself: from {@link #SELF_LEVEL}, and not while it fights its Hollow. */
+    /** Whether this healer may heal itself: from {@link #selfLevel}, and not while it fights its Hollow. */
     private static boolean maySelfHeal(Player healer, SoulData data) {
-        return data.level(Stat.KIDO) >= SELF_LEVEL && !VisoredEvents.isDuelling(healer);
+        return data.level(Stat.KIDO) >= selfLevel() && !VisoredEvents.isDuelling(healer);
     }
 
     /** The heal this soul is channelling, or null. Server only (the field is transient). */

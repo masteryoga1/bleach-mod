@@ -314,7 +314,10 @@ public final class KidoScreen extends Screen {
                 Component.translatable("screen.bleach.kido.task.done", great.done(), lesson.count()));
     }
 
-    /** Kaidō's lines: its cost and reach, what this soul's tier heals and lifts, the next tier, and the self-heal. */
+    /**
+     * Kaidō's lines: its cost and reach, what this soul's tier heals and lifts, the next tier, the self-heal and the
+     * refill, by the settings.
+     */
     private static void healLines(List<Component> lines, View view, KidoSpell spell, int kido) {
         KidoHeal.Tier tier = KidoHeal.tier(kido);
         lines.add(Component.translatable("screen.bleach.kido.heal.cost", Math.round(KidoLogic.cost(spell, view.data())),
@@ -331,9 +334,15 @@ public final class KidoScreen extends Screen {
                 break;
             }
         }
-        lines.add(kido >= KidoHeal.SELF_LEVEL ? Component.translatable("screen.bleach.kido.heal.self")
-                : Component.translatable("screen.bleach.kido.heal.self.later", KidoHeal.SELF_LEVEL));
-        lines.add(Component.translatable("screen.bleach.kido.heal.reiryoku"));
+        int selfLevel = KidoHeal.selfLevel();
+        long selfShare = Math.round(BleachConfig.get(BleachConfig.KAIDO_SELF_SHARE) * 100);
+        lines.add(kido >= selfLevel ? Component.translatable("screen.bleach.kido.heal.self", selfShare)
+                : Component.translatable("screen.bleach.kido.heal.self.later", selfLevel, selfShare));
+        double refillBelow = BleachConfig.get(BleachConfig.KAIDO_REFILL_BELOW);
+        // Either set to 0 refills nothing, and the line would not be true.
+        if (refillBelow > 0.0 && BleachConfig.get(BleachConfig.KAIDO_REFILL_FACTOR) > 0.0) {
+            lines.add(Component.translatable("screen.bleach.kido.heal.reiryoku", Math.round(refillBelow * 100)));
+        }
     }
 
     /** What the spell does, by its shape, at this soul's full-share strength; null for a heal or no shape. */
