@@ -1070,6 +1070,21 @@ wtoooooot.zz..
 ....zz.....zz.
 .zzzzzzzzzzzz.
 ..zz..zzzz...."""),
+    "fish_all": ("deed", "", """
+...y..y..y....
+...yy.y.yy....
+...yyyyyyy....
+....bbbbb.....
+..bbcccccbb..b
+.bccccccccbbcb
+.bckccccbcccb.
+bcccccccbcccb.
+bwwwccccbccbcb
+.bwwwwwccbb.cb
+..bbwwwwbb...b
+....bbbb......
+.cc..cc..cc..c
+cc.cc..cc..cc."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

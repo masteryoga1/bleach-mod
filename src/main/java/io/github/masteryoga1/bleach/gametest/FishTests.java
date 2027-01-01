@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.SpiritFloat;
 import io.github.masteryoga1.bleach.entity.SpiritFloat.Mood;
 import io.github.masteryoga1.bleach.fish.FishLand;
 import io.github.masteryoga1.bleach.fish.FishLand.Bed;
+import io.github.masteryoga1.bleach.fish.FishPage;
 import io.github.masteryoga1.bleach.fish.FishRecord;
 import io.github.masteryoga1.bleach.fish.Fishing;
 import io.github.masteryoga1.bleach.fish.SpiritFish;
@@ -23,9 +24,12 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.gen.PondFeature;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -332,6 +336,21 @@ public final class FishTests {
             }
         }
         helper.assertTrue(room >= Rank.KING.room() && water > 50 && level.isEmptyBlock(middle.east()), "it has room for " + room + ", and " + water + " blocks of water");
+        helper.succeed();
+    }
+
+    /** The book comes over the wire as it is, with what was caught and where the reader stands. */
+    @GameTest(template = "field")
+    public static void theBookTellsWhatWasCaught(GameTestHelper helper) {
+        ServerPlayer player = fisher(helper);
+        Fishing.note(player, SpiritFish.PAPER_FISH, 20);
+        Fishing.note(player, SpiritFish.PAPER_FISH, 11);
+        FishPage.Board board = FishPage.of(player);
+        ByteBuf wire = Unpooled.buffer();
+        FishPage.Board.STREAM_CODEC.encode(wire, board);
+        FishPage.Board come = FishPage.Board.STREAM_CODEC.decode(wire);
+        helper.assertTrue(come.equals(board) && wire.readableBytes() == 0 && come.kinds() == 1, "it comes as " + come);
+        helper.assertTrue(come.of(SpiritFish.PAPER_FISH).equals(new FishPage.Seen(2, 20, true)) && come.of(SpiritFish.BONE_FISH).count() == 0 && come.here().equals(Optional.of(FishLand.WILD)), "it says " + come);
         helper.succeed();
     }
 

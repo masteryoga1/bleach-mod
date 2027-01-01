@@ -2,7 +2,7 @@
   "parent": "bleach:fish_king",
   "display": {
     "icon": {
-      "id": "bleach:lava_dragon"
+      "id": "bleach:trophy_fish_all"
     },
     "title": {
       "translate": "advancements.bleach.fish_all.title"

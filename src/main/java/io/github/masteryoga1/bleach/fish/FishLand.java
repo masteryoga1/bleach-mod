@@ -65,21 +65,32 @@ public enum FishLand {
         return Arrays.stream(SpiritFish.values()).filter(fish -> fish.land() == this).toList();
     }
 
+    /** The same in a word or two, for a page. */
+    public MutableComponent brief() {
+        return Component.translatable("fish.bleach.land." + key() + ".brief");
+    }
+
     /** The land whose fish swim in this, here; null where there are none. */
     @Nullable
     public static FishLand at(ServerLevel level, BlockPos pos, Bed bed) {
-        FishLand land = null;
+        FishLand land = here(level, pos);
+        return land != null && land.bed == bed ? land : null;
+    }
+
+    /** The land whose fish live about here, in whatever they swim in; null where there are none. */
+    @Nullable
+    public static FishLand here(ServerLevel level, BlockPos pos) {
         if (level.dimension() == Level.OVERWORLD) {
             BlockPos corner = KarakuraTown.corner(level);
-            land = corner != null && KarakuraPlan.out(pos.getX() - corner.getX(), pos.getZ() - corner.getZ()) <= KarakuraPlan.MARGIN ? TOWN : WILD;
+            return corner != null && KarakuraPlan.out(pos.getX() - corner.getX(), pos.getZ() - corner.getZ()) <= KarakuraPlan.MARGIN ? TOWN : WILD;
         } else if (is(level, BleachWorlds.SOUL_SOCIETY)) {
-            land = SOCIETY;
+            return SOCIETY;
         } else if (is(level, BleachWorlds.HUECO_MUNDO)) {
-            land = SANDS;
+            return SANDS;
         } else if (level.dimension() == Level.NETHER || is(level, BleachWorlds.HELL)) {
-            land = HELL;
+            return HELL;
         }
-        return land != null && land.bed == bed ? land : null;
+        return null;
     }
 
     private static boolean is(ServerLevel level, ResourceKey<Level> world) {

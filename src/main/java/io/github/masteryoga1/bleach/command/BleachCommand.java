@@ -372,6 +372,7 @@ public final class BleachCommand {
         MissionsCommand.register(event.getDispatcher());
         PetsCommand.register(event.getDispatcher());
         RidesCommand.register(event.getDispatcher());
+        FishCommand.register(event.getDispatcher());
         ArenaCommand.register(event.getDispatcher());
         RaceCommand.register(event.getDispatcher());
         TreasureCommand.register(event.getDispatcher());

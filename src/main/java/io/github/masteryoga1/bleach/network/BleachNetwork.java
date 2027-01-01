@@ -6,6 +6,8 @@ import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
+import io.github.masteryoga1.bleach.fish.FishPage;
+import io.github.masteryoga1.bleach.fish.SpiritFish;
 import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.FunBook;
@@ -119,7 +121,7 @@ public final class BleachNetwork {
      * 82: to join somebody in one.
      * 83: which of the passers-by dance along.
      */
-    private static final String VERSION = "85";
+    private static final String VERSION = "86";
 
     private BleachNetwork() {
     }
@@ -163,6 +165,9 @@ public final class BleachNetwork {
                 .playToServer(PetActPayload.TYPE, PetActPayload.STREAM_CODEC, PetActPayload::handle)
                 .playToServer(RideActPayload.TYPE, RideActPayload.STREAM_CODEC, RideActPayload::handle)
                 .playToClient(RidePagePayload.TYPE, RidePagePayload.STREAM_CODEC, RidePagePayload::handle)
+                .playToServer(FishLookPayload.TYPE, FishLookPayload.STREAM_CODEC, FishLookPayload::handle)
+                .playToClient(FishPagePayload.TYPE, FishPagePayload.STREAM_CODEC, FishPagePayload::handle)
+                .playToClient(NewFishPayload.TYPE, NewFishPayload.STREAM_CODEC, NewFishPayload::handle)
                 .playToServer(RideKeyPayload.TYPE, RideKeyPayload.STREAM_CODEC, RideKeyPayload::handle)
                 .playToClient(PetPagePayload.TYPE, PetPagePayload.STREAM_CODEC, PetPagePayload::handle)
                 .playToServer(ArenaActPayload.TYPE, ArenaActPayload.STREAM_CODEC, ArenaActPayload::handle)
@@ -391,6 +396,21 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the page of the animals to ride, and about which. */
     public static void requestRideAct(RidePage.Act act, RideKind about, String name) {
         PacketDistributor.sendToServer(new RideActPayload(act, about, name));
+    }
+
+    /** Sends a player its fish book as it stands, and opens it there if it is to. */
+    public static void sendFish(ServerPlayer player, FishPage.Board board, boolean opens) {
+        PacketDistributor.sendToPlayer(player, new FishPagePayload(board, opens));
+    }
+
+    /** Shows a player the first of a kind it has caught. */
+    public static void sendNewFish(ServerPlayer player, SpiritFish fish) {
+        PacketDistributor.sendToPlayer(player, new NewFishPayload(fish));
+    }
+
+    /** Asks the server for the fish book. */
+    public static void requestFish() {
+        PacketDistributor.sendToServer(new FishLookPayload());
     }
 
     /** Tells the server what was pressed on the Little Friends page, and about which. */
