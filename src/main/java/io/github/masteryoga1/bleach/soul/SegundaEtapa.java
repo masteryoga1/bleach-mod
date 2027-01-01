@@ -224,7 +224,7 @@ public final class SegundaEtapa {
         player.heal(player.getMaxHealth() - before);
         ShikaiEvents.speak(player, Component.translatable("speech.bleach.segunda"));
         player.displayClientMessage(Component.translatable(Result.CALLED.messageKey()).withStyle(ChatFormatting.GREEN), true);
-        int colour = ArrancarLogic.blade(player.getUUID()).colour();
+        int colour = OwnHollows.called(player).colour();
         ResurreccionEvents.burst(player, colour, SoundSource.PLAYERS);
         SpiritSenses.play(player, ModSounds.ULQUIORRA_WINGS.get(), SoundSource.PLAYERS, 1.2F, 0.7F, false);
         if (player.level() instanceof ServerLevel level) {

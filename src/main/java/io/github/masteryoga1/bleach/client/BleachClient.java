@@ -164,6 +164,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> OwnHollowScreen.forget());
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onLeave);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onNewBody);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onTick);

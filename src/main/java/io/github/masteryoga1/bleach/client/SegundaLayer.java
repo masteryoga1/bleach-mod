@@ -4,8 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
+import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.model.PlayerModel;
@@ -51,7 +53,8 @@ public final class SegundaLayer extends RenderLayer<AbstractClientPlayer, Player
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                        float netHeadYaw, float headPitch) {
-        int look = ClientSouls.appearance(player).hollowLook();
+        SoulAppearance soul = ClientSouls.appearance(player);
+        int look = soul.hollowLook();
         if (player.isInvisible() || (look & HollowPlayerLogic.LOOK_SEGUNDA) == 0) {
             return;
         }
@@ -61,7 +64,7 @@ public final class SegundaLayer extends RenderLayer<AbstractClientPlayer, Player
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight,
                 LivingEntityRenderer.getOverlayCoords(player, 0.0F), -1);
         int colour = FastColor.ARGB32.lerp(PALE,
-                FastColor.ARGB32.opaque(ArrancarLogic.blade(player.getUUID()).colour()), -1);
+                FastColor.ARGB32.opaque(soul.ownHollow().map(HollowDesign.Look::power).orElseGet(() -> ArrancarLogic.blade(player.getUUID()).colour())), -1);
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(GLOW)),
                 LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
     }

@@ -490,7 +490,7 @@ public final class SwordScreen extends Screen {
     }
 
     /** A colour that can be read on the dark page. */
-    private static int bright(int colour) {
+    static int bright(int colour) {
         int most = Math.max(colour >> 16 & 0xFF, Math.max(colour >> 8 & 0xFF, colour & 0xFF));
         if (most >= 0xA0) {
             return colour;

@@ -125,6 +125,7 @@ import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.Gotei;
 import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.soul.HollowCero;
+import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
@@ -417,6 +418,9 @@ public final class ClientSmokeTest {
     private static final double FOOTING_MIN_HEIGHT = 8.0;
     /** How far the Arrancar's Sonído must carry the player: further than a first Shunpo goes. */
     private static final double SONIDO_MIN_DISTANCE = 8.0;
+    /** What the page of one's own Hollow is given to make. */
+    private static final HollowDesign OWN_HOLLOW = HollowDesign.PLAIN.with(HollowDesign.Mask.DRAGON).with(HollowDesign.Horns.DEER).with(HollowDesign.Marks.FLAMES)
+            .with(HollowDesign.Hide.SCALES).with(HollowDesign.Back.WINGS);
     /** The masks' time worn that {@code bleach visored @s train 600} gives: ten minutes, the masked Cero's gate. */
     private static final long VISORED_TRAINED_TICKS = 12_000L;
     /** How high the Negación light must lift the player before it is left. */
@@ -1922,6 +1926,32 @@ public final class ClientSmokeTest {
             case 3725 -> HollowKeys.CERO.setDown(false);
             case 3745 -> command(minecraft, "bleach tier @s hollow 3");
             case 3775 -> command(minecraft, "bleach tier @s hollow 4");
+            // A Hollow of its own, made on its page and worn, and let go again, so that what comes after looks as it always did.
+            case 3778 -> minecraft.setScreen(new OwnHollowScreen(null));
+            case 3781 -> {
+                expect(minecraft, minecraft.screen instanceof OwnHollowScreen, "the page of one's own Hollow did not open");
+                if (minecraft.screen instanceof OwnHollowScreen page) {
+                    page.draw(OWN_HOLLOW);
+                    page.open(1);
+                    page.resize(minecraft, page.width, page.height); // While nobody writes in any of its boxes.
+                    page.make();
+                }
+            }
+            case 3787 -> {
+                expect(minecraft, soul.hollow().design().equals(Optional.of(OWN_HOLLOW)) && OwnHollowArt.drew(OWN_HOLLOW.look()), "the Hollow made on its page never came back: " + soul.hollow().design());
+                shot(minecraft, "own_hollow");
+                if (minecraft.screen instanceof OwnHollowScreen page) {
+                    page.open(5);
+                    page.pick(15);
+                    expect(minecraft, page.design().look().bone() == ClosetScreen.COLOURS[15], "the mask took no colour");
+                }
+            }
+            case 3789 -> minecraft.setScreen(null);
+            case 3794 -> {
+                expect(minecraft, OwnHollowArt.drew(OWN_HOLLOW.look()), "a Hollow of its own is not worn");
+                BleachNetwork.requestOwnHollow(Optional.empty());
+            }
+            case 3798 -> expect(minecraft, soul.hollow().design().isEmpty(), "its own Hollow was not let go");
             // The Vasto Lorde tears free by command, and is seen from in front: fragment, hole and blade.
             case 3800 -> {
                 command(minecraft, "item replace entity @s weapon.mainhand with minecraft:air");

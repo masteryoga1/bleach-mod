@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.soul.ShareLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
 import io.github.masteryoga1.bleach.soul.SlowRoad;
+import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulForm;
@@ -720,7 +721,7 @@ public final class SoulStatsScreen extends Screen {
             } else {
                 state = Component.translatable("screen.bleach.soul.zanpakuto.sealed");
             }
-            Component name = ArrancarLogic.blade(player.getUUID()).displayName();
+            Component name = OwnHollows.called(player).name();
             return Component.translatable("screen.bleach.soul.zanpakuto", name, state);
         }
         ZanpakutoBond bond = data.zanpakuto();

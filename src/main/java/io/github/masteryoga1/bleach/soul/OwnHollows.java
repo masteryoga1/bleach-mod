@@ -27,6 +27,19 @@ public final class OwnHollows {
         return data.hollow().design().filter(design -> has(data)).map(HollowDesign::look);
     }
 
+    /** What an Arrancar's released Hollow is named, the word it is called with, and the colour of its power. */
+    public record Called(Component name, Component call, int colour) {
+    }
+
+    /** What this Arrancar calls its Hollow: as it made it up itself, or as its id has it. */
+    public static Called called(Player soul) {
+        return soul.getData(SoulAttachments.SOUL).hollow().design().map(own -> new Called(
+                Component.literal(own.name()).withColor(own.look().power()), Component.literal(own.call()), own.look().power())).orElseGet(() -> {
+                    ArrancarLogic.Blade blade = ArrancarLogic.blade(soul.getUUID());
+                    return new Called(blade.displayName(), blade.command(), blade.colour());
+                });
+    }
+
     /** Why this soul may not make or change its own Hollow now, as the end of the words' key, or null when it may. */
     @Nullable
     public static String refusal(Player soul, SoulData data) {

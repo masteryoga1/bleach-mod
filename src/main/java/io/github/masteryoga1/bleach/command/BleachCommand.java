@@ -949,7 +949,7 @@ public final class BleachCommand {
         return Component.translatable("commands.bleach.info.arrancar", ArrancarLogic.origin(data).displayName(),
                 Component.translatable(record.perfected()
                         ? "commands.bleach.info.arrancar.perfected" : "commands.bleach.info.arrancar.natural"),
-                ArrancarLogic.blade(player.getUUID()).displayName(), release, ArrancarRank.of(data).label());
+                OwnHollows.called(player).name(), release, ArrancarRank.of(data).label());
     }
 
     /** A Hollow's failed tries at its own mask for {@code /bleach info}, and the seconds before it may try again. */

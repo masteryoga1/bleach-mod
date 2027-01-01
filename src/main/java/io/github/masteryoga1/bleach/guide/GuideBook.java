@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.Mission;
+import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SchriftLogic;
@@ -353,6 +354,7 @@ public final class GuideBook {
         if (FullHollow.enabled()) {
             steps.add(GuideStep.of("creciente", view -> view.has(Milestones.CERO_CRECIENTE), key("cero")).asExtra());
         }
+        ownHollow(steps, soul.data());
         return steps;
     }
 
@@ -489,8 +491,16 @@ public final class GuideBook {
         } else {
             steps.add(GuideStep.of("arrancar", view -> false, key("zanpakuto_release"), config(BleachConfig.TEAR_RETRY_MINUTES)));
         }
+        ownHollow(steps, data);
         steps.add(soul);
         return steps;
+    }
+
+    /** What whoever has a Hollow may do with it, if it may here. */
+    private static void ownHollow(List<GuideStep> steps, SoulData data) {
+        if (BleachConfig.get(BleachConfig.OWN_HOLLOWS) && OwnHollows.has(data)) {
+            steps.add(GuideStep.of("own_hollow", view -> view.has(Milestones.OWN_HOLLOW)).asExtra());
+        }
     }
 
     private static List<GuideStep> arrancar(GuideView soul) {
@@ -498,7 +508,7 @@ public final class GuideBook {
         int minutes = config(BleachConfig.SEGUNDA_FOUGHT_MINUTES);
         Object does = AspectLogic.borne(soul.data()).<Object>map(DeathAspect::does).orElse("");
         GuideStep granReyCero = GuideStep.of("gran_rey_cero", view -> view.has(Milestones.GRAN_REY_CERO), key("cero"));
-        return List.of(
+        List<GuideStep> steps = new ArrayList<>(List.of(
                 GuideStep.of("release", view -> view.has(Milestones.RESURRECCION), key("zanpakuto_release"),
                         key("zanpakuto_seal")),
                 GuideStep.of("arts", view -> view.has("arrancar_arts"), key("flash_step"), key("zanpakuto_technique"),
@@ -514,7 +524,9 @@ public final class GuideBook {
                 GuideStep.of("aspect_master", view -> view.has(Milestones.ASPECT_MASTERED), key("advanced_art"))
                         .progress(view -> AspectLogic.borne(view.data())
                                 .map(aspect -> AspectLogic.record(view.data()).mastered(aspect.seat())).orElse(0), AspectRecord.FULL),
-                GuideStep.of("fraccion", view -> view.has(Milestones.FRACCION)).asExtra());
+                GuideStep.of("fraccion", view -> view.has(Milestones.FRACCION)).asExtra()));
+        ownHollow(steps, soul.data());
+        return steps;
     }
 
     // ---- The wide world ----

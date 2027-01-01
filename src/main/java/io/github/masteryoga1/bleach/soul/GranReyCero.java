@@ -164,7 +164,7 @@ public final class GranReyCero {
 
     /** Its colour, as {@code 0xRRGGBB}: the Arrancar's own blade's, the same on every client. */
     public static int colour(Player player) {
-        return ArrancarLogic.blade(player.getUUID()).colour();
+        return OwnHollows.called(player).colour();
     }
 
     /**

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hollow",
+  "display": {
+    "icon": {
+      "id": "bleach:mask_fragment"
+    },
+    "title": {
+      "translate": "advancements.bleach.own_hollow.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.own_hollow.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "own_hollow": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "own_hollow"
+      }
+    }
+  }
+}

@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +19,21 @@ import net.minecraft.world.entity.player.Player;
 
 /** What this client knows about souls: its own in full, and how the players around it look. */
 public final class ClientSouls {
+    /** What the local player is drawn as while a page shows what it might be, or null. */
+    @Nullable
+    private static SoulAppearance shown;
+
     private ClientSouls() {
+    }
+
+    /** Draws something, and the local player in it as if its soul looked like this. */
+    static void shownAs(SoulAppearance look, Runnable drawing) {
+        shown = look;
+        try {
+            drawing.run();
+        } finally {
+            shown = null;
+        }
     }
 
     /**
@@ -31,6 +46,9 @@ public final class ClientSouls {
     public static SoulAppearance appearance(Entity entity) {
         LocalPlayer self = Minecraft.getInstance().player;
         if (entity == self) {
+            if (shown != null) {
+                return shown;
+            }
             SoulAppearance own = SoulAppearance.of(self, self.getData(SoulAttachments.SOUL));
             // The devouring, cracked and taken-over bits live only on the server, which sends them to the owner too,
             // and so does an Arrancar's release, a transient, with the Vasto Lorde's bone it brings back. Those two

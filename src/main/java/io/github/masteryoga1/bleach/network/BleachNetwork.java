@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.RidePage;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.RacePage;
+import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.Mission;
@@ -129,8 +130,9 @@ public final class BleachNetwork {
      * 88: the colours of a sword somebody made up.
      * 89: the page to make one up on.
      * 91: how a Hollow looks that somebody made up.
+     * 92: the page to make one up on.
      */
-    private static final String VERSION = "91";
+    private static final String VERSION = "92";
 
     private BleachNetwork() {
     }
@@ -174,6 +176,8 @@ public final class BleachNetwork {
                 .playToServer(PetActPayload.TYPE, PetActPayload.STREAM_CODEC, PetActPayload::handle)
                 .playToServer(RideActPayload.TYPE, RideActPayload.STREAM_CODEC, RideActPayload::handle)
                 .playToClient(RidePagePayload.TYPE, RidePagePayload.STREAM_CODEC, RidePagePayload::handle)
+                .playToServer(OwnHollowPayload.TYPE, OwnHollowPayload.STREAM_CODEC, OwnHollowPayload::handle)
+                .playToClient(OwnHollowAnswerPayload.TYPE, OwnHollowAnswerPayload.STREAM_CODEC, OwnHollowAnswerPayload::handle)
                 .playToServer(FishLookPayload.TYPE, FishLookPayload.STREAM_CODEC, FishLookPayload::handle)
                 .playToClient(FishPagePayload.TYPE, FishPagePayload.STREAM_CODEC, FishPagePayload::handle)
                 .playToClient(NewFishPayload.TYPE, NewFishPayload.STREAM_CODEC, NewFishPayload::handle)
@@ -407,6 +411,16 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the page of the animals to ride, and about which. */
     public static void requestRideAct(RidePage.Act act, RideKind about, String name) {
         PacketDistributor.sendToServer(new RideActPayload(act, about, name));
+    }
+
+    /** Tells the server what this player made its Hollow up as; none, and it is to look as it did at first. */
+    public static void requestOwnHollow(Optional<HollowDesign> design) {
+        PacketDistributor.sendToServer(new OwnHollowPayload(design));
+    }
+
+    /** Tells a player whether it has the Hollow it made up, and why not. */
+    static void answerOwnHollow(ServerPlayer player, Optional<Component> no, boolean made) {
+        PacketDistributor.sendToPlayer(player, new OwnHollowAnswerPayload(no, made));
     }
 
     /** Sends a player its fish book as it stands, and opens it there if it is to. */
