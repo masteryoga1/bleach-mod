@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.block.DisplayBlock;
 import io.github.masteryoga1.bleach.block.DisplayBlock.Lie;
 import io.github.masteryoga1.bleach.block.DisplayBlock.Spot;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
+import io.github.masteryoga1.bleach.block.FishTankBlock;
 import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -30,6 +31,10 @@ public final class DisplayRenderer implements BlockEntityRenderer<DisplayBlockEn
 
     @Override
     public void render(DisplayBlockEntity shown, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (shown.getBlockState().getBlock() instanceof FishTankBlock) {
+            TankFish.draw(shown, partialTick, pose, buffers, light);
+            return;
+        }
         List<Spot> spots = ((DisplayBlock) shown.getBlockState().getBlock()).spots();
         for (int i = 0; i < spots.size(); i++) {
             ItemStack stack = shown.items().get(i);

@@ -1,0 +1,119 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_lid"
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_base"
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": [
+        {
+          "model": "bleach:block/fish_tank_decor_0"
+        },
+        {
+          "model": "bleach:block/fish_tank_decor_1"
+        },
+        {
+          "model": "bleach:block/fish_tank_decor_2"
+        },
+        {
+          "model": "bleach:block/fish_tank_decor_3"
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_pane"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_pane",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_pane",
+        "y": 180,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_pane",
+        "y": 270,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_post"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_post",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_post",
+        "y": 180,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "bleach:block/fish_tank_post",
+        "y": 270,
+        "uvlock": false
+      }
+    }
+  ]
+}

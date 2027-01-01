@@ -205,7 +205,7 @@ public final class FurnitureTests {
     }
 
     /** Uses the block here, where this place of it is seen, with what this player holds: true if that did something. */
-    private static boolean useSpot(GameTestHelper helper, Player player, BlockPos at, DisplayBlock.Spot spot) {
+    static boolean useSpot(GameTestHelper helper, Player player, BlockPos at, DisplayBlock.Spot spot) {
         BlockState state = helper.getLevel().getBlockState(at);
         // Where the renderer draws it: the model turned with the block, about its middle.
         Vec3 off = new Vec3(spot.x() / 16.0 - 0.5, spot.y() / 16.0 + 0.1, spot.z() / 16.0 - 0.5)
@@ -215,7 +215,7 @@ public final class FurnitureTests {
         return used == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION ? state.useWithoutItem(helper.getLevel(), player, hit).consumesAction() : used.consumesAction();
     }
 
-    private static DisplayBlockEntity shown(GameTestHelper helper, BlockPos at) {
+    static DisplayBlockEntity shown(GameTestHelper helper, BlockPos at) {
         return (DisplayBlockEntity) helper.getLevel().getBlockEntity(at);
     }
 

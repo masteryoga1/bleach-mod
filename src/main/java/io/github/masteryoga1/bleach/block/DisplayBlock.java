@@ -102,9 +102,9 @@ public abstract class DisplayBlock extends HorizontalDirectionalBlock implements
                 FullbringEvents.seal(one);
             }
             shown.set(spot, one);
-            sound(level, pos, SoundEvents.ITEM_FRAME_ADD_ITEM);
-            if (player instanceof ServerPlayer server && one.getItem() instanceof BlockItem item && item.getBlock() instanceof TrophyBlock) {
-                Milestones.grant(server, Milestones.TROPHY);
+            level.playSound(null, pos, sound(true), SoundSource.BLOCKS, 1.0F, 1.0F);
+            if (player instanceof ServerPlayer server) {
+                shown(server, one);
             }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -127,13 +127,21 @@ public abstract class DisplayBlock extends HorizontalDirectionalBlock implements
                 player.displayClientMessage(Component.translatable("message.bleach.trophy.look", taken.getHoverName(), won.line()), true);
             }
             player.setItemInHand(InteractionHand.MAIN_HAND, taken);
-            sound(level, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM);
+            level.playSound(null, pos, sound(false), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static void sound(Level level, BlockPos pos, SoundEvent sound) {
-        level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
+    /** What is heard as something goes on it, or comes off. */
+    protected SoundEvent sound(boolean in) {
+        return in ? SoundEvents.ITEM_FRAME_ADD_ITEM : SoundEvents.ITEM_FRAME_REMOVE_ITEM;
+    }
+
+    /** This player has put this on it. */
+    protected void shown(ServerPlayer player, ItemStack stack) {
+        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof TrophyBlock) {
+            Milestones.grant(player, Milestones.TROPHY);
+        }
     }
 
     @Override

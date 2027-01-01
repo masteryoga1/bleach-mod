@@ -181,6 +181,8 @@ public final class ModItems {
         }
     }
 
+    public static final DeferredItem<BlockItem> FISH_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.FISH_TANK);
+
     /** The festival's: a rocket, which bursts into what is written on it, the tube it goes up from, and a sparkler. */
     public static final DeferredItem<FireworkShellItem> FIREWORK_SHELL = ITEMS.register("firework_shell", FireworkShellItem::new);
     public static final DeferredItem<BlockItem> FIREWORK_TUBE = ITEMS.registerSimpleBlockItem(ModBlocks.FIREWORK_TUBE);

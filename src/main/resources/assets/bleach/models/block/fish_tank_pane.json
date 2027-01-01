@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "wood": "bleach:block/fish_tank_frame",
+    "sand": "bleach:block/fish_tank_sand",
+    "lamp": "bleach:block/fish_tank_lamp",
+    "glass": "bleach:block/fish_tank_glass",
+    "stuff": "bleach:item/dish",
+    "particle": "bleach:block/fish_tank_glass"
+  },
+  "elements": [
+    {"from":[0,0,0.4],"to":[16,16,0.4],"faces":{"north":{"texture":"#glass","cullface":"north"},"south":{"texture":"#glass","cullface":"north"}}}
+  ]
+}

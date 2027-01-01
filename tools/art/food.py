@@ -158,6 +158,24 @@ def sushi():
     return out
 
 
+def grilled_fish():
+    """A whole one on a plate, its skin striped by the grill, with a slice of lemon and a leaf."""
+    out = [box(0.6, 0, 2.6, 15.4, 0.5, 13.4, "blue"), box(1.2, 0.5, 3.2, 14.8, 0.8, 12.8, "porcelain")]
+    for x0, z0, x1, z1 in ((3, 6.6, 11, 10.4), (2, 7.4, 3, 10), (4, 5.8, 9.4, 6.6), (4.4, 10.4, 9, 11), (11, 7.4, 12.2, 9.8), (12.2, 6.2, 13.8, 7.9), (12.2, 9.3, 13.8, 11)):
+        out.append(box(x0, 0.8, z0, x1, 2.8, z1, "crust"))
+    out += [box(4, 2.8, 7.2, 10, 3.2, 9.8, "cake")] + [box(x, 3.2, 6.8, x + 0.6, 3.35, 10.2, "black") for x in (5.2, 6.8, 8.4)]
+    return out + [box(3, 2.8, 7.8, 3.8, 3.1, 8.6, "eye"), box(3.6, 0.8, 11.3, 6.4, 1.2, 12.6, "yolk"), box(4, 1.2, 11.6, 6, 1.35, 12.4, "egg"), box(9.6, 0.8, 4, 13, 1.1, 5.4, "leaf"), box(11, 0.8, 3.4, 12.2, 1.3, 6, "leaf")]
+
+
+def sashimi():
+    """Slices leant one on another, on leaves, on a dark board."""
+    out = [box(0.8, 0, 3, 15.2, 0.8, 13, "black"), box(1.6, 0.8, 4, 14.4, 1.0, 12, "leaf")]
+    for row, (z, what) in enumerate(((4.6, "salmon"), (8.4, "tuna"))):
+        out += [box(2.6 + 2.0 * i, 1.0 + 0.25 * (i % 2), z, 4.9 + 2.0 * i, 2.2 + 0.35 * (i % 2), z + 3.2, what) for i in range(4)]
+        out += [box(3.4 + 2.0 * i, 2.2 + 0.35 * (i % 2), z + 0.5, 3.8 + 2.0 * i, 2.3 + 0.35 * (i % 2), z + 2.7, "porcelain") for i in range(4)]
+    return out + disc(1.0, 2.6, 1.6, "rice", 12.6, 6.2) + disc(2.6, 2.9, 0.9, "green", 12.6, 6.2) + [box(11.6, 1, 9.2, 13.4, 1.8, 11, "green")]
+
+
 def shaved_ice():
     out = [box(6, 0, 6, 10, 0.8, 10, "glass"), box(7.2, 0.8, 7.2, 8.8, 2, 8.8, "glass")] + disc(2, 3, 4.2, "glass") + ring(3, 5.4, 6.2, "glass") + disc(3, 5, 5.6, "ice")
     out += disc(5, 7.2, 5.4, "ice") + disc(7.2, 9, 4.6, "ice") + disc(9, 10.8, 3.4, "syrup") + disc(10.8, 12, 2, "syrup")
@@ -249,7 +267,7 @@ def green_tea():
     return out + [box(7.2, 7.4, 6.2, 7.7, 7.8, 9.0, "leaf")]
 
 
-DISHES = {draw.__name__: draw for draw in (onigiri, dango, taiyaki, mochi, sushi, shaved_ice, ramen, curry, bento, oden, edamame_bowl, strawberry_cake, green_tea, mystery_stew, bone_broth)}
+DISHES = {draw.__name__: draw for draw in (onigiri, dango, taiyaki, mochi, sushi, grilled_fish, sashimi, shaved_ice, ramen, curry, bento, oden, edamame_bowl, strawberry_cake, green_tea, mystery_stew, bone_broth)}
 
 
 def lines(head, elements):
@@ -258,7 +276,7 @@ def lines(head, elements):
 
 
 # How far each is tipped and turned in the bag, where that is not as a block is.
-TIPPED = {"taiyaki": (52, 205), "sushi": (38, 215), "bento": (42, 215), "onigiri": (18, 205), "dango": (40, 215), "curry": (40, 225)}
+TIPPED = {"taiyaki": (52, 205), "sushi": (38, 215), "grilled_fish": (52, 205), "sashimi": (44, 210), "bento": (42, 215), "onigiri": (18, 205), "dango": (40, 215), "curry": (40, 225)}
 
 
 def in_the_bag(elements, tip, turn):

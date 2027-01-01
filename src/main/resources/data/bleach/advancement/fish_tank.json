@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:fish",
+  "display": {
+    "icon": {
+      "id": "bleach:fish_tank"
+    },
+    "title": {
+      "translate": "advancements.bleach.fish_tank.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.fish_tank.description"
+    }
+  },
+  "criteria": {
+    "fish_tank": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "fish_tank"
+      }
+    }
+  }
+}

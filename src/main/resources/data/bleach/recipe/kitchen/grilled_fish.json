@@ -1,0 +1,7 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/spirit_fish"}
+  ],
+  "result": {"id": "bleach:grilled_fish", "count": 1}
+}

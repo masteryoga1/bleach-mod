@@ -22,6 +22,10 @@ public enum Dish implements StringRepresentable {
     /** Soft rice cake round a berry. */
     MOCHI(4, 0.4F, false, Meal.SPRING),
     SUSHI(7, 0.7F, false, Meal.SWIM),
+    /** A whole fish off the fire, with salt; a furnace or a campfire does it too. */
+    GRILLED_FISH(6, 0.8F, false, Meal.QUICK),
+    /** Raw fish in slices, as a cook does it. */
+    SASHIMI(7, 0.6F, false, Meal.SWIM),
     SHAVED_ICE(3, 0.2F, true, Meal.COOL),
     RAMEN(10, 0.8F, true, Meal.WARM),
     CURRY(10, 0.8F, true, Meal.STRONG),

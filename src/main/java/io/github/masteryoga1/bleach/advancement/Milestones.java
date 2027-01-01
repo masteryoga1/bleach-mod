@@ -264,6 +264,8 @@ public final class Milestones {
     public static final String GARDEN = "garden", GARDEN_ALL = "garden_all";
     /** Caught a spirit fish, one out of Hueco Mundo's sand, a king of them, and one of every kind. Granted as it is caught (Fishing). */
     public static final String FISH = "fish", FISH_SAND = "fish_sand", FISH_KING = "fish_king", FISH_ALL = "fish_all";
+    /** Put a spirit fish in a tank. Granted as it is done (FishTankBlock). */
+    public static final String FISH_TANK = "fish_tank";
     /** Sent a firework up. Granted as it is lit (FireworkTubeBlock). */
     public static final String FIREWORK = "firework";
     /** Came to the festival in Karakura Town, and saw its great fireworks. Granted when it happens (Festival). */

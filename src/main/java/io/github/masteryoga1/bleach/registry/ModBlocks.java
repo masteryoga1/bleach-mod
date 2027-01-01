@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.block.FallenLeavesBlock;
 import io.github.masteryoga1.bleach.block.FestivalLanternBlock;
 import io.github.masteryoga1.bleach.block.FestivalLightBlock;
 import io.github.masteryoga1.bleach.block.FireworkTubeBlock;
+import io.github.masteryoga1.bleach.block.FishTankBlock;
 import io.github.masteryoga1.bleach.block.FridgeBlock;
 import io.github.masteryoga1.bleach.block.GardenCropBlock;
 import io.github.masteryoga1.bleach.block.GardenLeavesBlock;
@@ -215,6 +216,11 @@ public final class ModBlocks {
             WHITE_FESTIVAL_LANTERN = BLOCKS.register("white_festival_lantern", () -> lantern(MapColor.SAND));
     public static final DeferredBlock<GoldfishBowlBlock> GOLDFISH_BOWL = BLOCKS.register("goldfish_bowl", () -> new GoldfishBowlBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
             .strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY)));
+
+    /** A tank for spirit fish; those that touch are one. */
+    public static final DeferredBlock<FishTankBlock> FISH_TANK = BLOCKS.register("fish_tank", () -> new FishTankBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
+            .strength(0.5F).sound(SoundType.GLASS).noOcclusion().forceSolidOn().lightLevel(state -> 10).isValidSpawn(Blocks::never).isSuffocating((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false)));
 
     /** A garden's trees: as saplings, those in pots too, their leaves, and the leaves on the ground. */
     public static final Map<GardenTree, DeferredBlock<GardenSaplingBlock>> SAPLINGS = new EnumMap<>(GardenTree.class);
