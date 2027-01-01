@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.entity.Bawabawa;
 import io.github.masteryoga1.bleach.entity.BruteHollow;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
+import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.Fraccion;
 import io.github.masteryoga1.bleach.entity.Gillian;
@@ -54,6 +55,7 @@ import net.minecraft.client.model.SpiderModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ArmorStandRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -64,10 +66,13 @@ import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -690,7 +695,8 @@ public final class BleachClient {
      * the arm, as the server refuses the blow and the break anyway. Only the attack: a use click is left to the bind's
      * own refusals, which let a bound player step into a Negación light offered to it, and pick-block is no act of the
      * hands. A blade hand that an eye of Zommari's has taken strikes at nothing either, and is told so here, as the
-     * server never hears of the click. The client knows its own player's effects.
+     * server never hears of the click. The client knows its own player's effects. And a click of somebody who plays at the
+     * festival goes past those who stand before the stall.
      */
     private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Player player = Minecraft.getInstance().player;
@@ -698,6 +704,26 @@ public final class BleachClient {
                 && (BakudoEffect.bound(player) || AmorEffect.refused(player, event.getHand()))) {
             event.setSwingHand(false);
             event.setCanceled(true);
+        } else if (player != null && (event.isAttack() || event.isUseItem()) && Minecraft.getInstance().hitResult instanceof EntityHitResult met
+                && !(met.getEntity() instanceof Enemy) && !(met.getEntity() instanceof FestivalProp)) {
+            playThrough(event, player);
         }
+    }
+
+    /**
+     * Who plays at a stall of the festival's plays on, whoever steps in between: the click goes to the game, and hurts no friend.
+     */
+    private static void playThrough(InputEvent.InteractionKeyMappingTriggered event, Player player) {
+        FestivalProp stall = FestivalProp.behindOthers(player, true);
+        MultiPlayerGameMode hands = Minecraft.getInstance().gameMode;
+        if (stall == null || hands == null) {
+            return;
+        }
+        if (event.isAttack()) {
+            hands.attack(player, stall);
+        } else {
+            hands.interact(player, stall, InteractionHand.MAIN_HAND);
+        }
+        event.setCanceled(true);
     }
 }
