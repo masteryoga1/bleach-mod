@@ -4961,6 +4961,44 @@ public final class KidoTests {
         helper.succeed();
     }
 
+    /**
+     * Kaidō's numbers are settings: the Kidō level from which a healer mends its own wounds and the share it gives
+     * them, and below what share a patient's reiryoku is refilled first and by how many times the cost.
+     */
+    @GameTest(template = "field")
+    public static void kaidoFollowsItsSettings(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        Player healer = healer(helper, GameType.SURVIVAL, 20);
+        healer.setHealth(10.0F);
+
+        // At Kidō 20 with no one in reach, a healer may not mend itself, unless it may from Kidō 20.
+        assertRefusal(helper, press(healer, now), KidoLogic.Refusal.NO_PATIENT,
+                "Kaidō at Kidō 20 with no one in reach");
+        withConfig(BleachConfig.KAIDO_SELF_LEVEL, 20, () -> assertRefusal(helper, press(healer, now + 1L), null,
+                "Kaidō at Kidō 20, healing oneself from 20"));
+        HollowPlayerTests.assertClose(helper, healer.getHealth(), 11.0,
+                "the health after a pulse on oneself at half the rate");
+
+        // The share it gives its own wounds.
+        HollowPlayerTests.assertClose(helper, KidoHeal.healFor(KidoHeal.Tier.RELIEVE_PAIN, true, 10.0F, 20.0F),
+                1.0, "the share on oneself by default");
+        withConfig(BleachConfig.KAIDO_SELF_SHARE, 1.0, () -> HollowPlayerTests.assertClose(helper,
+                KidoHeal.healFor(KidoHeal.Tier.RELIEVE_PAIN, true, 10.0F, 20.0F), 2.0,
+                "the share on oneself at 1"));
+
+        // A soul at 150 of 400 is refilled first, by twice the cost; not below a quarter; four times the cost at 4.
+        Player patient = patient(helper, shinigami(400.0F, 0));
+        SoulLogic.get(patient).setReiryoku(150.0F);
+        HollowPlayerTests.assertClose(helper, KidoHeal.refillFor(patient, 12.0F, now), 24.0,
+                "the refill by default");
+        withConfig(BleachConfig.KAIDO_REFILL_BELOW, 0.25, () -> HollowPlayerTests.assertClose(helper,
+                KidoHeal.refillFor(patient, 12.0F, now), 0.0, "the refill below a quarter"));
+        withConfig(BleachConfig.KAIDO_REFILL_FACTOR, 4.0, () -> HollowPlayerTests.assertClose(helper,
+                KidoHeal.refillFor(patient, 12.0F, now), 48.0, "the refill at four times"));
+
+        helper.succeed();
+    }
+
     @GameTest(template = "field")
     public static void kaidoHealsAnyoneButAWovenOrHeldBody(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

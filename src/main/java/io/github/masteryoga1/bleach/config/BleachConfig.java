@@ -446,6 +446,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue KIDO_MISFIRE_CHANCE;
     public static final ModConfigSpec.IntValue KIDO_MISFIRE_LEVELS;
     public static final ModConfigSpec.DoubleValue KIDO_MISFIRE_DAMAGE_SHARE;
+    public static final ModConfigSpec.IntValue KAIDO_SELF_LEVEL;
+    public static final ModConfigSpec.DoubleValue KAIDO_SELF_SHARE;
+    public static final ModConfigSpec.DoubleValue KAIDO_REFILL_BELOW;
+    public static final ModConfigSpec.DoubleValue KAIDO_REFILL_FACTOR;
     public static final ModConfigSpec.DoubleValue KIDO_BAKUDO_GRADE_PER_NUMBER;
     public static final ModConfigSpec.DoubleValue KIDO_BAKUDO_SKILL_PER_LEVEL;
     public static final ModConfigSpec.DoubleValue KIDO_BAKUDO_BREAK_BELOW;
@@ -3072,6 +3076,23 @@ public final class BleachConfig {
                 .comment("Share of the spell's damage a misfire does to its caster, who is never put below one heart by"
                         + " it. The reiryoku is spent and the hands wait as for a cast.")
                 .defineInRange("misfire_damage_share", 0.25, 0.0, 1.0);
+        builder.comment("Kaidō, the healing art: whom it mends and by how much. Its four levels are Kubo's; they and"
+                + " their rates are not settings.").push("kaido");
+        KAIDO_SELF_LEVEL = builder
+                .comment("Kidō level from which a healer with no one else in reach mends its own wounds with Kaidō.")
+                .defineInRange("self_level", 40, 0, 100);
+        KAIDO_SELF_SHARE = builder
+                .comment("Share of the level's healing a healer gives its own wounds: 0.5 is half.")
+                .defineInRange("self_share", 0.5, 0.0, 1.0);
+        KAIDO_REFILL_BELOW = builder
+                .comment("Below this share of its maximum, a patient's reiryoku is refilled before its body is mended:"
+                        + " 0.5 is half. 0 never refills it.")
+                .defineInRange("refill_below", 0.5, 0.0, 1.0);
+        KAIDO_REFILL_FACTOR = builder
+                .comment("How many times a pulse's cost a refill gives the patient: 2 is twice. Less where its own"
+                        + " regeneration is slowed (lent power, Hollow poison, hunger), and never more for a bonus.")
+                .defineInRange("refill_factor", 2.0, 0.0, 10.0);
+        builder.pop();
         builder.comment("Bakudō, the binds: how strong a bind is against what it binds.").push("bakudo");
         KIDO_BAKUDO_GRADE_PER_NUMBER = builder
                 .comment("How much stronger a bind is for each number of its spell, as a share of its caster's reiatsu:"

@@ -322,8 +322,8 @@ public record KidoSpell(Kind kind, int number, Component name, Shape shape, int 
          */
         WALL,
         /**
-         * A heal channelled while the Kidō key is held: the first creature in reach and sight, or from Kidō 40 the
-         * healer itself, a pulse a second (see KidoHeal).
+         * A heal channelled while the Kidō key is held: the first creature in reach and sight, or from a Kidō level
+         * (self_level, 40 by default) the healer itself, a pulse a second (see KidoHeal).
          */
         HEAL,
         /**
