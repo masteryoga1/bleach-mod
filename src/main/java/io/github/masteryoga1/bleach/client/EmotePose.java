@@ -42,14 +42,29 @@ public final class EmotePose {
         drawn = null;
         parts = List.of();
         if (posed != null) {
-            for (ModelPart part : new ModelPart[] {posed.head, posed.body, posed.rightArm, posed.leftArm, posed.rightLeg, posed.leftLeg, posed.hat, posed.jacket, posed.rightSleeve, posed.leftSleeve,
-                    posed.rightPants, posed.leftPants}) {
-                PartPose first = part.getInitialPose();
-                part.setPos(first.x, first.y, first.z);
-                part.zRot = first.zRot;
-            }
+            rest(posed);
             posed = null;
         }
+    }
+
+    /** Puts back what the game never sets itself in a model that was posed. */
+    static void rest(PlayerModel<?> model) {
+        for (ModelPart part : new ModelPart[] {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg, model.hat, model.jacket, model.rightSleeve, model.leftSleeve,
+                model.rightPants, model.leftPants}) {
+            PartPose first = part.getInitialPose();
+            part.setPos(first.x, first.y, first.z);
+            part.zRot = first.zRot;
+        }
+    }
+
+    /** Lays what lies close over each limb as the limb is. */
+    static void follow(PlayerModel<?> model) {
+        model.hat.copyFrom(model.head);
+        model.jacket.copyFrom(model.body);
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftSleeve.copyFrom(model.leftArm);
+        model.rightPants.copyFrom(model.rightLeg);
+        model.leftPants.copyFrom(model.leftLeg);
     }
 
     /** Draws something in which the player is seen doing this, at this beat of it. */
@@ -86,12 +101,7 @@ public final class EmotePose {
         }
         posed = model;
         parts.forEach(part -> part.stance().pose(model.body, model.head, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg, look * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD, part.share()));
-        model.hat.copyFrom(model.head);
-        model.jacket.copyFrom(model.body);
-        model.rightSleeve.copyFrom(model.rightArm);
-        model.leftSleeve.copyFrom(model.leftArm);
-        model.rightPants.copyFrom(model.rightLeg);
-        model.leftPants.copyFrom(model.leftLeg);
+        follow(model);
     }
 
     /** The stances of this body, for a model that is not built like a player's. */

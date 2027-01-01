@@ -10,10 +10,14 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 
 /** Somebody of Karakura Town: a player's body on a sheet of 128 by 96, with the hair and clothes of their {@link TownLook}. */
 public final class TownModel<T extends Mob & TownLook.Wearer> extends PlayerModel<T> {
+    /** Whether the one drawn last danced, which the next must not keep. */
+    private boolean danced;
+
     public TownModel(ModelPart root) {
         super(root, false);
     }
@@ -45,6 +49,9 @@ public final class TownModel<T extends Mob & TownLook.Wearer> extends PlayerMode
 
     @Override
     public void setupAnim(T one, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        if (danced) {
+            EmotePose.rest(this);
+        }
         super.setupAnim(one, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         for (Part part : Part.values()) {
             (part == Part.SKIRT || part == Part.COAT ? body : head).getChild(part.key()).visible = one.look().has(part);
@@ -57,8 +64,8 @@ public final class TownModel<T extends Mob & TownLook.Wearer> extends PlayerMode
             default -> {
             }
         }
-        rightSleeve.copyFrom(rightArm);
-        leftSleeve.copyFrom(leftArm);
+        danced = DanceGuests.pose(this, one, Mth.frac(ageInTicks));
+        EmotePose.follow(this);
     }
 
     /** Both arms, raised so far, turned inwards and held away from the body. */

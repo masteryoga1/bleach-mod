@@ -80,6 +80,11 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
             return sees || !visitor.isSpirit();
         }
 
+        /** Whether this one sees souls that are out of their bodies. */
+        public boolean seesSpirits() {
+            return sees;
+        }
+
         /** How this one greets that soul, as the words' key ends. */
         public String greeting(SoulData visitor) {
             String kind = sees && HollowPlayerLogic.seenAsHollow(visitor) ? "hollow"

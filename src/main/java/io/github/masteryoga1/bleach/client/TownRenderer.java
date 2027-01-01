@@ -28,6 +28,12 @@ public class TownRenderer<T extends Mob & TownLook.Wearer> extends MobRenderer<T
     }
 
     @Override
+    protected void setupRotations(T one, PoseStack poseStack, float bob, float yBodyRot, float partialTick, float scale) {
+        super.setupRotations(one, poseStack, bob, yBodyRot, partialTick, scale);
+        DanceGuests.place(one, poseStack, partialTick);
+    }
+
+    @Override
     public ResourceLocation getTextureLocation(T one) {
         return skins.get(one.look());
     }

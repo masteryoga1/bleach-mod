@@ -61,6 +61,7 @@ final class DanceCamera {
             Vec3 way = Vec3.directionFromRotation(player.getViewXRot(1.0F), player.getViewYRot(1.0F) + each), at = eye.add(way.scale(wantedFar * player.getScale()));
             double good = -TURNED * Math.abs(each);
             // A wall brings the camera nearer, so that less is seen.
+            // (For the eye of a camera, so not by way of SpiritClip.)
             ClipContext look = new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player);
             HitResult wall = player.level().clip(look);
             if (wall.getType() != HitResult.Type.MISS) {

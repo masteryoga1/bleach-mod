@@ -5,8 +5,10 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.emote.Tune;
+import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.network.EmoteActPayload;
 import io.github.masteryoga1.bleach.network.EmotePayload;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -18,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
@@ -25,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -181,6 +185,38 @@ public final class EmoteTests {
         second.setOnGround(true);
         helper.assertTrue(Emotes.join(second, first) == null && does(second, Emote.WIGGLE), "it did not join from near");
         helper.succeed();
+    }
+
+    /** One of the town stops by who dances and turns to it, but not for a pose, and not for a soul out of its body, which it can not see; and when it is over it goes on. */
+    @GameTest(template = "empty")
+    public static void passersByStopForADance(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 1.5, 1.5);
+        player.setOnGround(true);
+        Citizen citizen = helper.spawn(ModEntities.KARAKURA_CITIZEN.get(), new Vec3(5.5, 2.0, 5.5));
+        WrappedGoal dance = goal(citizen, "Dance");
+        helper.assertTrue(dance.canBeReplacedBy(goal(citizen, "Stop")) && goal(citizen, "Walk").canBeReplacedBy(dance), "it dances on while one talks to it, or walks by");
+        helper.assertTrue(IntStream.range(0, 20).noneMatch(at -> dance.canUse()), "it dances though nobody does");
+        starts(helper, player, Emote.READY, "the player");
+        helper.assertTrue(Emotes.dancerNear(citizen, 8.0) == null, "it takes a pose for a dance");
+        player.setData(SoulAttachments.SOUL, GuideTests.souls().get("a Hollow of tier 1"));
+        starts(helper, player, Emote.DISCO, "a Hollow");
+        helper.assertTrue(Emotes.dancerNear(citizen, 8.0) == null, "it sees a Hollow dance");
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 20.0F));
+        starts(helper, player, Emote.DISCO, "a Human");
+        helper.assertTrue(Emotes.dancerNear(citizen, 8.0) == player && Emotes.dancerNear(citizen, 2.0) == null, "it sees " + Emotes.dancerNear(citizen, 8.0) + " dance, and from 2 blocks " + Emotes.dancerNear(citizen, 2.0));
+        // Asked by hand, as a soul of the test next door that looks a Hollow would put it to flight.
+        helper.assertTrue(IntStream.range(0, 20).anyMatch(at -> dance.canUse()), "it does not stop for the dance");
+        dance.start();
+        helper.assertTrue(citizen.getNavigation().isDone() && dance.canContinueToUse() && citizen.dances(), "it goes on though there is a dance");
+        Emotes.stop(player);
+        helper.assertTrue(!dance.canContinueToUse(), "it still stands there when the dance is over");
+        dance.stop();
+        helper.assertTrue(!citizen.dances(), "it dances on by itself");
+        helper.succeed();
+    }
+
+    private static WrappedGoal goal(Citizen citizen, String name) {
+        return citizen.goalSelector.getAvailableGoals().stream().filter(each -> each.getGoal().getClass().getSimpleName().equals(name)).findFirst().orElseThrow();
     }
 
     /** A dance has a tune and a pose none, and each bar of each tune is a sound of its own. */
