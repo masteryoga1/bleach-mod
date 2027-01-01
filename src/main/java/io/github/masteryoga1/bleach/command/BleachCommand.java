@@ -9,6 +9,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Captain;
@@ -80,6 +81,7 @@ import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowCero;
 import io.github.masteryoga1.bleach.soul.HollowCrown;
 import io.github.masteryoga1.bleach.soul.HollowGift;
+import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowGifts;
 import io.github.masteryoga1.bleach.soul.HollowMutation;
 import io.github.masteryoga1.bleach.soul.HollowMutations;
@@ -99,6 +101,7 @@ import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.Orders;
+import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
@@ -568,6 +571,16 @@ public final class BleachCommand {
                                                 .then(Commands.literal("lose")
                                                         .executes(context -> changePart(context, "lose",
                                                                 HollowMutations::lose)))))
+                                .then(Commands.literal("own")
+                                        .then(Commands.literal("make")
+                                                .then(Commands.argument("design", CompoundTagArgument.compoundTag())
+                                                        .executes(context -> ownHollow(context, was -> Optional.of(
+                                                                designed(context, HollowDesign.CODEC, was))))))
+                                        .then(Commands.literal("random")
+                                                .executes(context -> ownHollow(context, was -> Optional.of(
+                                                        HollowDesign.random(context.getSource().getLevel().random)))))
+                                        .then(Commands.literal("forget")
+                                                .executes(context -> ownHollow(context, was -> Optional.empty()))))
                                 .then(Commands.literal("crown").executes(context -> crown(context, true)))
                                 .then(Commands.literal("uncrown").executes(context -> crown(context, false)))
                                 .then(Commands.literal("gift")
@@ -714,7 +727,8 @@ public final class BleachCommand {
                                                         context.getSource().getLevel().random))))
                                         .then(Commands.literal("make")
                                                 .then(Commands.argument("design", CompoundTagArgument.compoundTag())
-                                                        .executes(context -> ownSword(context, was -> designed(context, was))))))
+                                                        .executes(context -> ownSword(context, was -> designed(context,
+                                                                SwordDesign.CODEC, was))))))
                                 .then(Commands.literal("reset")
                                         .executes(BleachCommand::resetZanpakuto))))
                 .then(Commands.literal("captain")
@@ -2677,10 +2691,31 @@ public final class BleachCommand {
     }
 
     /** The design that a player has, or a plain one, with whatever of it this command names changed: a part, a colour, a name. */
-    private static SwordDesign designed(CommandContext<CommandSourceStack> context, SwordDesign was) {
+    private static <T> T designed(CommandContext<CommandSourceStack> context, Codec<T> codec, T was) {
         CompoundTag said = CompoundTagArgument.getCompoundTag(context, "design");
-        return SwordDesign.CODEC.encodeStart(NbtOps.INSTANCE, was).map(tag -> ((CompoundTag) tag).merge(said))
-                .flatMap(tag -> SwordDesign.CODEC.parse(NbtOps.INSTANCE, tag)).result().orElse(was);
+        return codec.encodeStart(NbtOps.INSTANCE, was).map(tag -> ((CompoundTag) tag).merge(said))
+                .flatMap(tag -> codec.parse(NbtOps.INSTANCE, tag)).result().orElse(was);
+    }
+
+    /** Gives each a Hollow of its own making, this way from the one it has, or takes that from it. */
+    private static int ownHollow(CommandContext<CommandSourceStack> context, Function<HollowDesign, Optional<HollowDesign>> how)
+            throws CommandSyntaxException {
+        int done = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            Optional<HollowDesign> next = how.apply(data.hollow().design().orElse(HollowDesign.PLAIN));
+            String no = OwnHollows.make(player, data, next);
+            if (no != null) {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.hollow.own.not", player.getDisplayName(),
+                        OwnHollows.told(no)));
+                continue;
+            }
+            done++;
+            context.getSource().sendSuccess(() -> next.isEmpty()
+                    ? Component.translatable("commands.bleach.hollow.own.forgot", player.getDisplayName())
+                    : Component.translatable("commands.bleach.hollow.own.made", player.getDisplayName(), next.get().name()), true);
+        }
+        return done;
     }
 
     /** Gives each a sword of its own making, this way from the one it has, or, with none, puts that to sleep. Nobody has to wait. */

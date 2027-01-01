@@ -634,6 +634,7 @@ public final class BleachClient {
      */
     private static void addLayers(EntityRenderersEvent.AddLayers event) {
         MenosPlayerRenderer.build(event.getContext());
+        OwnHollowArt.bake(event.getEntityModels());
         for (PlayerSkin.Model skin : event.getSkins()) {
             EntityRenderer<? extends Player> renderer = event.getSkin(skin);
             if (renderer instanceof PlayerRenderer playerRenderer) {
@@ -642,6 +643,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new HollowBodyLayer(playerRenderer));
                 playerRenderer.addLayer(new HollowPartsLayer<>(playerRenderer, event.getEntityModels(),
                         HollowPartsLayer.Frame::of));
+                playerRenderer.addLayer(new OwnHollowLayer<>(playerRenderer, HollowPartsLayer.Frame::of));
                 playerRenderer.addLayer(new CrownLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SoulLayer(playerRenderer, event.getEntityModels()));
                 // The model cannot say whether its arms are slim, so the layer is told which renderer it is on.

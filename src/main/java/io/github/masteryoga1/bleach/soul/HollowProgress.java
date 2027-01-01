@@ -20,7 +20,7 @@ import net.minecraft.util.Mth;
 /**
  * A soul's life as a Hollow: its soul hunger, the souls it has devoured and what they were, whether it
  * sees in the dark, when it last fed, whether the blow that killed it purified it, how far it has come
- * as a Menos Grande, its road out of the mask as an Arrancar, the parts its body has grown and its late powers. The last of {@link SoulData}'s sixteen
+ * as a Menos Grande, its road out of the mask as an Arrancar, the parts its body has grown, its late powers and the Hollow it made up itself. The last of {@link SoulData}'s sixteen
  * saved fields, so every later Hollow field goes in here or in a record nested in it, as {@link Evolution},
  * {@link Arrancar}, {@link Mutations} and {@link HollowPowers} do.
  * Saved with the soul and sent to its owner's client. The rules are in {@link HollowPlayerLogic}, and
@@ -42,10 +42,11 @@ import net.minecraft.util.Mth;
  *                        {@link ArrancarEvents}), kept whatever the soul becomes
  * @param mutations       the body parts it has grown from the Hollows it devoured (see {@link HollowMutations})
  * @param powers          what it can do as one that stays a Hollow (see {@link HollowPowers})
+ * @param design          the Hollow it made up itself, kept whatever the soul becomes, if it did (see {@link OwnHollows})
  */
 public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKind, Integer> hollows, int players,
                              boolean sight, long lastMealAt, boolean purifiedOnDeath, Evolution evolution,
-                             Arrancar arrancar, Mutations mutations, HollowPowers powers) {
+                             Arrancar arrancar, Mutations mutations, HollowPowers powers, Optional<HollowDesign> design) {
     public static final float UNSET = -1.0F;
     public static final float MAX_SATIETY = 100.0F;
     public static final long NEVER = Long.MIN_VALUE / 2;
@@ -57,7 +58,7 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
             SoulData.enumKeyedMap(HollowKind.class, HollowKind.values());
 
     // Every field is read leniently, so one bad value falls back to its default on its own, and a save
-    // from before Hollow players has no "hollow" at all and reads as NONE. Twelve of the builder's sixteen.
+    // from before Hollow players has no "hollow" at all and reads as NONE. Thirteen of the builder's sixteen.
     // The mutations are always written, so that a Hollow with none is a save from before them, whose meals still count. One that
     // starts anew has no hunger yet, and keeps its count of meals but no part.
     public static final Codec<HollowProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -72,11 +73,12 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
             Evolution.CODEC.lenientOptionalFieldOf("evolution", Evolution.NONE).forGetter(HollowProgress::evolution),
             Arrancar.CODEC.lenientOptionalFieldOf("arrancar", Arrancar.NONE).forGetter(HollowProgress::arrancar),
             Mutations.CODEC.lenientOptionalFieldOf("mutations").forGetter(hollow -> Optional.of(hollow.mutations())),
-            HollowPowers.CODEC.lenientOptionalFieldOf("powers", HollowPowers.NONE).forGetter(HollowProgress::powers)
+            HollowPowers.CODEC.lenientOptionalFieldOf("powers", HollowPowers.NONE).forGetter(HollowProgress::powers),
+            HollowDesign.CODEC.lenientOptionalFieldOf("design").forGetter(HollowProgress::design)
     ).apply(instance, (satiety, souls, pluses, hollows, players, sight, lastMealAt, purified, evolution, arrancar, mutations,
-                       powers) -> new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purified,
+                       powers, design) -> new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purified,
             evolution, arrancar, mutations.orElseGet(() -> satiety < 0.0F ? Mutations.NONE : Mutations.before(hollows)),
-            powers)));
+            powers, design)));
 
     /** The record on its own, for a payload that needs it; the soul itself travels whole (see SyncSoulPayload). */
     public static final StreamCodec<ByteBuf, HollowProgress> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
@@ -101,6 +103,15 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
         arrancar = arrancar == null ? Arrancar.NONE : arrancar;
         mutations = mutations == null ? Mutations.NONE : mutations;
         powers = powers == null ? HollowPowers.NONE : powers;
+        design = design == null ? Optional.empty() : design;
+    }
+
+    /** A soul that has made up no Hollow of its own, as every save from before that reads. */
+    public HollowProgress(float satiety, int souls, int pluses, Map<HollowKind, Integer> hollows, int players,
+                          boolean sight, long lastMealAt, boolean purifiedOnDeath, Evolution evolution, Arrancar arrancar,
+                          Mutations mutations, HollowPowers powers) {
+        this(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution, arrancar, mutations,
+                powers, Optional.empty());
     }
 
     /** A soul with no late power used yet, as every save from before them reads. */
@@ -175,17 +186,17 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
 
     public HollowProgress withSatiety(float value) {
         return new HollowProgress(value, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withSouls(int value) {
         return new HollowProgress(satiety, value, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withPluses(int value) {
         return new HollowProgress(satiety, souls, value, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     /** The count for one kind; zero or less takes the kind off. */
@@ -195,57 +206,62 @@ public record HollowProgress(float satiety, int souls, int pluses, Map<HollowKin
         next.putAll(hollows);
         next.put(kind, count);
         return new HollowProgress(satiety, souls, pluses, next, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withPlayers(int value) {
         return new HollowProgress(satiety, souls, pluses, hollows, value, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withSight(boolean value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, value, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withLastMealAt(long time) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, time, purifiedOnDeath, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withPurifiedOnDeath(boolean purified) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purified, evolution,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withEvolution(Evolution value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, value,
-                arrancar, mutations, powers);
+                arrancar, mutations, powers, design);
     }
 
     public HollowProgress withArrancar(Arrancar value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                value, mutations, powers);
+                value, mutations, powers, design);
     }
 
     public HollowProgress withMutations(Mutations value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, value, powers);
+                arrancar, value, powers, design);
     }
 
     public HollowProgress withPowers(HollowPowers value) {
         return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
-                arrancar, mutations, value);
+                arrancar, mutations, value, design);
+    }
+
+    public HollowProgress withDesign(Optional<HollowDesign> value) {
+        return new HollowProgress(satiety, souls, pluses, hollows, players, sight, lastMealAt, purifiedOnDeath, evolution,
+                arrancar, mutations, powers, value);
     }
 
     /**
      * No longer a Hollow: the hunger unset, the souls within gone, the purified mark cleared, the parts its body grew
      * and its late powers gone and the road as a Menos begun again. What it devoured, its sight, its last meal, the highest form it ever
-     * reached and its Arrancar record (so an old blade never counts as current again) stay on the record.
+     * reached, its Arrancar record (so an old blade never counts as current again) and the Hollow it made up stay on the record.
      */
     public HollowProgress restarted() {
         return new HollowProgress(UNSET, 0, pluses, hollows, players, sight, lastMealAt, false, evolution.restarted(),
-                arrancar, Mutations.NONE, HollowPowers.NONE);
+                arrancar, Mutations.NONE, HollowPowers.NONE, design);
     }
 
     /**

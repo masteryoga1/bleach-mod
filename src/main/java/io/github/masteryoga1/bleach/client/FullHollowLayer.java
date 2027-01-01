@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
+import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -22,7 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * A Visored whose Hollow is out whole, and that Hollow itself when it is fought so (see {@link FullHollowModel}). The hair
- * is the colour of whoever in canon wears that mask; the Hollow's own is white, like the rest of it.
+ * is the colour of whoever in canon wears that mask, or that of the paint on one a player made up; the Hollow's own is white, like the rest of it.
  */
 final class FullHollowLayer<T extends LivingEntity> extends RenderLayer<T, PlayerModel<T>> {
     static final ResourceLocation TEXTURE = BleachMod.id("textures/entity/full_hollow.png"),
@@ -43,9 +44,10 @@ final class FullHollowLayer<T extends LivingEntity> extends RenderLayer<T, Playe
         /** A player's, or null while its Hollow is not out whole, or for a viewer who sees no spirits. */
         @Nullable
         static Look of(AbstractClientPlayer player) {
-            int look = ClientSouls.appearance(player).hollowLook();
+            SoulAppearance soul = ClientSouls.appearance(player);
+            int look = soul.hollowLook();
             return (look & HollowPlayerLogic.LOOK_FULL_HOLLOW) == 0 || !SoulLayer.viewerSeesSpirits() ? null
-                    : new Look(hair(VisoredMask.inLook(look)), null);
+                    : new Look(soul.ownHollow().map(own -> OwnHollowArt.solid(own.mark())).orElseGet(() -> hair(VisoredMask.inLook(look))), null);
         }
 
         @Nullable

@@ -288,6 +288,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue PACK_BITE;
     public static final ModConfigSpec.DoubleValue PACK_GREAT_SHARE;
     public static final ModConfigSpec.IntValue CROWN_HOLLOWS, CROWN_VASTO_LORDES, CROWN_PACK, ASTADO_GATHER_TICKS, ASTADO_REST_SECONDS;
+    public static final ModConfigSpec.BooleanValue OWN_HOLLOWS;
     public static final ModConfigSpec.BooleanValue CROWN_BARAGGAN;
     public static final ModConfigSpec.DoubleValue CROWN_CLAWS, CROWN_HEALTH, CROWN_GIFTS, CROWN_REST, CROWN_REGROWTH_SHARE, ASTADO_DAMAGE, ASTADO_COST;
     public static final ModConfigSpec.IntValue GIFT_MEALS;
@@ -2216,6 +2217,10 @@ public final class BleachConfig {
         GIFT_HUNT = gift(builder, "hunt", "The Hound's hunt", 0.1, 30, 0.3, "How much harder its bearer's claws strike for ten seconds: 0.3 is 30%.");
         GIFT_PULSE = gift(builder, "pulse", "The Hexapodus's pulse", 0.1, 25, 0.2, "How much more all its bearer does hurts those it found for ten seconds: 0.2 is 20%.");
         GIFT_SKIN = gift(builder, "skin", "The Lizard's shed skin", 0.1, 25, 3.0, "Seconds its bearer is not seen.");
+        builder.pop();
+        builder.comment("The Hollows that players make up themselves.").push("own");
+        OWN_HOLLOWS = builder.comment("Whether a soul may make one. Those made already stay as they are.")
+                .define("enabled", true);
         builder.pop();
         builder.comment("The common Hollows that follow an Adjuchas or a Vasto Lorde player, on the Technique key.").push("pack");
         PACK_ADJUCHAS = builder

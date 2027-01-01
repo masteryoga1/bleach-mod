@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * only covered while they show. The first-person arm takes the same texture (see {@link HollowPlayerClient}).
  * A Vasto Lorde, human-sized again, gets bone over that: ribs about the hole, caps on the shoulders and
  * plates down the shins. A Gillian or Adjuchas is not drawn on the player model at all (see
- * {@link MenosPlayerRenderer}).
+ * {@link MenosPlayerRenderer}). One that a player made up has a hide of its own ({@link OwnHollowArt#body}).
  */
 public final class HollowBodyLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     public static final ResourceLocation TEXTURE = BleachMod.id("textures/entity/hollow_player.png");
@@ -36,6 +37,11 @@ public final class HollowBodyLayer extends RenderLayer<AbstractClientPlayer, Pla
                        float netHeadYaw, float headPitch) {
         SoulAppearance appearance = ClientSouls.appearance(player);
         if (player.isInvisible() || appearance.state() != SoulState.HOLLOW) {
+            return;
+        }
+        if (appearance.ownHollow().isPresent()) {
+            OwnHollowArt.body(new OwnHollowArt.Brush(poseStack, buffer, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F)),
+                    appearance.ownHollow().get(), appearance, getParentModel());
             return;
         }
         renderColoredCutoutModel(getParentModel(), TEXTURE, poseStack, buffer, packedLight, player, -1);

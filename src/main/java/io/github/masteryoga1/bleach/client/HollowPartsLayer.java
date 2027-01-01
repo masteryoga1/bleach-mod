@@ -47,6 +47,15 @@ public final class HollowPartsLayer<M extends EntityModel<AbstractClientPlayer>>
         Place(ModelPart part) {
             this(part, 0.0F, 0.0F, 0.0F, 0.0F);
         }
+
+        /** Into the space a group of parts hung here is made in. */
+        void enter(PoseStack poseStack) {
+            part.translateAndRotate(poseStack);
+            poseStack.translate(x / 16.0F, y / 16.0F, z / 16.0F);
+            if (turn != 0.0F) {
+                poseStack.mulPose(Axis.XP.rotation(turn));
+            }
+        }
     }
 
     /** Where a body model bears each group of parts. */
@@ -232,11 +241,7 @@ public final class HollowPartsLayer<M extends EntityModel<AbstractClientPlayer>>
 
     private static void draw(Place place, ModelPart group, PoseStack poseStack, VertexConsumer skin, int light, int overlay) {
         poseStack.pushPose();
-        place.part.translateAndRotate(poseStack);
-        poseStack.translate(place.x / 16.0F, place.y / 16.0F, place.z / 16.0F);
-        if (place.turn != 0.0F) {
-            poseStack.mulPose(Axis.XP.rotation(place.turn));
-        }
+        place.enter(poseStack);
         group.render(poseStack, skin, light, overlay);
         poseStack.popPose();
     }
