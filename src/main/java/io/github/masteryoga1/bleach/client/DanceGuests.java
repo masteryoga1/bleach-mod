@@ -29,7 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 final class DanceGuests {
     /** How near a dancer has to be, in blocks, and how long it takes one to begin and to end, in ticks. */
     private static final double NEAR = 7.0;
-    private static final float FADE = 8.0F;
+    private static final float FADE = 8.0F, TURN = 2.0F * Emote.BEAT;
     /** One that goes faster than this is on its way somewhere. */
     private static final float STILL = 0.06F;
 
@@ -37,6 +37,8 @@ final class DanceGuests {
     private static final class Guest {
         private Emote does;
         private float share, before;
+        /** How far a little spirit is round in its turn, before this tick and now: once begun it goes all the way, or it would jump. */
+        private float turn, turnBefore;
 
         private float share(float partialTick) {
             float way = Mth.lerp(partialTick, before, share);
@@ -58,6 +60,9 @@ final class DanceGuests {
                 level.getEntities(dancer, dancer.getBoundingBox().inflate(NEAR), each -> each instanceof TownLook.Wearer || each instanceof SpiritPet).forEach(each -> GUESTS.computeIfAbsent(each, key -> new Guest()));
             }
         }
+        // The last two beats of each round are for a turn.
+        float last = ClientEmotes.beat(0.0F) - (Emote.ROUND - 2.0F);
+        boolean turns = last >= 0.0F && last < 0.5F;
         GUESTS.forEach((each, guest) -> {
             AbstractClientPlayer dancer = stands(each) ? dancers.stream().filter(one -> one.distanceToSqr(each) <= NEAR * NEAR && sees(each, one)).min(Comparator.comparingDouble(each::distanceToSqr)).orElse(null) : null;
             Emote wants = dancer == null ? null : ClientEmotes.of(dancer);
@@ -67,8 +72,14 @@ final class DanceGuests {
             }
             // From one dance to another it stands for a moment.
             guest.share = Mth.clamp(guest.share + (wants != null && wants == guest.does ? 1.0F : -1.0F) / FADE, 0.0F, 1.0F);
+            guest.turnBefore = guest.turn;
+            if (guest.turn >= 1.0F) {
+                guest.turn = guest.turnBefore = 0.0F;
+            } else if (guest.turn > 0.0F || turns && guest.share >= 1.0F && each instanceof SpiritPet) {
+                guest.turn = Math.min(1.0F, guest.turn + 1.0F / TURN);
+            }
         });
-        GUESTS.entrySet().removeIf(each -> each.getKey().isRemoved() || each.getValue().does == null);
+        GUESTS.entrySet().removeIf(each -> each.getKey().isRemoved() || each.getValue().does == null && each.getValue().turn <= 0.0F);
     }
 
     private static boolean stands(Entity one) {
@@ -77,9 +88,9 @@ final class DanceGuests {
                 : one instanceof LivingEntity body && body.isAlive() && !body.isSleeping() && !body.isPassenger() && body.hurtTime == 0 && body.walkAnimation.speed() < STILL;
     }
 
-    /** Most of the living see no soul that is out of its body, but at the festival. */
+    /** Most of the living see no soul that is out of its body, but at the festival. For a passer-by the server has made sure. */
     private static boolean sees(Entity one, AbstractClientPlayer dancer) {
-        return !ClientSouls.appearance(dancer).isSpirit() || festival || one instanceof SpiritPet || one.getType().is(SoulLogic.SPIRITS) || one instanceof TownFolk folk && folk.person().seesSpirits();
+        return !ClientSouls.appearance(dancer).isSpirit() || festival || one instanceof Citizen || one instanceof SpiritPet || one.getType().is(SoulLogic.SPIRITS) || one instanceof TownFolk folk && folk.person().seesSpirits();
     }
 
     @Nullable
@@ -111,9 +122,9 @@ final class DanceGuests {
         if (guest == null) {
             return;
         }
-        float share = guest.share(partialTick), beat = ClientEmotes.beat(partialTick), round = Mth.clamp((beat % Emote.ROUND - Emote.ROUND + 2.0F) / 2.0F, 0.0F, 1.0F);
+        float share = guest.share(partialTick), beat = ClientEmotes.beat(partialTick), turn = Mth.lerp(partialTick, guest.turnBefore, guest.turn);
         stack.translate(0.0F, 0.22F * share * Mth.sin(Mth.PI * (beat % 1.0F)), 0.0F);
-        stack.mulPose(Axis.YP.rotation(share * (0.35F * Mth.sin(Mth.HALF_PI * beat) + Mth.TWO_PI * round * round * (3.0F - 2.0F * round))));
+        stack.mulPose(Axis.YP.rotation(share * 0.35F * Mth.sin(Mth.HALF_PI * beat) + Mth.TWO_PI * turn * turn * (3.0F - 2.0F * turn)));
         stack.mulPose(Axis.ZP.rotation(share * 0.2F * Mth.sin(Mth.PI * beat)));
     }
 
