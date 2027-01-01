@@ -33,6 +33,8 @@ final class DanceCamera {
     /** It is raised by so many degrees at a time until it is out of the water, this far over it, and no higher than that over level. */
     private static final float RAISED = 10.0F, HIGHEST = -30.0F;
     private static final double OVER_WATER = 0.4;
+    /** So far short of what is in its way it stays. */
+    private static final double SHORT = 0.2;
 
     private static boolean on;
     private static float swing, swingBefore, far, farBefore;
@@ -70,10 +72,22 @@ final class DanceCamera {
             return 0.0F;
         }
         float up = 0.0F;
-        while (down - up > HIGHEST && !player.level().getFluidState(BlockPos.containing(eye.add(Vec3.directionFromRotation(down - up, turn).scale(wantedFar * player.getScale())).subtract(0.0, OVER_WATER, 0.0))).isEmpty()) {
+        while (down - up > HIGHEST && isWet(player, eye, Vec3.directionFromRotation(down - up, turn))) {
             up += RAISED;
         }
         return up;
+    }
+
+    /** Whether it would be in a fluid or right over one this way, as far out as walls and the ground let it: in a shallow pond that is on the floor. */
+    private static boolean isWet(LocalPlayer player, Vec3 eye, Vec3 way) {
+        Vec3 at = reach(player, eye, eye.add(way.scale(wantedFar * player.getScale()))).getLocation().subtract(way.scale(SHORT));
+        return !player.level().getFluidState(BlockPos.containing(at)).isEmpty() || !player.level().getFluidState(BlockPos.containing(at.subtract(0.0, OVER_WATER, 0.0))).isEmpty();
+    }
+
+    /** How far it gets from the player's eye. (For the eye of a camera, so not by way of SpiritClip.) */
+    private static HitResult reach(LocalPlayer player, Vec3 eye, Vec3 at) {
+        ClipContext look = new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player);
+        return player.level().clip(look);
     }
 
     private static void choose(LocalPlayer player, List<AbstractClientPlayer> friends) {
@@ -84,9 +98,7 @@ final class DanceCamera {
             Vec3 way = Vec3.directionFromRotation(player.getViewXRot(1.0F), player.getViewYRot(1.0F) + each), at = eye.add(way.scale(wantedFar * player.getScale()));
             double good = -TURNED * Math.abs(each);
             // A wall brings the camera nearer, so that less is seen.
-            // (For the eye of a camera, so not by way of SpiritClip.)
-            ClipContext look = new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player);
-            HitResult wall = player.level().clip(look);
+            HitResult wall = reach(player, eye, at);
             if (wall.getType() != HitResult.Type.MISS) {
                 good -= WALLED * (1.0 - wall.getLocation().distanceTo(eye) / at.distanceTo(eye));
             }
