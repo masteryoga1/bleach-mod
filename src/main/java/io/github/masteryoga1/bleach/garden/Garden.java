@@ -42,8 +42,11 @@ public final class Garden {
         Milestones.grant(player, Milestones.GARDEN);
     }
 
-    /** A splash of water over the nine blocks about this one: a field is wet, a fire goes out, and now and then a plant grows. */
+    /** A splash of water over the nine blocks about this one: a field is wet, a fire goes out, and now and then a plant grows. Who may not build changes nothing. */
     public static void water(ServerLevel level, ServerPlayer player, BlockPos middle) {
+        if (!player.mayBuild()) {
+            return;
+        }
         for (BlockPos at : BlockPos.betweenClosed(middle.offset(-1, -1, -1), middle.offset(1, 1, 1))) {
             if (!level.isLoaded(at) || !level.mayInteract(player, at)) {
                 continue;
@@ -56,7 +59,7 @@ public final class Garden {
             } else if (state.getBlock() instanceof BaseFireBlock) {
                 level.removeBlock(at, false);
                 level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.0F);
-            } else if (state.is(BleachTags.WATERING_HELPS) && level.random.nextFloat() < HELPS) {
+            } else if (state.is(BleachTags.WATERING_HELPS) && state.isRandomlyTicking() && level.random.nextFloat() < HELPS) {
                 BlockPos plant = at.immutable();
                 state.randomTick(level, plant, level.random);
                 if (level.getBlockState(plant) != state) {

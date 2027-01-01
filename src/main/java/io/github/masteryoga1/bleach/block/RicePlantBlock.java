@@ -8,6 +8,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
@@ -24,7 +26,10 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Rice: on a ploughed field as any crop, or in a paddy, which is water one block deep over earth, where it grows best. */
+/**
+ * Rice: on a ploughed field as any crop, or in a paddy, which is water one block deep over earth, where it grows best. It is not in
+ * {@code #minecraft:crops}: a bee makes what is in there grow without a look at the water, and would take it away.
+ */
 public final class RicePlantBlock extends GardenCropBlock implements SimpleWaterloggedBlock {
     public static final MapCodec<RicePlantBlock> CODEC = simpleCodec(RicePlantBlock::new);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -80,6 +85,17 @@ public final class RicePlantBlock extends GardenCropBlock implements SimpleWater
             level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
         return super.updateShape(state, from, neighbour, level, pos, other);
+    }
+
+    /** Out of the water it stands only on a ploughed field. */
+    @Override
+    public ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+        ItemStack bucket = SimpleWaterloggedBlock.super.pickupBlock(player, level, pos, state);
+        BlockState dry = level.getBlockState(pos);
+        if (dry.is(this) && !dry.canSurvive(level, pos)) {
+            level.destroyBlock(pos, true);
+        }
+        return bucket;
     }
 
     @Override

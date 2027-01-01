@@ -103,7 +103,7 @@ public final class GardenTests {
                 plant(helper, player, seed, SPOT.below());
                 BlockState sown = helper.getBlockState(SPOT);
                 helper.assertTrue(sown.is(block(plant)) && sown.getValue(GardenCropBlock.AGE) == 0 && seed.getCount() == 1, plant + " was sown as " + sown);
-                helper.assertTrue(sown.is(BlockTags.CROPS) && sown.is(BlockTags.MAINTAINS_FARMLAND), plant + " is no crop to others");
+                helper.assertTrue(sown.is(BlockTags.CROPS) != (plant == GardenPlant.RICE) && !(plant == GardenPlant.RICE && sown.is(BlockTags.BEE_GROWABLES)) && sown.is(BlockTags.MAINTAINS_FARMLAND), plant + " is no crop to others");
                 // Not ripe: a hand does nothing to it.
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 BlockPos at = helper.absolutePos(SPOT);
@@ -150,6 +150,10 @@ public final class GardenTests {
             }
             BlockState ripe = helper.getBlockState(SPOT);
             helper.assertTrue(rice.isMaxAge(ripe) && ripe.getValue(RicePlantBlock.WATERLOGGED), "it grew to " + ripe);
+            // Its water taken away, it does not stay on earth alone.
+            ((RicePlantBlock) ripe.getBlock()).pickupBlock(player, helper.getLevel(), at, ripe);
+            helper.assertBlockPresent(Blocks.AIR, SPOT);
+            helper.setBlock(SPOT, Blocks.WATER);
             // Nothing else of the garden does, nor rice in deep water, or on dry earth.
             plant(helper, player, new ItemStack(crop(GardenPlant.DAIKON)), SPOT.below().east());
             helper.assertBlockPresent(Blocks.WATER, SPOT.east());
