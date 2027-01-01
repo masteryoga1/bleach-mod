@@ -25,14 +25,11 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -48,7 +45,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 
@@ -80,6 +76,9 @@ public final class Koi extends AbstractFish {
 
     public Koi(EntityType<? extends Koi> type, Level level) {
         super(type, level);
+        if (!level.isClientSide) {
+            entityData.set(COLOUR, KoiColour.any(random).ordinal());
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -183,12 +182,6 @@ public final class Koi extends AbstractFish {
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
-    }
-
-    @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData group) {
-        setColour(KoiColour.any(random));
-        return super.finalizeSpawn(level, difficulty, reason, group);
     }
 
     @Override
@@ -412,8 +405,11 @@ public final class Koi extends AbstractFish {
 
     /** It swims to what is thrown in, and eats of it. */
     private final class EatGoal extends Goal {
+        /** How long it tries to get to some, and how long it leaves all of it alone after that: it may lie in the pond next door. */
+        private static final int TRIES = 160, GIVES_UP = 600;
         @Nullable
         private ItemEntity food;
+        private int until, notBefore;
 
         private EatGoal() {
             setFlags(EnumSet.of(Flag.MOVE));
@@ -421,11 +417,12 @@ public final class Koi extends AbstractFish {
 
         @Override
         public boolean canUse() {
-            if (full > 0 || random.nextInt(reducedTickDelay(10)) != 0) {
+            if (full > 0 || tickCount < notBefore || random.nextInt(reducedTickDelay(10)) != 0) {
                 return false;
             }
             List<ItemEntity> there = level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(8.0, 4.0, 8.0), this::isFood);
             food = there.stream().min(Comparator.comparingDouble(Koi.this::distanceToSqr)).orElse(null);
+            until = tickCount + TRIES;
             return food != null;
         }
 
@@ -447,7 +444,12 @@ public final class Koi extends AbstractFish {
         @Override
         public void tick() {
             if (distanceToSqr(food) > 1.2) {
-                getNavigation().moveTo(food, 1.2);
+                if (tickCount > until) {
+                    notBefore = tickCount + GIVES_UP;
+                    food = null;
+                } else {
+                    getNavigation().moveTo(food, 1.2);
+                }
                 return;
             }
             ItemStack left = food.getItem().copy();

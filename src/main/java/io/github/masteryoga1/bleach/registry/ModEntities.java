@@ -1654,8 +1654,9 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Koi>> KOI =
             ENTITY_TYPES.register("koi", () -> EntityType.Builder
                     .of(Koi::new, MobCategory.WATER_AMBIENT)
-                    .sized(0.7F, 0.4F)
-                    .eyeHeight(0.26F)
+                    // No higher than the water it swims at the top of, or it would bump into what lies on it.
+                    .sized(0.7F, 0.3F)
+                    .eyeHeight(0.2F)
                     .clientTrackingRange(4)
                     .build(BleachMod.id("koi").toString()));
 
