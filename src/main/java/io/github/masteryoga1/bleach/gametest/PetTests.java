@@ -110,7 +110,13 @@ public final class PetTests {
         touch(player, wild, berries);
         touch(player, wild, berries);
         helper.assertTrue(berries.getCount() == 7 && Pets.record(player).pets().isEmpty(), "it ate two at once, or none: " + berries);
-        helper.startSequence().thenExecuteAfter(SpiritPet.CHEWS + 2, () -> touch(player, wild, berries)).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> {
+        ServerPlayer other = FriendsTests.soul(helper, 4.5, 6.5);
+        ItemStack his = new ItemStack(Items.SWEET_BERRIES, 8);
+        helper.startSequence().thenExecuteAfter(SpiritPet.CHEWS + 2, () -> touch(other, wild, his)).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> touch(other, wild, his)).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> {
+            helper.assertTrue(wild.isWild() && his.getCount() == 6, "it counts what another gave it");
+            berries.setCount(8);
+            touch(player, wild, berries);
+        }).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> touch(player, wild, berries)).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> {
             helper.assertTrue(wild.isWild() && berries.getCount() == 6, "two snacks were enough");
             touch(player, wild, berries);
             Pet pet = pet(player, PetKind.FOX);
@@ -298,6 +304,8 @@ public final class PetTests {
         along(helper, player, PetKind.FOX, Pet.MOST_HEARTS);
         ItemEntity lying = item(helper, Items.GOLD_NUGGET), thrown = item(helper, Items.IRON_NUGGET);
         thrown.setThrower(player);
+        ItemEntity kept = item(helper, Items.EMERALD);
+        kept.setTarget(UUID.randomUUID());
         Vec3 was = lying.position();
         PetHelp.gather(player, 9.0);
         helper.assertTrue(lying.getDeltaMovement().horizontalDistance() < 0.01, "it came though its friend sneaks");
@@ -305,7 +313,7 @@ public final class PetTests {
             helper.assertTrue(lying.position().subtract(was).horizontalDistance() < 0.1, "it came though its friend sneaks");
             player.setShiftKeyDown(false);
         }).thenWaitUntil(() -> helper.assertTrue(player.getInventory().countItem(Items.GOLD_NUGGET) == 1, "the nugget lies " + lying.distanceTo(player) + " off")).thenExecute(() ->
-                helper.assertTrue(thrown.isAlive() && thrown.distanceTo(player) > 5.0F, "it fetched what its friend threw away")).thenSucceed();
+                helper.assertTrue(thrown.isAlive() && thrown.distanceTo(player) > 5.0F && kept.distanceTo(player) > 5.0F, "it fetched what was thrown away, or is another's")).thenSucceed();
     }
 
     private static ItemEntity item(GameTestHelper helper, Item what) {
@@ -401,6 +409,9 @@ public final class PetTests {
         player.setGameMode(GameType.SURVIVAL);
         Pets.look(player);
         helper.assertTrue(Pets.bodyOf(player) != null, "it is not back");
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 5.0F));
+        Pets.look(player);
+        helper.assertTrue(Pets.bodyOf(player) == null && Pets.record(player).has(PetKind.CAT), "it is beside one that cannot see it, or gone for good");
         helper.succeed();
     }
 }

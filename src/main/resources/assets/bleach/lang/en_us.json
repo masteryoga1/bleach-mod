@@ -5969,7 +5969,7 @@
   "message.bleach.pet.no_name": "It needs a name with at least one letter",
   "message.bleach.pet.none": "You have no %s yet. It %s.",
   "message.bleach.pet.none_along": "No little spirit is with you",
-  "message.bleach.pet.not_here": "%s cannot come to this place",
+  "message.bleach.pet.not_here": "%s cannot come to you now",
   "message.bleach.pet.not_yours": "%s only takes that from its own friend",
   "message.bleach.pet.off": "There are no little spirits on this server",
   "message.bleach.pet.hearts": "%s likes you more now! %s",

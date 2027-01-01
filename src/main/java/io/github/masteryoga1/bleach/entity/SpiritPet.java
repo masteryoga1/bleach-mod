@@ -91,6 +91,9 @@ public final class SpiritPet extends Entity {
     // Server side, never saved.
     private int snacks, chewing, restless, resting, heldUp, age, growledAt = -10_000;
     private boolean staying, following;
+    /** Who gave it the snacks it has had so far. */
+    @Nullable
+    private UUID feeder;
     @Nullable
     private Vec3 goal;
     private final Set<Integer> toldOf = new HashSet<>();
@@ -239,7 +242,7 @@ public final class SpiritPet extends Entity {
         flag(WANTS, pet.isHungry(now));
     }
 
-    /** A wild one takes a snack out of this player's hand; with the last, they are friends. */
+    /** A wild one takes a snack out of this player's hand; with the last from the same hand, they are friends. */
     public void takes(ServerPlayer player, ItemStack held) {
         if (Pets.record(player).has(kind())) {
             Pets.say(player, Component.translatable("message.bleach.pet.have", kind().title()));
@@ -251,7 +254,9 @@ public final class SpiritPet extends Entity {
         eat(held);
         held.consume(1, player);
         age = 0;
-        if (++snacks < SNACKS) {
+        snacks = player.getUUID().equals(feeder) ? snacks + 1 : 1;
+        feeder = player.getUUID();
+        if (snacks < SNACKS) {
             Pets.say(player, Component.translatable("message.bleach.pet.likes", kind().title(), SNACKS - snacks));
         } else if (Pets.befriend(player, kind(), this)) {
             beGlad();

@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.friends.Friends;
+import io.github.masteryoga1.bleach.mixin.ItemEntityAccessor;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.Comparator;
@@ -45,6 +46,8 @@ public final class PetHelp {
     public static final double REFILL = 1.1, REFILL_MORE = 1.2;
     /** How far the fox reaches for things, and how fast they come, in blocks a tick. */
     private static final double REACH = 5.0, REACH_MORE = 9.0, PULL = 0.35;
+    /** The mark with which other mods say that a thing is to be left where it is. */
+    private static final String LEAVE_IT = "PreventRemoteMovement";
     /** How far the pup smells a Hollow, and for how many ticks it says no more of one. */
     private static final double SMELL = 24.0, SMELL_MORE = 48.0;
     private static final int QUIET = 300;
@@ -96,14 +99,14 @@ public final class PetHelp {
         }
     }
 
-    /** What lies about in sight comes to the player, unless it sneaks: no player's throwing, and nothing that may not be taken yet. */
+    /** What lies about in sight comes to the player, unless it sneaks: nothing that somebody threw, that is kept for another or that may not be taken yet. */
     public static void gather(ServerPlayer player, double reach) {
         if (player.isShiftKeyDown()) {
             return;
         }
         Vec3 middle = player.position().add(0.0, player.getBbHeight() * 0.5, 0.0);
         for (Entity thing : player.level().getEntities(player, player.getBoundingBox().inflate(reach), thing -> thing instanceof ExperienceOrb
-                || thing instanceof ItemEntity item && !item.hasPickUpDelay() && !(item.getOwner() instanceof Player) && !item.isPassenger())) {
+                || thing instanceof ItemEntity item && mayGather(player, item))) {
             Vec3 to = middle.subtract(thing.position());
             double far = to.length();
             if (far > 1.0 && far <= reach && player.hasLineOfSight(thing)) {
@@ -111,6 +114,11 @@ public final class PetHelp {
                 thing.hasImpulse = true;
             }
         }
+    }
+
+    private static boolean mayGather(ServerPlayer player, ItemEntity item) {
+        return !item.hasPickUpDelay() && !item.isPassenger() && ((ItemEntityAccessor) item).bleach$getThrower() == null
+                && (item.getTarget() == null || item.getTarget().equals(player.getUUID())) && !item.getPersistentData().getBoolean(LEAVE_IT);
     }
 
     /** It growls at a Hollow it has not told of yet, and looks which way that is. */

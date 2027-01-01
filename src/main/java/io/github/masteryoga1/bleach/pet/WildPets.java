@@ -5,7 +5,6 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
-import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpawnSpots;
 import io.github.masteryoga1.bleach.soul.WandenreichComing;
 import java.util.Arrays;
@@ -71,7 +70,7 @@ public final class WildPets {
     public static SpiritPet come(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         List<PetKind> kinds = strangers(player);
-        if (kinds.isEmpty() || !Pets.mayBeWith(player) || !SoulLogic.seesSpirits(player) || WandenreichComing.busy(player)
+        if (kinds.isEmpty() || !Pets.mayBeWith(player) || WandenreichComing.busy(player)
                 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
                 || !level.getEntities(ModEntities.SPIRIT_PET.get(), player.getBoundingBox().inflate(APART), SpiritPet::isWild).isEmpty()) {
             return null;

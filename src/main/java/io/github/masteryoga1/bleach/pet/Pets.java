@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.HashMap;
 import java.util.List;
@@ -86,9 +87,9 @@ public final class Pets {
         return body == null || body.isRemoved() ? null : body;
     }
 
-    /** Whether a little spirit can be beside this player now: not on a stage of Yukio's, in a duel or in the Dangai. */
+    /** Whether a little spirit can be beside this player now: not on a stage of Yukio's, in a duel or in the Dangai, and not while that one sees no spirits. */
     public static boolean mayBeWith(ServerPlayer player) {
-        return enabled() && player.isAlive() && !player.isSpectator() && !Duel.isGuest(player)
+        return enabled() && player.isAlive() && !player.isSpectator() && SoulLogic.seesSpirits(player) && !Duel.isGuest(player)
                 && player.level().dimension() != BleachWorlds.DANGAI && player.level().dimension() != BleachWorlds.DIGITAL_SPACE;
     }
 
