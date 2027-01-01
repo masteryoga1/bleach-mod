@@ -1,12 +1,13 @@
 package io.github.masteryoga1.bleach.food;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.FridgeBlockEntity;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlockEntity;
 import io.github.masteryoga1.bleach.block.StoveBlock;
 import io.github.masteryoga1.bleach.block.StoveBlockEntity;
-import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.recipe.KitchenRecipe;
 import io.github.masteryoga1.bleach.recipe.KitchenRecipe.Larder;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -15,6 +16,7 @@ import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -25,9 +27,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -43,7 +45,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Cooking: a stove's page says which dishes there are and what each needs, and one click puts the things in the pot, out of the
- * cook's bag. The server's side of that page, what comes of a dish that is done, and of one that is eaten.
+ * cook's bag and the fridges near. The server's side of that page, what comes of a dish that is done, and of one that is eaten.
  */
 public final class Kitchen {
     /** So many times one recipe goes into the pot at once. */
@@ -68,10 +70,10 @@ public final class Kitchen {
                 ByteBufCodecs.BOOL, Card::yummy, Card::new);
     }
 
-    /** The page of the stove here. It is none, and closes, once the stove is gone, or in use. */
-    public record Board(BlockPos stove, List<Card> cards) {
+    /** The page of the stove here, and whether there is a fridge by it. It is none, and closes, once the stove is gone, or in use. */
+    public record Board(BlockPos stove, List<Card> cards, boolean fridge) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Board> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Board::stove,
-                Card.STREAM_CODEC.apply(ByteBufCodecs.list()), Board::cards, Board::new);
+                Card.STREAM_CODEC.apply(ByteBufCodecs.list()), Board::cards, ByteBufCodecs.BOOL, Board::fridge, Board::new);
     }
 
     private Kitchen() {
@@ -90,15 +92,17 @@ public final class Kitchen {
                         .thenComparing(RecipeHolder::id)).toList();
     }
 
-    /** What this player can cook with: all in its bag but what it wears or holds in its other hand. */
-    private static Larder larder(ServerPlayer player) {
-        return new Larder(player.getInventory().items);
+    /** What this player can cook with here: all in its bag but what it wears or holds in its other hand, and what is in the fridges near the stove. */
+    private static Larder larder(ServerPlayer player, List<FridgeBlockEntity> fridges) {
+        List<ItemStack> all = new ArrayList<>(player.getInventory().items);
+        fridges.forEach(fridge -> all.addAll(fridge.stacks()));
+        return new Larder(all);
     }
 
     /** How many times this can be cooked: in creative mode as often as fits, for nothing. */
-    private static int times(ServerPlayer player, KitchenRecipe recipe) {
+    private static int times(ServerPlayer player, KitchenRecipe recipe, Larder larder) {
         int most = Mth.clamp(recipe.result().getMaxStackSize() / recipe.result().getCount(), 1, MOST);
-        return player.hasInfiniteMaterials() ? most : recipe.times(larder(player), most);
+        return player.hasInfiniteMaterials() ? most : recipe.times(larder, most);
     }
 
     /** The idle stove here that this player stands by, or null. */
@@ -110,15 +114,16 @@ public final class Kitchen {
 
     public static Board board(ServerPlayer player, BlockPos pos) {
         if (idle(player, pos) == null) {
-            return new Board(pos, List.of());
+            return new Board(pos, List.of(), false);
         }
         CookRecord record = player.getData(SoulAttachments.COOKED);
-        Larder larder = larder(player);
+        List<FridgeBlockEntity> fridges = FridgeBlockEntity.near(player.serverLevel(), pos);
+        Larder larder = larder(player, fridges);
         return new Board(pos, recipes(player.level()).stream().map(holder -> {
             KitchenRecipe recipe = holder.value();
             Item made = recipe.result().getItem();
-            return new Card(holder.id(), recipe.needs().stream().map(larder::count).toList(), times(player, recipe), record.has(made), record.hasYummy(made));
-        }).toList());
+            return new Card(holder.id(), recipe.needs().stream().map(larder::count).toList(), times(player, recipe, larder), record.has(made), record.hasYummy(made));
+        }).toList(), !fridges.isEmpty());
     }
 
     public static void open(ServerPlayer player, BlockPos stove) {
@@ -129,9 +134,12 @@ public final class Kitchen {
     public static void act(ServerPlayer player, BlockPos pos, Optional<ResourceLocation> wanted, int times) {
         StoveBlockEntity stove = idle(player, pos);
         KitchenRecipe recipe = stove == null || wanted.isEmpty() ? null : recipes(player.level()).stream().filter(holder -> holder.id().equals(wanted.get())).map(RecipeHolder::value).findFirst().orElse(null);
-        if (recipe != null && times > 0 && times <= times(player, recipe)
-                && (player.hasInfiniteMaterials() || recipe.take(larder(player), times, left -> player.getInventory().placeItemBackInInventory(left)))) {
+        List<FridgeBlockEntity> fridges = recipe == null ? List.of() : FridgeBlockEntity.near(player.serverLevel(), pos);
+        Larder larder = larder(player, fridges);
+        if (recipe != null && times > 0 && times <= times(player, recipe, larder)
+                && (player.hasInfiniteMaterials() || recipe.take(larder, times, left -> player.getInventory().placeItemBackInInventory(left)))) {
             player.getInventory().setChanged();
+            fridges.forEach(FridgeBlockEntity::setChanged);
             stove.cook(player, recipe.result().copyWithCount(recipe.result().getCount() * times));
         }
         BleachNetwork.sendKitchen(player, board(player, pos), false);

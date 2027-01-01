@@ -420,6 +420,144 @@ def stove_states():
     return json.dumps({"variants": {"facing=%s,phase=%s" % (side, phase): {"model": "bleach:block/stove_" + phase, **({"y": y} if y else {})} for phase in PHASES for side, y in TURNS.items()}}, indent=2) + "\n"
 
 
+# ---- The fridge and the counter, their fronts to the north ----
+
+ENAMEL = tones("b4c6cc", "cad8dc", "dce6e8", "eaf0f1", "f8fbfb")
+CHILL = tones("8fb4c8", "abcbdb", "c6dfea", "dcedf4", "f0f9fc")
+OAK = tones("5c3a22", "74492c", "8a5a37", "9e6b44", "b47f54")
+# What sticks on its door: a Hollow's mask, a heart, a star and a child's drawing.
+MAGNETS = {
+    "fridge_top": (2, 5, (".kkkkk..rr.rr", "kwwwrwk.rrrrr", "kwkwkwk.rrrrr", "kwwwrwk..rrr.", ".kwkwk....r..", "..kkk........")),
+    "fridge_bottom": (3, 2, ("pppppp...y...", "pbppop..yyy..", "pppopp.yyyyy.", "pgggop..yyy..", "pgpgpp..y.y..", "pppppp.......")),
+}
+MAGNET_INK = {"w": tones("f6f2e6")[0], "k": tones("1c1a22")[0], "r": tones("d83a48")[0], "y": tones("f6c840")[0], "p": tones("fbf3d8")[0], "b": tones("5a9ae0")[0], "o": tones("f08a3a")[0], "g": tones("5cae50")[0]}
+
+
+def enamel(c, seed):
+    for y in range(16):
+        for x in range(16):
+            c.put(x, y, pick(ENAMEL, 0.66 + 0.10 * (cloud(x, y, 5, seed) - 0.5) + 0.05 * (scatter(x, y, seed) - 0.5)))
+
+
+def fridge_side():
+    c = Canvas(16, 16)
+    enamel(c, 51)
+    return c
+
+
+def fridge_door(name):
+    def draw():
+        c = Canvas(16, 16)
+        enamel(c, 53)
+        for i in range(16):
+            # Light along the top and left of the door, shade along its foot and right.
+            c.put(i, 0, pick(ENAMEL, 0.95))
+            c.put(0, i, pick(ENAMEL, 0.9))
+            c.put(i, 15, pick(ENAMEL, 0.2))
+            c.put(15, i, pick(ENAMEL, 0.3))
+        x, y, rows = MAGNETS[name]
+        art(c, x - 1, y, rows, MAGNET_INK)
+        return c
+    draw.__name__ = name
+    return draw
+
+
+def fridge_inside():
+    """Its back wall, lit and frosty."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, 15 - x) / 7.5
+            c.put(x, y, pick(CHILL, 0.35 + 0.45 * edge + 0.25 * (cloud(x, y, 4, 57) - 0.5) + (0.2 if scatter(x, y, 58) > 0.93 else 0)))
+    return c
+
+
+def counter_front():
+    """Two doors of wood in frames, a brass knob on each."""
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            side = x % 8
+            light = 0.50 + 0.30 * (grain(x, y, 61) - 0.5)
+            if side in (0, 7) or y in (1, 14):
+                light += 0.16
+            elif side in (1, 6) or y in (2, 13):
+                light -= 0.20
+            if y in (0, 15) or x in (0, 15) and side != 7:
+                light = 0.18
+            c.put(x, y, pick(OAK, light))
+    for x in (6, 9):
+        c.put(x, 7, tones("f0cc62")[0])
+        c.put(x, 8, tones("a8802c")[0])
+    return c
+
+
+def counter_side():
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            c.put(x, y, pick(OAK, 0.44 + 0.34 * (grain(x, y, 63) - 0.5) + (0.14 if x in (0, 15) else 0) - (0.2 if y == 15 else 0)))
+    return c
+
+
+FRIDGE = {"particle": "bleach:block/fridge_side", "side": "bleach:block/fridge_side", "in": "bleach:block/fridge_inside", "stuff": "bleach:item/dish"}
+
+
+def fridge_model(half, opened):
+    top = half == "top"
+    low, high = (0, 15.5) if top else (1, 16)
+    outer = ("south", "east", "west", "up" if top else "down")
+    door = "#door"
+    out = [] if top else [solid(0.5, 0, 2.5, 15.5, 1, 15.5, "foot", ("up",), cull=("down",))]
+    if opened:
+        out += [solid(0, low, 2, 1, high, 16, "side", cull=outer), solid(15, low, 2, 16, high, 16, "side", cull=outer), solid(1, low, 14, 15, high, 16, "side", ("north",), cull=outer),
+                solid(1, low, 13.9, 15, high, 14, "in", ("south", "east", "west", "up", "down"), True), solid(1, high - 1, 2, 15, high, 14, "side", ("east", "west", "south")), solid(1, low, 2, 15, low + 1, 14, "side", ("east", "west", "south"))]
+        # The door, swung out on its hinge.
+        out += [solid(14.5, low, -12.5, 16, high, 2, "door_side"), box(13.5, low + 2, -11, 14.5, low + 3, 0, "steel"), box(13.5, low + 8.5, -11, 14.5, low + 9.5, 0, "steel")]
+        cold = []
+        if top:
+            cold += [box(1, 7.4, 3, 15, 8, 14, "glass"), box(2, 1, 5, 6, 5, 9, "ice"), box(6.6, 1, 6, 10.2, 4.6, 9.6, "ice"), box(3.4, 5, 6, 7, 7.2, 9.6, "ice"), box(11, 1, 5, 14, 5, 8, "pink"), box(11, 5, 5, 14, 5.8, 8, "porcelain"),
+                     box(2, 8, 6, 7, 11, 11, "salmon"), box(8.4, 8, 5, 9, 9.6, 5.6, "wood"), box(8, 9.6, 4.8, 9.4, 13, 5.8, "syrup"), box(10.8, 8, 5, 11.4, 9.6, 5.6, "wood"), box(10.4, 9.6, 4.8, 11.8, 13, 5.8, "green")]
+        else:
+            cold += [box(1, 6, 3, 15, 6.6, 14, "glass"), box(1, 11, 3, 15, 11.6, 14, "glass"), box(2, 2, 5, 7, 5, 11, "leaf"), box(8, 2, 5, 14, 4.6, 11, "glass"), box(9, 4.6, 6, 11, 5.6, 8, "berry"), box(11.4, 4.6, 7, 13.4, 5.6, 9, "carrot"),
+                     box(2, 6.6, 5, 4.4, 10.6, 7.4, "porcelain"), box(2.4, 10.6, 5.4, 4, 11, 7, "blue"), box(5.4, 6.6, 5, 8, 9, 9, "egg"), box(9, 6.6, 5, 14, 7.2, 10, "porcelain"), box(9.6, 7.2, 5.6, 13.4, 9.4, 9.4, "cake"), box(10.6, 9.4, 6.6, 12.4, 10.4, 8.4, "berry"),
+                     box(2, 11.6, 5, 6, 14, 9, "red"), box(7.4, 11.6, 5, 9.4, 15, 7, "salmon"), box(10.6, 11.6, 5, 13.6, 14, 8, "tuna")]
+        for x, z, what in ((13.4, -9.5, "broth"), (13.4, -6, "green"), (13.4, -2.5, "pink")):
+            cold.append(box(x - 0.6, low + 3, z - 1, x + 1, low + 7.4, z + 1, what))
+        out += cold
+    else:
+        out += [solid(0, low, 2, 16, high, 16, "side", ("north",) if top else ("north", "up"), cull=outer), solid(0, low, 0.5, 16, high - (0 if top else 0.4), 2, "door_side", ("north",)), solid(0, low, 0.5, 16, high - (0 if top else 0.4), 2.01, "door", ("south", "east", "west", "up", "down"))]
+        out += [box(1.2, low + 1.5 if top else 9, -0.6, 2.2, low + 7 if top else 15, 0.1, "steel"), box(1.2, low + 1.5 if top else 9, 0.1, 2.2, low + 2.5 if top else 10, 0.5, "steel"), box(1.2, low + 6 if top else 14, 0.1, 2.2, low + 7 if top else 15, 0.5, "steel")]
+    return lines({"parent": "minecraft:block/block", "textures": {**FRIDGE, "door": "bleach:block/fridge_" + half, "door_side": "bleach:block/fridge_side", "foot": "bleach:block/black_plaster"}}, out)
+
+
+def fridge_states():
+    return json.dumps({"variants": {"facing=%s,half=%s,open=%s" % (side, half, opened): {"model": "bleach:block/fridge_%s%s" % ("top" if half == "upper" else "bottom", "_open" if opened == "true" else ""), **({"y": y} if y else {})}
+                                    for side, y in TURNS.items() for half in ("lower", "upper") for opened in ("false", "true")}}, indent=2) + "\n"
+
+
+def fridge_item():
+    """Both halves in one, small enough for its place."""
+    def put(model, up):
+        out = json.loads(model)["elements"]
+        for each in out:
+            for end in ("from", "to"):
+                each[end][1] = number(each[end][1] + up)
+            for face in each["faces"].values():
+                face.pop("cullface", None)
+                face["texture"] = "#top_door" if up and face["texture"] == "#door" else face["texture"]
+        return out
+    elements = put(fridge_model("bottom", False), 0) + put(fridge_model("top", False), 16)
+    return lines({"parent": "minecraft:block/block", "textures": {**FRIDGE, "door": "bleach:block/fridge_bottom", "top_door": "bleach:block/fridge_top", "door_side": "bleach:block/fridge_side", "foot": "bleach:block/black_plaster"},
+                  "display": {"gui": in_the_bag(elements, 30, 215), "fixed": {"rotation": [0, 180, 0], "translation": [0, -4, 0], "scale": [0.5] * 3}, "ground": {"translation": [0, 2, 0], "scale": [0.25] * 3}}}, elements)
+
+
+def counter_model():
+    out = [solid(0, 0, 2, 16, 1, 16, "foot", cull=("down", "south", "east", "west")), solid(0, 1, 1, 16, 14, 16, "front", ("south", "east", "west", "up", "down")),
+           solid(0, 1, 1, 16, 14, 16, "side", ("north", "up"), cull=("south", "east", "west")), solid(0, 14, 0, 16, 16, 16, "top", cull=("north", "south", "east", "west", "up"))]
+    return lines({"parent": "minecraft:block/block", "textures": {"particle": "bleach:block/counter_side", "front": "bleach:block/counter_front", "side": "bleach:block/counter_side", "top": "bleach:block/black_plaster", "foot": "bleach:block/black_plaster"}}, out)
+
+
 # ---- The icons of what a dish does: a bowl's worth of it, 18 by 18 ----
 
 INK = {letter: tones(code)[0] for letter, code in {
@@ -467,6 +605,8 @@ def icon(name):
 
 
 TEXTURES = {"item/dish.png": stuff, "item/star_cookie.png": star_cookie, "item/crumbs.png": crumbs, "block/stove_pot.png": stove_pot, "block/stove_soup.png": stove_soup, "block/stove_foam.png": stove_foam}
+TEXTURES.update({"block/fridge_side.png": fridge_side, "block/fridge_top.png": fridge_door("fridge_top"), "block/fridge_bottom.png": fridge_door("fridge_bottom"), "block/fridge_inside.png": fridge_inside,
+                 "block/counter_front.png": counter_front, "block/counter_side.png": counter_side})
 TEXTURES.update({"mob_effect/meal_%s.png" % name: icon(name) for name in ICONS})
 # Every other file made here, by its path under assets/bleach.
 FILES = {"models/item/%s.json" % name: (lambda name=name: dish_model(name)) for name in DISHES}
@@ -478,3 +618,9 @@ FILES["models/item/hot_pot.json"] = hot_pot_item
 FILES["models/item/star_cookie.json"] = lambda: json.dumps({"parent": "minecraft:item/generated", "textures": {"layer0": "bleach:item/star_cookie"}}, indent=2) + "\n"
 FILES["blockstates/stove.json"] = stove_states
 FILES["models/item/stove.json"] = lambda: json.dumps({"parent": "bleach:block/stove_idle"}, indent=2) + "\n"
+FILES.update({"models/block/fridge_%s%s.json" % (half, name): (lambda half=half, opened=opened: fridge_model(half, opened)) for half in ("top", "bottom") for name, opened in (("", False), ("_open", True))})
+FILES["blockstates/fridge.json"] = fridge_states
+FILES["models/item/fridge.json"] = fridge_item
+FILES["models/block/counter.json"] = counter_model
+FILES["models/item/counter.json"] = lambda: json.dumps({"parent": "bleach:block/counter"}, indent=2) + "\n"
+FILES["blockstates/counter.json"] = lambda: json.dumps({"variants": {"facing=" + side: {"model": "bleach:block/counter", **({"y": y} if y else {})} for side, y in TURNS.items()}}, indent=2) + "\n"

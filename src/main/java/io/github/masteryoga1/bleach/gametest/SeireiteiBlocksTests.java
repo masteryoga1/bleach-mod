@@ -110,6 +110,10 @@ public final class SeireiteiBlocksTests {
                 Items.GLASS_PANE, Items.RED_WOOL, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS), 1, 0));
         PALETTE.put("stove", new Kin(Set.of("mineable/pickaxe"), 0, 0, "decorations", 3, List.of(Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT,
                 Items.COBBLESTONE, Items.CAMPFIRE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE), 1, 0));
+        PALETTE.put("fridge", new Kin(Set.of("mineable/axe"), 0, 0, "decorations", 3, List.of(ModItems.WHITE_PLASTER, Items.IRON_INGOT, ModItems.WHITE_PLASTER,
+                ModItems.WHITE_PLASTER, Items.CHEST, ModItems.WHITE_PLASTER, ModItems.WHITE_PLASTER, Items.IRON_INGOT, ModItems.WHITE_PLASTER), 1, 0));
+        PALETTE.put("counter", new Kin(Set.of("mineable/axe"), 0, 0, "decorations", 3, List.of(ModItems.BLACK_PLASTER_SLAB, ModItems.BLACK_PLASTER_SLAB, ModItems.BLACK_PLASTER_SLAB,
+                Items.OAK_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS, Items.BIRCH_PLANKS, Items.OAK_PLANKS, Items.OAK_PLANKS), 3, 0));
         Map.of("white_plaster", ModItems.WHITE_PLASTER, "black_plaster", ModItems.BLACK_PLASTER, "roof_tile", ModItems.ROOF_TILES).forEach((name, of) -> {
             PALETTE.put(name + "_stairs", new Kin(Set.of("mineable/pickaxe", "stairs"), 0, 0, "building_blocks", 3,
                     List.of(of, Items.AIR, Items.AIR, of, of, Items.AIR, of, of, of), 4, 1));

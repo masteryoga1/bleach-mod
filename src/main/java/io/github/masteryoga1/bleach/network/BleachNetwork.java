@@ -98,7 +98,7 @@ public final class BleachNetwork {
      * 72: the Little Friends page, the temari, and two more trophies.
      * 73: the stove, its page and the dishes.
      */
-    private static final String VERSION = "73";
+    private static final String VERSION = "74";
 
     private BleachNetwork() {
     }

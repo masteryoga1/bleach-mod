@@ -8,6 +8,8 @@
     "bleach:sword_rack",
     "bleach:trophy_shelf",
     "bleach:arcade_machine",
-    "bleach:closet"
+    "bleach:closet",
+    "bleach:fridge",
+    "bleach:counter"
   ]
 }

@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
+import io.github.masteryoga1.bleach.block.FridgeBlockEntity;
 import io.github.masteryoga1.bleach.block.HotPotBlockEntity;
 import io.github.masteryoga1.bleach.block.StoveBlockEntity;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
@@ -21,13 +22,16 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(TrophyBlockEntity::new,
                     ModBlocks.TROPHIES.values().stream().map(DeferredBlock::get).toArray(TrophyBlock[]::new)).build(null));
 
-    /** What stands on a sword rack, a trophy shelf or a low table. */
+    /** What stands on a sword rack, a trophy shelf, a low table or a counter. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DisplayBlockEntity>> DISPLAY = BLOCK_ENTITIES.register("display",
-            () -> BlockEntityType.Builder.of(DisplayBlockEntity::new, ModBlocks.SWORD_RACK.get(), ModBlocks.TROPHY_SHELF.get(), ModBlocks.LOW_TABLE.get()).build(null));
+            () -> BlockEntityType.Builder.of(DisplayBlockEntity::new, ModBlocks.SWORD_RACK.get(), ModBlocks.TROPHY_SHELF.get(), ModBlocks.LOW_TABLE.get(), ModBlocks.COUNTER.get()).build(null));
 
     /** What cooks on a stove. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StoveBlockEntity>> STOVE = BLOCK_ENTITIES.register("stove",
             () -> BlockEntityType.Builder.of(StoveBlockEntity::new, ModBlocks.STOVE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FridgeBlockEntity>> FRIDGE = BLOCK_ENTITIES.register("fridge",
+            () -> BlockEntityType.Builder.of(FridgeBlockEntity::new, ModBlocks.FRIDGE.get()).build(null));
 
     /** Who ate of a hot pot. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HotPotBlockEntity>> HOT_POT = BLOCK_ENTITIES.register("hot_pot",
