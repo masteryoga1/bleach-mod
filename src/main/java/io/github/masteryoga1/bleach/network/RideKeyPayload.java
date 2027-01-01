@@ -20,7 +20,7 @@ public record RideKeyPayload() implements CustomPacketPayload {
 
     static void handle(RideKeyPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            Rides.whistle(player);
+            Rides.pressed(player);
         }
     }
 }

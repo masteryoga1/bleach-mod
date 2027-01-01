@@ -9,15 +9,18 @@ import io.github.masteryoga1.bleach.soul.ShinigamiProgress;
  *
  * @param bond      how many blocks its friend has ridden it; {@link #hearts} says what that makes
  * @param restUntil the game time until which it rests at home, as it was hurt too much
+ * @param wellAt    the game time at which it is as well as can be again, at a point of health a second
  * @param cloth     the colour of its cloth, or {@link #AS_IT_COMES}
  */
-public record Ride(String name, int bond, long restUntil, int cloth) {
+public record Ride(String name, int bond, long restUntil, long wellAt, int cloth) {
     public static final int AS_IT_COMES = -1;
     /** As long as a name may be, as on an anvil. */
     public static final int NAME_LENGTH = 24;
     /** The blocks each heart but the first asks for. */
     private static final int[] HEARTS = {400, 1_500, 4_000, 8_000};
     public static final int MOST_HEARTS = HEARTS.length + 1;
+    /** How long a point of health takes to heal; and more than it ever has. */
+    private static final long HEAL_TICKS = 20L, MOST_WOUNDS = 200L;
     /** How much faster it runs with each heart but the first, of its first speed. */
     private static final double QUICKER = 0.05;
 
@@ -25,6 +28,7 @@ public record Ride(String name, int bond, long restUntil, int cloth) {
             Codec.STRING.lenientOptionalFieldOf("name", "").forGetter(Ride::name),
             Codec.INT.lenientOptionalFieldOf("bond", 0).forGetter(Ride::bond),
             Codec.LONG.lenientOptionalFieldOf("rest_until", ShinigamiProgress.NEVER).forGetter(Ride::restUntil),
+            Codec.LONG.lenientOptionalFieldOf("well_at", ShinigamiProgress.NEVER).forGetter(Ride::wellAt),
             Codec.INT.lenientOptionalFieldOf("cloth", AS_IT_COMES).forGetter(Ride::cloth)).apply(instance, Ride::new));
 
     public Ride {
@@ -34,7 +38,7 @@ public record Ride(String name, int bond, long restUntil, int cloth) {
     }
 
     static Ride fresh(String name) {
-        return new Ride(name, 0, ShinigamiProgress.NEVER, AS_IT_COMES);
+        return new Ride(name, 0, ShinigamiProgress.NEVER, ShinigamiProgress.NEVER, AS_IT_COMES);
     }
 
     /** One to {@link #MOST_HEARTS}. */
@@ -68,19 +72,29 @@ public record Ride(String name, int bond, long restUntil, int cloth) {
         return restUntil <= now || left > most ? 0L : left;
     }
 
+    /** The health it still lacks. A time too far off is another world's. */
+    public int wounds(long now) {
+        long left = wellAt - now;
+        return wellAt <= now || left > MOST_WOUNDS * HEAL_TICKS ? 0 : (int) ((left + HEAL_TICKS - 1) / HEAL_TICKS);
+    }
+
     Ride withName(String called) {
-        return new Ride(called, bond, restUntil, cloth);
+        return new Ride(called, bond, restUntil, wellAt, cloth);
     }
 
     Ride withBond(int blocks) {
-        return new Ride(name, blocks, restUntil, cloth);
+        return new Ride(name, blocks, restUntil, wellAt, cloth);
     }
 
     Ride withRest(long until) {
-        return new Ride(name, bond, until, cloth);
+        return new Ride(name, bond, until, wellAt, cloth);
     }
 
     Ride withCloth(int colour) {
-        return new Ride(name, bond, restUntil, colour);
+        return new Ride(name, bond, restUntil, wellAt, colour);
+    }
+
+    Ride withWounds(long now, int wounds) {
+        return new Ride(name, bond, restUntil, wounds <= 0 ? ShinigamiProgress.NEVER : now + wounds * HEAL_TICKS, cloth);
     }
 }

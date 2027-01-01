@@ -182,6 +182,13 @@ public final class RideTests {
         player.setData(SoulAttachments.RIDES, RideRecord.CODEC.parse(NbtOps.INSTANCE, RideRecord.CODEC.encodeStart(NbtOps.INSTANCE, riding).getOrThrow()).getOrThrow());
         Rides.look(player);
         helper.assertTrue(Rides.bodyOf(player) != null && player.getVehicle() == Rides.bodyOf(player), "it does not sit on it again: " + Rides.bodyOf(player));
+        // But nobody wakes in the saddle that died in it.
+        Rides.look(player);
+        player.setHealth(0.0F);
+        Rides.look(player);
+        player.setHealth(20.0F);
+        Rides.look(player);
+        helper.assertTrue(!player.isPassenger() && Rides.bodyOf(player) != null && !Rides.record(player).riding(), "it is thrown into the saddle");
         helper.succeed();
     }
 
@@ -289,6 +296,12 @@ public final class RideTests {
         ItemStack apples = new ItemStack(Items.APPLE, 2);
         touch(player, body, apples);
         helper.assertTrue(body.getHealth() > hurt && apples.getCount() == 1 && !player.isPassenger(), "an apple does it no good");
+        // Sent home and called again it is no better for it.
+        float whole = body.getHealth();
+        Rides.sendHome(player);
+        Rides.call(player, RideKind.BOAR);
+        body = Rides.bodyOf(player);
+        helper.assertTrue(body.getHealth() == whole && whole < body.getMaxHealth(), "the way home healed it: " + whole + ", then " + body.getHealth());
         player.startRiding(body);
         body.invulnerableTime = 0;
         body.hurt(level.damageSources().mobAttack(foe), 1000.0F);

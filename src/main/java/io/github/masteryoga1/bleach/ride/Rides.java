@@ -24,6 +24,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.DyeItem;
@@ -54,6 +55,9 @@ public final class Rides {
     private static final int TICKS_PER_SECOND = 20;
     /** The body of each player's that is out. Only the server's own thread asks. */
     private static final Map<UUID, RideBeast> BODIES = new HashMap<>();
+    /** When each player's key was last heeded, by the server's ticks, and how long the next press is not. */
+    private static final Map<UUID, Integer> WHISTLED = new HashMap<>();
+    private static final int DEAF_TICKS = 5;
 
     private Rides() {
     }
@@ -144,12 +148,22 @@ public final class Rides {
     /** Makes this one so fond of its friend, and rested, without a word about it; for operators, and the tests. */
     public static boolean setHearts(ServerPlayer player, RideKind kind, int hearts) {
         boolean has = record(player).has(kind);
-        change(player, kind, ride -> ride.withBond(Ride.bondOf(hearts)).withRest(0L));
+        change(player, kind, ride -> ride.withBond(Ride.bondOf(hearts)).withRest(0L).withWounds(0L, 0));
         refresh(player);
         return has;
     }
 
     // ---- Whistling for it ----
+
+    /** This player's game says that it pressed the key. */
+    public static void pressed(ServerPlayer player) {
+        int now = player.server.getTickCount();
+        Integer last = WHISTLED.get(player.getUUID());
+        if (last == null || now - last >= DEAF_TICKS) {
+            WHISTLED.put(player.getUUID(), now);
+            whistle(player);
+        }
+    }
 
     /** This player whistles: the one that is out, or the first it has, comes; one that stands beside it lets it climb on. */
     public static void whistle(ServerPlayer player) {
@@ -234,7 +248,7 @@ public final class Rides {
         Ride ride = record(friend).ride(body.kind());
         if (hurt && ride != null) {
             long until = friend.level().getGameTime() + rest();
-            change(friend, body.kind(), tired -> tired.withRest(until));
+            change(friend, body.kind(), tired -> tired.withRest(until).withWounds(0L, 0));
             friend.sendSystemMessage(words("hurt", called(ride), rest() / TICKS_PER_SECOND).withStyle(ChatFormatting.GOLD));
         }
     }
@@ -264,8 +278,9 @@ public final class Rides {
             return null;
         }
         BODIES.put(player.getUUID(), body);
-        body.show(record(player).ride(kind));
-        body.setHealth(body.getMaxHealth());
+        Ride ride = record(player).ride(kind);
+        body.show(ride);
+        body.setHealth(Math.max(1.0F, body.getMaxHealth() - ride.wounds(player.level().getGameTime())));
         set(player, record(player).withOut(kind, spot(body)));
         return body;
     }
@@ -278,6 +293,9 @@ public final class Rides {
         RideBeast body = BODIES.remove(player.getUUID());
         if (body != null && !body.isRemoved()) {
             ridden(player, body);
+            // What it was hurt heals at home too, and no faster.
+            int wounds = Mth.ceil(body.getMaxHealth() - body.getHealth());
+            change(player, body.kind(), ride -> ride.withWounds(player.level().getGameTime(), wounds));
             body.leave();
         }
     }
@@ -348,11 +366,13 @@ public final class Rides {
         RideKind kind = record.company();
         RideBeast body = bodyOf(player);
         if (kind == null || !mayBeWith(player)) {
-            dismiss(player);
+            putAway(player);
             return;
         }
         if (body != null && (body.kind() != kind || body.level() != player.level() || body.distanceToSqr(player) > LEFT * LEFT)) {
-            dismiss(player);
+            // Its friend was taken elsewhere, and is not to find itself in the saddle there.
+            putAway(player);
+            record = record(player);
             body = null;
         }
         if (body == null) {
@@ -443,10 +463,11 @@ public final class Rides {
     private static void leaves(ServerPlayer player) {
         RideBeast body = bodyOf(player);
         if (body != null) {
-            boolean sits = player.getVehicle() == body;
+            boolean sits = player.isAlive() && player.getVehicle() == body;
             set(player, record(player).withOut(body.kind(), spot(body)).withRiding(sits));
         }
         dismiss(player);
+        WHISTLED.remove(player.getUUID());
     }
 
     /** A stopping server saves the players without a word of their leaving. */
@@ -458,6 +479,7 @@ public final class Rides {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         BODIES.clear();
+        WHISTLED.clear();
     }
 
     // ---- Words ----
