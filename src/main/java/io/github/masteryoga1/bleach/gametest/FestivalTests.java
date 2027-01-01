@@ -383,6 +383,9 @@ public final class FestivalTests {
         };
         try {
             helper.assertTrue(!Festival.near(visitor) && !WandenreichComing.busy(visitor) && Festival.age(level) == -1, "there is one before it begins");
+            // The clock runs on through the other tests. Late on day 0 a call is for day 1, which no festival falls on by
+            // itself (every fourth day, from day 2).
+            level.setDayTime(Festival.LATEST + 4000);
             helper.assertTrue(Festival.call(visitor) == null && mark.called() >= 0 && Festival.call(visitor) != null, "nobody can call for one, or for two on a day");
             // One begun by a command on the evening of another is that one.
             long time = level.getDayTime();
