@@ -75,6 +75,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -276,6 +277,10 @@ public final class BleachClient {
         ClampedItemPropertyFunction spun = (stack, level, holder, seed) ->
                 holder != null && PairedBlades.isSpun(holder, stack) ? 1.0F : 0.0F;
         event.enqueueWork(() -> ItemProperties.register(ModItems.ASAUCHI.get(), BleachMod.id("spun"), spun));
+        // A spirit rod whose line is out, as vanilla's.
+        ClampedItemPropertyFunction cast = (stack, level, holder, seed) -> holder instanceof Player fisher && fisher.fishing != null
+                && (fisher.getMainHandItem() == stack || fisher.getOffhandItem() == stack && !(fisher.getMainHandItem().getItem() instanceof FishingRodItem)) ? 1.0F : 0.0F;
+        event.enqueueWork(() -> ItemProperties.register(ModItems.SPIRIT_ROD.get(), BleachMod.id("cast"), cast));
         event.enqueueWork(ClothesTextures::addProperties);
     }
 
@@ -586,6 +591,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.KOROGI_DOME.get(), KorogiDomeRenderer::new);
         event.registerEntityRenderer(ModEntities.SPUN_BLADE.get(), SpunBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.TREASURE_FLOWER.get(), TreasureFlowerRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPIRIT_FLOAT.get(), SpiritFloatRenderer::new);
         event.registerEntityRenderer(ModEntities.GOLDEN_WHIP.get(), GoldenWhipRenderer::new);
         event.registerEntityRenderer(ModEntities.DEATH_TROUPE.get(), DeathTroupeRenderer::new);
         event.registerEntityRenderer(ModEntities.KONJIKI.get(), KonjikiRenderer::new);

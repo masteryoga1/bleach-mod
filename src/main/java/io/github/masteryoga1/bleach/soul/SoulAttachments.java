@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
+import io.github.masteryoga1.bleach.fish.FishRecord;
 import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.garden.GardenRecord;
@@ -199,6 +200,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<GardenRecord>> GARDEN = ATTACHMENT_TYPES.register("garden",
             () -> AttachmentType.builder(() -> GardenRecord.NONE)
                     .serialize(GardenRecord.CODEC, record -> !record.equals(GardenRecord.NONE)).copyOnDeath().build());
+
+    /** What spirit fish a player has caught ({@code Fishing}). Kept through death; only the fish page is told. */
+    public static final Supplier<AttachmentType<FishRecord>> FISH = ATTACHMENT_TYPES.register("fish",
+            () -> AttachmentType.builder(() -> FishRecord.NONE)
+                    .serialize(FishRecord.CODEC, record -> !record.equals(FishRecord.NONE)).copyOnDeath().build());
 
     /** Which trophies a player has been handed ({@code Trophies}). Kept through death; never sent. */
     public static final Supplier<AttachmentType<TrophyRecord>> TROPHIES = ATTACHMENT_TYPES.register("trophies",

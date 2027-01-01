@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
+import io.github.masteryoga1.bleach.fish.SpiritFish;
 import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.garden.Bonsai;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
@@ -36,6 +37,8 @@ import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.item.ShineiyakuItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.item.SparklerItem;
+import io.github.masteryoga1.bleach.item.SpiritFishItem;
+import io.github.masteryoga1.bleach.item.SpiritRodItem;
 import io.github.masteryoga1.bleach.item.StarCookieItem;
 import io.github.masteryoga1.bleach.item.StillSilverItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
@@ -167,6 +170,16 @@ public final class ModItems {
 
     public static final DeferredItem<HotPotItem> HOT_POT = ITEMS.register("hot_pot", () -> new HotPotItem(ModBlocks.HOT_POT.get()));
     public static final DeferredItem<StarCookieItem> STAR_COOKIE = ITEMS.register("star_cookie", StarCookieItem::new);
+
+    /** What spirit fish bite for, and each of them. */
+    public static final DeferredItem<SpiritRodItem> SPIRIT_ROD = ITEMS.register("spirit_rod", SpiritRodItem::new);
+    public static final Map<SpiritFish, DeferredItem<SpiritFishItem>> SPIRIT_FISH = new EnumMap<>(SpiritFish.class);
+
+    static {
+        for (SpiritFish fish : SpiritFish.values()) {
+            SPIRIT_FISH.put(fish, ITEMS.register(fish.getSerializedName(), () -> new SpiritFishItem(fish)));
+        }
+    }
 
     /** The festival's: a rocket, which bursts into what is written on it, the tube it goes up from, and a sparkler. */
     public static final DeferredItem<FireworkShellItem> FIREWORK_SHELL = ITEMS.register("firework_shell", FireworkShellItem::new);

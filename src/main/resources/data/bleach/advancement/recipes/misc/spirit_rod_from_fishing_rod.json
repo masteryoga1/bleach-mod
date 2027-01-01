@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "bleach:spirit_rod_from_fishing_rod"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_fishing_rod": {
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:fishing_rod"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_fishing_rod"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "bleach:spirit_rod_from_fishing_rod"
+    ]
+  }
+}

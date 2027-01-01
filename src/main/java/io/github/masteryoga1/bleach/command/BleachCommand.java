@@ -15,8 +15,11 @@ import io.github.masteryoga1.bleach.entity.Captain;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
+import io.github.masteryoga1.bleach.entity.SpiritFloat;
 import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
+import io.github.masteryoga1.bleach.fish.Fishing;
+import io.github.masteryoga1.bleach.fish.SpiritFish;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.kido.KidoSpell;
@@ -493,6 +496,7 @@ public final class BleachCommand {
                 .then(Commands.literal("mission").then(missions()))
                 .then(Commands.literal("pet").then(pets()))
                 .then(Commands.literal("ride").then(rides()))
+                .then(Commands.literal("fish").then(fishes()))
                 .then(FestivalCommand.operators())
                 .then(Commands.literal("karakura")
                         .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
@@ -1902,6 +1906,23 @@ public final class BleachCommand {
         }
         return Commands.argument("players", EntityArgument.players()).then(give).then(forget).then(hearts)
                 .then(Commands.literal("wild").executes(context -> moved(context, "ride.wild", "ride.wild.failed", player -> WildRides.come(player) != null)));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> fishes() {
+        LiteralArgumentBuilder<CommandSourceStack> give = Commands.literal("give"), bite = Commands.literal("bite");
+        for (SpiritFish fish : SpiritFish.values()) {
+            give.then(Commands.literal(fish.getSerializedName()).executes(context -> moved(context, "fish.give", "fish.failed", player -> Fishing.give(player, fish))));
+            bite.then(Commands.literal(fish.getSerializedName()).executes(context -> moved(context, "fish.bite", "fish.bite.failed",
+                    player -> player.fishing instanceof SpiritFloat thrown && thrown.biteNow(fish))));
+        }
+        give.then(Commands.literal("all").executes(context -> moved(context, "fish.give", "fish.failed", player -> {
+            for (SpiritFish fish : SpiritFish.values()) {
+                Fishing.give(player, fish);
+            }
+            return true;
+        })));
+        return Commands.argument("players", EntityArgument.players()).then(give).then(bite)
+                .then(Commands.literal("forget").executes(context -> moved(context, "fish.forget", "fish.failed", Fishing::forget)));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> goteiOrders() {

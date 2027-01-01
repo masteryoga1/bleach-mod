@@ -639,8 +639,10 @@ public final class MenosPlayerTests {
             for (Entity toy : List.of(new HuntMark(ModEntities.HUNT_MARK.get(), helper.getLevel()), new FestivalProp(ModEntities.FESTIVAL_PROP.get(), helper.getLevel()))) {
                 helper.assertFalse(entityRefused(player, toy) || entityPartRefused(player, toy), "a mindless Gillian may not play with " + toy);
             }
-            player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.TREASURE_MAP.toStack());
-            helper.assertFalse(itemRefused(player) || blockRefused(player, onFloor), "a mindless Gillian may not use its treasure map");
+            for (ItemStack toy : List.of(ModItems.TREASURE_MAP.toStack(), ModItems.SPIRIT_ROD.toStack())) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, toy);
+                helper.assertFalse(itemRefused(player) || blockRefused(player, onFloor), "a mindless Gillian may not use its " + toy);
+            }
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             helper.assertFalse(blockRefused(player, onFloor), "a mindless Gillian's bare hand may not use a block");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT));

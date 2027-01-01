@@ -175,7 +175,7 @@ public final class HollowPlayerEvents {
 
     /** Whether even a mindless Gillian may use this: a treasure hunt is for everybody. */
     private static boolean mayWorkWith(ItemStack stack) {
-        return stack.is(ModItems.TREASURE_MAP);
+        return stack.is(ModItems.TREASURE_MAP) || stack.is(ModItems.SPIRIT_ROD);
     }
 
     /** A click on a particular part of a creature (an armour stand's slots, for one): as {@link #onEntityInteract}. */
