@@ -1282,7 +1282,7 @@ public final class ClientSmokeTest {
                     stats.guideButton().onPress();
                 }
             }
-            case 248 -> {
+            case 245 -> {
                 expect(minecraft, minecraft.screen instanceof GuideScreen guide && guide.rows().size() > 10
                         && guide.rows().stream().anyMatch(row -> row.mark() == GuideRow.Mark.NOW),
                         "the guide's page never came");
@@ -1292,8 +1292,8 @@ public final class ClientSmokeTest {
                 if (minecraft.screen instanceof GuideScreen guide && guide.funButton() != null) {
                     guide.funButton().onPress();
                 }
-                open(minecraft, FunThing.PET);
             }
+            case 248 -> open(minecraft, FunThing.PET);
             case 252 -> {
                 expect(minecraft, minecraft.screen instanceof PetScreen page && page.board() != null && page.board().along().filter(PetKind.FOX::equals).isPresent(),
                         "the Little Friends page never came, or without the fox");
