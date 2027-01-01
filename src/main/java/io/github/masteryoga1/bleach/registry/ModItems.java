@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
+import io.github.masteryoga1.bleach.garden.GardenTree;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.ChainOfHellItem;
@@ -196,6 +197,18 @@ public final class ModItems {
     }
 
     public static final DeferredItem<WateringCanItem> WATERING_CAN = ITEMS.register("watering_can", WateringCanItem::new);
+    /** The blocks of the garden's trees. */
+    public static final Map<GardenTree, DeferredItem<BlockItem>> SAPLINGS = new EnumMap<>(GardenTree.class), LEAVES = new EnumMap<>(GardenTree.class), FALLEN_LEAVES = new EnumMap<>(GardenTree.class);
+
+    static {
+        for (GardenTree tree : GardenTree.values()) {
+            SAPLINGS.put(tree, ITEMS.registerSimpleBlockItem(ModBlocks.SAPLINGS.get(tree)));
+            LEAVES.put(tree, ITEMS.registerSimpleBlockItem(ModBlocks.LEAVES.get(tree)));
+            FALLEN_LEAVES.put(tree, ITEMS.registerSimpleBlockItem(ModBlocks.FALLEN_LEAVES.get(tree)));
+        }
+    }
+
+    public static final DeferredItem<BlockItem> WISTERIA_BLOSSOMS = ITEMS.registerSimpleBlockItem(ModBlocks.WISTERIA_BLOSSOMS);
 
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",

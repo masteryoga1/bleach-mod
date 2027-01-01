@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:fallen_wisteria_petals"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_leaves": {"conditions": {"items": [{"items": "bleach:wisteria_leaves"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_leaves"]],
+  "rewards": {"recipes": ["bleach:fallen_wisteria_petals"]}
+}

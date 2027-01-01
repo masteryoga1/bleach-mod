@@ -3,5 +3,15 @@
   "bleach:tea_leaves": {"chance": 0.3},
   "bleach:edamame": {"chance": 0.5},
   "bleach:strawberry": {"chance": 0.5},
-  "bleach:daikon": {"chance": 0.65}
+  "bleach:daikon": {"chance": 0.65},
+  "bleach:maple_leaves": {"chance": 0.3},
+  "bleach:ginkgo_leaves": {"chance": 0.3},
+  "bleach:wisteria_leaves": {"chance": 0.3},
+  "bleach:maple_sapling": {"chance": 0.3},
+  "bleach:ginkgo_sapling": {"chance": 0.3},
+  "bleach:wisteria_sapling": {"chance": 0.3},
+  "bleach:fallen_maple_leaves": {"chance": 0.1},
+  "bleach:fallen_ginkgo_leaves": {"chance": 0.1},
+  "bleach:fallen_wisteria_petals": {"chance": 0.1},
+  "bleach:wisteria_blossoms": {"chance": 0.3}
 }}

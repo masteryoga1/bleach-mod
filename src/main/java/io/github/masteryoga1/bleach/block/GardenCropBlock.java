@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.garden.Garden;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -151,6 +152,7 @@ public class GardenCropBlock extends CropBlock {
     private void picked(Player player) {
         if (player instanceof ServerPlayer gardener) {
             Garden.note(gardener, plant.getSerializedName());
+            Milestones.grant(gardener, Milestones.GARDEN);
         }
     }
 }
