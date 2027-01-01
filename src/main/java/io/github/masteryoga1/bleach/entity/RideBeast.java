@@ -752,6 +752,14 @@ public class RideBeast extends PathfinderMob implements OwnableEntity {
         return false;
     }
 
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (passenger instanceof ServerPlayer player) {
+            Rides.gotOff(player, this);
+        }
+    }
+
     /** It gets into no boat and no cart. */
     @Override
     public boolean startRiding(Entity vehicle, boolean force) {
