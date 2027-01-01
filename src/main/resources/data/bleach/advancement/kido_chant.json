@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:kido",
+  "display": {
+    "icon": {
+      "id": "minecraft:writable_book"
+    },
+    "title": {
+      "translate": "advancements.bleach.kido_chant.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.kido_chant.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "kido_chant": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "kido_chant"
+      }
+    }
+  }
+}

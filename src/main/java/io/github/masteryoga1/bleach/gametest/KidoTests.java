@@ -2269,6 +2269,63 @@ public final class KidoTests {
         helper.succeed();
     }
 
+    /**
+     * The first Hadō or Bakudō a soul casts earns Demon Arts, and the first said with its whole incantation Said in
+     * Full. A Bakudō earns it as a Hadō does, a creative soul as any other; a misfire earns neither, and a cast by
+     * name not the second.
+     */
+    @GameTest(template = "field")
+    public static void castingKidoEarnsItsAdvancements(GameTestHelper helper) {
+        long now = HollowPlayerTests.now(helper);
+        buildWall(helper);
+        KidoSpell shakkaho = spell(helper, KidoSpell.SHAKKAHO).value();
+        KidoSpell byakurai = spell(helper, KidoSpell.BYAKURAI).value();
+        KidoSpell sai = spell(helper, KidoSpell.SAI).value();
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, LANE);
+        player.setData(SoulAttachments.SOUL, shinigami(150.0F, 10));
+        player.setOnGround(true);
+        player.tickCount = 1000;
+        downTheLane(player);
+        // Two more, in lanes of their own beside it: one binds, and one casts in creative.
+        ServerPlayer binder = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 6.5));
+        ServerPlayer creative = TestPlayers.join(helper, GameType.CREATIVE, new Vec3(1.5, 2.0, 10.5));
+        for (ServerPlayer other : List.of(binder, creative)) {
+            other.setData(SoulAttachments.SOUL, shinigami(150.0F, 10));
+            other.setOnGround(true);
+            other.tickCount = 1000;
+            downTheLane(other);
+        }
+        try {
+            assertRefusal(helper, KidoEvents.cast(player, shakkaho, KidoLogic.Form.NAME, now, 0.0),
+                    KidoLogic.Refusal.MISFIRED, "Shakkahō by name at Kidō 10, rolling 0");
+            helper.assertTrue(!DangaiTests.earned(player, "kido") && !DangaiTests.earned(player, "kido_chant"),
+                    "a misfire earned an advancement");
+            assertRefusal(helper, KidoEvents.cast(player, byakurai, KidoLogic.Form.NAME, now + 100L, 0.0), null,
+                    "Byakurai by name, rolling 0");
+            helper.assertTrue(DangaiTests.earned(player, "kido"), "the first Byakurai did not earn Demon Arts");
+            helper.assertTrue(!DangaiTests.earned(player, "kido_chant"), "a cast by name earned Said in Full");
+            assertRefusal(helper, KidoEvents.cast(player, shakkaho, KidoLogic.Form.NAME, now + 200L, 1.0), null,
+                    "Shakkahō by name, rolling 1");
+            helper.assertTrue(!DangaiTests.earned(player, "kido_chant"),
+                    "Shakkahō by name, though it has an incantation, earned Said in Full");
+            assertRefusal(helper, KidoEvents.cast(player, shakkaho, KidoLogic.Form.CHANT, now + 300L, 1.0), null,
+                    "Shakkahō chanted");
+            helper.assertTrue(DangaiTests.earned(player, "kido_chant"),
+                    "the chanted Shakkahō did not earn Said in Full");
+            assertRefusal(helper, KidoEvents.cast(binder, sai, KidoLogic.Form.NAME, now, 1.0), null, "Sai by name");
+            helper.assertTrue(DangaiTests.earned(binder, "kido") && !DangaiTests.earned(binder, "kido_chant"),
+                    "the first Sai did not earn Demon Arts alone");
+            assertRefusal(helper, KidoEvents.cast(creative, shakkaho, KidoLogic.Form.CHANT, now, 1.0), null,
+                    "a creative Shinigami's Shakkahō chanted");
+            helper.assertTrue(DangaiTests.earned(creative, "kido") && DangaiTests.earned(creative, "kido_chant"),
+                    "a creative Shinigami's chanted Shakkahō did not earn both");
+            assertWallStands(helper);
+        } finally {
+            discardBeams(helper);
+        }
+        helper.succeed();
+    }
+
     // ---- Shakkahō and Sōkatsui ----
 
     /** In the Cero's griefing batch, so no other test sees mob griefing change. */

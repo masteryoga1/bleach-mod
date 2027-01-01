@@ -240,6 +240,8 @@ public final class Milestones {
             CAPTAIN_COMMANDER = "captain_commander";
     /** Was taught the first of the great Kidō by Tessai, and the last. Granted when it happens (KidoLessons). */
     public static final String GREAT_KIDO = "great_kido", GREAT_KIDO_ALL = "great_kido_all";
+    /** Cast a Hadō or Bakudō, and one with its whole incantation. Granted when it happens (KidoEvents). */
+    public static final String KIDO = "kido", KIDO_CHANT = "kido_chant";
     /** Talked with one of the Visored in their hideout. Granted when it happens (VisoredMember). */
     public static final String VISORED_MET = "visored_met";
     /** Beat one of them on the stage under it, all seven whom Shinji leads, and him. Granted when it happens (VisoredGame). */
