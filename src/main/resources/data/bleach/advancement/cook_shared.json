@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:cook",
+  "display": {
+    "icon": {
+      "id": "bleach:hot_pot"
+    },
+    "title": {
+      "translate": "advancements.bleach.cook_shared.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cook_shared.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "cook_shared": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cook_shared"
+      }
+    }
+  }
+}

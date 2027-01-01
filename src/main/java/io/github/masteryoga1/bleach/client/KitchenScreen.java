@@ -1,9 +1,8 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.food.Kitchen;
-import io.github.masteryoga1.bleach.item.DishItem;
+import io.github.masteryoga1.bleach.item.Cooked;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.recipe.KitchenRecipe;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -225,7 +224,7 @@ public final class KitchenScreen extends Screen {
         }
         int under = TOP + rowsSeen() * CELL + 3;
         long yummy = board.cards().stream().filter(Kitchen.Card::yummy).map(card -> dish(card).getItem()).distinct().count();
-        PageLook.fitted(graphics, font, Component.translatable("screen.bleach.kitchen.stars", yummy, Dish.values().length).withColor(GOLD), left(), under, ACROSS * CELL, GOLD);
+        PageLook.fitted(graphics, font, Component.translatable("screen.bleach.kitchen.stars", yummy, Kitchen.menu().size()).withColor(GOLD), left(), under, ACROSS * CELL, GOLD);
         for (FormattedCharSequence line : font.split(Component.translatable("screen.bleach.kitchen.stir"), ACROSS * CELL)) {
             under += LINE;
             if (under + LINE > bottom()) {
@@ -277,9 +276,8 @@ public final class KitchenScreen extends Screen {
         PageLook.fitted(graphics, font, dish.getHoverName(), beside, y, x + wide - beside, PageLook.TITLE);
         y += LINE + 2;
         List<FormattedCharSequence> lines = new ArrayList<>();
-        if (dish.getItem() instanceof DishItem item) {
-            List<Component> words = DishItem.words(item.dish(), false);
-            lines.addAll(font.split(words.getLast(), x + wide - beside));
+        if (dish.getItem() instanceof Cooked item) {
+            lines.addAll(font.split(item.words(false).getLast(), x + wide - beside));
             if (minecraft.player != null && HollowPlayerLogic.isHollowPlayer(minecraft.player) && HollowPlayerLogic.cannotConsume(dish, minecraft.player)) {
                 lines = new ArrayList<>(font.split(Component.translatable("screen.bleach.kitchen.ash"), x + wide - beside));
             }

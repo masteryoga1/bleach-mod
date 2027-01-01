@@ -28,7 +28,7 @@ public enum Dish implements StringRepresentable {
     /** A box with a whole dinner in it. */
     BENTO(14, 0.8F, false, Meal.HEARTY),
     /** Nobody knows what it does before it is eaten. */
-    MYSTERY_STEW(8, 0.6F, true, Meal.values()),
+    MYSTERY_STEW(8, 0.6F, true, Meal.alone()),
     /** The one dish that a Hollow can taste; poor fare for anyone else. */
     BONE_BROTH(3, 0.3F, true, Meal.WARM);
 

@@ -2,7 +2,7 @@ package io.github.masteryoga1.bleach.block;
 
 import io.github.masteryoga1.bleach.block.StoveBlock.Phase;
 import io.github.masteryoga1.bleach.food.Kitchen;
-import io.github.masteryoga1.bleach.item.DishItem;
+import io.github.masteryoga1.bleach.item.Cooked;
 import io.github.masteryoga1.bleach.registry.ModBlockEntities;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import java.util.HashMap;
@@ -122,7 +122,7 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
     }
 
     private void finish(ServerLevel world) {
-        boolean yummy = stirs >= STIRS && dish.getItem() instanceof DishItem;
+        boolean yummy = stirs >= STIRS && dish.getItem() instanceof Cooked;
         if (yummy) {
             dish.set(ModComponents.YUMMY, true);
         }
@@ -130,8 +130,8 @@ public final class StoveBlockEntity extends BlockEntity implements Clearable {
         sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.0F, 1.2F);
         sparkle(yummy ? ParticleTypes.HEART : ParticleTypes.WAX_OFF, 8);
         ServerPlayer player = tell(world, Component.translatable("message.bleach.kitchen." + (yummy ? "yummy" : "done"), dish.getHoverName()), ChatFormatting.GOLD);
-        if (player != null && dish.getItem() instanceof DishItem made) {
-            Kitchen.done(player, made.dish(), yummy);
+        if (player != null) {
+            Kitchen.done(player, dish.getItem(), yummy);
         }
     }
 

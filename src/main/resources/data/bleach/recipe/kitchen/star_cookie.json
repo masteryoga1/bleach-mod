@@ -1,0 +1,9 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"item": "minecraft:wheat", "count": 2},
+    {"item": "minecraft:sugar"},
+    {"item": "minecraft:egg"}
+  ],
+  "result": {"id": "bleach:star_cookie", "count": 3}
+}

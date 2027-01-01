@@ -1,33 +1,45 @@
 package io.github.masteryoga1.bleach.food;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.HotPotBlock;
+import io.github.masteryoga1.bleach.block.HotPotBlockEntity;
 import io.github.masteryoga1.bleach.block.StoveBlock;
 import io.github.masteryoga1.bleach.block.StoveBlockEntity;
-import io.github.masteryoga1.bleach.item.DishItem;
+import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.recipe.KitchenRecipe;
 import io.github.masteryoga1.bleach.recipe.KitchenRecipe.Larder;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModRecipes;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Cooking: a stove's page says which dishes there are and what each needs, and one click puts the things in the pot, out of the
@@ -38,6 +50,9 @@ public final class Kitchen {
     public static final int MOST = 4;
     /** How much further than a hand reaches a player may step away with the page open. */
     private static final double LEEWAY = 4.0;
+    /** How a bowlful of the hot pot fills. */
+    private static final int POT_FILLS = 8;
+    private static final float POT_SATURATION = 0.8F;
 
     /**
      * One dish of the page.
@@ -62,10 +77,16 @@ public final class Kitchen {
     private Kitchen() {
     }
 
-    /** All that can be cooked: the mod's own dishes in their order, then a pack's. */
+    /** All the mod has to cook, in the order of the page: the dishes, the pot for friends and the cookie for little spirits. */
+    public static List<Item> menu() {
+        return Stream.<Item>concat(Arrays.stream(Dish.values()).map(dish -> ModItems.DISHES.get(dish).get()), Stream.of(ModItems.HOT_POT.get(), ModItems.STAR_COOKIE.get())).toList();
+    }
+
+    /** All that can be cooked: the mod's own in their order, then a pack's. */
     public static List<RecipeHolder<KitchenRecipe>> recipes(Level level) {
+        List<Item> menu = menu();
         return level.getRecipeManager().getAllRecipesFor(ModRecipes.KITCHEN.get()).stream()
-                .sorted(Comparator.<RecipeHolder<KitchenRecipe>>comparingInt(holder -> holder.value().result().getItem() instanceof DishItem dish ? dish.dish().ordinal() : Integer.MAX_VALUE)
+                .sorted(Comparator.<RecipeHolder<KitchenRecipe>>comparingInt(holder -> Math.floorMod(menu.indexOf(holder.value().result().getItem()), Integer.MAX_VALUE))
                         .thenComparing(RecipeHolder::id)).toList();
     }
 
@@ -95,8 +116,8 @@ public final class Kitchen {
         Larder larder = larder(player);
         return new Board(pos, recipes(player.level()).stream().map(holder -> {
             KitchenRecipe recipe = holder.value();
-            Dish dish = recipe.result().getItem() instanceof DishItem item ? item.dish() : null;
-            return new Card(holder.id(), recipe.needs().stream().map(larder::count).toList(), times(player, recipe), dish != null && record.has(dish), dish != null && record.hasYummy(dish));
+            Item made = recipe.result().getItem();
+            return new Card(holder.id(), recipe.needs().stream().map(larder::count).toList(), times(player, recipe), record.has(made), record.hasYummy(made));
         }).toList());
     }
 
@@ -116,27 +137,63 @@ public final class Kitchen {
         BleachNetwork.sendKitchen(player, board(player, pos), false);
     }
 
-    /** This player's dish is done. */
-    public static void done(ServerPlayer cook, Dish dish, boolean yummy) {
-        CookRecord record = cook.getData(SoulAttachments.COOKED).with(dish, yummy);
+    /** What this player cooked is done. Only the mod's own is noted down. */
+    public static void done(ServerPlayer cook, Item made, boolean yummy) {
+        List<Item> menu = menu();
+        if (!menu.contains(made)) {
+            return;
+        }
+        CookRecord record = cook.getData(SoulAttachments.COOKED).with(made, yummy);
         cook.setData(SoulAttachments.COOKED, record);
         Milestones.grant(cook, Milestones.COOK);
         if (yummy) {
             Milestones.grant(cook, Milestones.COOK_YUMMY);
         }
-        if (List.of(Dish.values()).stream().allMatch(record::has)) {
+        if (menu.stream().allMatch(record::has)) {
             Milestones.grant(cook, Milestones.COOK_ALL);
         }
     }
 
     /** Somebody ate this: it does its good, and broth stills a Hollow's hunger. On the server. */
     public static void eaten(LivingEntity eater, Dish dish, boolean yummy) {
-        if (dish == Dish.BONE_BROTH && eater instanceof Player player && HollowPlayerLogic.isHollowPlayer(player)) {
-            HollowBody.addSatiety(SoulLogic.get(player), Dish.BROTH_SATIETY);
+        if (dish == Dish.BONE_BROTH) {
+            still(eater);
         }
         if (!dish.meals().isEmpty()) {
             dish.served(eater.getRandom()).give(eater, Meal.ticks(yummy));
         }
+    }
+
+    /** Broth of bones stills a Hollow's own hunger by a little. */
+    private static void still(LivingEntity eater) {
+        if (eater instanceof Player player && HollowPlayerLogic.isHollowPlayer(player)) {
+            HollowBody.addSatiety(SoulLogic.get(player), Dish.BROTH_SATIETY);
+        }
+    }
+
+    /**
+     * A bowlful out of the hot pot here for this player, and a bite for the little spirit it has along. All who ate of the pot and are
+     * still about have the more of it the more they are. Who has had of it and is full leaves the rest to others.
+     */
+    public static void share(ServerPlayer guest, BlockPos pos) {
+        BlockState state = guest.level().getBlockState(pos);
+        if (guest.isSpectator() || !(guest.level().getBlockEntity(pos) instanceof HotPotBlockEntity pot)) {
+            return;
+        }
+        if (pot.hasFed(guest) && !guest.canEat(false)) {
+            guest.displayClientMessage(Component.translatable("message.bleach.kitchen.full").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        guest.getFoodData().eat(POT_FILLS, POT_SATURATION);
+        still(guest);
+        Pets.bite(guest);
+        List<ServerPlayer> about = pot.feed(guest, guest.serverLevel());
+        if (about.size() > 1) {
+            about.forEach(each -> Milestones.grant(each, Milestones.COOK_SHARED));
+        }
+        guest.serverLevel().sendParticles(about.size() > 1 ? ParticleTypes.HEART : ParticleTypes.HAPPY_VILLAGER, guest.getX(), guest.getEyeY() + 0.4, guest.getZ(), 4, 0.3, 0.2, 0.3, 0.0);
+        guest.level().playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.6F, 0.9F + 0.2F * guest.getRandom().nextFloat());
+        HotPotBlock.takeBowl(guest.level(), pos, state);
     }
 
     /** How much faster this soul's reiryoku comes back for what it ate. */

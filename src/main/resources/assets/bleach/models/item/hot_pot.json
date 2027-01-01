@@ -1,0 +1,22 @@
+{
+  "parent": "bleach:block/hot_pot_6",
+  "display": {
+    "gui": {
+      "rotation": [
+        34,
+        225,
+        0
+      ],
+      "translation": [
+        -0.0,
+        2.29,
+        0
+      ],
+      "scale": [
+        0.942,
+        0.942,
+        0.942
+      ]
+    }
+  }
+}

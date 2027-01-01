@@ -5,9 +5,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 
 /**
- * Which dishes a player has cooked, by name, and which of them extra yummy. Saved and kept through death; only the kitchen's page is
+ * Which of the mod's dishes a player has cooked, by name, and which of them extra yummy. Saved and kept through death; only the kitchen's page is
  * told. Names that this version does not know are kept for one that does.
  */
 public record CookRecord(Set<String> cooked, Set<String> yummy) {
@@ -22,21 +24,25 @@ public record CookRecord(Set<String> cooked, Set<String> yummy) {
         yummy = Set.copyOf(yummy);
     }
 
-    public boolean has(Dish dish) {
-        return cooked.contains(dish.getSerializedName());
+    public boolean has(Item made) {
+        return cooked.contains(name(made));
     }
 
-    public boolean hasYummy(Dish dish) {
-        return yummy.contains(dish.getSerializedName());
+    public boolean hasYummy(Item made) {
+        return yummy.contains(name(made));
     }
 
-    CookRecord with(Dish dish, boolean extra) {
-        return new CookRecord(with(cooked, dish), extra ? with(yummy, dish) : yummy);
+    CookRecord with(Item made, boolean extra) {
+        return new CookRecord(with(cooked, made), extra ? with(yummy, made) : yummy);
     }
 
-    private static Set<String> with(Set<String> names, Dish dish) {
+    private static Set<String> with(Set<String> names, Item made) {
         Set<String> all = new TreeSet<>(names);
-        all.add(dish.getSerializedName());
+        all.add(name(made));
         return all;
+    }
+
+    private static String name(Item made) {
+        return BuiltInRegistries.ITEM.getKey(made).getPath();
     }
 }

@@ -51,6 +51,8 @@ public enum PetKind implements StringRepresentable {
         WALK, HOP, FLY, FLOAT
     }
 
+    /** What every kind loves, and is merry of. */
+    public static final TagKey<Item> TREATS = TagKey.create(Registries.ITEM, BleachMod.id("pet_food/treats"));
     public static final StreamCodec<ByteBuf, PetKind> STREAM_CODEC = ByteBufCodecs.idMapper(PetKind::byId, PetKind::ordinal);
     private static final Map<String, PetKind> BY_NAME = Arrays.stream(values()).collect(Collectors.toMap(PetKind::getSerializedName, Function.identity()));
 
@@ -112,7 +114,7 @@ public enum PetKind implements StringRepresentable {
     }
 
     public boolean eats(ItemStack stack) {
-        return stack.is(food);
+        return stack.is(food) || stack.is(TREATS);
     }
 
     public TagKey<Item> food() {

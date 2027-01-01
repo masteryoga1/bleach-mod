@@ -253,7 +253,7 @@ public final class Milestones {
     /** Made friends with a little spirit, had the last heart of one, and has one of every kind. Granted when it happens (Pets). */
     public static final String PET = "pet", PET_BEST = "pet_best", PET_ALL = "pet_all";
     /** Cooked a dish, one extra yummy, and every one. Granted as it is done (Kitchen). */
-    public static final String COOK = "cook", COOK_YUMMY = "cook_yummy", COOK_ALL = "cook_all";
+    public static final String COOK = "cook", COOK_YUMMY = "cook_yummy", COOK_ALL = "cook_all", COOK_SHARED = "cook_shared";
     /** A mission done, all of a day's, and as many as {@link io.github.masteryoga1.bleach.soul.Missions#MASTERED}. Granted as one is. */
     public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */
