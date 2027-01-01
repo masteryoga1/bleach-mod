@@ -5,8 +5,9 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 
 /**
- * The vanilla goal, and the last step it leaves out. Its way ends in the block beside its prey's, and from there a narrow
- * body does not reach prey at the far side of its own block: it would stand before one that keeps still, and never strike.
+ * The vanilla goal, and the last step it leaves out. Each way it finds while it chases ends in the block beside its prey's,
+ * and from there a narrow body does not reach prey at the far side of its own block: once a blow had thrown one of them
+ * back, it would stand before prey that keeps still, and never strike again.
  */
 class ClosingMeleeGoal extends MeleeAttackGoal {
     /** How far off its prey may be for that step, across the ground, and how much higher or lower. */

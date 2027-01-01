@@ -362,14 +362,29 @@ public final class VastoLordeTests {
         helper.succeed();
     }
 
-    /** Prey that keeps still at the far side of the next block is struck all the same: it takes the last step its way leaves out. */
-    @GameTest(template = "field", timeoutTicks = 100)
+    /**
+     * Prey that keeps still at the far side of the next block is struck all the same. The first way to it ends where it
+     * stands, but each one after, as when a blow has thrown one of them back, a block before that.
+     */
+    @GameTest(template = "field", timeoutTicks = 160)
     public static void itStrikesWhoStandsJustOutOfReach(GameTestHelper helper) {
-        ServerPlayer prey = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(9.95, 2.0, 8.5));
+        ServerPlayer prey = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(9.995, 2.0, 8.5));
         prey.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, STRONG));
-        VastoLorde lorde = helper.spawn(ModEntities.VASTO_LORDE.get(), new Vec3(8.1, 2.0, 8.5));
-        helper.assertTrue(!lorde.isWithinMeleeAttackRange(prey), "it reaches so far by itself");
-        helper.onEachTick(() -> lorde.setTarget(prey));
-        helper.succeedWhen(() -> helper.assertTrue(prey.getLastHurtByMob() == lorde, "it stands before its prey and never strikes"));
+        VastoLorde lorde = helper.spawn(ModEntities.VASTO_LORDE.get(), new Vec3(8.5, 2.0, 8.5));
+        int[] struck = {0};
+        helper.onEachTick(() -> {
+            lorde.setTarget(prey);
+            prey.setHealth(prey.getMaxHealth());
+        });
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(prey.getLastHurtByMob() == lorde, "it does not strike at all")).thenExecuteAfter(1, () -> {
+            Vec3 back = helper.absoluteVec(new Vec3(8.5, 2.0, 8.5)), there = helper.absoluteVec(new Vec3(9.995, 2.0, 8.5));
+            lorde.setPos(back);
+            lorde.setDeltaMovement(Vec3.ZERO);
+            lorde.getNavigation().stop();
+            prey.teleportTo(there.x, there.y, there.z);
+            prey.setDeltaMovement(Vec3.ZERO);
+            struck[0] = prey.getLastHurtByMobTimestamp();
+            helper.assertTrue(!lorde.isWithinMeleeAttackRange(prey), "it reaches so far by itself");
+        }).thenWaitUntil(() -> helper.assertTrue(prey.getLastHurtByMobTimestamp() > struck[0], "it stands before its prey and never strikes")).thenSucceed();
     }
 }
