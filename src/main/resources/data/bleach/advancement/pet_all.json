@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:pet",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancements.bleach.pet_all.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.pet_all.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "pet_all": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "pet_all"
+      }
+    }
+  }
+}

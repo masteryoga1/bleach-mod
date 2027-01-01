@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
+import io.github.masteryoga1.bleach.pet.PetRecord;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
 import java.util.List;
 import java.util.function.Supplier;
@@ -160,6 +161,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<Outfits>> OUTFITS = ATTACHMENT_TYPES.register("outfits",
             () -> AttachmentType.builder(() -> Outfits.NONE)
                     .serialize(Outfits.CODEC, outfits -> !outfits.equals(Outfits.NONE)).copyOnDeath().build());
+
+    /** A player's little spirits ({@code Pets}). Kept through death; never sent: their bodies show what others see. */
+    public static final Supplier<AttachmentType<PetRecord>> PETS = ATTACHMENT_TYPES.register("pets",
+            () -> AttachmentType.builder(() -> PetRecord.NONE)
+                    .serialize(PetRecord.CODEC, record -> !record.equals(PetRecord.NONE)).copyOnDeath().build());
 
     /** Which trophies a player has been handed ({@code Trophies}). Kept through death; never sent. */
     public static final Supplier<AttachmentType<TrophyRecord>> TROPHIES = ATTACHMENT_TYPES.register("trophies",

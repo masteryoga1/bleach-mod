@@ -516,6 +516,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.KUSHANADA.get(), KushanadaRenderer::new);
         event.registerEntityRenderer(ModEntities.HELL_HOOK.get(), HellHookRenderer::new);
         event.registerEntityRenderer(ModEntities.HELL_BUTTERFLY.get(), HellButterflyRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPIRIT_PET.get(), SpiritPetRenderer::new);
         event.registerEntityRenderer(ModEntities.SENKAIMON.get(), SenkaimonRenderer::new);
         event.registerEntityRenderer(ModEntities.KOTOTSU.get(), KototsuRenderer::new);
         event.registerEntityRenderer(ModEntities.PLUS.get(), PlusRenderer::new);

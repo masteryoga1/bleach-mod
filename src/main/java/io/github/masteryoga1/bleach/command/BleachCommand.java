@@ -29,6 +29,10 @@ import io.github.masteryoga1.bleach.quincy.Schrift;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.pet.Pet;
+import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.Pets;
+import io.github.masteryoga1.bleach.pet.WildPets;
 import io.github.masteryoga1.bleach.soul.ArrancarEvents;
 import io.github.masteryoga1.bleach.soul.ArrancarLogic;
 import io.github.masteryoga1.bleach.soul.ArrancarNpcEvents;
@@ -226,6 +230,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach karakura forget &lt;players&gt;   (all they had and did there: favours, parcels)
  * /bleach mission &lt;players&gt; give &lt;mission&gt;|done|new   (sends each on a mission, ends the one it is on as done, or
  *                                    makes a new board for today)
+ * /bleach pet &lt;players&gt; give|forget &lt;kind&gt;   (a little spirit for a friend, or no more)
+ * /bleach pet &lt;players&gt; hearts &lt;kind&gt; &lt;1-5&gt;|hungry|gift|wild   (how fond one is; the one along is hungry, or has found
+ *                                    something; a wild one comes)
  * /bleach xcution &lt;players&gt; play|beaten|unbeaten &lt;member&gt;   (a game of Yukio's against this one of Xcution, from
  *                                    anywhere; or whether it has been beaten, and nothing else)
  * /bleach xcution &lt;players&gt; leave   (out of his world, to where each was taken from)
@@ -355,6 +362,7 @@ public final class BleachCommand {
 
     public static void register(RegisterCommandsEvent event) {
         MissionsCommand.register(event.getDispatcher());
+        PetsCommand.register(event.getDispatcher());
         ArenaCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -473,6 +481,7 @@ public final class BleachCommand {
                                 .then(Commands.literal("leave").executes(context -> wahrwelt(context, false)))))
                 .then(xcution())
                 .then(Commands.literal("mission").then(missions()))
+                .then(Commands.literal("pet").then(pets()))
                 .then(Commands.literal("karakura")
                         .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
                         .then(Commands.literal("build").executes(context -> buildKarakura(context.getSource())))
@@ -1851,6 +1860,24 @@ public final class BleachCommand {
                         player -> Missions.finish(player, SoulLogic.get(player)))))
                 .then(Commands.literal("new").executes(context -> moved(context, "mission.anew", "mission.anew.failed",
                         player -> Missions.anew(player, SoulLogic.get(player)))));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> pets() {
+        LiteralArgumentBuilder<CommandSourceStack> give = Commands.literal("give"), forget = Commands.literal("forget"), hearts = Commands.literal("hearts");
+        for (PetKind kind : PetKind.values()) {
+            give.then(Commands.literal(kind.getSerializedName()).executes(context -> moved(context, "pet.give", "pet.give.failed", player -> {
+                boolean friends = Pets.befriend(player, kind, null);
+                Pets.look(player);
+                return friends;
+            })));
+            forget.then(Commands.literal(kind.getSerializedName()).executes(context -> moved(context, "pet.forget", "pet.failed", player -> Pets.forget(player, kind))));
+            hearts.then(Commands.literal(kind.getSerializedName()).then(Commands.argument("hearts", IntegerArgumentType.integer(1, Pet.MOST_HEARTS)).executes(context ->
+                    moved(context, "pet.hearts", "pet.failed", player -> Pets.setHearts(player, kind, IntegerArgumentType.getInteger(context, "hearts"))))));
+        }
+        return Commands.argument("players", EntityArgument.players()).then(give).then(forget).then(hearts)
+                .then(Commands.literal("hungry").executes(context -> moved(context, "pet.hungry", "pet.none_along", Pets::starve)))
+                .then(Commands.literal("gift").executes(context -> moved(context, "pet.gift", "pet.none_along", Pets::giftNow)))
+                .then(Commands.literal("wild").executes(context -> moved(context, "pet.wild", "pet.wild.failed", player -> WildPets.come(player) != null)));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, EntitySelector> goteiOrders() {
