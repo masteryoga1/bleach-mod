@@ -564,10 +564,8 @@ public final class RideTests {
             Vec3 sat = player.position();
             double feet = body.getY();
             Rides.look(player);
-            RideRecord riding = Rides.record(player);
-            Rides.putAway(player);
-            player.moveTo(sat);
-            player.setData(SoulAttachments.RIDES, riding);
+            Rides.leaves(player);
+            helper.assertTrue(!player.isPassenger() && Rides.bodyOf(player) == null && player.position().distanceTo(sat) < 0.01, "off a " + kind + " it is saved elsewhere than it sat: " + helper.relativeVec(player.position()));
             Rides.look(player);
             helper.assertTrue(Rides.rides(player) && Math.abs(Rides.bodyOf(player).getY() - feet) < 0.05 && player.position().distanceTo(sat) < 3.5,
                     "a " + kind + " stood at " + feet + " and is at " + (Rides.bodyOf(player) == null ? "home" : Rides.bodyOf(player).getY()));

@@ -85,7 +85,8 @@ public final class PetScreen extends Screen {
             said = why;
             saidTicks = SAID_TICKS;
         });
-        if (!picked) {
+        // Nor while a name is being written: it would be another's.
+        if (!picked && (name == null || !name.isFocused())) {
             chosen = fresh.along().or(() -> fresh.cards().stream().filter(card -> card.pet().isPresent()).map(PetPage.Card::kind).findFirst()).orElse(chosen);
         }
         // One that wears another ribbon now is drawn anew.

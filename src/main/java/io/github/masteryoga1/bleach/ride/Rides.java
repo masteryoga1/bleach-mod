@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SpawnSpots;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -143,11 +144,22 @@ public final class Rides {
         player.sendSystemMessage(words("friends", kind.title().copy().withStyle(ChatFormatting.WHITE), called(ride)).withStyle(ChatFormatting.GREEN));
         player.sendSystemMessage(kind.help().copy().withStyle(ChatFormatting.GRAY));
         player.sendSystemMessage(words("first", Component.keybind("key.bleach.ride").withStyle(ChatFormatting.YELLOW), called(ride)).withStyle(ChatFormatting.GRAY));
-        Milestones.grant(player, Milestones.RIDE);
-        if (record(player).kinds().size() == RideKind.values().length) {
+        honour(player);
+        return true;
+    }
+
+    /** Gives a player the advancements that its friends are worth; also those it made before there were any. */
+    private static void honour(ServerPlayer player) {
+        List<RideKind> kinds = record(player).kinds();
+        if (!kinds.isEmpty()) {
+            Milestones.grant(player, Milestones.RIDE);
+        }
+        if (kinds.size() == RideKind.values().length) {
             Milestones.grant(player, Milestones.RIDE_ALL);
         }
-        return true;
+        if (kinds.stream().anyMatch(kind -> record(player).ride(kind).hearts() == Ride.MOST_HEARTS)) {
+            Milestones.grant(player, Milestones.RIDE_BEST);
+        }
     }
 
     /** Ends a friendship: only for operators, and the tests. */
@@ -468,9 +480,7 @@ public final class Rides {
         }
         refresh(player);
         player.sendSystemMessage(words(hearts == Ride.MOST_HEARTS ? "hearts.most" : "hearts", called(before), hearts(hearts)).withStyle(ChatFormatting.GREEN));
-        if (hearts == Ride.MOST_HEARTS) {
-            Milestones.grant(player, Milestones.RIDE_BEST);
-        }
+        honour(player);
         RideBeast body = bodyOf(player);
         if (body != null && body.kind() == kind) {
             body.beGlad();
@@ -500,8 +510,11 @@ public final class Rides {
     /** Whoever left the game in the saddle sits there again at once: one left in the air would fall before it is next looked at. After all that puts somebody elsewhere as it comes. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.hasData(SoulAttachments.RIDES) && record(player).riding()) {
-            look(player);
+        if (event.getEntity() instanceof ServerPlayer player && player.hasData(SoulAttachments.RIDES)) {
+            honour(player);
+            if (record(player).riding()) {
+                look(player);
+            }
         }
     }
 
@@ -513,12 +526,17 @@ public final class Rides {
     }
 
     /** One that leaves the game on its beast sits on it again when it comes back. */
-    private static void leaves(ServerPlayer player) {
+    public static void leaves(ServerPlayer player) {
         RideBeast body = bodyOf(player);
         if (body != null) {
             boolean sits = player.isAlive() && player.getVehicle() == body;
             set(player, record(player).withOut(body.kind(), spot(body)).withRiding(sits));
+            Vec3 saddle = player.position();
             player.stopRiding();
+            if (sits) {
+                // Saved where it sat, not where it gets off, its beast stands under it again on the very spot.
+                player.setPos(saddle);
+            }
         }
         dismiss(player);
         WHISTLED.remove(player.getUUID());

@@ -81,7 +81,8 @@ public final class RideScreen extends Screen {
             said = why;
             saidTicks = SAID_TICKS;
         });
-        if (!picked) {
+        // Nor while a name is being written: it would be another's.
+        if (!picked && (name == null || !name.isFocused())) {
             chosen = fresh.out().or(() -> fresh.cards().stream().filter(card -> card.ride().isPresent()).map(RidePage.Card::kind).findFirst()).orElse(chosen);
         }
         show();
