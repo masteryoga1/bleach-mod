@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.ClosetPagePayload;
 import io.github.masteryoga1.bleach.network.EmotePayload;
 import io.github.masteryoga1.bleach.network.FireworkPayload;
+import io.github.masteryoga1.bleach.network.FishPagePayload;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.FunPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
@@ -16,6 +17,7 @@ import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
+import io.github.masteryoga1.bleach.network.NewFishPayload;
 import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.RidePagePayload;
@@ -120,6 +122,19 @@ public final class ClientPayloads {
     }
 
     /** Opens the page of the animals to ride, or gives it how they are, if it is still open. */
+    public static void fish(FishPagePayload payload) {
+        if (!(Minecraft.getInstance().screen instanceof FishScreen) && payload.opens()) {
+            Minecraft.getInstance().setScreen(new FishScreen(null));
+        }
+        if (Minecraft.getInstance().screen instanceof FishScreen screen) {
+            screen.update(payload.board());
+        }
+    }
+
+    public static void newFish(NewFishPayload payload) {
+        Minecraft.getInstance().gameRenderer.displayItemActivation(ModItems.SPIRIT_FISH.get(payload.fish()).toStack());
+    }
+
     public static void rides(RidePagePayload payload) {
         if (!(Minecraft.getInstance().screen instanceof RideScreen) && payload.opens()) {
             Minecraft.getInstance().setScreen(new RideScreen(null));

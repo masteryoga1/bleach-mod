@@ -3,6 +3,9 @@ package io.github.masteryoga1.bleach.guide;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.festival.Festival;
+import io.github.masteryoga1.bleach.fish.FishLand;
+import io.github.masteryoga1.bleach.fish.Fishing;
+import io.github.masteryoga1.bleach.fish.SpiritFish;
 import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.garden.Garden;
@@ -120,6 +123,11 @@ public final class FunBook {
             case PET -> Pets.enabled() ? row(thing, view.has(Milestones.PET), Pets.record(player).kinds().size(), PetKind.values().length, fog(player)) : null;
             case RIDE -> Rides.enabled() ? row(thing, view.has(Milestones.RIDE), Rides.record(player).kinds().size(), RideKind.values().length,
                     MenosBody.isGiant(player) ? Component.translatable("guide.bleach.fun.ride.giant").withStyle(ChatFormatting.GOLD) : null) : null;
+            case FISH -> {
+                FishLand here = FishLand.here(player.serverLevel(), player.blockPosition());
+                yield BleachConfig.get(BleachConfig.FISHING) ? row(thing, view.has(Milestones.FISH), Fishing.record(player).kinds().size(), SpiritFish.values().length,
+                        here == null ? null : Component.translatable("guide.bleach.fun.fish.here", here.title())) : null;
+            }
             case EMOTE -> row(thing, view.has(Milestones.EMOTE), 0, 0);
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());

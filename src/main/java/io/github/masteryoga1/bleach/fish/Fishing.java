@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.fish;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -111,6 +112,7 @@ public final class Fishing {
         Component name = fish.title().withStyle(fish.isKing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.AQUA);
         tell(player, words(best ? "caught.best" : "caught", name, length).withStyle(best ? ChatFormatting.GOLD : ChatFormatting.WHITE));
         if (first) {
+            BleachNetwork.sendNewFish(player, fish);
             XcutionGame.title(player, words(fish.isKing() ? "new.king" : "new").withStyle(ChatFormatting.GOLD), words("new.which", name, length));
             player.sendSystemMessage(words("new.chat", name, now.kinds().size(), SpiritFish.values().length).withStyle(ChatFormatting.GREEN));
         }
