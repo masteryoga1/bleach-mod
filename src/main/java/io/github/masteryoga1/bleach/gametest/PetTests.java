@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -122,12 +123,9 @@ public final class PetTests {
         helper.assertTrue(berries.getCount() == 7 && Pets.record(player).pets().isEmpty(), "it ate two at once, or none: " + berries);
         ServerPlayer other = FriendsTests.soul(helper, 4.5, 6.5);
         ItemStack his = new ItemStack(Items.SWEET_BERRIES, 8);
-        helper.startSequence().thenExecuteAfter(SpiritPet.CHEWS + 2, () -> touch(other, wild, his)).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> touch(other, wild, his)).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> {
-            helper.assertTrue(wild.isWild() && his.getCount() == 6, "it counts what another gave it");
-            berries.setCount(8);
-            touch(player, wild, berries);
-        }).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> touch(player, wild, berries)).thenExecuteAfter(SpiritPet.CHEWS + 2, () -> {
-            helper.assertTrue(wild.isWild() && berries.getCount() == 6, "two snacks were enough");
+        int rest = SpiritPet.CHEWS + 2;
+        helper.startSequence().thenExecuteAfter(rest, () -> touch(other, wild, his)).thenExecuteAfter(rest, () -> touch(player, wild, berries)).thenExecuteAfter(rest, () -> touch(other, wild, his)).thenExecuteAfter(rest, () -> {
+            helper.assertTrue(wild.isWild() && his.getCount() == 6 && berries.getCount() == 6, "it counts what another gave it");
             touch(player, wild, berries);
             Pet pet = pet(player, PetKind.FOX);
             helper.assertTrue(pet != null && pet.hearts() == 1 && PetKind.FOX.names().contains(pet.name()) && Pets.record(player).company() == PetKind.FOX
@@ -139,6 +137,13 @@ public final class PetTests {
             touch(player, second, berries);
             helper.assertTrue(berries.getCount() == 5 && second.isWild(), "a second fox ate too");
             second.discard();
+            // And whoever fed it too goes not empty-handed: another is there, that knows of the two snacks.
+            List<SpiritPet> others = helper.getLevel().getEntitiesOfClass(SpiritPet.class, wild.getBoundingBox().inflate(2.0), SpiritPet::isWild);
+            helper.assertTrue(others.size() == 1 && others.get(0).kind() == PetKind.FOX && TestPlayers.chat(other).stream().anyMatch(line -> GateTests.says(line, "message.bleach.pet.another", -1))
+                    && TestPlayers.chat(player).stream().noneMatch(line -> GateTests.says(line, "message.bleach.pet.another", -1)), "none came for the other one: " + others);
+            touch(other, others.get(0), his);
+            helper.assertTrue(his.getCount() == 5 && Pets.record(other).has(PetKind.FOX) && Pets.bodyOf(other) == others.get(0), "it forgot the other's snacks");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(SpiritPet.class, wild.getBoundingBox().inflate(4.0), SpiritPet::isWild).isEmpty(), "yet another came");
         }).thenSucceed();
     }
 
@@ -183,6 +188,7 @@ public final class PetTests {
             touch(other, body, held);
         }
         helper.assertTrue(dye.getCount() == 2 && tag.getCount() == 1 && bone.getCount() == 1 && body.ribbon() == Pet.NO_RIBBON && pet(player, PetKind.PUP).bond() == 0, "it obeyed a stranger");
+        helper.assertTrue(TestPlayers.actionBar(other).stream().anyMatch(line -> GateTests.says(line, "message.bleach.pet.not_yours.of", -1) && line.getString().contains(player.getDisplayName().getString())), "whose it is: " + TestPlayers.actionBar(other));
         touch(player, body, dye);
         touch(player, body, tag);
         helper.assertTrue(dye.getCount() == 1 && tag.isEmpty() && body.ribbon() == (DyeColor.BLUE.getTextureDiffuseColor() & 0xFFFFFF) && pet(player, PetKind.PUP).name().equals("Rex")
@@ -337,6 +343,28 @@ public final class PetTests {
                 helper.assertTrue(thrown.isAlive() && thrown.distanceTo(player) > 5.0F && kept.distanceTo(player) > 5.0F && lost.isAlive() && lost.distanceTo(player) > 5.0F, "it fetched what was thrown away, or is another's")).thenSucceed();
     }
 
+    /** It leaves what lies nearer to another soul, and all there is no room for. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void theFoxLeavesWhatIsAnothers(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 3.5, 3.5), other = FriendsTests.soul(helper, 12.5, 3.5);
+        player.setShiftKeyDown(true);
+        along(helper, player, PetKind.FOX, Pet.MOST_HEARTS);
+        ItemEntity lying = item(helper, Items.GOLD_NUGGET);
+        player.setShiftKeyDown(false);
+        PetHelp.gather(player, 9.0);
+        helper.assertTrue(lying.getDeltaMovement().horizontalDistance() < 0.01, "it takes what another dug");
+        other.setGameMode(GameType.SPECTATOR);
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().items.set(slot, new ItemStack(Items.STICK, 64));
+        }
+        PetHelp.gather(player, 9.0);
+        helper.assertTrue(lying.getDeltaMovement().horizontalDistance() < 0.01, "it drags about what has no room");
+        player.getInventory().items.set(20, new ItemStack(Items.GOLD_NUGGET, 63));
+        PetHelp.gather(player, 9.0);
+        helper.assertTrue(lying.getDeltaMovement().horizontalDistance() > 0.01, "it leaves what an onlooker is near, or what there is room for");
+        helper.succeed();
+    }
+
     private static ItemEntity item(GameTestHelper helper, Item what) {
         Vec3 at = helper.absoluteVec(new Vec3(9.5, 2.0, 3.5));
         ItemEntity item = new ItemEntity(helper.getLevel(), at.x, at.y, at.z, new ItemStack(what), 0.0, 0.0, 0.0);
@@ -405,10 +433,31 @@ public final class PetTests {
         helper.assertTrue(body.fetch(ball), "it does not play");
         ItemEntity other = item(helper, ModItems.TEMARI.get());
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ball.getVehicle() == body, "it has no ball")).thenExecute(() -> {
+            ServerPlayer thief = FriendsTests.soul(helper, 9.5, 12.5);
+            ball.playerTouch(thief);
+            helper.assertTrue(ball.isAlive() && thief.getInventory().countItem(ModItems.TEMARI.get()) == 0, "another took it out of its mouth");
             helper.assertTrue(body.fetch(other) && !ball.isPassenger() && ball.isAlive(), "the first ball is stuck in its mouth");
+            ball.playerTouch(thief);
+            helper.assertTrue(ball.isRemoved() && thief.getInventory().countItem(ModItems.TEMARI.get()) == 1, "a ball that lies there is kept from others");
         }).thenWaitUntil(() -> helper.assertTrue(other.getVehicle() == body, "it has not the other")).thenExecute(() -> {
             Pets.sendHome(player);
             helper.assertTrue(body.isRemoved() && other.isRemoved() && player.getInventory().countItem(ModItems.TEMARI.get()) == 1, "the ball went with it");
+        }).thenSucceed();
+    }
+
+    /** Nor does one go lost with the land that falls asleep about it, as its friend is far off at once. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void noBallSleepsWithTheLand(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 2.5, 7.5);
+        SpiritPet body = along(helper, player, PetKind.FOX, 1);
+        ItemEntity ball = item(helper, ModItems.TEMARI.get());
+        helper.assertTrue(body.fetch(ball), "it does not play");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ball.getVehicle() == body, "it has no ball")).thenExecute(() -> {
+            body.onRemovedFromLevel();
+            helper.assertTrue(ball.getItem().isEmpty() && player.getInventory().countItem(ModItems.TEMARI.get()) == 1, "the ball sleeps with it");
+        }).thenIdle(5).thenExecute(() -> {
+            Pets.sendHome(player);
+            helper.assertTrue(ball.isRemoved() && player.getInventory().countItem(ModItems.TEMARI.get()) == 1, "there are two balls now");
         }).thenSucceed();
     }
 
@@ -463,6 +512,8 @@ public final class PetTests {
         double lonely = WildPets.chance(player);
         GameRules.BooleanValue spawning = helper.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         boolean before = spawning.get();
+        ServerPlayer near = FriendsTests.soul(helper, 12.5, 12.5), has = FriendsTests.soul(helper, 3.5, 12.5);
+        here.forEach(kind -> Pets.befriend(has, kind, null));
         try {
             spawning.set(false, helper.getLevel().getServer());
             helper.assertTrue(WildPets.come(player) == null, "one came though nothing spawns");
@@ -478,6 +529,10 @@ public final class PetTests {
                 }
                 helper.assertTrue(wild != null && wild.isWild() && here.contains(wild.kind()) && !Pets.record(player).has(wild.kind()), "none came: " + wild);
                 helper.assertTrue(WildPets.come(player) == null, "a second came");
+                helper.assertTrue(TestPlayers.chat(near).stream().anyMatch(line -> GateTests.says(line, "message.bleach.pet.near", -1)), "whoever is with that soul hears nothing of it");
+                helper.assertTrue(Stream.of(has, blind).flatMap(soul -> Stream.concat(TestPlayers.chat(soul).stream(), TestPlayers.actionBar(soul).stream()))
+                        .noneMatch(line -> GateTests.says(line, "message.bleach.pet.near", -1) || GateTests.says(line, "message.bleach.pet.near.again", -1)), "one is told that has it, or cannot see it");
+                TestPlayers.chat(near).clear();
                 wild.discard();
                 Pets.befriend(player, wild.kind(), null);
             }
@@ -492,12 +547,19 @@ public final class PetTests {
     /** It is not beside a guest of a duel's stage, and is again once that one is back. */
     @GameTest(template = "field", timeoutTicks = 600)
     public static void noneComesToADuel(GameTestHelper helper) {
-        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5), two = FriendsTests.soul(helper, 8.5, 4.5);
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5), two = FriendsTests.soul(helper, 4.5, 9.5);
         SpiritPet body = along(helper, one, PetKind.FOX, 5);
-        helper.startSequence().thenWaitUntil(() -> DuelTests.free(helper)).thenExecute(() -> helper.assertTrue(Duel.begin(one, two), "no duel: " + Duel.refusal(one) + ", " + Duel.refusal(two))).thenIdle(Pets.LOOK_TICKS + 2).thenExecute(() -> {
+        ItemEntity ball = item(helper, ModItems.TEMARI.get());
+        helper.assertTrue(body.fetch(ball), "it does not play");
+        helper.startSequence().thenWaitUntil(() -> {
+            DuelTests.free(helper);
+            // It waits for a stage that is free, with its ball or without.
+            helper.assertTrue(ball.getVehicle() == body || ball.isRemoved(), "it has no ball");
+        }).thenExecute(() -> helper.assertTrue(Duel.begin(one, two), "no duel: " + Duel.refusal(one) + ", " + Duel.refusal(two))).thenIdle(Pets.LOOK_TICKS + 2).thenExecute(() -> {
             helper.assertTrue(Duel.isGuest(one) && !Pets.mayBeWith(one) && Pets.bodyOf(one) == null && body.isRemoved() && Pets.call(one, PetKind.FOX) != null, "it is beside a duellist");
             XcutionGame.leave(two);
-        }).thenWaitUntil(() -> helper.assertTrue(!Duel.isGuest(one) && Pets.bodyOf(one) != null && Pets.bodyOf(one).level() == helper.getLevel(), "it is not back from the duel")).thenSucceed();
+        }).thenWaitUntil(() -> helper.assertTrue(!Duel.isGuest(one) && Pets.bodyOf(one) != null && Pets.bodyOf(one).level() == helper.getLevel(), "it is not back from the duel")).thenExecute(() ->
+                helper.assertTrue(one.getInventory().countItem(ModItems.TEMARI.get()) == 1 && ball.isRemoved(), "the ball is not back in the bag")).thenSucceed();
     }
 
     /** It is not beside the dead, an onlooker or one that sees no spirits. */

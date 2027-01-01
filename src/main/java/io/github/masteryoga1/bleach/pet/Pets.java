@@ -21,6 +21,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -227,6 +228,11 @@ public final class Pets {
         }
     }
 
+    /** Has the one that is out go home for now, with what it carries in its friend's bag: before all that one has is noted down. */
+    public static void putAway(ServerPlayer player) {
+        dismiss(player);
+    }
+
     private static void refresh(ServerPlayer player) {
         PetKind kind = record(player).company();
         SpiritPet body = bodyOf(player);
@@ -260,7 +266,8 @@ public final class Pets {
                 stroke(player, body, own);
             }
         } else if (!own) {
-            say(player, words("not_yours", body.getName()));
+            Player friend = body.friend();
+            say(player, friend == null ? words("not_yours", body.getName()) : words("not_yours.of", body.getName(), friend.getDisplayName()));
         } else if (body.kind().eats(held)) {
             feed(player, body, held);
         } else if (held.getItem() instanceof DyeItem dye) {

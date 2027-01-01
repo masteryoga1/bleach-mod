@@ -110,17 +110,22 @@ public final class PetHelp {
         }
     }
 
-    /** What lies about in sight comes to the player, unless it sneaks: nothing that somebody threw or lost by dying, that is kept for another or that may not be taken yet. */
+    /**
+     * What lies about in sight comes to the player, unless it sneaks: nothing that somebody threw or lost by dying, that is kept
+     * for another, that lies nearer to one, or that may not be taken yet or has no room in the bag.
+     */
     public static void gather(ServerPlayer player, double reach) {
         if (player.isShiftKeyDown()) {
             return;
         }
         Vec3 middle = player.position().add(0.0, player.getBbHeight() * 0.5, 0.0);
+        // What one digs or wins is its own, whoever's fox is about; and two foxes do not pull at one thing.
+        List<? extends Player> others = player.level().players().stream().filter(other -> other != player && other.isAlive() && !other.isSpectator() && other.distanceToSqr(player) < 4.0 * reach * reach).toList();
         for (Entity thing : player.level().getEntities(player, player.getBoundingBox().inflate(reach), thing -> thing instanceof ExperienceOrb
                 || thing instanceof ItemEntity item && mayGather(player, item))) {
             Vec3 to = middle.subtract(thing.position());
             double far = to.length();
-            if (far > 1.0 && far <= reach && player.hasLineOfSight(thing)) {
+            if (far > 1.0 && far <= reach && others.stream().noneMatch(other -> other.distanceToSqr(thing) < player.distanceToSqr(thing)) && player.hasLineOfSight(thing)) {
                 thing.setDeltaMovement(to.scale(PULL / far).add(0.0, 0.08, 0.0));
                 thing.hasImpulse = true;
             }
@@ -131,7 +136,8 @@ public final class PetHelp {
         CompoundTag marks = item.getPersistentData();
         return !item.hasPickUpDelay() && !item.isPassenger() && ((ItemEntityAccessor) item).bleach$getThrower() == null
                 && (item.getTarget() == null || item.getTarget().equals(player.getUUID())) && !marks.getBoolean(LEAVE_IT)
-                && (!marks.hasUUID(FELL_FROM) || marks.getUUID(FELL_FROM).equals(player.getUUID()));
+                && (!marks.hasUUID(FELL_FROM) || marks.getUUID(FELL_FROM).equals(player.getUUID()))
+                && (player.getInventory().getFreeSlot() >= 0 || player.getInventory().getSlotWithRemainingSpace(item.getItem()) >= 0);
     }
 
     /** What the dead drop waits for them, as far as a fox goes: anyone may still pick it up. */

@@ -10,13 +10,17 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SpawnSpots;
 import io.github.masteryoga1.bleach.soul.SpiritSenses;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -26,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -95,16 +100,15 @@ public final class SpiritPet extends Entity {
     private static final int FIGHT_TICKS = 100;
 
     // Server side, never saved.
-    private int snacks, chewing, restless, resting, heldUp, age, growledAt = -10_000;
+    private int chewing, restless, resting, heldUp, age, growledAt = -10_000;
     private boolean staying, following;
     /** The ball it was thrown, which it fetches, carries to its friend and gives back; and whether it had it a tick ago. */
     @Nullable
     private ItemEntity ball;
     private boolean carries;
     private int fetching;
-    /** Who gave it the snacks it has had so far. */
-    @Nullable
-    private UUID feeder;
+    /** How many snacks a wild one has had so far, and of whom. */
+    private final Map<UUID, Integer> snacks = new HashMap<>();
     @Nullable
     private Vec3 goal;
     private final Set<Integer> toldOf = new HashSet<>();
@@ -265,14 +269,29 @@ public final class SpiritPet extends Entity {
         eat(held);
         held.consume(1, player);
         age = 0;
-        snacks = player.getUUID().equals(feeder) ? snacks + 1 : 1;
-        feeder = player.getUUID();
-        if (snacks < SNACKS) {
-            Pets.say(player, Component.translatable("message.bleach.pet.likes", kind().title(), SNACKS - snacks));
+        int had = snacks.merge(player.getUUID(), 1, Integer::sum);
+        if (had < SNACKS) {
+            Pets.say(player, Component.translatable("message.bleach.pet.likes", kind().title(), SNACKS - had));
         } else if (Pets.befriend(player, kind(), this)) {
             beGlad();
             doTrick();
+            snacks.remove(player.getUUID());
+            anotherFor(player);
         }
+    }
+
+    /** Whoever else fed this one before it went with its new friend finds another in its place, which knows of that: two may feed one together, and neither for nothing. */
+    private void anotherFor(ServerPlayer friend) {
+        List<ServerPlayer> others = souls(friend.serverLevel()).filter(soul -> snacks.containsKey(soul.getUUID()) && !Pets.record(soul).has(kind()) && soul.distanceToSqr(this) < KEPT_RANGE * KEPT_RANGE).toList();
+        SpiritPet another = others.isEmpty() ? null : loose(friend.serverLevel(), kind(), position());
+        if (another != null) {
+            others.forEach(soul -> {
+                another.snacks.put(soul.getUUID(), snacks.get(soul.getUUID()));
+                soul.sendSystemMessage(Component.translatable("message.bleach.pet.another", kind().title(), friend.getDisplayName()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            });
+            another.puff();
+        }
+        snacks.clear();
     }
 
     /** It chews on this. */
@@ -312,7 +331,7 @@ public final class SpiritPet extends Entity {
         wake();
         if (ball != null && ball.getVehicle() == this) {
             // One mouth holds one ball.
-            ball.stopRiding();
+            letGo(ball);
         }
         ball = thrown;
         carries = false;
@@ -320,20 +339,57 @@ public final class SpiritPet extends Entity {
         return true;
     }
 
+    /** Takes this ball into its mouth, out of which nobody has it: it gives it to its friend itself. */
+    private boolean take(ItemEntity thrown) {
+        boolean rides = thrown.startRiding(this, true);
+        if (rides) {
+            thrown.setNeverPickUp();
+        } else {
+            thrown.setNoPickUpDelay();
+        }
+        return rides;
+    }
+
+    /** Whoever comes by may have it again. */
+    private static void letGo(ItemEntity held) {
+        held.stopRiding();
+        held.setNoPickUpDelay();
+    }
+
     /** Whatever takes it away, the ball in its mouth goes back into its friend's bag, or stays there where that one cannot have it now. */
-    @Override
-    public void remove(RemovalReason reason) {
+    private void giveBack(boolean asleep) {
         ItemEntity held = ball;
         ball = null;
-        if (held != null && held.getVehicle() == this && level() instanceof ServerLevel server) {
-            held.stopRiding();
-            ServerPlayer friend = entityData.get(DATA_FRIEND).map(server.getServer().getPlayerList()::getPlayer).orElse(null);
-            if (friend != null && friend.isAlive() && !friend.isSpectator() && !Duel.isGuest(friend) && !held.isRemoved()) {
-                friend.getInventory().placeItemBackInInventory(held.getItem().copy());
-                held.discard();
-            }
+        if (held == null || held.getVehicle() != this || !(level() instanceof ServerLevel server)) {
+            return;
         }
+        letGo(held);
+        ServerPlayer friend = entityData.get(DATA_FRIEND).map(server.getServer().getPlayerList()::getPlayer).orElse(null);
+        if (friend == null || !friend.isAlive() || friend.isSpectator() || Duel.isGuest(friend) || held.isRemoved()) {
+            return;
+        }
+        ItemStack toy = held.getItem().copy();
+        if (asleep) {
+            // None may leave the world while it goes through those that are to sleep: this one is empty at once, and gone after.
+            held.setItem(ItemStack.EMPTY);
+            server.getServer().tell(new TickTask(server.getServer().getTickCount(), held::discard));
+        } else {
+            held.discard();
+        }
+        friend.getInventory().placeItemBackInInventory(toy);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        giveBack(false);
         super.remove(reason);
+    }
+
+    /** As its friend goes far off at once, the land about it may fall asleep before the two are together again, and with it all that is never saved. */
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        giveBack(true);
     }
 
     /** Goes home in a puff. */
@@ -506,7 +562,7 @@ public final class SpiritPet extends Entity {
         heldUp = far > FOLLOWS && position().distanceToSqr(before) < 1.0E-3 ? heldUp + 1 : Math.max(0, heldUp - 1);
     }
 
-    /** After the ball, and back with it: it is never lost, whatever lies between. Whoever touches it on the way has it, its friend as good as from its mouth. */
+    /** After the ball, and back with it: it is never lost, whatever lies between. Who touches it before it is in its mouth has it. */
     private void play(ServerPlayer friend, ItemEntity thrown, double far) {
         flag(SITS, false);
         boolean has = thrown.getVehicle() == this;
@@ -514,21 +570,22 @@ public final class SpiritPet extends Entity {
             if (thrown.isRemoved() && carries && far < FOLLOWS) {
                 Pets.played(friend, this);
             }
-            thrown.stopRiding();
+            if (has) {
+                letGo(thrown);
+            }
             playsNoMore();
         } else if (!has) {
             // Not out of the air before its friend's nose.
             boolean near = thrown.tickCount >= FLIES && new Vec3(thrown.getX() - getX(), 0.0, thrown.getZ() - getZ()).lengthSqr() < TAKES * TAKES && Math.abs(thrown.getY() - getY()) < 1.5;
             if (near || ++fetching > FETCH_TICKS) {
                 fetching = 0;
-                thrown.setNoPickUpDelay();
-                carries = thrown.startRiding(this, true);
+                carries = take(thrown);
                 sound(kind().happy(), 0.5F, kind().pitch());
             } else {
                 go(thrown.position(), RUN);
             }
         } else if (far <= GIVES) {
-            thrown.stopRiding();
+            letGo(thrown);
             playsNoMore();
             if (friend.getMainHandItem().isEmpty()) {
                 // Back into the hand, for the next throw.
