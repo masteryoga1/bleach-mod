@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
+import io.github.masteryoga1.bleach.item.FireworkShellItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModBlockEntities;
 import io.github.masteryoga1.bleach.registry.ModEffects;
@@ -78,6 +79,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -130,6 +132,7 @@ public final class BleachClient {
         modEventBus.addListener(WahrweltEffects::register);
         modEventBus.addListener(DigitalEffects::register);
         modEventBus.addListener(BleachClient::registerClientExtensions);
+        modEventBus.addListener(BleachClient::registerItemColours);
         modEventBus.addListener(BleachClient::onClientSetup);
         modEventBus.addListener(ClothesTextures::onItemColours);
         modEventBus.addListener(ClothesTextures::onReloadListeners);
@@ -143,6 +146,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(BleachClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(FireworkSky::onClientTick);
         NeoForge.EVENT_BUS.addListener(ClothesTextures::onTooltip);
         NeoForge.EVENT_BUS.addListener(UtsusemiImageRenderer::onTick);
         NeoForge.EVENT_BUS.addListener(ShunkoLayer::onRenderArm);
@@ -193,6 +197,12 @@ public final class BleachClient {
         event.register(KidoKeys.CAST);
         event.register(GateKeys.OPEN);
         event.register(SenseKeys.SENSE);
+    }
+
+    /** A firework bears the two colours it bursts into. */
+    private static void registerItemColours(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 ? -1 : 0xFF000000 | (layer == 1 ? FireworkShellItem.kind(stack).colour() : FireworkShellItem.kind(stack).second()),
+                ModItems.FIREWORK_SHELL.get());
     }
 
     /**

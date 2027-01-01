@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "rocket=0": {
+      "model": "bleach:block/firework_tube"
+    },
+    "rocket=1": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=2": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=3": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=4": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=5": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=6": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=7": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=8": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=9": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=10": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=11": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=12": {
+      "model": "bleach:block/firework_tube_lit"
+    },
+    "rocket=13": {
+      "model": "bleach:block/firework_tube_lit"
+    }
+  }
+}

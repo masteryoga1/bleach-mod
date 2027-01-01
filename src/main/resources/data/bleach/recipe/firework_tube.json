@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {"P": {"item": "minecraft:paper"}, "W": {"tag": "minecraft:planks"}},
+  "pattern": ["P P", "P P", "WWW"],
+  "result": {"count": 1, "id": "bleach:firework_tube"}
+}

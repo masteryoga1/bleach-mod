@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock.Division;
+import io.github.masteryoga1.bleach.festival.Firework;
+import io.github.masteryoga1.bleach.item.FireworkShellItem;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModCreativeTabs;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -320,16 +322,18 @@ public final class SeireiteiBlocksTests {
             helper.assertTrue(turned.getValue(DivisionBannerBlock.DIVISION) == Division.FIRST
                             && ItemStack.matches(picked, ModItems.DIVISION_BANNER.toStack()),
                     "the used Zero's banner is " + turned + ", and picked it gives " + picked);
-            // The tab's own list, run into the test's: every item once, but the banner once for each division, in order.
+            // The tab's own list, run into the test's: every item once, but the banner once for each division and the firework once for each kind, in order.
             List<ItemStack> listed = new ArrayList<>();
             CreativeModeTab.ItemDisplayParameters parameters =
                     new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess());
             ModCreativeTabs.fill(parameters, (stack, visibility) -> listed.add(stack));
             List<Division> banners = listed.stream().filter(stack -> stack.is(ModItems.DIVISION_BANNER.get()))
                     .map(DivisionBannerBlock::divisionOf).toList();
-            helper.assertTrue(listed.size() == ModItems.ITEMS.getEntries().size() + 15
-                            && banners.equals(List.of(Division.values())),
-                    "the tab lists " + listed.size() + " stacks, with the banners of " + banners);
+            List<Firework> fireworks = listed.stream().filter(stack -> stack.is(ModItems.FIREWORK_SHELL.get()))
+                    .map(FireworkShellItem::kind).toList();
+            helper.assertTrue(listed.size() == ModItems.ITEMS.getEntries().size() + 15 + Firework.values().length - 1
+                            && banners.equals(List.of(Division.values())) && fireworks.equals(List.of(Firework.values())),
+                    "the tab lists " + listed.size() + " stacks, with the banners of " + banners + " and the fireworks " + fireworks);
             // The building tab: the same list, with what cannot be set down left out.
             List<ItemStack> blocks = new ArrayList<>();
             ModCreativeTabs.fillBuilding(parameters, (stack, visibility) -> blocks.add(stack));

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {"G": {"item": "minecraft:gunpowder"}, "N": {"item": "minecraft:iron_nugget"}, "S": {"item": "minecraft:stick"}},
+  "pattern": ["N", "G", "S"],
+  "result": {"count": 4, "id": "bleach:sparkler"}
+}

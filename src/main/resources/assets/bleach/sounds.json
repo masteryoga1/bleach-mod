@@ -2625,5 +2625,50 @@
       "bleach:kido/ward1",
       "bleach:kido/ward2"
     ]
+  },
+  "festival.rise": {
+    "subtitle": "subtitles.bleach.festival.rise",
+    "sounds": [
+      "bleach:festival/rise1",
+      "bleach:festival/rise2",
+      "bleach:festival/rise3"
+    ]
+  },
+  "festival.boom": {
+    "subtitle": "subtitles.bleach.festival.boom",
+    "sounds": [
+      "bleach:festival/boom1",
+      "bleach:festival/boom2",
+      "bleach:festival/boom3",
+      "bleach:festival/boom4"
+    ]
+  },
+  "festival.crackle": {
+    "subtitle": "subtitles.bleach.festival.crackle",
+    "sounds": [
+      "bleach:festival/crackle1",
+      "bleach:festival/crackle2"
+    ]
+  },
+  "festival.don": {
+    "subtitle": "subtitles.bleach.festival.don",
+    "sounds": [
+      "bleach:festival/don1",
+      "bleach:festival/don2"
+    ]
+  },
+  "festival.ka": {
+    "subtitle": "subtitles.bleach.festival.ka",
+    "sounds": [
+      "bleach:festival/ka1",
+      "bleach:festival/ka2"
+    ]
+  },
+  "festival.music": {
+    "subtitle": "subtitles.bleach.festival.music",
+    "sounds": [
+      "bleach:festival/music1",
+      "bleach:festival/music2"
+    ]
   }
 }

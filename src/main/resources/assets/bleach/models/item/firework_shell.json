@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bleach:item/firework_shell",
+    "layer1": "bleach:item/firework_shell_first",
+    "layer2": "bleach:item/firework_shell_second"
+  }
+}

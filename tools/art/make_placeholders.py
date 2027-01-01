@@ -26,6 +26,7 @@ import blocks  # noqa: E402
 import closet  # noqa: E402
 import extras  # noqa: E402
 import finish  # noqa: E402
+import festival  # noqa: E402
 import food  # noqa: E402
 import furniture  # noqa: E402
 import gui  # noqa: E402
@@ -11534,6 +11535,7 @@ TEXTURES.update(hollows.TEXTURES)
 TEXTURES.update(pets.TEXTURES)
 TEXTURES.update(trophies.TEXTURES)
 TEXTURES.update(food.TEXTURES)
+TEXTURES.update(festival.TEXTURES)
 
 
 def main(argv):
@@ -11554,13 +11556,13 @@ def main(argv):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(encode(canvas))
             print("wrote", path)
-    for name, write in {**trophies.FILES, **food.FILES}.items():
+    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES}.items():
         path, text = ASSETS.parent / name, write()
         if not check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
         elif not path.is_file() or path.read_text(encoding="utf-8") != text:
-            stale.append("%s: differs from what trophies.py or food.py writes" % path)
+            stale.append("%s: differs from what trophies.py, food.py or festival.py writes" % path)
     if stale:
         print("Placeholder textures are out of date. Run python3 tools/art/make_placeholders.py", file=sys.stderr)
         for line in stale:

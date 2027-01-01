@@ -914,6 +914,86 @@ def denreishinki(b):
 # The file, its maker, how many of it there are, and how loud its loudest half second is, in decibels under the most. The
 # game's own are about -18 for an explosion, -16 for a Warden's boom, -21 for a sword's sweep and -22 for a fireball.
 
+# ---- The festival ----
+
+def firework_rise(b):
+    """A rocket on its way up: a thin whistle that wavers, in a hiss."""
+    long = 1.25
+    t = times(long)
+    pitch = glide(long, (0.0, b.about(900.0)), (0.5, b.about(1750.0)), (long, b.about(2300.0))) * (1.0 + 0.012 * np.sin(2 * np.pi * 17.0 * t))
+    return mix(long + 0.1, (0.5, crack(b, 0.1, 700.0, 0.02)), (0.3, sine(pitch) * line(long, (0.0, 0.0), (0.12, 1.0), (long, 0.0))),
+               (0.45, even(band(b.noise(long), [(0.0, 1400.0), (long, 4200.0)], 0.7)) * line(long, (0.0, 0.9), (0.5, 0.5), (long, 0.0))))
+
+
+def firework_boom(b):
+    """One bursting far up: a blow in the chest, its crack, and the sky giving it back."""
+    blow = mix(1.1, (1.0, thump(b, 1.0, b.about(120.0), b.about(38.0), 0.17)), (0.55, crack(b, 0.3, b.about(900.0), 0.035)),
+               (0.5, even(under(b.noise(1.0), 420.0)) * fall(1.0, 0.11)))
+    return echoed(b, warm(blow, 1.8), 2.0, 0.55, 1300.0, 0.05)
+
+
+def firework_crackle(b):
+    """Stars that go out with a rattle."""
+    long = 1.5
+    return mix(long, (1.0, crackle(b, long, 120.0, 0.005, b.about(3000.0)) * line(long, (0.0, 0.3), (0.3, 1.0), (long, 0.0))),
+               (0.5, crackle(b, long, 46.0, 0.014, 1300.0) * line(long, (0.0, 0.2), (0.4, 1.0), (long, 0.0))))
+
+
+def taiko(b, high=118.0, low=58.0, half=0.16):
+    """A great drum struck in the middle of its skin."""
+    return mix(0.9, (1.0, thump(b, 0.9, b.about(high), b.about(low), half)), (0.35, sine(np.full(int(0.5 * RATE), low * 2.3)) * fall(0.5, 0.06)),
+               (0.3, crack(b, 0.08, 480.0, 0.01)))
+
+
+def taiko_rim(b):
+    """The same struck on its wooden rim."""
+    return mix(0.25, (0.8, crack(b, 0.12, b.about(1700.0), 0.009)), (0.6, sine(np.full(int(0.2 * RATE), b.about(620.0))) * fall(0.2, 0.014)))
+
+
+def festival_don(b):
+    return echoed(b, taiko(b), 0.7, 0.25, 900.0)
+
+
+def festival_ka(b):
+    return echoed(b, taiko_rim(b), 0.4, 0.2, 3000.0)
+
+
+def flute(b, pitch, seconds):
+    """A flute of bamboo: a clear tone with breath in it, that shakes once it is held."""
+    t = times(seconds)
+    shake = 1.0 + 0.007 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - 0.16) * 6.0, 0.0, 1.0)
+    bend = 1.0 - 0.03 * 0.5 ** (t / 0.018)
+    at = pitch * shake * bend
+    tone = sine(at) + 0.28 * sine(at * 2.0) + 0.1 * sine(at * 3.0)
+    breath = even(band(b.noise(seconds), pitch * 1.6, 0.6))
+    end = min(0.05, seconds / 4)
+    return (tone + 0.16 * breath) * line(seconds, (0.0, 0.0), (0.025, 1.0), (seconds - end, 0.72), (seconds, 0.0))
+
+
+def festival_music(b):
+    """
+    Eight seconds of a festival band, a tune of our own in two halves that follow each other in any order: a flute over a great
+    drum, its rim and a small bell. Sixteen beats, each 10 of the game's ticks, so that one begins as the last ends.
+    """
+    d5, e5, g5, a5, h5, d6 = 587.3, 659.3, 784.0, 880.0, 987.8, 1174.7
+    tune = (((a5, 1), (a5, 1), (h5, 1), (a5, 1), (g5, 2), (e5, 2), (g5, 1), (a5, 1), (g5, 1), (e5, 1), (d5, 4),
+             (d5, 1), (e5, 1), (g5, 1), (a5, 1), (h5, 2), (a5, 2), (g5, 1), (a5, 1), (h5, 1), (d6, 1), (a5, 4)),
+            ((d6, 2), (h5, 2), (a5, 1), (h5, 1), (a5, 1), (g5, 1), (a5, 2), (e5, 2), (g5, 4),
+             (e5, 1), (g5, 1), (a5, 1), (h5, 1), (a5, 2), (g5, 2), (e5, 1), (d5, 1), (e5, 1), (g5, 1), (g5, 4)))[b.variant - 1]
+    half, layers, at = 0.25, [], 0
+    for pitch, long in tune:
+        layers.append((0.34, flute(b, pitch, long * half - 0.015), at * half))
+        at += long
+    for bar in range(4):
+        for beat in (0, 3, 4) + ((6, 7) if bar == 3 else ()):
+            layers.append((0.8 if beat in (0, 4) else 0.55, taiko(b), (bar * 8 + beat) * half))
+        for beat in (2, 6) if bar != 3 else (1, 2, 5):
+            layers.append((0.34, taiko_rim(b), (bar * 8 + beat) * half))
+        for beat in range(8):
+            layers.append((0.1 if beat % 2 == 0 else 0.055, ring(b, 0.22, 2350.0, 0.035 if beat % 2 else 0.07), (bar * 8 + beat) * half))
+    return mix(8.0, *layers)
+
+
 SOUNDS = {
     "zanpakuto/release": (shikai_release, 2, -20.0),
     "zanpakuto/bankai": (bankai_release, 2, -15.0),
@@ -974,6 +1054,12 @@ SOUNDS = {
     "kido/dragons": (kido_dragons, 2, -14.0),
     "kido/bind": (kido_bind, 3, -24.0),
     "kido/ward": (kido_ward, 2, -23.0),
+    "festival/rise": (firework_rise, 3, -25.0),
+    "festival/boom": (firework_boom, 4, -13.0),
+    "festival/crackle": (firework_crackle, 2, -20.0),
+    "festival/don": (festival_don, 2, -17.0),
+    "festival/ka": (festival_ka, 2, -20.0),
+    "festival/music": (festival_music, 2, -21.0),
 }
 
 

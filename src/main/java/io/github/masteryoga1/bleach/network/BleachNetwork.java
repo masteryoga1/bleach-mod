@@ -97,8 +97,10 @@ public final class BleachNetwork {
      * 71: hats, glasses, scarves and coats with the look of a top.
      * 72: the Little Friends page, the temari, and two more trophies.
      * 73: the stove, its page and the dishes.
+     * 74: the fridge in the stove's page.
+     * 75: a firework on its way up.
      */
-    private static final String VERSION = "74";
+    private static final String VERSION = "75";
 
     private BleachNetwork() {
     }
@@ -145,7 +147,8 @@ public final class BleachNetwork {
                 .playToClient(ClosetPagePayload.TYPE, ClosetPagePayload.STREAM_CODEC, ClosetPagePayload::handle)
                 .playToServer(KitchenActPayload.TYPE, KitchenActPayload.STREAM_CODEC, KitchenActPayload::handle)
                 .playToClient(KitchenPagePayload.TYPE, KitchenPagePayload.STREAM_CODEC, KitchenPagePayload::handle)
-                .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle);
+                .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle)
+                .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */

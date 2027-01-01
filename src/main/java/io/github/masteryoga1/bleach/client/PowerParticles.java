@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.masteryoga1.bleach.registry.ModParticles;
 import io.github.masteryoga1.bleach.registry.PowerParticle;
+import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -36,9 +37,31 @@ public final class PowerParticles {
     /** Blended as glass is, so a power keeps its colour against a bright sky; the clouds, drawn later, stay behind it. */
     private static final ParticleRenderType POWER = sheet("BLEACH_POWER", GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, true);
     /** Added to what is behind it, as light is, and hiding nothing. */
-    private static final ParticleRenderType LIGHT = sheet("BLEACH_LIGHT", GlStateManager.DestFactor.ONE, false);
+    static final ParticleRenderType LIGHT = sheet("BLEACH_LIGHT", GlStateManager.DestFactor.ONE, false);
+    /** The same where no mist dims it, for what is seen from far off in the sky. */
+    static final ParticleRenderType FAR_LIGHT = new ParticleRenderType() {
+        @Override
+        public BufferBuilder begin(Tesselator tesselator, TextureManager textures) {
+            if (Float.isNaN(mist)) {
+                mist = RenderSystem.getShaderFogStart();
+            }
+            RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+            return LIGHT.begin(tesselator, textures);
+        }
+
+        @Override
+        public String toString() {
+            return "bleach:far_light";
+        }
+    };
+    /** Where the mist began before those were drawn, or no number while it does. */
+    private static float mist = Float.NaN;
     /** What comes nearer to the eye than this, and its own size, is on its way out of sight. */
     private static final float NEAR = 0.45F;
+
+    /** The pictures of a ball of light, its halo and its core, for who draws it without a particle of ours ({@link FireworkSky}). */
+    @Nullable
+    static SpriteSet light;
 
     private PowerParticles() {
     }
@@ -51,8 +74,10 @@ public final class PowerParticles {
     private static void onRegister(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.WISP.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
                 new Wisp(level, x, y, z, dx, dy, dz, look, set));
-        event.registerSpriteSet(ModParticles.GLOW.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
-                new Glow(level, x, y, z, dx, dy, dz, look, set));
+        event.registerSpriteSet(ModParticles.GLOW.get(), set -> {
+            light = set;
+            return (look, level, x, y, z, dx, dy, dz) -> new Glow(level, x, y, z, dx, dy, dz, look, set);
+        });
         event.registerSpriteSet(ModParticles.SPARK.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
                 new Spark(level, x, y, z, dx, dy, dz, look, set));
         event.registerSpriteSet(ModParticles.RING.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
@@ -68,10 +93,14 @@ public final class PowerParticles {
         event.registerSpecial(ModParticles.STEP.get(), PowerBursts.Step::new);
     }
 
-    /** The game leaves the way of blending as the last particles set it, and the rain after them does not set its own. */
+    /** The game leaves the way of blending as the last particles set it, and the rain after them does not set its own; nor do the clouds their mist. */
     private static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             RenderSystem.defaultBlendFunc();
+            if (!Float.isNaN(mist)) {
+                RenderSystem.setShaderFogStart(mist);
+                mist = Float.NaN;
+            }
         }
     }
 

@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.ClosetPagePayload;
+import io.github.masteryoga1.bleach.network.FireworkPayload;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.network.KitchenPagePayload;
@@ -124,6 +125,11 @@ public final class ClientPayloads {
         } else if (payload.open() && !payload.board().cards().isEmpty()) {
             Minecraft.getInstance().setScreen(new KitchenScreen(payload.board()));
         }
+    }
+
+    /** Sends a rocket up. */
+    public static void firework(FireworkPayload payload) {
+        FireworkSky.launch(payload);
     }
 
     /** How this player's friends are, for the corner of the screen. */
