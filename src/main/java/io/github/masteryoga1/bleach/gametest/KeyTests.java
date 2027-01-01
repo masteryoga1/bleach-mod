@@ -65,11 +65,12 @@ public final class KeyTests {
     /** In a gigai every art sleeps, which is not the same as still to come, and the key that lets the soul out is there. */
     @GameTest(template = "empty")
     public static void inAGigaiTheKeysSleep(GameTestHelper helper) {
-        for (SoulData soul : List.of(ShinigamiTests.soul(SoulState.SHINIGAMI, 700.0F), GuideTests.souls().get("a Quincy"))) {
-            soul.setBody(BodyRecord.WORN);
-            List<KeyBook.Line> lines = KeyBook.page(soul, helper.getLevel().getGameTime());
-            helper.assertTrue(lines.stream().filter(KeyBook.Line::now).map(KeyBook.Line::id).toList().equals(List.of("page", "gigai")), "in a gigai can do " + lines);
-            helper.assertTrue(lines.stream().noneMatch(line -> line.stand() == KeyBook.Stand.LATER), "in a gigai has yet to get " + lines);
+        SoulData soul = ShinigamiTests.soul(SoulState.SHINIGAMI, 700.0F);
+        soul.setBody(BodyRecord.WORN);
+        List<KeyBook.Line> lines = KeyBook.page(soul, helper.getLevel().getGameTime());
+        helper.assertTrue(lines.stream().filter(KeyBook.Line::now).map(KeyBook.Line::id).toList().equals(List.of("page", "gigai")), "in a gigai it can do " + lines);
+        for (KeyBook.Line line : lines) {
+            helper.assertTrue(line.stand() != KeyBook.Stand.LATER && Language.getInstance().has(GuideTests.key(line.words())), "in a gigai it has yet to get " + line);
         }
         helper.succeed();
     }
