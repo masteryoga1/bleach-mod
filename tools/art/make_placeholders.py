@@ -30,6 +30,7 @@ import festival  # noqa: E402
 import food  # noqa: E402
 import furniture  # noqa: E402
 import garden  # noqa: E402
+import pond  # noqa: E402
 import gui  # noqa: E402
 import hollows  # noqa: E402
 import people  # noqa: E402
@@ -11587,6 +11588,7 @@ TEXTURES.update(trophies.TEXTURES)
 TEXTURES.update(food.TEXTURES)
 TEXTURES.update(festival.TEXTURES)
 TEXTURES.update(garden.TEXTURES)
+TEXTURES.update(pond.TEXTURES)
 
 
 def main(argv):
@@ -11607,13 +11609,13 @@ def main(argv):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(encode(canvas))
             print("wrote", path)
-    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES}.items():
+    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES}.items():
         path, text = ASSETS.parent / name, write()
         if not check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
         elif not path.is_file() or path.read_text(encoding="utf-8") != text:
-            stale.append("%s: differs from what trophies.py, food.py, festival.py or garden.py writes" % path)
+            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py or pond.py writes" % path)
     if stale:
         print("Placeholder textures are out of date. Run python3 tools/art/make_placeholders.py", file=sys.stderr)
         for line in stale:

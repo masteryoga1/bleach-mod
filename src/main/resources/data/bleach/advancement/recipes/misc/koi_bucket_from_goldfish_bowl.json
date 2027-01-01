@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:koi_bucket_from_goldfish_bowl"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_bowl": {"conditions": {"items": [{"items": "bleach:goldfish_bowl"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_bowl"]],
+  "rewards": {"recipes": ["bleach:koi_bucket_from_goldfish_bowl"]}
+}

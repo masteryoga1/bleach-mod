@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "minecraft:lily_pad"}, {"item": "minecraft:white_dye"}],
+  "result": {"count": 1, "id": "bleach:white_lotus"}
+}

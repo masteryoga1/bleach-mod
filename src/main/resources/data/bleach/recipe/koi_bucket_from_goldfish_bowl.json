@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "bleach:goldfish_bowl"}, {"item": "minecraft:bucket"}],
+  "result": {"count": 1, "id": "bleach:koi_bucket", "components": {"minecraft:bucket_entity_data": {"Colour": "goldfish"}}}
+}

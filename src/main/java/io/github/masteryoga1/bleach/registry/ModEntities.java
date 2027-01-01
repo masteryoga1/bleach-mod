@@ -55,6 +55,7 @@ import io.github.masteryoga1.bleach.entity.GintoCast;
 import io.github.masteryoga1.bleach.entity.GoldenWhip;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
+import io.github.masteryoga1.bleach.entity.GreatKido;
 import io.github.masteryoga1.bleach.entity.Gremmy;
 import io.github.masteryoga1.bleach.entity.GremmyDouble;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
@@ -72,6 +73,7 @@ import io.github.masteryoga1.bleach.entity.InnerHollow;
 import io.github.masteryoga1.bleach.entity.Invader;
 import io.github.masteryoga1.bleach.entity.James;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
+import io.github.masteryoga1.bleach.entity.Koi;
 import io.github.masteryoga1.bleach.entity.Konjiki;
 import io.github.masteryoga1.bleach.entity.KorogiDome;
 import io.github.masteryoga1.bleach.entity.Kototsu;
@@ -109,10 +111,6 @@ import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.entity.Roka;
-import io.github.masteryoga1.bleach.entity.StallKeeper;
-import io.github.masteryoga1.bleach.entity.Tessai;
-import io.github.masteryoga1.bleach.entity.TownFolk;
-import io.github.masteryoga1.bleach.entity.GreatKido;
 import io.github.masteryoga1.bleach.entity.RoyalGuard;
 import io.github.masteryoga1.bleach.entity.Rudbornn;
 import io.github.masteryoga1.bleach.entity.Runuganga;
@@ -138,6 +136,7 @@ import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
 import io.github.masteryoga1.bleach.entity.SplitStaff;
 import io.github.masteryoga1.bleach.entity.SpunBlade;
+import io.github.masteryoga1.bleach.entity.StallKeeper;
 import io.github.masteryoga1.bleach.entity.Starrk;
 import io.github.masteryoga1.bleach.entity.Sternritter;
 import io.github.masteryoga1.bleach.entity.StoneHand;
@@ -146,19 +145,21 @@ import io.github.masteryoga1.bleach.entity.Szayelaporro;
 import io.github.masteryoga1.bleach.entity.Tenchuren;
 import io.github.masteryoga1.bleach.entity.Tenshintai;
 import io.github.masteryoga1.bleach.entity.Tesla;
+import io.github.masteryoga1.bleach.entity.Tessai;
 import io.github.masteryoga1.bleach.entity.ThrownCrescent;
 import io.github.masteryoga1.bleach.entity.TiburonWater;
 import io.github.masteryoga1.bleach.entity.TitereDoll;
 import io.github.masteryoga1.bleach.entity.Togabito;
+import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.TreasureFlower;
 import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
+import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.Wonderweiss;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
-import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.Yhwach;
@@ -1649,6 +1650,16 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build(BleachMod.id("hell_butterfly").toString()));
 
+    /** A koi of a garden's pond. It counts to no crowd of fish, as it never comes or goes by itself. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Koi>> KOI =
+            ENTITY_TYPES.register("koi", () -> EntityType.Builder
+                    .of(Koi::new, MobCategory.WATER_AMBIENT)
+                    // No higher than the water it swims at the top of, or it would bump into what lies on it.
+                    .sized(0.7F, 0.3F)
+                    .eyeHeight(0.2F)
+                    .clientTrackingRange(4)
+                    .build(BleachMod.id("koi").toString()));
+
     /** A little spirit, wild or a player's: no creature, and never saved, as what one is lives with its friend. */
     public static final DeferredHolder<EntityType<?>, EntityType<SpiritPet>> SPIRIT_PET =
             ENTITY_TYPES.register("spirit_pet", () -> EntityType.Builder
@@ -1906,6 +1917,7 @@ public final class ModEntities {
         event.put(ZABIMARU_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
         event.put(HYORINMARU_SPIRIT.get(), DragonSpirit.createAttributes().build());
         event.put(PERSON_SPIRIT.get(), MaterialisedSpirit.createAttributes().build());
+        event.put(KOI.get(), Koi.createAttributes().build());
         event.put(PLUS.get(), PlusSpirit.createAttributes().build());
         event.put(KISUKE_URAHARA.get(), KisukeUrahara.createAttributes().build());
     }

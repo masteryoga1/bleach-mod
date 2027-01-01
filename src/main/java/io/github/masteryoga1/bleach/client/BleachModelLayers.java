@@ -43,6 +43,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation KUSHANADA = layer("kushanada");
     public static final ModelLayerLocation HELL_HOOK = layer("hell_hook");
     public static final ModelLayerLocation HELL_BUTTERFLY = layer("hell_butterfly");
+    public static final ModelLayerLocation KOI = layer("koi");
     /** The little spirits, by kind (see {@link SpiritPetModel}). */
     public static final Map<PetKind, ModelLayerLocation> SPIRIT_PETS = Stream.of(PetKind.values())
             .collect(Collectors.toUnmodifiableMap(Function.identity(), kind -> layer("spirit_pet_" + kind.getSerializedName())));
@@ -224,6 +225,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(KUSHANADA, KushanadaModel::createLayer);
         event.registerLayerDefinition(HELL_HOOK, HellHookRenderer::createLayer);
         event.registerLayerDefinition(HELL_BUTTERFLY, HellButterflyModel::createLayer);
+        event.registerLayerDefinition(KOI, KoiModel::createLayer);
         SPIRIT_PETS.forEach((kind, layer) -> event.registerLayerDefinition(layer, () -> SpiritPetModel.createLayer(kind)));
         event.registerLayerDefinition(KONJIKI, KonjikiModel::createLayer);
         event.registerLayerDefinition(MYOO, MyooModel::createLayer);

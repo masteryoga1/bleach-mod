@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.block.GardenSaplingBlock;
 import io.github.masteryoga1.bleach.block.GoldfishBowlBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
+import io.github.masteryoga1.bleach.block.LotusBlock;
 import io.github.masteryoga1.bleach.block.LowTableBlock;
 import io.github.masteryoga1.bleach.block.PaperLanternBlock;
 import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
@@ -226,6 +227,8 @@ public final class ModBlocks {
     /** What hangs down from a wisteria, or from a beam. */
     public static final DeferredBlock<WisteriaBlossomsBlock> WISTERIA_BLOSSOMS = BLOCKS.register("wisteria_blossoms",
             () -> new WisteriaBlossomsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.PINK_PETALS).mapColor(GardenTree.WISTERIA.colour())));
+    /** Lotus flowers, for a pond. */
+    public static final DeferredBlock<LotusBlock> PINK_LOTUS = BLOCKS.register("pink_lotus", ModBlocks::lotus), WHITE_LOTUS = BLOCKS.register("white_lotus", ModBlocks::lotus);
     /** What grows in a garden. */
     public static final Map<GardenPlant, DeferredBlock<GardenCropBlock>> GARDEN_PLANTS = new EnumMap<>(GardenPlant.class);
 
@@ -368,6 +371,10 @@ public final class ModBlocks {
     private static BlockBehaviour.Properties quartz() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASEDRUM)
                 .requiresCorrectToolForDrops().strength(0.8F);
+    }
+
+    private static LotusBlock lotus() {
+        return new LotusBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LILY_PAD).randomTicks());
     }
 
     /** Las Noches' properties: stone of this colour on a map, a little harder than stone and as strong against blasts. */
