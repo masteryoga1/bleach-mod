@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "bleach:block/wisteria_leaves"
+      },
+      {
+        "model": "bleach:block/wisteria_leaves",
+        "x": 180
+      },
+      {
+        "model": "bleach:block/wisteria_leaves",
+        "x": 90
+      },
+      {
+        "model": "bleach:block/wisteria_leaves",
+        "x": 270
+      },
+      {
+        "model": "bleach:block/wisteria_leaves",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "bleach:block/wisteria_leaves",
+        "x": 270,
+        "y": 90
+      }
+    ]
+  }
+}

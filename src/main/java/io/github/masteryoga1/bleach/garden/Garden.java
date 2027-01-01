@@ -1,10 +1,10 @@
 package io.github.masteryoga1.bleach.garden;
 
-import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -25,7 +25,7 @@ public final class Garden {
 
     /** All there is to have in a garden, by name. */
     public static List<String> all() {
-        return Arrays.stream(GardenPlant.values()).map(GardenPlant::getSerializedName).toList();
+        return Stream.concat(Arrays.stream(GardenPlant.values()).map(GardenPlant::getSerializedName), Arrays.stream(GardenTree.values()).map(GardenTree::getSerializedName)).toList();
     }
 
     public static int had(ServerPlayer player) {
@@ -39,7 +39,6 @@ public final class Garden {
         if (!record.has(name)) {
             player.setData(SoulAttachments.GARDEN, record.with(name));
         }
-        Milestones.grant(player, Milestones.GARDEN);
     }
 
     /** A splash of water over the nine blocks about this one: a field is wet, a fire goes out, and now and then a plant grows. Who may not build changes nothing. */

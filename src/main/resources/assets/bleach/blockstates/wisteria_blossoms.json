@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "length=1": {
+      "model": "bleach:block/wisteria_blossoms_1"
+    },
+    "length=2": {
+      "model": "bleach:block/wisteria_blossoms_2"
+    },
+    "length=3": {
+      "model": "bleach:block/wisteria_blossoms_3"
+    }
+  }
+}

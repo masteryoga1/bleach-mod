@@ -85,6 +85,7 @@ public final class PowerParticles {
                 new Slash(level, x, y, z, dx, dy, dz, look, set));
         event.registerSpriteSet(ModParticles.BOLT.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
                 new Bolt(level, x, y, z, dx, dy, dz, look, set));
+        FallingLeaf.register(event);
         event.registerSpecial(ModParticles.RELEASE.get(), PowerBursts.Release::new);
         event.registerSpecial(ModParticles.AURA.get(), PowerBursts.Aura::new);
         event.registerSpecial(ModParticles.GATHER.get(), PowerBursts.Gather::new);

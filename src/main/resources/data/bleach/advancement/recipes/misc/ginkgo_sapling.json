@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:ginkgo_sapling"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_sapling": {"conditions": {"items": [{"items": "#minecraft:saplings"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_sapling"]],
+  "rewards": {"recipes": ["bleach:ginkgo_sapling"]}
+}

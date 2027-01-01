@@ -1,5 +1,5 @@
-"""The garden: its plants as they grow, what is picked of them, and the can that waters them. Writes their models too. The plants are
-named as in GardenPlant.java."""
+"""The garden: its plants as they grow, what is picked of them, the can that waters them, and its trees. Writes their models too. The
+plants are named as in GardenPlant.java, the trees as in GardenTree.java."""
 import json
 
 from paint import Canvas, art, cloud, mix, pick, scatter, tones
@@ -199,6 +199,136 @@ TEXTURES.update({"block/tea_bush.png": tea(False), "block/tea_bush_young.png": t
 TEXTURES.update({"item/%s.png" % name: icon(name) for name in (*ICONS, "watering_can")})
 
 
+# The trees. Each leaf is laid down whole, and a leaf that runs over the edge comes in again at the other side.
+SCARLET = tones("6a0f16", "8e1a1c", "b52a22", "d63f2a", "ec6338", "fb9252")
+GOLD = tones("8a5c0e", "b07e12", "d29d1a", "eebc2a", "fbd64c", "fff08a")
+LILAC = tones("4a2c86", "6440a8", "8159c8", "a07ade", "c0a0ee", "e2cdfb")
+BARK = tones("2e2118", "45331f", "5e472c", "7a5f3e")
+LEAF = {"maple": ("o.o.o", ".ohO.", "oHhHo", ".ohO.", "..k.."), "ginkgo": (".oHo.", "ohHhO", "OhhhO", ".Oho.", "..k.."), "wisteria": (".oH.", "ohhO", "OhhO", ".Oo.")}
+LEAF_TONES = {"maple": SCARLET, "ginkgo": GOLD, "wisteria": LILAC}
+
+
+def leaf(c, name, x, y, light, turn=0, row=None, wrap=True):
+    """One leaf with its top left corner here, turned by quarters. Light goes from 0 to 1."""
+    lines, row = LEAF[name], row or LEAF_TONES[name]
+    for _ in range(turn):
+        lines = ["".join(line[i] for line in reversed(lines)) for i in range(len(lines[0]))]
+    for down, line in enumerate(lines):
+        for over, letter in enumerate(line):
+            if letter != ".":
+                less = {"H": 0.16, "h": 0.06, "o": -0.08, "O": -0.18, "k": -0.34}[letter]
+                px, py = x + over, y + down
+                c.put(px % 16 if wrap else px, py % 16 if wrap else py, pick(row, max(0.0, min(0.999, light + less))))
+
+
+def leaves(name):
+    """A whole side of leaves, with a few holes to look through: dark ones behind, light ones before them."""
+    def draw():
+        c, seed = Canvas(16, 16), {"maple": 301, "ginkgo": 311, "wisteria": 321}[name]
+        # Four by four of them to a layer, each a little off its place, and some left out.
+        for layer, light in enumerate((0.2, 0.45, 0.7)):
+            for i in range(16):
+                x = int(4 * (i % 4 + 0.95 * scatter(i, layer, seed))) + 2 * layer
+                y = int(4 * (i // 4 + 0.95 * scatter(i, layer, seed + 1))) + layer
+                if scatter(i, layer, seed + 2) < (0.12, 0.25, 0.45)[layer]:
+                    continue
+                row = DEEP if name == "wisteria" and scatter(i, layer, seed + 3) > 0.66 else None
+                leaf(c, name, x, y, light + 0.24 * (scatter(i, layer, seed + 4) - 0.5), int(4 * scatter(i, layer, seed + 5)), row)
+        return c
+    draw.__name__ = name + "_leaves"
+    return draw
+
+
+def sapling(name):
+    def draw():
+        c = Canvas(16, 16)
+        trunk = {"maple": ((7, 15), (7, 14), (7, 13), (8, 12), (8, 11), (7, 10), (6, 9), (5, 8), (9, 10), (10, 9), (11, 8), (7, 9), (7, 8), (7, 7)),
+                 "ginkgo": ((7, 15), (7, 14), (7, 13), (7, 12), (8, 11), (8, 10), (8, 9), (7, 8), (7, 7), (7, 6), (6, 10), (9, 8), (5, 9), (10, 7)),
+                 "wisteria": ((6, 15), (6, 14), (7, 13), (8, 12), (8, 11), (8, 10), (7, 9), (6, 8), (6, 7), (9, 9), (10, 8), (11, 7), (5, 6), (7, 6))}[name]
+        for x, y in trunk:
+            c.put(x, y, pick(BARK, 0.7))
+            if y > 10:
+                c.put(x + 1, y, pick(BARK, 0.25))
+        crown = {"maple": ((1, 6), (9, 6), (5, 7), (3, 3), (8, 2), (5, 0), (5, 4), (10, 4)), "ginkgo": ((2, 8), (9, 7), (4, 5), (8, 4), (3, 2), (7, 1), (5, -1), (6, 7)),
+                 "wisteria": ((1, 4), (11, 4), (3, 2), (8, 2), (5, 1), (6, 4), (3, 5), (9, 5))}[name]
+        for i, (x, y) in enumerate(crown):
+            row = DEEP if name == "wisteria" and i < 5 else None
+            leaf(c, name, x, y, (0.42, 0.55, 0.7)[i % 3], i % 4 if name == "maple" else 0, row, wrap=False)
+        if name == "wisteria":
+            for x, y, high in ((2, 7, 5), (5, 8, 4), (10, 8, 5), (13, 7, 6)):
+                raceme(c, x, y, high, 1)
+        return c
+    draw.__name__ = name + "_sapling"
+    return draw
+
+
+def raceme(c, x, top, high, wide, seed=0):
+    """A bunch of wisteria that hangs: pale and broad at the top, dark and thin at the tip."""
+    for down in range(high):
+        part = down / max(1, high - 1)
+        half = wide * (0.65 + 0.35 * min(1.0, 4 * part)) * (1 - part) ** 0.6
+        for over in range(-wide, wide + 1):
+            if abs(over) <= half + 0.3 and (over == 0 or scatter(x + over, top + down, 340 + seed) > 0.14):
+                c.put(x + over, top + down, pick(LILAC, 0.92 - 0.62 * part - 0.1 * abs(over) + 0.3 * (scatter(x + over, top + down, 341 + seed) - 0.5)))
+
+
+HANGS = {1: ((3, 1, 8), (7, 0, 10), (11, 1, 7), (14, 0, 9), (1, 0, 6)), 2: ((2, 0, 13), (6, 0, 16), (10, 0, 12), (14, 0, 15), (12, 0, 9)), 3: ((2, 0, 20), (6, 0, 26), (10, 0, 22), (14, 0, 17), (4, 0, 14), (12, 0, 25))}
+
+
+def blossoms(length, lower=False):
+    """Bunches from the top of the block down, the longest of them into the block below."""
+    def draw():
+        c = Canvas(16, 32)
+        for i, (x, top, high) in enumerate(HANGS[length]):
+            raceme(c, x, top, high, 1 if high < 9 else 2, i)
+        for x in range(16):
+            if scatter(x, 1, 350) > 0.3:
+                c.put(x, 0, pick(DEEP, 0.4 + 0.4 * scatter(x, 2, 350)))
+        out = Canvas(16, 16)
+        for y in range(16):
+            for x in range(16):
+                out.put(x, y, c.get(x, y + (16 if lower else 0)))
+        return out
+    draw.__name__ = "wisteria blossoms %d" % length
+    return draw
+
+
+# Where the leaves of each of the four lots lie in their quarter.
+LOTS = ((8, 8), (0, 8), (0, 0), (8, 0))
+
+
+def fallen(name):
+    def draw():
+        c, size = Canvas(16, 16), len(LEAF[name])
+        for lot, (ox, oy) in enumerate(LOTS):
+            for i in range(4):
+                # One in each corner of the quarter but one, as far as they go.
+                if i == (lot * 3 + len(name)) % 4:
+                    continue
+                x, y = ox + (i % 2) * (8 - size), oy + (i // 2) * (8 - size)
+                leaf(c, name, x, y, 0.4 + 0.5 * scatter(lot, i, 380), int(4 * scatter(lot, i, 381)), wrap=False)
+        return c
+    draw.__name__ = "fallen " + name
+    return draw
+
+
+def falling(name, turn):
+    def draw():
+        c = Canvas(8, 8)
+        leaf(c, name, 1, 1, 0.55 + 0.1 * turn, turn, wrap=False)
+        return c
+    draw.__name__ = "falling %s %d" % (name, turn)
+    return draw
+
+
+FALLEN = {"maple": "fallen_maple_leaves", "ginkgo": "fallen_ginkgo_leaves", "wisteria": "fallen_wisteria_petals"}
+for _name, _fallen in FALLEN.items():
+    TEXTURES.update({"block/%s_leaves.png" % _name: leaves(_name), "block/%s_sapling.png" % _name: sapling(_name), "block/%s.png" % _fallen: fallen(_name)})
+    TEXTURES.update({"particle/falling_%s_%d.png" % (_name, _turn): falling(_name, _turn) for _turn in range(4)})
+TEXTURES.update({"block/wisteria_blossoms_%d.png" % length: blossoms(length) for length in HANGS})
+TEXTURES["block/wisteria_blossoms_tip.png"] = blossoms(3, lower=True)
+
+
 def dump(data):
     return json.dumps(data, indent=2) + "\n"
 
@@ -252,3 +382,76 @@ FILES.update({"blockstates/%s_plant.json" % name: (lambda name=name: crop_states
 FILES.update({"models/block/rice_paddy_%d.json" % age: (lambda age=age: paddy_model(age)) for age in range(4)})
 FILES["blockstates/rice_plant.json"] = rice_states
 FILES.update({"models/item/%s.json" % name: (lambda name=name: flat(name)) for name in (*ICONS, "watering_can")})
+
+
+def block(parent, **textures):
+    return dump({"parent": "minecraft:block/" + parent, **({"render_type": "minecraft:cutout"} if parent != "leaves" else {}), "textures": textures})
+
+
+def only(model):
+    return dump({"variants": {"": {"model": "bleach:block/" + model}}})
+
+
+def turned(model):
+    """A cube that is the same on all sides, turned in all ways, so that a wall of them shows no pattern."""
+    return dump({"variants": {"": [{"model": "bleach:block/" + model, **({"x": x} if x else {}), **({"y": y} if y else {})} for x, y in ((0, 0), (180, 0), (90, 0), (270, 0), (90, 90), (270, 90))]}})
+
+
+def of_block(model):
+    return dump({"parent": "bleach:block/" + model})
+
+
+def drawn_as(block):
+    return dump({"parent": "minecraft:item/generated", "textures": {"layer0": "bleach:block/" + block}})
+
+
+def fallen_model(name, amount):
+    """The quarters of the ground that so many lots of leaves lie on."""
+    elements = []
+    for i, (x, z) in enumerate(LOTS[:amount]):
+        high, uv = 0.25 + 0.05 * i, [x, z, x + 8, z + 8]
+        elements.append({"from": [x, high, z], "to": [x + 8, high, z + 8], "shade": False, "faces": {"up": {"uv": uv, "texture": "#leaves"}, "down": {"uv": [uv[0], uv[3], uv[2], uv[1]], "texture": "#leaves"}}})
+    return dump({"ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": "#leaves", "leaves": "bleach:block/" + name}, "elements": elements})
+
+
+def fallen_states(name):
+    turns = {"north": 0, "east": 90, "south": 180, "west": 270}
+    return dump({"variants": {"facing=%s,flower_amount=%d" % (side, amount): {"model": "bleach:block/%s_%d" % (name, amount), **({"y": y} if y else {})} for side, y in turns.items() for amount in range(1, 5)}})
+
+
+def blossoms_model(length):
+    """Two planes crossed, as a flower's; those of the longest go on into the block below."""
+    elements = []
+    for low, high, what in ((0, 16, "top"), (-16, 0, "tip"))[:2 if length == 3 else 1]:
+        turn = {"origin": [8, 8, 8], "axis": "y", "angle": 45, "rescale": True}
+        for lo, hi, sides in (([0.8, low, 8], [15.2, high, 8], ("north", "south")), ([8, low, 0.8], [8, high, 15.2], ("west", "east"))):
+            elements.append({"from": lo, "to": hi, "rotation": turn, "shade": False, "faces": {side: {"uv": [0, 0, 16, 16], "texture": "#" + what} for side in sides}})
+    textures = {"particle": "#top", "top": "bleach:block/wisteria_blossoms_%d" % length, **({"tip": "bleach:block/wisteria_blossoms_tip"} if length == 3 else {})}
+    return dump({"ambientocclusion": False, "render_type": "minecraft:cutout", "textures": textures, "elements": elements})
+
+
+def blossoms_states():
+    return dump({"variants": {"length=%d" % length: {"model": "bleach:block/wisteria_blossoms_%d" % length} for length in HANGS}})
+
+
+def particles(name):
+    return dump({"textures": ["bleach:falling_%s_%d" % (name, turn) for turn in (0, 1, 2, 3, 3)]})
+
+
+for _name, _fallen in FALLEN.items():
+    FILES.update({
+        "models/block/%s_leaves.json" % _name: lambda n=_name: block("leaves", all="bleach:block/%s_leaves" % n),
+        "models/block/%s_sapling.json" % _name: lambda n=_name: block("cross", cross="bleach:block/%s_sapling" % n),
+        "models/block/potted_%s_sapling.json" % _name: lambda n=_name: block("flower_pot_cross", plant="bleach:block/%s_sapling" % n),
+        "models/item/%s_leaves.json" % _name: lambda n=_name: of_block(n + "_leaves"),
+        "models/item/%s_sapling.json" % _name: lambda n=_name: drawn_as(n + "_sapling"),
+        "models/item/%s.json" % _fallen: lambda n=_fallen: drawn_as(n),
+        "blockstates/%s_leaves.json" % _name: lambda n=_name: turned(n + "_leaves"),
+        "blockstates/%s_sapling.json" % _name: lambda n=_name: only(n + "_sapling"),
+        "blockstates/potted_%s_sapling.json" % _name: lambda n=_name: only("potted_%s_sapling" % n),
+        "blockstates/%s.json" % _fallen: lambda n=_fallen: fallen_states(n),
+        "particles/falling_%s.json" % _name: lambda n=_name: particles(n)})
+    FILES.update({"models/block/%s_%d.json" % (_fallen, amount): (lambda n=_fallen, amount=amount: fallen_model(n, amount)) for amount in range(1, 5)})
+FILES.update({"models/block/wisteria_blossoms_%d.json" % length: (lambda length=length: blossoms_model(length)) for length in HANGS})
+FILES["blockstates/wisteria_blossoms.json"] = blossoms_states
+FILES["models/item/wisteria_blossoms.json"] = lambda: drawn_as("wisteria_blossoms_2")

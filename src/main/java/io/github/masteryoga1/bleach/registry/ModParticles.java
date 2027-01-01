@@ -1,13 +1,17 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.garden.GardenTree;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The mod's own particles. The first six are drawn; the rest are bursts, which draw nothing of their own but throw the
+ * The mod's own particles. The first six are drawn, and so are the leaves; the rest are bursts, which draw nothing of their own but throw the
  * others on each client, so that a whole release costs the server one packet.
  */
 public final class ModParticles {
@@ -37,6 +41,15 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, PowerParticle.Kind> BLAST = kind("blast");
     /** What is left in the air by a step too fast to see, along the way it is sent. */
     public static final DeferredHolder<ParticleType<?>, PowerParticle.Kind> STEP = kind("step");
+
+    /** Leaves on their way down from the garden's trees. */
+    public static final Map<GardenTree, DeferredHolder<ParticleType<?>, SimpleParticleType>> FALLING = new EnumMap<>(GardenTree.class);
+
+    static {
+        for (GardenTree tree : GardenTree.values()) {
+            FALLING.put(tree, PARTICLES.register(tree.falling(), () -> new SimpleParticleType(false)));
+        }
+    }
 
     private ModParticles() {
     }

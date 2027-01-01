@@ -7,11 +7,14 @@ import io.github.masteryoga1.bleach.block.CounterBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
+import io.github.masteryoga1.bleach.block.FallenLeavesBlock;
 import io.github.masteryoga1.bleach.block.FestivalLanternBlock;
 import io.github.masteryoga1.bleach.block.FestivalLightBlock;
 import io.github.masteryoga1.bleach.block.FireworkTubeBlock;
 import io.github.masteryoga1.bleach.block.FridgeBlock;
 import io.github.masteryoga1.bleach.block.GardenCropBlock;
+import io.github.masteryoga1.bleach.block.GardenLeavesBlock;
+import io.github.masteryoga1.bleach.block.GardenSaplingBlock;
 import io.github.masteryoga1.bleach.block.GoldfishBowlBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
 import io.github.masteryoga1.bleach.block.KoryuBlock;
@@ -29,7 +32,9 @@ import io.github.masteryoga1.bleach.block.TailoringTableBlock;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
 import io.github.masteryoga1.bleach.block.TrophyShelfBlock;
 import io.github.masteryoga1.bleach.block.WicketBlock;
+import io.github.masteryoga1.bleach.block.WisteriaBlossomsBlock;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
+import io.github.masteryoga1.bleach.garden.GardenTree;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import java.util.EnumMap;
 import java.util.Map;
@@ -40,6 +45,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ColoredFallingBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.GlazedTerracottaBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -200,6 +206,26 @@ public final class ModBlocks {
     public static final DeferredBlock<GoldfishBowlBlock> GOLDFISH_BOWL = BLOCKS.register("goldfish_bowl", () -> new GoldfishBowlBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
             .strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY)));
 
+    /** A garden's trees: as saplings, those in pots too, their leaves, and the leaves on the ground. */
+    public static final Map<GardenTree, DeferredBlock<GardenSaplingBlock>> SAPLINGS = new EnumMap<>(GardenTree.class);
+    public static final Map<GardenTree, DeferredBlock<FlowerPotBlock>> POTTED_SAPLINGS = new EnumMap<>(GardenTree.class);
+    public static final Map<GardenTree, DeferredBlock<GardenLeavesBlock>> LEAVES = new EnumMap<>(GardenTree.class);
+    public static final Map<GardenTree, DeferredBlock<FallenLeavesBlock>> FALLEN_LEAVES = new EnumMap<>(GardenTree.class);
+
+    static {
+        for (GardenTree tree : GardenTree.values()) {
+            DeferredBlock<GardenSaplingBlock> sapling = BLOCKS.register(tree.sapling(), () -> new GardenSaplingBlock(tree, BlockBehaviour.Properties.ofFullCopy(Blocks.CHERRY_SAPLING).mapColor(tree.colour())));
+            SAPLINGS.put(tree, sapling);
+            POTTED_SAPLINGS.put(tree, BLOCKS.register(tree.potted(), () -> new FlowerPotBlock(() -> (FlowerPotBlock) Blocks.FLOWER_POT, sapling, BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_CHERRY_SAPLING))));
+            LEAVES.put(tree, BLOCKS.register(tree.leaves(), () -> new GardenLeavesBlock(tree, BlockBehaviour.Properties.ofFullCopy(Blocks.CHERRY_LEAVES).mapColor(tree.colour()))));
+            // What is built over them takes their place, as with grass: a tree drops some where one may want to build.
+            FALLEN_LEAVES.put(tree, BLOCKS.register(tree.fallen(), () -> new FallenLeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.PINK_PETALS).mapColor(tree.colour()).replaceable())));
+        }
+    }
+
+    /** What hangs down from a wisteria, or from a beam. */
+    public static final DeferredBlock<WisteriaBlossomsBlock> WISTERIA_BLOSSOMS = BLOCKS.register("wisteria_blossoms",
+            () -> new WisteriaBlossomsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.PINK_PETALS).mapColor(GardenTree.WISTERIA.colour())));
     /** What grows in a garden. */
     public static final Map<GardenPlant, DeferredBlock<GardenCropBlock>> GARDEN_PLANTS = new EnumMap<>(GardenPlant.class);
 
@@ -311,7 +337,7 @@ public final class ModBlocks {
         return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASS).strength(1.5F).sound(SoundType.WOOD).noOcclusion().forceSolidOn();
     }
 
-    /** Lets fire take the paper, cloth and straw blocks, with vanilla's odds for their kin. Run on the main thread. */
+    /** Lets fire take the paper, cloth and straw blocks and what grows, with vanilla's odds for their kin, and a flower pot the saplings. Run on the main thread. */
     public static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             FireBlock fire = (FireBlock) Blocks.FIRE;
@@ -323,6 +349,12 @@ public final class ModBlocks {
             fire.setFlammable(PAPER_LANTERN.get(), 30, 60);
             fire.setFlammable(CUSHION.get(), 30, 60);
             fire.setFlammable(TATAMI.get(), 60, 20);
+            fire.setFlammable(WISTERIA_BLOSSOMS.get(), 60, 100);
+            for (GardenTree tree : GardenTree.values()) {
+                fire.setFlammable(LEAVES.get(tree).get(), 30, 60);
+                fire.setFlammable(FALLEN_LEAVES.get(tree).get(), 60, 100);
+                ((FlowerPotBlock) Blocks.FLOWER_POT).addPlant(SAPLINGS.get(tree).getId(), POTTED_SAPLINGS.get(tree));
+            }
         });
     }
 

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "bleach:maple_leaves"}],
+  "result": {"count": 4, "id": "bleach:fallen_maple_leaves"}
+}

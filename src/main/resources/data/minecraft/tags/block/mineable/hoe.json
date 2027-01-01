@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "bleach:tatami"
+    "bleach:tatami",
+    "bleach:maple_leaves",
+    "bleach:ginkgo_leaves",
+    "bleach:wisteria_leaves"
   ]
 }
