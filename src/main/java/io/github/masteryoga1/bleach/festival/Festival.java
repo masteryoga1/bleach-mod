@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.entity.StallKeeper;
+import io.github.masteryoga1.bleach.item.SparklerItem;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -76,6 +78,12 @@ public final class Festival {
                 event.setResult(PlayerSpawnPhantomsEvent.Result.DENY);
             }
         });
+        // One that was lit burns down though its holder leaves.
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity().isUsingItem() && event.getEntity().getUseItem().getItem() instanceof SparklerItem) {
+                event.getEntity().stopUsingItem();
+            }
+        });
         bus.addListener((ServerStoppedEvent event) -> forget());
     }
 
@@ -99,6 +107,11 @@ public final class Festival {
     /** Whether one is on in this server's Human World. */
     public static boolean on(ServerLevel level) {
         return FestivalMark.get(level.getServer().overworld()).on();
+    }
+
+    /** Whether the living see every soul here, and run from none, as on the one night of a festival. */
+    public static boolean allAreSeen(Level level) {
+        return level instanceof ServerLevel here && on(here);
     }
 
     /** How long the one that is on has been, in ticks, or -1 if none is. */

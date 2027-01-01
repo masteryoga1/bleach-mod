@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.registry.ModParticles;
 import io.github.masteryoga1.bleach.registry.PowerParticle;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -26,6 +27,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 /**
@@ -38,15 +40,12 @@ public final class PowerParticles {
     private static final ParticleRenderType POWER = sheet("BLEACH_POWER", GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, true);
     /** Added to what is behind it, as light is, and hiding nothing. */
     static final ParticleRenderType LIGHT = sheet("BLEACH_LIGHT", GlStateManager.DestFactor.ONE, false);
-    /** The same where no mist dims it, for what is seen from far off in the sky. */
+    /** The same for what is seen from far off in the sky: drawn last of all, when the clouds are there, which would else be laid over it, and no mist dims it any more. */
     static final ParticleRenderType FAR_LIGHT = new ParticleRenderType() {
+        @Nullable
         @Override
         public BufferBuilder begin(Tesselator tesselator, TextureManager textures) {
-            if (Float.isNaN(mist)) {
-                mist = RenderSystem.getShaderFogStart();
-            }
-            RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-            return LIGHT.begin(tesselator, textures);
+            return last ? LIGHT.begin(tesselator, textures) : null;
         }
 
         @Override
@@ -54,8 +53,8 @@ public final class PowerParticles {
             return "bleach:far_light";
         }
     };
-    /** Where the mist began before those were drawn, or no number while it does. */
-    private static float mist = Float.NaN;
+    /** Whether the world is drawn, and the turn of those has come. */
+    private static boolean last;
     /** What comes nearer to the eye than this, and its own size, is on its way out of sight. */
     private static final float NEAR = 0.45F;
 
@@ -93,13 +92,24 @@ public final class PowerParticles {
         event.registerSpecial(ModParticles.STEP.get(), PowerBursts.Step::new);
     }
 
-    /** The game leaves the way of blending as the last particles set it, and the rain after them does not set its own; nor do the clouds their mist. */
+    /** The game leaves the way of blending as the last particles set it, and the rain after them does not set its own. */
     private static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             RenderSystem.defaultBlendFunc();
-            if (!Float.isNaN(mist)) {
-                RenderSystem.setShaderFogStart(mist);
-                mist = Float.NaN;
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            Minecraft minecraft = Minecraft.getInstance();
+            Matrix4fStack view = RenderSystem.getModelViewStack();
+            view.pushMatrix();
+            view.mul(event.getModelViewMatrix());
+            RenderSystem.applyModelViewMatrix();
+            last = true;
+            try {
+                minecraft.particleEngine.render(minecraft.gameRenderer.lightTexture(), event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false), event.getFrustum(), type -> type == FAR_LIGHT);
+            } finally {
+                last = false;
+                view.popMatrix();
+                RenderSystem.applyModelViewMatrix();
+                RenderSystem.defaultBlendFunc();
             }
         }
     }
