@@ -99,6 +99,7 @@ import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.Orders;
+import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
@@ -153,6 +154,7 @@ import io.github.masteryoga1.bleach.world.GateState;
 import io.github.masteryoga1.bleach.world.NelCompany;
 import io.github.masteryoga1.bleach.world.Rukongai;
 import io.github.masteryoga1.bleach.zanpakuto.Nature;
+import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirit;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoSpirits;
@@ -180,12 +182,15 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -701,6 +706,15 @@ public final class BleachCommand {
                                                 .then(Commands.argument("stage",
                                                                 IntegerArgumentType.integer(0, BankaiMastery.STAGES))
                                                         .executes(BleachCommand::setBankaiMastery))))
+                                .then(Commands.literal("own")
+                                        .then(Commands.literal("sleep")
+                                                .executes(context -> ownSword(context, null)))
+                                        .then(Commands.literal("random")
+                                                .executes(context -> ownSword(context, was -> SwordDesign.random(
+                                                        context.getSource().getLevel().random))))
+                                        .then(Commands.literal("make")
+                                                .then(Commands.argument("design", CompoundTagArgument.compoundTag())
+                                                        .executes(context -> ownSword(context, was -> designed(context, was))))))
                                 .then(Commands.literal("reset")
                                         .executes(BleachCommand::resetZanpakuto))))
                 .then(Commands.literal("captain")
@@ -2661,6 +2675,36 @@ public final class BleachCommand {
         return count;
     }
 
+    /** The design that a player has, or a plain one, with whatever of it this command names changed: a part, a colour, a name. */
+    private static SwordDesign designed(CommandContext<CommandSourceStack> context, SwordDesign was) {
+        CompoundTag said = CompoundTagArgument.getCompoundTag(context, "design");
+        return SwordDesign.CODEC.encodeStart(NbtOps.INSTANCE, was).map(tag -> ((CompoundTag) tag).merge(said))
+                .flatMap(tag -> SwordDesign.CODEC.parse(NbtOps.INSTANCE, tag)).result().orElse(was);
+    }
+
+    /** Gives each a sword of its own making, this way from the one it has, or, with none, puts that to sleep. Nobody has to wait. */
+    private static int ownSword(CommandContext<CommandSourceStack> context, @Nullable UnaryOperator<SwordDesign> how)
+            throws CommandSyntaxException {
+        int done = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            long now = player.level().getGameTime();
+            OwnSwords.rested(player);
+            SwordDesign next = how == null ? null : how.apply(OwnSwords.design(player).orElse(SwordDesign.PLAIN));
+            String no = next == null ? OwnSwords.sleep(player, data, now) : OwnSwords.make(player, data, next, now);
+            if (no != null) {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.zanpakuto.own.not", player.getDisplayName(),
+                        OwnSwords.told(no, player, now)));
+                continue;
+            }
+            done++;
+            context.getSource().sendSuccess(() -> next == null
+                    ? Component.translatable("commands.bleach.zanpakuto.own.slept", player.getDisplayName())
+                    : Component.translatable("commands.bleach.zanpakuto.own.made", player.getDisplayName(), next.name()), true);
+        }
+        return done;
+    }
+
     /** Forgets the bond, the leaning and the name. The soul's blades go back to nameless Asauchi. */
     private static int resetZanpakuto(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "players");
@@ -2672,6 +2716,7 @@ public final class BleachCommand {
                 JinzenLogic.end(player, data);
             }
             data.setZanpakuto(ZanpakutoBond.NONE);
+            OwnSwords.forget(player);
             ShikaiEvents.forgetWaits(data);
             ZanpakutoEvents.reconcile(player, data);
             BleachNetwork.syncSoul(player, data);

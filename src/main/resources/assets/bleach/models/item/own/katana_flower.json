@@ -1,0 +1,6 @@
+{
+  "parent": "bleach:item/own/katana_none",
+  "textures": {
+    "layer3": "bleach:item/own/guard_flower"
+  }
+}

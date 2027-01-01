@@ -6,7 +6,9 @@ import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
+import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -394,6 +396,10 @@ public final class ShinigamiLogic {
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (sheathable(stack)) {
+                SwordColours own = stack.get(ModComponents.SWORD_COLOURS.get());
+                if (own != null) {
+                    return OwnSwords.sheathed(own);
+                }
                 // A named Espada's blade is drawn in a model of its own in hand, but worn as any Arrancar's.
                 CustomModelData model = stack.is(ModItems.ARRANCAR_BLADE.get()) ? null
                         : stack.get(DataComponents.CUSTOM_MODEL_DATA);

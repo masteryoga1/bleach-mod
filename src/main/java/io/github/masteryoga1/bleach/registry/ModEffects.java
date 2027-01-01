@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.soul.OldFriendEffect;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.SaketsuEffect;
 import io.github.masteryoga1.bleach.soul.SenselessEffect;
+import io.github.masteryoga1.bleach.soul.ShadeEffect;
 import io.github.masteryoga1.bleach.soul.WeightEffect;
 import io.github.masteryoga1.bleach.soul.YearsEffect;
 import java.util.EnumMap;
@@ -61,6 +62,8 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, RimeEffect> RIME = EFFECTS.register("rime", RimeEffect::new);
     /** Wabisuke's weight, one a level, shown to who bears it. See {@link WeightEffect}. */
     public static final DeferredHolder<MobEffect, WeightEffect> WEIGHT = EFFECTS.register("weight", WeightEffect::new);
+    /** The shadow a sword of a player's own making leaves, which makes blows softer. See {@link ShadeEffect}. */
+    public static final DeferredHolder<MobEffect, ShadeEffect> SHADE = EFFECTS.register("shade", ShadeEffect::new);
     /** Äs Nödt's fear, one step a level, shown to who is afraid. See {@link FearEffect}. */
     public static final DeferredHolder<MobEffect, FearEffect> FEAR = EFFECTS.register("fear", FearEffect::new);
     /** Askin's Deathdealing, one step a level, shown to who bears it. See {@link DoseEffect}. */

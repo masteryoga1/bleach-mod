@@ -256,6 +256,9 @@ public final class SoulData {
     /** The ring of fire Ryūjin Jakka has about somewhere, or null ({@link Ryujin}). */
     @Nullable
     Ryujin.Ring ring;
+    /** What a sword of this soul's own making has out or about it, or null ({@link OwnArt}). Not saved. */
+    @Nullable
+    OwnArt.Out own;
     /** Game time until which Zanka no Tachi's heat is about this soul as a robe ({@link Zanka}). */
     long robedUntil = NEVER;
     /** Game time until which The Wind is about this soul ({@link TheWind}). */

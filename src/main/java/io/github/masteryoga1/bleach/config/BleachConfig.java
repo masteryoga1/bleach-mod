@@ -403,6 +403,10 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue GETSUGA_MAX_HARDNESS;
     public static final ModConfigSpec.IntValue GETSUGA_BLOCK_BUDGET;
 
+    public static final ModConfigSpec.BooleanValue OWN_SWORDS;
+    public static final ModConfigSpec.IntValue OWN_SWORD_WAIT_MINUTES;
+    public static final ModConfigSpec.DoubleValue OWN_SWORD_STRENGTH, OWN_SWORD_MIST_HEALTH;
+
     public static final ModConfigSpec.DoubleValue SENBONZAKURA_HARM_SHARE, SENBONZAKURA_COST_PER_SECOND,
             SENBONZAKURA_SPEED, SENBONZAKURA_DRAG, SENBONZAKURA_WALL_SHARE, HYORINMARU_DRAGON_SHARE, HYORINMARU_HEAT_SHARE,
             HYORINMARU_HOLD_SECONDS, SODE_NO_SHIRAYUKI_FIRST_SHARE, SODE_NO_SHIRAYUKI_SECOND_SHARE,
@@ -3045,6 +3049,19 @@ public final class BleachConfig {
                 .defineInRange("contact_share", 0.15, 0.0, 10.0);
         TACHIKAZE_CONTACT_WAIT_TICKS = builder.comment("Ticks from the end of that to the next.")
                 .defineInRange("contact_wait_ticks", 80, 0, 12000);
+        builder.pop();
+
+        builder.comment("The swords that players make up themselves.").push("own");
+        OWN_SWORDS = builder.comment("Whether a soul may make one. Those made already stay as they are.")
+                .define("enabled", true);
+        OWN_SWORD_WAIT_MINUTES = builder.comment("Minutes until one may be given another power again, or put to sleep for the"
+                        + " soul's other sword. Its looks and names may change at any time.")
+                .defineInRange("wait_minutes", 10, 0, 10_000);
+        OWN_SWORD_STRENGTH = builder.comment("What all its moves do is multiplied by this.")
+                .defineInRange("strength", 1.0, 0.0, 10.0);
+        OWN_SWORD_MIST_HEALTH = builder.comment("A creature with this much maximum health or more, as a boss has, does not lose"
+                        + " sight of who hides in its mist.")
+                .defineInRange("mist_health", 100.0, 0.0, 1_000_000.0);
         builder.pop(2);
 
         builder.comment("Kidō. The spells themselves are data, at data/<namespace>/bleach/kido_spell/<name>.json, read when"

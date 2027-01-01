@@ -1,0 +1,6 @@
+{
+  "parent": "bleach:item/own/crescent_none",
+  "textures": {
+    "layer3": "bleach:item/own/guard_round"
+  }
+}

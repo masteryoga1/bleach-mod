@@ -1,0 +1,6 @@
+{
+  "parent": "bleach:item/own/cleaver_none",
+  "textures": {
+    "layer3": "bleach:item/own/guard_round"
+  }
+}

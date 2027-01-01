@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.zanpakuto;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.soul.OwnSwords;
 import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -93,9 +94,9 @@ public final class ZanpakutoSpirits {
         return level.registryAccess().registry(REGISTRY);
     }
 
-    /** The spirit with this id, if the world has it. */
+    /** The spirit with this id, if the world has it: one out of a file, or one that a player made up ({@link OwnSwords}). */
     public static Optional<ZanpakutoSpirit> get(Level level, ResourceLocation id) {
-        return registry(level).flatMap(spirits -> spirits.getOptional(id));
+        return registry(level).flatMap(spirits -> spirits.getOptional(id)).or(() -> OwnSwords.spirit(level, id));
     }
 
     /** The spirit with this id, if there is an id and the world has it. */

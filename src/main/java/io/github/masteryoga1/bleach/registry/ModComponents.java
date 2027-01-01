@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.closet.Cover;
 import io.github.masteryoga1.bleach.festival.Firework;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.trophy.WonBy;
+import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +25,11 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ZanpakutoBlade>> ZANPAKUTO_BLADE =
             COMPONENTS.registerComponentType("zanpakuto_blade",
                     builder -> builder.persistent(ZanpakutoBlade.CODEC).networkSynchronized(ZanpakutoBlade.STREAM_CODEC));
+
+    /** The colours of a zanpakutō its owner made up. Saved, and sent to clients, so that all who see it see it so. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SwordColours>> SWORD_COLOURS =
+            COMPONENTS.registerComponentType("sword_colours",
+                    builder -> builder.persistent(SwordColours.CODEC).networkSynchronized(SwordColours.STREAM_CODEC));
 
     /**
      * A Fullbringer's bond with an object it cherishes: whose, which object, and how long it has been held. Saved,

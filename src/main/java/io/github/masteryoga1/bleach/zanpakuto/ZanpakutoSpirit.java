@@ -76,6 +76,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
             return DataResult.error(() -> "command: a " + spirit.type().getSerializedName()
                     + " spirit needs a release command; only a constant_release spirit may leave it out");
         }
+        if (spirit.ability() == Ability.DESIGNED) {
+            return DataResult.error(() -> "ability: designed is only for the swords that players make up");
+        }
         if (!isFraction(spirit.releaseCost())) {
             return DataResult.error(() -> "release_cost must be between 0 and 1, not " + spirit.releaseCost());
         }
@@ -276,7 +279,9 @@ public record ZanpakutoSpirit(ZanpakutoType type, Component name, Optional<Compo
         /** Kinshara's: a golden whip whose flower bursts with sound, and a wire that is played. */
         WHIP("whip"),
         /** Tachikaze's: a cut of wind whose way explodes, and a charged thrust that bursts on what it meets. */
-        GALE("gale");
+        GALE("gale"),
+        /** What its owner chose for a zanpakutō of their own making ({@link SwordDesign}): in no file. */
+        DESIGNED("designed");
 
         public static final Codec<Ability> CODEC = StringRepresentable.fromEnum(Ability::values);
 
