@@ -130,6 +130,7 @@ import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.KidoHeal;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.MissionPage;
+import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -161,6 +162,7 @@ import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenScene;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStep;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenStepKind;
+import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoStage;
 import java.util.ArrayDeque;
@@ -1566,6 +1568,38 @@ public final class ClientSmokeTest {
                 expect(minecraft, soul.zanpakuto().bond() == 1000 && soul.zanpakuto().spirit().isPresent(),
                         "the bond never reached the client");
                 minecraft.options.keyUse.setDown(true);
+            }
+            // The page a sword of one's own is drawn on, opened without a word to the server, so that the test waits behind it.
+            case 1120 -> {
+                JinzenScreen screen = jinzenScreen(minecraft);
+                expect(minecraft, screen != null && screen.offer() != null && !screen.offer().made(), "the sitting offered no sword of one's own");
+                if (screen != null && screen.offer() != null) {
+                    minecraft.setScreen(new SwordScreen(screen.session(), screen.offer(), 0L, screen));
+                }
+            }
+            case 1124 -> {
+                expect(minecraft, minecraft.screen instanceof SwordScreen, "the page of one's own sword did not open");
+                if (minecraft.screen instanceof SwordScreen page) {
+                    page.draw(SwordDesign.PLAIN.with(SwordDesign.Shape.SCYTHE).with(SwordDesign.Guard.STAR));
+                    page.open(1);
+                }
+                for (SwordDesign.Shape shape : SwordDesign.Shape.values()) {
+                    for (SwordDesign.Guard guard : SwordDesign.Guard.values()) {
+                        ItemStack sword = OwnSwords.shown(SwordDesign.PLAIN.with(shape).with(guard), true);
+                        expect(minecraft, minecraft.getItemRenderer().getModel(sword, minecraft.level, null, 0).getParticleIcon().contents().name()
+                                .equals(BleachMod.id("item/own/hilt_" + shape.getSerializedName()))
+                                && minecraft.getItemColors().getColor(sword, 1) == (0xFF000000 | SwordDesign.PLAIN.blade()), "a sword of this make is not drawn: " + shape + " " + guard);
+                    }
+                }
+            }
+            case 1130 -> {
+                shot(minecraft, "own_sword");
+                if (minecraft.screen instanceof SwordScreen page) {
+                    page.open(2);
+                    page.pick(15);
+                    expect(minecraft, page.design().blade() == ClosetScreen.COLOURS[15], "the blade took no colour");
+                    page.onClose();
+                }
             }
             case 1150 -> {
                 JinzenScreen screen = jinzenScreen(minecraft);

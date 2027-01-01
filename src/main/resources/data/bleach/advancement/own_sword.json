@@ -1,0 +1,32 @@
+{
+  "parent": "bleach:zanpakuto_name",
+  "display": {
+    "icon": {
+      "id": "bleach:asauchi",
+      "components": {
+        "minecraft:custom_model_data": 98,
+        "bleach:sword_colours": {
+          "blade": 15265268,
+          "power": 5220607,
+          "hilt": 2832999,
+          "metal": 14266442
+        }
+      }
+    },
+    "title": {
+      "translate": "advancements.bleach.own_sword.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.own_sword.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "own_sword": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "own_sword"
+      }
+    }
+  }
+}

@@ -26,14 +26,18 @@ import io.github.masteryoga1.bleach.ride.RidePage;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.HollowKey;
+import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.MissionPage;
 import io.github.masteryoga1.bleach.soul.Pesquisa;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
+import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
+import io.github.masteryoga1.bleach.zanpakuto.SwordOffer;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
 import java.util.Optional;
@@ -123,8 +127,9 @@ public final class BleachNetwork {
      * 86: the fish book.
      * 87: what Grandpa Nagi does.
      * 88: the colours of a sword somebody made up.
+     * 89: the page to make one up on.
      */
-    private static final String VERSION = "88";
+    private static final String VERSION = "89";
 
     private BleachNetwork() {
     }
@@ -175,6 +180,8 @@ public final class BleachNetwork {
                 .playToClient(PetPagePayload.TYPE, PetPagePayload.STREAM_CODEC, PetPagePayload::handle)
                 .playToServer(ArenaActPayload.TYPE, ArenaActPayload.STREAM_CODEC, ArenaActPayload::handle)
                 .playToClient(ArenaPagePayload.TYPE, ArenaPagePayload.STREAM_CODEC, ArenaPagePayload::handle)
+                .playToClient(SwordOfferPayload.TYPE, SwordOfferPayload.STREAM_CODEC, SwordOfferPayload::handle)
+                .playToServer(SwordActPayload.TYPE, SwordActPayload.STREAM_CODEC, SwordActPayload::handle)
                 .playToServer(ClosetActPayload.TYPE, ClosetActPayload.STREAM_CODEC, ClosetActPayload::handle)
                 .playToClient(ClosetPagePayload.TYPE, ClosetPagePayload.STREAM_CODEC, ClosetPagePayload::handle)
                 .playToServer(KitchenActPayload.TYPE, KitchenActPayload.STREAM_CODEC, KitchenActPayload::handle)
@@ -454,6 +461,17 @@ public final class BleachNetwork {
     /** Shows a player a page of the world inside their blade. See {@link OpenJinzenPayload}. */
     public static void openJinzen(ServerPlayer player, int session, JinzenPage page) {
         PacketDistributor.sendToPlayer(player, new OpenJinzenPayload(session, page));
+        JinzenLogic.offer(player, SoulLogic.get(player), session, player.level().getGameTime()).ifPresent(offer -> offerSword(player, session, offer));
+    }
+
+    /** Tells a player whose Jinzen page is open what it may do about a sword of its own making. */
+    public static void offerSword(ServerPlayer player, int session, SwordOffer offer) {
+        PacketDistributor.sendToPlayer(player, new SwordOfferPayload(session, offer));
+    }
+
+    /** Asks the server for something about a sword of one's own making. */
+    public static void requestSword(int session, SwordOffer.Act act, SwordDesign design) {
+        PacketDistributor.sendToServer(new SwordActPayload(session, act, design));
     }
 
     /** Sends the soul's answer to a step of its spirit's test. */

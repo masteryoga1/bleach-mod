@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.MenosBody;
 import io.github.masteryoga1.bleach.soul.Missions;
+import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -129,6 +130,15 @@ public final class FunBook {
                         here == null ? null : Component.translatable("guide.bleach.fun.fish.here", here.title())) : null;
             }
             case EMOTE -> row(thing, view.has(Milestones.EMOTE), 0, 0);
+            case SWORD -> {
+                String not = OwnSwords.refusal(player, view.data(), player.level().getGameTime());
+                if ("off".equals(not)) {
+                    yield null;
+                }
+                boolean has = view.has(Milestones.OWN_SWORD);
+                yield not != null ? not(thing, has, "own_sword." + not) : row(thing, has, 0, 0,
+                        OwnSwords.design(player).map(own -> Component.translatable("guide.bleach.fun.sword.mine", own.name())).orElse(null));
+            }
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());
             case COOK -> {

@@ -109,7 +109,7 @@ public final class FunScreen extends Screen {
             case EMOTE -> new EmoteScreen(this);
             case TROPHY -> new TrophyScreen(this);
             case FRIENDS -> new FriendsScreen(this);
-            case FESTIVAL, COOK, GARDEN, CLOSET, HOUSE -> null;
+            case SWORD, FESTIVAL, COOK, GARDEN, CLOSET, HOUSE -> null;
         };
     }
 

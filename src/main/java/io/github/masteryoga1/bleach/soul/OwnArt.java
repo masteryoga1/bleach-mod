@@ -38,6 +38,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -97,6 +98,8 @@ public final class OwnArt implements SpiritArt {
 
     /** What a soul has out past its {@link SoulData#cast}: a wall, a mist, a trap, and whom its fire or poison is on. */
     static final class Out {
+        /** Until when at most he comes down from his leap, in which a fall does him no harm, whatever is in his hand by then. */
+        private long leapsUntil = SoulData.NEVER;
         private long wallUntil = SoulData.NEVER, mistUntil = SoulData.NEVER, touchesAt = SoulData.NEVER, healsAt = SoulData.NEVER;
         @Nullable
         private Trap trap;
@@ -146,6 +149,12 @@ public final class OwnArt implements SpiritArt {
         ShikaiEvents.GatherResult wait = SpiritArt.super.waits(wielder, data, now);
         return wait == null && move(wielder, data) == SwordDesign.Second.MEND && wielder.getHealth() >= wielder.getMaxHealth()
                 ? ShikaiEvents.GatherResult.UNHURT : wait;
+    }
+
+    /** A trap is set on the ground. */
+    @Override
+    public boolean hasGround(Player wielder, SoulData data) {
+        return move(wielder, data) != SwordDesign.Second.TRAP || under(wielder, TRAP_REACH).getType() != HitResult.Type.MISS;
     }
 
     @Override
@@ -218,6 +227,7 @@ public final class OwnArt implements SpiritArt {
                 throwSelf(wielder, flat.scale(LEAP_ON).add(0.0, LEAP_UP, 0.0));
                 PowerLooks.blast(level, wielder.position(), tint, 1.5F);
                 data.cast = new Leap(design, now);
+                out(data).leapsUntil = now + LEAP_MOST;
             }
             case MIST -> {
                 if (!wielder.hasEffect(MobEffects.INVISIBILITY)) { // One who is unseen already stays so after a blow.
@@ -246,7 +256,7 @@ public final class OwnArt implements SpiritArt {
             }
             case MEND -> data.cast = new Mend(design, now);
             case TRAP -> {
-                out(data).trap = new Trap(ground(wielder, TRAP_REACH), now + TRAP_WHOLE, now + TRAP_TICKS);
+                out(data).trap = new Trap(under(wielder, TRAP_REACH).getLocation(), now + TRAP_WHOLE, now + TRAP_TICKS);
                 SpiritSenses.play(wielder, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 0.6F, false);
             }
         }
@@ -370,7 +380,6 @@ public final class OwnArt implements SpiritArt {
     private record Leap(SwordDesign design, long from) implements Cast {
         @Override
         public void tick(ServerLevel level, Player wielder, SoulData data, long now) {
-            wielder.resetFallDistance(); // He comes down on his own power.
             boolean landed = wielder.onGround() || wielder.isInWater();
             if (now - from < LEAP_LEAST || !landed && now - from < LEAP_MOST) {
                 motes(level, design.element(), wielder.position(), 2, 0.2);
@@ -429,6 +438,12 @@ public final class OwnArt implements SpiritArt {
         Out out = data.own;
         if (out == null || !level.tickRateManager().runsNormally()) {
             return;
+        }
+        if (now < out.leapsUntil) {
+            wielder.resetFallDistance(); // He comes down on his own power.
+            if (wielder.onGround() && now > out.leapsUntil - LEAP_MOST + LEAP_LEAST) {
+                out.leapsUntil = SoulData.NEVER;
+            }
         }
         SwordDesign design = design(wielder, data);
         boolean wields = wielder.isAlive() && data.isShikaiActive();
@@ -541,6 +556,7 @@ public final class OwnArt implements SpiritArt {
         if (!move && !often) {
             out.touchesAt = now + TOUCHES_EVERY;
         }
+        Set<LivingEntity> sparked = new HashSet<>(struck);
         for (LivingEntity on : struck) {
             if (!on.isAlive() && design.element() != SwordDesign.Element.LIGHT && design.element() != SwordDesign.Element.THUNDER) {
                 continue;
@@ -555,7 +571,7 @@ public final class OwnArt implements SpiritArt {
                 case ICE -> RimeEffect.lay(on, 1, wielder);
                 case THUNDER -> {
                     if (!often) {
-                        spark(level, wielder, data, design, on, struck);
+                        sparked.add(spark(level, wielder, data, design, on, sparked));
                     }
                 }
                 case WIND -> {
@@ -580,14 +596,17 @@ public final class OwnArt implements SpiritArt {
         }
     }
 
-    /** A spark leaps on from whom he struck to the next one near whom he did not, or stays with the first if nobody is. */
-    private static void spark(ServerLevel level, Player wielder, SoulData data, SwordDesign design, LivingEntity first,
-                              List<LivingEntity> struck) {
+    /**
+     * A spark leaps on from whom he struck to the next one near who was not struck and has no spark yet, or stays with the
+     * first if nobody is. Returns whom it met.
+     */
+    private static LivingEntity spark(ServerLevel level, Player wielder, SoulData data, SwordDesign design, LivingEntity first,
+                                      Set<LivingEntity> others) {
         Vec3 from = first.getBoundingBox().getCenter();
-        LivingEntity to = BankaiArts.within(level, wielder, from, SPARK_LEAPS).stream().filter(each -> !struck.contains(each))
+        LivingEntity to = BankaiArts.within(level, wielder, from, SPARK_LEAPS).stream().filter(each -> !others.contains(each))
                 .min(Comparator.comparingDouble(each -> each.distanceToSqr(first))).orElse(first);
         if (!to.isAlive()) {
-            return;
+            return to;
         }
         Vec3 at = to.getBoundingBox().getCenter();
         if (to != first) {
@@ -596,6 +615,7 @@ public final class OwnArt implements SpiritArt {
         motes(level, SwordDesign.Element.THUNDER, at, 10, 0.3);
         SpiritSenses.play(to, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.35F, 1.9F, false);
         BankaiArts.strikeBeside(level, wielder, to, ONE, from, harm(wielder, data, SPARK_SHARE));
+        return to;
     }
 
     // ---- Of use to all ----
@@ -618,13 +638,16 @@ public final class OwnArt implements SpiritArt {
 
     /** At the feet of whom he looks at, or on the ground under the place he does. */
     private static Vec3 ground(Player wielder, double reach) {
+        return GintoSpells.look(wielder, reach) instanceof EntityHitResult on ? on.getEntity().position() : under(wielder, reach).getLocation();
+    }
+
+    /** The ground under what he looks at; a miss if that is too far down. */
+    private static BlockHitResult under(Player wielder, double reach) {
         HitResult met = GintoSpells.look(wielder, reach);
-        if (met instanceof EntityHitResult on) {
-            return on.getEntity().position();
-        }
-        Vec3 at = met == null ? wielder.position() : met.getLocation().subtract(wielder.getLookAngle().scale(0.1));
+        Vec3 at = met == null ? wielder.position() : met instanceof EntityHitResult on ? on.getEntity().position().add(0.0, 0.1, 0.0)
+                : met.getLocation().subtract(wielder.getLookAngle().scale(0.1));
         return SpiritClip.clip(wielder.level(), new ClipContext(at, at.subtract(0.0, FALLS, 0.0), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, wielder)).block().getLocation();
+                ClipContext.Fluid.NONE, wielder)).block();
     }
 
     /** Sends him off this way, which his own game is told at once. */

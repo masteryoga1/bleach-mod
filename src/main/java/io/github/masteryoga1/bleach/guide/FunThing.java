@@ -4,6 +4,8 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.trophy.Trophy;
+import io.github.masteryoga1.bleach.soul.OwnSwords;
+import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
 import java.util.List;
@@ -32,6 +34,7 @@ public enum FunThing {
     RIDE("rides", true, () -> Items.SADDLE),
     FISH("fish", true, ModItems.SPIRIT_ROD, "spirit_rod", "fish_tank"),
     EMOTE("emote", true, () -> Items.JUKEBOX),
+    SWORD("", false, ModItems.ASAUCHI),
     FESTIVAL("festival", false, ModItems.RED_FESTIVAL_LANTERN, "festival_poster", "firework_tube", "firework_shell_star", "sparkler"),
     COOK("", false, ModItems.STOVE, "stove", "fridge", "counter"),
     GARDEN("", false, () -> ModItems.GARDEN_CROPS.get(GardenPlant.STRAWBERRY), "rice", "daikon", "edamame", "strawberry", "tea_leaves", "watering_can", "maple_sapling", "ginkgo_sapling", "wisteria_sapling", "koi_bucket", "pink_lotus", "red_bridge", "stone_lantern", "bamboo_fountain", "stepping_stone", "raked_sand", "pine_bonsai"),
@@ -85,7 +88,7 @@ public enum FunThing {
     }
 
     public ItemStack icon() {
-        return new ItemStack(icon.get());
+        return this == SWORD ? OwnSwords.shown(SwordDesign.PLAIN, true) : new ItemStack(icon.get());
     }
 
     public List<ResourceLocation> recipes() {
