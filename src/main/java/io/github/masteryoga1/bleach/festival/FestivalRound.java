@@ -302,7 +302,7 @@ public final class FestivalRound {
             player.connection.send(new ClientboundClearTitlesPacket(true));
             int tickets = game.tickets(hand.points);
             int given = tickets + (together && hand.played ? 1 : 0);
-            player.sendSystemMessage(Component.translatable("message.bleach.festival.game.done", Component.translatable("container.bleach.festival." + game.key()), hand.points, given).withStyle(ChatFormatting.GOLD));
+            player.sendSystemMessage(Component.translatable("message.bleach.festival.game." + (given == 0 ? "none" : "done"), Component.translatable("container.bleach.festival." + game.key()), hand.points, given).withStyle(ChatFormatting.GOLD));
             if (given == 0) {
                 return;
             }

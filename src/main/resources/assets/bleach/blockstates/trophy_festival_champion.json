@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/festival_champion"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/festival_champion",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/festival_champion",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/festival_champion",
+      "y": 270
+    }
+  }
+}

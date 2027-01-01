@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.GoldfishBowlBlockEntity;
 import io.github.masteryoga1.bleach.entity.FestivalCounter;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.entity.StallKeeper;
@@ -42,9 +43,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -140,7 +146,7 @@ public final class FestivalTests {
         List<String> keys = new ArrayList<>(List.of("container.bleach.festival.food", "container.bleach.festival.fireworks", "container.bleach.festival.prizes", "title.bleach.festival.go", "tooltip.bleach.festival_mask", "title.bleach.festival", "title.bleach.festival.sub", "tooltip.bleach.festival_poster",
                 "commands.bleach.festival.start", "commands.bleach.festival.finale", "commands.bleach.festival.stop"));
         for (String line : List.of("begins", "ends", "tonight", "welcome", "welcome.spirit", "finale", "treat", "no_town", "already", "not_on", "trouble", "planned.tonight", "planned.tomorrow", "called.tonight", "called.tomorrow",
-                "news.on", "news.great", "news.over", "news.none", "news.tonight", "news.tomorrow", "news.days", "game.done", "game.together", "game.best", "game.elsewhere", "game.left", "game.wait")) {
+                "news.on", "news.great", "news.over", "news.none", "news.tonight", "news.tomorrow", "news.days", "game.done", "game.together", "game.best", "game.none", "game.elsewhere", "game.left", "game.wait")) {
             keys.add("message.bleach.festival." + line);
         }
         for (FestivalGame game : FestivalGame.values()) {
@@ -261,6 +267,29 @@ public final class FestivalTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.FESTIVAL_MASKS.get(mask).toStack());
             player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
             helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FESTIVAL_MASKS.get(mask)), mask + " is not put on");
+        }
+        helper.succeed();
+    }
+
+    /** The lanterns hang and stand and are also made by hand; they and the bowl come off whole, and the bowl has its fish. */
+    @GameTest(template = "empty")
+    public static void festivalThingsStandAtHome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (Block block : List.of(ModBlocks.RED_FESTIVAL_LANTERN.get(), ModBlocks.WHITE_FESTIVAL_LANTERN.get(), ModBlocks.GOLDFISH_BOWL.get())) {
+            level.setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(at, block.defaultBlockState());
+            List<ItemStack> drops = Block.getDrops(level.getBlockState(at), level, at, level.getBlockEntity(at));
+            helper.assertTrue(drops.size() == 1 && drops.getFirst().is(block.asItem()), block + " drops " + drops);
+        }
+        helper.assertTrue(level.getBlockEntity(at) instanceof GoldfishBowlBlockEntity, "the bowl has no fish");
+        level.setBlockAndUpdate(at.above(), Blocks.STONE.defaultBlockState());
+        for (Block lantern : List.of(ModBlocks.RED_FESTIVAL_LANTERN.get(), ModBlocks.WHITE_FESTIVAL_LANTERN.get())) {
+            BlockState hangs = lantern.defaultBlockState().setValue(LanternBlock.HANGING, true);
+            helper.assertTrue(hangs.canSurvive(level, at) && hangs.getLightEmission(level, at) >= 14, lantern + " does not hang or shine");
+            ItemStack dye = new ItemStack(lantern == ModBlocks.RED_FESTIVAL_LANTERN.get() ? Items.RED_DYE : Items.WHITE_DYE);
+            CraftingInput table = CraftingInput.of(2, 2, List.of(new ItemStack(Items.PAPER), new ItemStack(Items.PAPER), dye, new ItemStack(Items.TORCH)));
+            helper.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, table, level).map(recipe -> recipe.value().assemble(table, level.registryAccess())).filter(made -> made.is(lantern.asItem()) && made.getCount() == 2).isPresent(), lantern + " is not made by hand");
         }
         helper.succeed();
     }

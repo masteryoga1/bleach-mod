@@ -181,6 +181,9 @@ public final class ModItems {
         }
     }
 
+    public static final DeferredItem<BlockItem> RED_FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.RED_FESTIVAL_LANTERN), WHITE_FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_FESTIVAL_LANTERN),
+            GOLDFISH_BOWL = ITEMS.registerSimpleBlockItem(ModBlocks.GOLDFISH_BOWL);
+
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",
             () -> new BlockItem(ModBlocks.DIVISION_BANNER.get(), new Item.Properties()

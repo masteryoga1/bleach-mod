@@ -535,6 +535,7 @@ public final class GuideBook {
                 KarakuraTown.middle(soul.player().server) == null ? town.asExtra() : town,
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? guard.asExtra() : guard),
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? stories.asExtra() : stories),
+                unless(KarakuraTown.middle(soul.player().server) == null, GuideStep.of("festival", view -> view.has(Milestones.FESTIVAL)).way(GuideView::karakura).asExtra()),
                 unless(!soul.onMissions(), GuideStep.of("mission", view -> view.has(Milestones.MISSION)).asExtra()),
                 unless(!BleachConfig.get(BleachConfig.ARENA), GuideStep.of("arena", view -> view.has(Milestones.ARENA)).asExtra()),
                 // A Hollow's hide bears no clothes.

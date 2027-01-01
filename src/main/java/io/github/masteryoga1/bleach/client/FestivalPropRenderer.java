@@ -21,7 +21,7 @@ import net.minecraft.util.Mth;
  * terms, x to its left and z the way it looks, turned to where it faces. Lanterns shine by themselves and sway a little.
  */
 public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
-    private static final ResourceLocation SHEET = BleachMod.id("textures/entity/festival.png");
+    static final ResourceLocation SHEET = BleachMod.id("textures/entity/festival.png");
     private static final float SIDE = 128.0F;
     static final int WHITE = 0xFFFFFFFF, CREAM = 0xFFFFF4DC;
     /** How high a string of lanterns hangs at its poles, how far it sags, and how many lanterns are on it. */

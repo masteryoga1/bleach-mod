@@ -260,6 +260,8 @@ public final class Milestones {
     public static final String FESTIVAL = "festival", FESTIVAL_FINALE = "festival_finale";
     /** Played one of its games; and won the most tickets there are at the one named after this. Granted as a round ends (FestivalRound). */
     public static final String FESTIVAL_GAME = "festival_game", FESTIVAL_BEST = "festival_best_";
+    /** The advancement for the most tickets at each of them, which has a trophy. */
+    public static final String FESTIVAL_CHAMPION = "festival_champion";
     /** A mission done, all of a day's, and as many as {@link io.github.masteryoga1.bleach.soul.Missions#MASTERED}. Granted as one is. */
     public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */

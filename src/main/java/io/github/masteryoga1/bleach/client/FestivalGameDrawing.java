@@ -86,7 +86,7 @@ final class FestivalGameDrawing {
     }
 
     /** One fish, its head towards z: red, black with great eyes, or gold. */
-    private static void fish(Pen pen, int kind, float time, float quick) {
+    static void fish(Pen pen, int kind, float time, float quick) {
         int body = kind == 0 ? 0xFFF04828 : kind == 1 ? 0xFF2C2834 : 0xFFFFC828, fin = kind == 0 ? 0xFFFF9068 : kind == 1 ? 0xFF504858 : 0xFFFFE890;
         float wag = 22.0F * Mth.sin(time * 0.5F * quick);
         pen.turnY(wag * 0.2F);

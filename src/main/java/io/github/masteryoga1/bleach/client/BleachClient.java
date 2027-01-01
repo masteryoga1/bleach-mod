@@ -265,6 +265,7 @@ public final class BleachClient {
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.DISPLAY.get(), DisplayRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.STOVE.get(), StoveRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.GOLDFISH_BOWL.get(), GoldfishBowlRenderer::new);
         ResourceLocation instructor = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/kai.png");
         ResourceLocation wounded = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/noor.png");
         event.registerEntityRenderer(ModEntities.ACADEMY_INSTRUCTOR.get(),
