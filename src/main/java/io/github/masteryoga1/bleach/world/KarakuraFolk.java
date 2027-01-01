@@ -97,6 +97,8 @@ public final class KarakuraFolk {
             case RYUKEN -> in(Kind.HOSPITAL, 29, 12, 12, 180.0F, "director");
             case KANONJI -> in(Kind.OLD_HOSPITAL, 16, 0, 26, 0.0F, "old_hospital");
             case ZENNOSUKE -> in(Kind.PARK, 18, 0, 13, 0.0F, "park");
+            // Fish bite at any hour. At the water's edge, a little north of the bridge.
+            case NAGI -> new Post(new Vec3(16.5, KarakuraPlan.ground(16, 62) + 1.0, 62.5), 90.0F, "river");
         };
     }
 

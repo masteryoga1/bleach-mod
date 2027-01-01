@@ -6,6 +6,11 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
+import io.github.masteryoga1.bleach.fish.FishLand;
+import io.github.masteryoga1.bleach.fish.FishPage;
+import io.github.masteryoga1.bleach.fish.Fishing;
+import io.github.masteryoga1.bleach.fish.SpiritFish;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.world.KarakuraFolk;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,7 +34,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * What the people of Karakura Town do for a visitor: Isshin mends them, Yuzu feeds them, Tatsuki and Ryūken train them and
- * their teacher teaches them, and Zennosuke lends them his watch, each once a day; Karin tells them of the dead about, and who of them needs help ({@link TownStories}), and Ikumi pays them to carry parcels.
+ * their teacher teaches them, and Zennosuke lends them his watch, each once a day; Karin tells them of the dead about, and who of them needs help ({@link TownStories}), Ikumi pays them to carry parcels, and Grandpa Nagi has
+ * a rod for whoever wants to fish.
  */
 public final class TownFavours {
     /** How far Karin feels a Hollow or a Plus, in blocks. */
@@ -55,7 +61,7 @@ public final class TownFavours {
     @Nullable
     private static String daily(Person person, NpcAction action) {
         return switch (action) {
-            case TOWN_TREAT, TOWN_MEAL, TOWN_TRAIN, TOWN_CLASS, TOWN_WATCH -> person.key();
+            case TOWN_TREAT, TOWN_MEAL, TOWN_TRAIN, TOWN_CLASS, TOWN_WATCH, TOWN_ROD -> person.key();
             default -> null;
         };
     }
@@ -108,6 +114,9 @@ public final class TownFavours {
                     ? Component.translatable(said + "all_told").withStyle(ChatFormatting.GREEN)
                     : Component.translatable(said + "needed").withStyle(ChatFormatting.YELLOW));
         }
+        if (person == Person.NAGI) {
+            notes.add(hint(visitor));
+        }
         if (person == Person.KEIGO || person == Person.MIZUIRO) {
             notes.add(Component.translatable(said + "gossip." + (1 + visitor.getRandom().nextInt(GOSSIP))));
         }
@@ -141,6 +150,8 @@ public final class TownFavours {
             case TOWN_ERRAND -> errand(visitor);
             case TOWN_WATCH -> watch(visitor);
             case TOWN_STORY -> story(visitor);
+            case TOWN_ROD -> lend(visitor);
+            case TOWN_FISH -> book(visitor);
             default -> false;
         };
         String daily = daily(person, action);
@@ -235,6 +246,32 @@ public final class TownFavours {
             say(visitor, Person.KARIN, "story." + tale.key());
         }
         return true;
+    }
+
+    // ---- Grandpa Nagi's river ----
+
+    private static boolean lend(ServerPlayer visitor) {
+        ItemHandlerHelper.giveItemToPlayer(visitor, ModItems.SPIRIT_ROD.toStack());
+        sound(visitor, SoundEvents.FISHING_BOBBER_RETRIEVE, 1.0F);
+        return true;
+    }
+
+    private static boolean book(ServerPlayer visitor) {
+        FishPage.show(visitor, true);
+        return true;
+    }
+
+    /** One of those it has not caught yet, a king only when all others are, and where and when that one bites; or that there is none left. */
+    public static Component hint(ServerPlayer visitor) {
+        List<SpiritFish> missing = Arrays.stream(SpiritFish.values()).filter(fish -> Fishing.record(visitor).count(fish) == 0).toList();
+        List<SpiritFish> small = missing.stream().filter(fish -> !fish.isKing()).toList();
+        if (missing.isEmpty()) {
+            return Component.translatable("screen.bleach.dialogue.karakura.nagi.all").withStyle(ChatFormatting.GREEN);
+        }
+        // Those of his own river first.
+        List<SpiritFish> here = small.stream().filter(fish -> fish.land() == FishLand.TOWN).toList();
+        SpiritFish fish = Util.getRandom(!here.isEmpty() ? here : !small.isEmpty() ? small : missing, visitor.getRandom());
+        return Component.translatable("screen.bleach.dialogue.karakura.nagi.hint", fish.title(), fish.land().title(), fish.when().title()).withStyle(ChatFormatting.AQUA);
     }
 
     // ---- Ikumi's parcels ----

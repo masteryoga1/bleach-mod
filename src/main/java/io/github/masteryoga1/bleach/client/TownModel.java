@@ -61,6 +61,12 @@ public final class TownModel<T extends Mob & TownLook.Wearer> extends PlayerMode
             // His arms crossed before his chest, his hands at his shoulders: the spirits are always with him.
             case CROSSED -> arms(-1.75F, 0.85F, -0.25F);
             case POCKETS -> arms(-0.12F, 0.0F, -0.16F);
+            // One hand about the rod, out over the water.
+            case FISHES -> {
+                rightArm.xRot = -0.9F + 0.04F * Mth.sin(ageInTicks * 0.05F);
+                rightArm.yRot = -0.1F;
+                rightArm.zRot = 0.0F;
+            }
             default -> {
             }
         }

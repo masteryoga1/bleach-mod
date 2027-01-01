@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.entity.SeeleSchneiderPfeil;
 import io.github.masteryoga1.bleach.entity.SerpentHollow;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
+import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.item.FireworkShellItem;
@@ -277,8 +278,8 @@ public final class BleachClient {
         ClampedItemPropertyFunction spun = (stack, level, holder, seed) ->
                 holder != null && PairedBlades.isSpun(holder, stack) ? 1.0F : 0.0F;
         event.enqueueWork(() -> ItemProperties.register(ModItems.ASAUCHI.get(), BleachMod.id("spun"), spun));
-        // A spirit rod whose line is out, as vanilla's.
-        ClampedItemPropertyFunction cast = (stack, level, holder, seed) -> holder instanceof Player fisher && fisher.fishing != null
+        // A spirit rod whose line is out, as vanilla's; in the hand of one of the town it always is.
+        ClampedItemPropertyFunction cast = (stack, level, holder, seed) -> holder instanceof TownFolk || holder instanceof Player fisher && fisher.fishing != null
                 && (fisher.getMainHandItem() == stack || fisher.getOffhandItem() == stack && !(fisher.getMainHandItem().getItem() instanceof FishingRodItem)) ? 1.0F : 0.0F;
         event.enqueueWork(() -> ItemProperties.register(ModItems.SPIRIT_ROD.get(), BleachMod.id("cast"), cast));
         event.enqueueWork(ClothesTextures::addProperties);

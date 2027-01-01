@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -20,8 +21,10 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -58,7 +61,9 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
         /** Don Kanonji of the ghost show. */
         KANONJI(true, DialogueView.TOWN, "hollow", "shinigami"),
         /** Zennosuke Kurumadani, whom Soul Society sent to guard the town. */
-        ZENNOSUKE(true, DialogueView.TOWN_GUARD, "hollow", "shinigami");
+        ZENNOSUKE(true, DialogueView.TOWN_GUARD, "hollow", "shinigami"),
+        /** Grandpa Nagi, who fishes in the river for what is no common fish, and shares his rods with all: the mod's own. */
+        NAGI(true, DialogueView.TOWN_FISHER);
 
         private final boolean sees;
         private final DialogueView view;
@@ -141,6 +146,7 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
     public void setPerson(Person person) {
         entityData.set(PERSON, (byte) person.ordinal());
         getAttribute(Attributes.SCALE).setBaseValue(person.look().size());
+        setItemSlot(EquipmentSlot.MAINHAND, person == Person.NAGI ? ModItems.SPIRIT_ROD.toStack() : ItemStack.EMPTY);
     }
 
     @Override

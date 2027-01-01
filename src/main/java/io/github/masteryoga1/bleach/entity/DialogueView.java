@@ -155,7 +155,9 @@ public enum DialogueView {
     /** Zennosuke Kurumadani, to one who can fight Hollows and may take over his watch. */
     TOWN_GUARD,
     /** Karin, to a soul that can stand up to a Hollow: she also tells it who needs help ({@code TownStories}). */
-    TOWN_HELPER;
+    TOWN_HELPER,
+    /** Grandpa Nagi, who has a rod for it, and the book of all the fish. */
+    TOWN_FISHER;
 
     private static final IntFunction<DialogueView> BY_ID =
             ByIdMap.continuous(DialogueView::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);

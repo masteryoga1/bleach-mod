@@ -42,7 +42,8 @@ public enum TownLook {
     YUKATA_CHILD(0.65, Stance.PLAIN, Part.HAIR, Part.COAT),
     HAPPI_MAN(1.02, Stance.PLAIN, Part.HAIR),
     HAPPI_WOMAN(0.95, Stance.PLAIN, Part.HAIR, Part.TAIL),
-    HAPPI_GRANDFATHER(0.9, Stance.PLAIN, Part.HAIR);
+    HAPPI_GRANDFATHER(0.9, Stance.PLAIN, Part.HAIR),
+    NAGI(0.92, Stance.FISHES, Part.HAIR, Part.BRIM);
 
     /** The parts the model has beyond a player's body, each a child of the head or the body by this name. */
     public enum Part {
@@ -55,7 +56,7 @@ public enum TownLook {
 
     /** What the arms do while they have nothing to do. */
     public enum Stance {
-        PLAIN, FOLDED, CROSSED, POCKETS
+        PLAIN, FOLDED, CROSSED, POCKETS, FISHES
     }
 
     /** Those who have no name of their own, and walk the streets. */

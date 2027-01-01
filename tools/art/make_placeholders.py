@@ -10787,6 +10787,31 @@ def town_grandfather():
     return town_over(c, rgb(132, 92, 62), rgb(106, 72, 48), 12, 12, 3)
 
 
+def town_nagi():
+    """An old fisherman: a straw hat, a white beard, a green waistcoat with pockets, and rubber boots."""
+    straw, band = rgb(226, 196, 122), rgb(188, 152, 84)
+    c = townsperson(TOWN_TAN, TOWN_GREY_HAIR, TOWN_GREY_SHINE, VOID, rgb(120, 160, 190), rgb(86, 96, 112), rgb(68, 76, 92), rgb(58, 104, 76), fringe=(2, 2, 2, 2, 2, 2, 2, 2, 2))
+    c.rect(9, 13, 15, 14, HAORI_WHITE)
+    c.rect(8, 14, 16, 16, HAORI_WHITE)
+    c.rect(11, 14, 13, 15, rgb(190, 106, 96))
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 11, u + 16, v + 16, rgb(58, 104, 76))
+        c.rect(u, v + 11, u + 16, v + 12, rgb(82, 132, 100))
+    town_over(c, rgb(108, 122, 78), rgb(82, 94, 58), 11, 0, 3)
+    for x in (20, 26):
+        c.rect(x, 41, x + 2, 43, rgb(82, 94, 58))
+    box(c, *TOWN_HAIR, straw)
+    for face in faces(*TOWN_HAIR)[2:]:
+        c.rect(face[0], face[1] + 2, face[2], face[1] + 4, rgb(176, 62, 54))
+        c.rect(face[0], face[1] + 4, face[2], face[3], TOWN_GREY_HAIR)
+    c.rect(*faces(*TOWN_HAIR)[1], CLEAR)
+    face = faces(*TOWN_HAIR)[3]
+    c.rect(face[0] + 1, face[1] + 4, face[2] - 1, face[3], CLEAR)
+    box(c, *TOWN_BRIM, straw)
+    mottle(c, 64, 72, 116, 86, band, 5)
+    return c
+
+
 def town_woman():
     """A woman with long brown hair, a blue blouse and a long skirt."""
     skin = TOWN_LIGHT
@@ -10883,7 +10908,7 @@ def town_happi(skin, hair, shine, cloth, dark, trousers, **more):
 TOWN_LOOKS = {
     "isshin": town_isshin, "yuzu": town_yuzu, "karin": town_karin, "tatsuki": town_tatsuki, "keigo": town_keigo,
     "mizuiro": town_mizuiro, "ochi": town_ochi, "ikumi": town_ikumi, "ryuken": town_ryuken, "kanonji": town_kanonji,
-    "zennosuke": town_zennosuke,
+    "zennosuke": town_zennosuke, "nagi": town_nagi,
     "man": town_man, "neighbour": town_neighbour, "workman": town_workman, "grandfather": town_grandfather,
     "woman": town_woman, "shopper": town_shopper, "grandmother": town_grandmother,
     "boy": lambda: pupil(False, TOWN_LIGHT, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID),

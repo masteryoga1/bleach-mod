@@ -12,11 +12,15 @@ import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.festival.FestivalMark;
+import io.github.masteryoga1.bleach.fish.Fishing;
+import io.github.masteryoga1.bleach.fish.SpiritFish;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TownFavours;
 import io.github.masteryoga1.bleach.soul.TownRecord;
@@ -76,7 +80,7 @@ public final class KarakuraFolkTests {
                 }
             }
         }
-        helper.assertTrue(places.size() == 28, "of them stand there by day, in the evening and at night: " + places.keySet());
+        helper.assertTrue(places.size() == 31, "of them stand there by day, in the evening and at night: " + places.keySet());
         KarakuraFolk.doors().forEach(door -> places.put("a door " + door.toShortString(), Vec3.atBottomCenterOf(door)));
         RandomSource random = RandomSource.create(7);
         for (int each = 0; each < 2000; each++) {
@@ -101,6 +105,27 @@ public final class KarakuraFolkTests {
         helper.succeed();
     }
 
+    /** Grandpa Nagi lends whoever asks a rod, a Hollow too, one a day, and tells of a fish that one still misses. */
+    @GameTest(template = "field")
+    public static void nagiHasARodForAll(GameTestHelper helper) {
+        ServerPlayer visitor = FriendsTests.soul(helper, 3.5, 7.5);
+        for (SoulState state : SoulState.values()) {
+            visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(state, 200.0F));
+            visitor.setData(SoulAttachments.TOWN, TownRecord.NONE);
+            visitor.getInventory().clearContent();
+            helper.assertTrue(Person.NAGI.notices(SoulLogic.get(visitor)) && Person.NAGI.viewFor(SoulLogic.get(visitor)) == DialogueView.TOWN_FISHER, "he has nothing for a " + state);
+            TownFavours.ask(visitor, Person.NAGI, NpcAction.TOWN_ROD);
+            TownFavours.ask(visitor, Person.NAGI, NpcAction.TOWN_ROD);
+            helper.assertTrue(visitor.getInventory().countItem(ModItems.SPIRIT_ROD.get()) == 1, "a " + state + " has " + visitor.getInventory().countItem(ModItems.SPIRIT_ROD.get()) + " rods");
+        }
+        for (SpiritFish fish : SpiritFish.values()) {
+            helper.assertTrue(GateTests.says(TownFavours.hint(visitor), "screen.bleach.dialogue.karakura.nagi.hint", -1), "he says " + TownFavours.hint(visitor));
+            Fishing.note(visitor, fish, 20);
+        }
+        helper.assertTrue(GateTests.says(TownFavours.hint(visitor), "screen.bleach.dialogue.karakura.nagi.all", -1), "he says " + TownFavours.hint(visitor));
+        helper.succeed();
+    }
+
     /** Whatever they may say or be called has words, and each look has its skin. */
     @GameTest(template = "empty")
     public static void theyHaveWordsForAll(GameTestHelper helper) {
@@ -114,7 +139,7 @@ public final class KarakuraFolkTests {
             keys.add("place.bleach.karakura.festival");
         }
         for (String line : List.of("isshin.did", "isshin.well", "yuzu.did", "tatsuki.did", "ryuken.did", "ochi.did", "karin.hollow", "karin.plus",
-                "karin.quiet", "ikumi.parcel", "trained", "brought", "unseen", "zennosuke.did",
+                "karin.quiet", "ikumi.parcel", "trained", "brought", "unseen", "zennosuke.did", "nagi.did",
                 "trouble.begins", "trouble.won", "trouble.lost", "trouble.thanks", "trouble.outside", "trouble.peaceful", "trouble.already", "trouble.empty", "trouble.festival")) {
             keys.add("message.bleach.karakura." + line);
         }
