@@ -23,17 +23,16 @@ import net.minecraft.util.Mth;
 public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
     private static final ResourceLocation SHEET = BleachMod.id("textures/entity/festival.png");
     private static final float SIDE = 128.0F;
-    private static final int WHITE = 0xFFFFFFFF, CREAM = 0xFFFFF4DC;
+    static final int WHITE = 0xFFFFFFFF, CREAM = 0xFFFFF4DC;
     /** How high a string of lanterns hangs at its poles, how far it sags, and how many lanterns are on it. */
     private static final float HIGH = 3.9F, SAG = 0.55F;
     private static final int LANTERNS = 5, PIECES = 12;
     /** The lanterns on the river, how far they are strung out, and how fast they go, in blocks a tick. */
     private static final int FLOATING = 18;
     private static final float REACH = 62.0F, FLOW = 0.012F;
-    private static int drawn;
 
     /** The patches of the sheet, sixteen pixels a side, in their order, and the boards after them, each two wide. */
-    private enum Patch {
+    enum Patch {
         PLAIN, WOOD, DARK, PLANK, ROPE, LANTERN, PALE, CAP, DRUM, SKIN, GLOW, IRON;
 
         private int left() {
@@ -50,11 +49,6 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
         shadowRadius = 0.0F;
     }
 
-    /** How many were drawn so far, for the smoke test. */
-    static int drawn() {
-        return drawn;
-    }
-
     @Override
     public ResourceLocation getTextureLocation(FestivalProp prop) {
         return SHEET;
@@ -64,15 +58,17 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
     public void render(FestivalProp prop, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(-prop.getYRot()));
-        Pen pen = new Pen(buffer.getBuffer(RenderType.entityCutoutNoCull(SHEET)), poseStack, packedLight);
+        // A stall is lit by the lanterns on it.
+        int light = prop.thing().stall() ? LightTexture.pack(Math.max(LightTexture.block(packedLight), 12), LightTexture.sky(packedLight)) : packedLight;
+        Pen pen = new Pen(buffer.getBuffer(RenderType.entityCutoutNoCull(SHEET)), poseStack, light);
         float time = prop.level().getGameTime() % 72000L + partialTick;
         switch (prop.thing()) {
             case FOOD -> {
-                stall(pen, time, 0xFFE8504A, 0);
+                stall(pen, time, 0xFFE8504A, 0, true);
                 snacks(pen);
             }
             case FIREWORKS -> {
-                stall(pen, time, 0xFF3C62C8, 1);
+                stall(pen, time, 0xFF3C62C8, 1, true);
                 shells(pen);
             }
             case DRUM -> drum(pen, prop.sinceBeaten(partialTick));
@@ -80,16 +76,33 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
             case LANTERNS -> string(pen, time, (float) FestivalThing.LANTERNS.length(), false);
             case LANTERNS_OVER -> string(pen, time, (float) FestivalThing.LANTERNS_OVER.length(), true);
             case RIVER -> river(pen, time);
+            case GOLDFISH -> {
+                stall(pen, time, 0xFF2C9CB4, 3, false);
+                FestivalGameDrawing.goldfish(pen, prop, partialTick);
+                // The water goes over all that is in it, so it is drawn last.
+                FestivalGameDrawing.water(new Pen(buffer.getBuffer(RenderType.entityTranslucent(SHEET)), poseStack, light), time);
+            }
+            case BOP -> {
+                stall(pen, time, 0xFF8048B8, 4, false);
+                FestivalGameDrawing.bop(pen, prop, partialTick);
+            }
+            case CORKS -> {
+                stall(pen, time, 0xFF38904C, 5, true);
+                FestivalGameDrawing.corks(pen, prop, partialTick);
+            }
+            case PRIZES -> {
+                stall(pen, time, 0xFFE89028, 6, true);
+                FestivalGameDrawing.prizes(pen);
+            }
         }
         poseStack.popPose();
-        drawn++;
         super.render(prop, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     // ---- A stall ----
 
-    /** Posts, a counter, a striped roof, a back wall, the board with its picture and two lanterns: all that every stall has. */
-    private static void stall(Pen pen, float time, int colour, int board) {
+    /** Posts, a counter unless a game stands in its place, a striped roof, a back wall, the board with its picture and two lanterns: all that every stall has. */
+    private static void stall(Pen pen, float time, int colour, int board, boolean counter) {
         float side = 2.4F, back = -1.05F, front = 1.35F;
         for (float x : new float[] {-side, side - 0.14F}) {
             pen.box(x, 0.0F, front - 0.14F, x + 0.14F, 2.75F, front, Patch.WOOD, WHITE);
@@ -98,14 +111,17 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
         }
         pen.box(-side + 0.14F, 0.0F, back + 0.02F, side - 0.14F, 2.9F, back + 0.08F, Patch.PLAIN, shade(colour, 0.8F));
         // The counter, and its cloth in stripes.
-        pen.box(-side, 0.0F, 0.95F, side, 0.94F, front - 0.15F, Patch.PLANK, WHITE);
-        pen.box(-side - 0.08F, 0.94F, 0.8F, side + 0.08F, 1.02F, front + 0.15F, Patch.WOOD, WHITE);
+        if (counter) {
+            pen.box(-side, 0.0F, 0.95F, side, 0.94F, front - 0.15F, Patch.PLANK, WHITE);
+            pen.box(-side - 0.08F, 0.94F, 0.8F, side + 0.08F, 1.02F, front + 0.15F, Patch.WOOD, WHITE);
+        }
+        float cloths = board == 3 ? 0.72F : 0.94F;
         int strips = 12;
         float wide = side * 2.0F / strips;
         for (int i = 0; i < strips; i++) {
             int cloth = i % 2 == 0 ? colour : CREAM;
             float x = -side + i * wide;
-            pen.box(x, 0.32F, front + 0.02F, x + wide, 0.94F, front + 0.06F, Patch.PLAIN, cloth);
+            pen.box(x, cloths - 0.62F, front + 0.02F, x + wide, cloths, front + 0.06F, Patch.PLAIN, cloth);
             // The roof comes down to the front, and its edge hangs over it in tongues.
             pen.push();
             pen.move(x, 3.02F, back - 0.15F);
@@ -129,12 +145,12 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
         }
     }
 
-    private static int shade(int colour, float by) {
+    static int shade(int colour, float by) {
         return 0xFF000000 | (int) ((colour >> 16 & 255) * by) << 16 | (int) ((colour >> 8 & 255) * by) << 8 | (int) ((colour & 255) * by);
     }
 
     /** One that hangs from here, and sways as the wind has it. */
-    private static void lantern(Pen pen, float x, float y, float z, float time, float seed, Patch paper, float size) {
+    static void lantern(Pen pen, float x, float y, float z, float time, float seed, Patch paper, float size) {
         pen.push();
         pen.move(x, y, z);
         pen.scale(size);
@@ -293,7 +309,7 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
     }
 
     /** Puts boxes down where its pose is, a pixel of a patch for a sixteenth of a block, over and over where a box is longer than a patch. */
-    private record Pen(VertexConsumer out, PoseStack pose, int light) {
+    record Pen(VertexConsumer out, PoseStack pose, int light) {
         void push() {
             pose.pushPose();
         }

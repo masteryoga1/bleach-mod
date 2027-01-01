@@ -83,6 +83,7 @@ public final class Festival {
         TOLD.clear();
         CAME.clear();
         FestivalStalls.forget();
+        FestivalRound.forgetAll();
     }
 
     // ---- When it is ----
@@ -168,6 +169,7 @@ public final class Festival {
         int age = age(overworld);
         if (now % LOOK_TICKS == 0) {
             set(overworld, corner);
+            FestivalRound.look();
             for (ServerPlayer player : overworld.players()) {
                 visit(player, corner, age);
             }
@@ -308,7 +310,8 @@ public final class Festival {
     /** Has somebody stand in this stall, behind its counter, or beside the drum. */
     private static void keeper(ServerLevel level, FestivalProp prop, FestivalPlan.Spot spot) {
         boolean drum = spot.thing() == FestivalThing.DRUM;
-        Vec3 off = new Vec3(drum ? 1.5 : 0.0, 0.0, drum ? 0.2 : -0.35).yRot((float) Math.toRadians(-spot.yaw()));
+        // Not before the shelves that corks are shot at.
+        Vec3 off = new Vec3(drum ? 1.5 : spot.thing() == FestivalThing.CORKS ? 1.9 : 0.0, 0.0, drum ? 0.2 : -0.35).yRot((float) Math.toRadians(-spot.yaw()));
         StallKeeper keeper = BystanderKeeper.keep(level, prop.position().add(off), spot.yaw(), ModEntities.STALL_KEEPER.get(), StallKeeper.class, "festival@keeper@" + spot.name());
         if (keeper != null && keeper.look() != spot.keeper()) {
             keeper.setLook(spot.keeper());

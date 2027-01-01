@@ -8,8 +8,13 @@ import io.github.masteryoga1.bleach.entity.StallKeeper;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.festival.Festival;
+import io.github.masteryoga1.bleach.festival.FestivalGame;
+import io.github.masteryoga1.bleach.festival.FestivalGame.Shot;
+import io.github.masteryoga1.bleach.festival.FestivalGame.Target;
 import io.github.masteryoga1.bleach.festival.FestivalMark;
+import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.festival.FestivalPlan;
+import io.github.masteryoga1.bleach.festival.FestivalRound;
 import io.github.masteryoga1.bleach.festival.FestivalStalls;
 import io.github.masteryoga1.bleach.festival.FestivalThing;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
@@ -24,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -33,6 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -130,14 +137,131 @@ public final class FestivalTests {
                 helper.assertTrue(offer.getCostA().is(Items.EMERALD) && !offer.getResult().isEmpty() && !offer.isOutOfStock(), stall + " gives " + offer.getResult() + " for " + offer.getCostA());
             }
         }
-        List<String> keys = new ArrayList<>(List.of("container.bleach.festival.food", "container.bleach.festival.fireworks", "title.bleach.festival", "title.bleach.festival.sub", "tooltip.bleach.festival_poster",
+        List<String> keys = new ArrayList<>(List.of("container.bleach.festival.food", "container.bleach.festival.fireworks", "container.bleach.festival.prizes", "title.bleach.festival.go", "tooltip.bleach.festival_mask", "title.bleach.festival", "title.bleach.festival.sub", "tooltip.bleach.festival_poster",
                 "commands.bleach.festival.start", "commands.bleach.festival.finale", "commands.bleach.festival.stop"));
         for (String line : List.of("begins", "ends", "tonight", "welcome", "welcome.spirit", "finale", "treat", "no_town", "already", "not_on", "trouble", "planned.tonight", "planned.tomorrow", "called.tonight", "called.tomorrow",
-                "news.on", "news.great", "news.over", "news.none", "news.tonight", "news.tomorrow", "news.days")) {
+                "news.on", "news.great", "news.over", "news.none", "news.tonight", "news.tomorrow", "news.days", "game.done", "game.together", "game.best", "game.elsewhere", "game.left", "game.wait")) {
             keys.add("message.bleach.festival." + line);
+        }
+        for (FestivalGame game : FestivalGame.values()) {
+            keys.addAll(List.of("container.bleach.festival." + game.key(), "message.bleach.festival.game.how." + game.key(), "message.bleach.festival.game.bar." + game.key()));
         }
         List<String> missing = keys.stream().filter(key -> !Language.getInstance().has(key)).toList();
         helper.assertTrue(missing.isEmpty(), "no words for " + missing);
+        helper.succeed();
+    }
+
+    /** In every round of every game all that is to be hit can be hit from before the stall, and is enough for the most tickets. */
+    @GameTest(template = "empty")
+    public static void festivalGamesCanBeWon(GameTestHelper helper) {
+        // Where a grown player's eyes are, a step before the counter.
+        Vec3 eye = new Vec3(0.3, 1.62, 1.95);
+        for (FestivalGame game : FestivalGame.values()) {
+            for (int seed = 0; seed < 60; seed++) {
+                List<Target> targets = game.targets(seed);
+                helper.assertTrue(targets.size() >= 15 && targets.size() <= 60 && targets.equals(game.targets(seed)), game + " " + seed + " has " + targets.size() + " things, or others each time");
+                int all = 0, unseen = 0;
+                for (int i = 0; i < targets.size(); i++) {
+                    Target target = targets.get(i);
+                    int time = Math.max(0, (target.from() + target.until()) / 2);
+                    Vec3 at = game.place(target, time);
+                    helper.assertTrue(Math.abs(at.x) < 2.2 && at.y > 0.5 && at.y < 2.5 && at.z > -1.0 && at.z < 1.4, game + " has something at " + at);
+                    Shot shot = game.shoot(targets, 0L, eye, at.subtract(eye).normalize(), time, time);
+                    helper.assertTrue(shot != null, game + " " + seed + ": a good aim at " + i + " misses");
+                    // What swims under another is caught once that one is gone.
+                    unseen += shot.target() == i ? 0 : 1;
+                    helper.assertTrue(game.shoot(targets, 1L << i, eye, at.subtract(eye).normalize(), time, time) == null || game.shoot(targets, 1L << i, eye, at.subtract(eye).normalize(), time, time).target() != i, "one is hit twice");
+                    all += Math.max(0, game.worth(target.kind()));
+                    for (Target other : targets) {
+                        helper.assertTrue(game != FestivalGame.BOP || other == target || other.a() != target.a() || other.until() < target.from() || other.from() > target.until(), "two look out of one hole in round " + seed);
+                    }
+                }
+                helper.assertTrue(unseen < targets.size() / 3 && game.tickets(all) == FestivalGame.MOST_TICKETS, game + " " + seed + " has only " + all + " points, and " + unseen + " one cannot aim at");
+                helper.assertTrue(game.shoot(targets, 0L, eye, new Vec3(0.0, 1.0, 0.0), 0, 20) == null && game.shoot(targets, 0L, eye, new Vec3(0.0, 0.0, 1.0), 0, 20) == null, "who looks away hits something");
+            }
+            helper.assertTrue(game.tickets(0) == 0 && game.tickets(1) == 1 && game.tickets(1000) == FestivalGame.MOST_TICKETS, game + " gives " + game.tickets(0) + " for nothing");
+        }
+        helper.succeed();
+    }
+
+    /** Two at one stall: each has points and corks of their own, what one hits is gone for both, and both get a ticket more for the company. */
+    @GameTest(template = "field", batch = "festival_games", timeoutTicks = 300)
+    public static void festivalGameIsPlayedTogether(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FestivalMark mark = FestivalMark.get(level);
+        mark.begin(level.getGameTime(), true);
+        Vec3 at = helper.absoluteVec(new Vec3(8.0, 2.0, 8.0));
+        FestivalProp stall = FestivalProp.of(ModEntities.FESTIVAL_PROP.get(), level, FestivalThing.CORKS, at.x, at.y, at.z, 90.0F);
+        level.addFreshEntity(stall);
+        ServerPlayer good = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(5.9, 2.0, 8.3)), bad = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(5.9, 2.0, 7.0));
+        for (ServerPlayer player : List.of(good, bad)) {
+            player.setNoGravity(true);
+        }
+        bad.lookAt(EntityAnchorArgument.Anchor.EYES, at.add(0.0, 9.0, 0.0));
+        FestivalStalls.use(good, stall);
+        FestivalStalls.use(bad, stall);
+        FestivalRound round = stall.round();
+        check(helper, mark::forget, round != null && round.points(good) == 0 && round.points(bad) == 0 && stall.begins() > level.getGameTime(), "nobody plays");
+        FestivalStalls.use(good, stall);
+        int[] aimed = {0};
+        helper.onEachTick(() -> {
+            if (!round.over() && level.getGameTime() >= stall.begins() && level.getGameTime() % 5 == 0) {
+                List<Target> targets = round.targets();
+                int time = (int) (level.getGameTime() - stall.begins()) + 1;
+                for (int i = targets.size() - 1; i >= 0; i--) {
+                    Vec3 place = FestivalGame.CORKS.place(targets.get(i), time);
+                    if ((stall.gone() >> i & 1L) == 0 && place != null) {
+                        good.lookAt(EntityAnchorArgument.Anchor.EYES, stall.outside(place));
+                        aimed[0]++;
+                        break;
+                    }
+                }
+                FestivalStalls.use(good, stall);
+                FestivalStalls.use(bad, stall);
+            }
+        });
+        helper.runAfterDelay(FestivalGame.READY + 80, () -> {
+            int hits = Long.bitCount(stall.gone());
+            int first = good.getInventory().countItem(ModItems.FESTIVAL_TICKET.get()), second = bad.getInventory().countItem(ModItems.FESTIVAL_TICKET.get());
+            check(helper, mark::forget, round.over() && stall.round() == null && stall.begins() == 0L && hits == 0, "it goes on without corks, after " + aimed[0] + " shots");
+            check(helper, mark::forget, round.points(good) >= 20 && round.points(bad) == 0 && first == 6 && second == 1, "for " + round.points(good) + " and " + round.points(bad) + " points there were " + first + " and " + second + " tickets");
+            check(helper, mark::forget, Milestones.has(good, Milestones.FESTIVAL_GAME) && !Milestones.has(good, "festival_champion"), "the wrong deeds are noted down");
+            Milestones.grant(good, Milestones.FESTIVAL_BEST + "goldfish");
+            Milestones.grant(good, Milestones.FESTIVAL_BEST + "bop");
+            check(helper, mark::forget, Milestones.has(good, "festival_champion"), "who won all three is no star");
+            // One at a time, and who walks off is out of it.
+            FestivalProp other = FestivalProp.of(ModEntities.FESTIVAL_PROP.get(), level, FestivalThing.BOP, at.x, at.y, at.z, 90.0F);
+            level.addFreshEntity(other);
+            FestivalStalls.use(good, stall);
+            FestivalStalls.use(good, other);
+            FestivalStalls.use(bad, other);
+            check(helper, mark::forget, stall.round() != null && other.round() != null && other.round().points(good) == -1 && other.round().points(bad) == 0, "one plays at two stalls at once");
+            FestivalRound walked = stall.round();
+            FestivalStalls.use(bad, stall);
+            check(helper, mark::forget, walked.points(bad) == -1, "another plays at two");
+            good.setPos(good.getX() - 30.0, good.getY(), good.getZ());
+            FestivalRound.look();
+            check(helper, mark::forget, walked.over() && walked.points(good) == -1 && stall.begins() == 0L, "a round goes on without anybody");
+            FestivalRound left = other.round();
+            other.discard();
+            check(helper, mark::forget, left.over() && other.round() == null, "a round goes on without its stall");
+            mark.forget();
+            stall.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Masks are worn, and the prizes cost tickets. */
+    @GameTest(template = "empty")
+    public static void festivalPrizesCostTickets(GameTestHelper helper) {
+        List<MerchantOffer> offers = FestivalCounter.offers(FestivalThing.PRIZES);
+        helper.assertTrue(offers.size() >= 2 + FestivalMask.values().length && offers.stream().allMatch(offer -> offer.getCostA().is(ModItems.FESTIVAL_TICKET) && !offer.getResult().isEmpty()), "the prizes are " + offers.size());
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 1.5));
+        for (FestivalMask mask : FestivalMask.values()) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.FESTIVAL_MASKS.get(mask).toStack());
+            player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FESTIVAL_MASKS.get(mask)), mask + " is not put on");
+        }
         helper.succeed();
     }
 

@@ -96,12 +96,17 @@ def shell_recipe(kind):
 
 PATCHES = ("plain", "wood", "dark", "plank", "rope", "lantern", "pale", "cap", "drum", "skin", "glow", "iron")
 # The pictures on the boards, two patches wide each, from the third row on, in the order of FestivalThing.
-SIGNS = ("food", "fireworks", "gate")
+SIGNS = ("food", "fireworks", "gate", "goldfish", "bop", "corks", "prizes")
 WIDE = 8
 # The sign for a festival.
 MATSURI = ("...#...######.", "..####...#..#.", ".#..#.#.#.##..", "#.##.#...#....", "...##.#.#.##..", "..#.######..#.", "##...........#", "...########...", "..............", ".############.", "......##......", "...#..##..#...", ".##..###...##.")
 CANDY = ("....ww............ppp...", "...rrrr..........ppppp..", "..rwrrrr...ooo..pppwppp.", "..rrrrrr..onnno.ppppppp.", "..rrrrrr..ommmo.ppppppp.", "...rrrr....ooo...ppppp..", "....ss....ooooo...sss...", "....ss...onnnnno...s....", "....ss...ommmmmo...s....", "....ss....ooooo....s....")
 BURST = (".....y.....r.......b....", "..y..y..y...r.r..b...b..", "...y.y.y..r.....r..w....", ".....w......rwr...b.b...", "yyyywwwyyyr.www.r.......", ".....w......rwr..b...b..", "...y.y.y..r.....r..b....", "..y..y..y...r.r.........", ".....y.....r............")
+
+FISH = ("........................", ".....rrrr......ggg......", "...rrrrrrr.r..g...g.....", "..rkrrrrrrrr.g.www.g....", "..rrrrrrrrr..g.www.g....", "..rwrrrrrrrr.g.www.g....", "...wwrrrr..r..g...g.....", ".....rr........ggg......", "................g.......", "................g.......")
+BONK = (".....wwwwww......rrr....", "....wwwwwwww....rrrrr...", "....wkkwwkkw...rrrrrrr..", "....wkywwykw....rrrrr...", "....wwwwwwww.....rrr....", "....wkwkwkww......b.....", ".....kwkwkw......b......", "................b.......", "...gggggggggg..b........", "..gggggggggggg..........")
+AIM = ("..rrrr..................", ".rwwwwr.........kk......", "rwrrrrwr....kkkkkkkkkkb.", "rwrwwrwr..o.kkkkkkkkkkbb", "rwrwwrwr.........bb..bbb", "rwrrrrwr........bb....bb", ".rwwwwr.........b.......", "..rrrr..................")
+GIFT = ("...rr.rr......w...w.....", "...r.r.r.....wrw.wrw....", ".yyyyryyyy...wwwwwww....", ".yyyyryyyy...wkkwkkw....", "..bbbrbbb....wwwwwww....", "..bbbrbbb...rwwwkwwwr...", "..rrrrrrr....wwwwwww....", "..bbbrbbb.....wwwww.....", "..bbbrbbb......www......")
 
 
 def patch_light(name, x, y):
@@ -143,8 +148,11 @@ def sheet():
         if name == "skin":
             # Three commas that turn about each other.
             art(c, left + 3, top + 3, ("...###....", "..#####...", "..##..#...", "..##......", "...#...##.", "##....####", "###..##.##", ".##..#..##", "..##...##.", "....##...."), {"#": ink})
-    boards = {"food": (CANDY, {"r": "d82c34", "w": "ffffff", "s": "a87042", "o": "7a3c14", "n": "c8742c", "m": "e8a050", "p": "ff9cc4"}), "fireworks": (BURST, {"y": "ffd84a", "r": "ff5a6a", "b": "6ac8ff", "w": "ffffff"}), "gate": (MATSURI, {"#": "fff4d8"})}
-    grounds = {"food": tones("f4e4c0", "fff0d0", "fff6de", "fffaea"), "fireworks": tones("141830", "1a2040", "222a52", "2c3666"), "gate": tones("8a1a1c", "a02224", "b42c2c", "c83c38")}
+    boards = {"food": (CANDY, {"r": "d82c34", "w": "ffffff", "s": "a87042", "o": "7a3c14", "n": "c8742c", "m": "e8a050", "p": "ff9cc4"}), "fireworks": (BURST, {"y": "ffd84a", "r": "ff5a6a", "b": "6ac8ff", "w": "ffffff"}), "gate": (MATSURI, {"#": "fff4d8"}),
+              "goldfish": (FISH, {"r": "f04828", "k": "18141c", "w": "ffffff", "g": "f078a0"}), "bop": (BONK, {"w": "f8f4e8", "k": "18141c", "y": "ffe040", "r": "e84848", "b": "a87042", "g": "54a860"}),
+              "corks": (AIM, {"r": "e03838", "w": "ffffff", "k": "4a5060", "b": "a87042", "o": "d8b078"}), "prizes": (GIFT, {"r": "e84848", "y": "ffe070", "b": "48a0e8", "w": "ffffff", "k": "18141c"})}
+    grounds = {"food": tones("f4e4c0", "fff0d0", "fff6de", "fffaea"), "fireworks": tones("141830", "1a2040", "222a52", "2c3666"), "gate": tones("8a1a1c", "a02224", "b42c2c", "c83c38"),
+               "goldfish": tones("88ccdc", "9cdcea", "b0e8f4", "c4f2fa"), "bop": tones("3c2460", "4a2e74", "583a88", "68489c"), "corks": tones("e8dcb8", "f4e8c8", "fcf2d8", "fff8e4"), "prizes": tones("f0c060", "f8d078", "fce094", "ffecb0")}
     for i, name in enumerate(SIGNS):
         left, top = i % 4 * 32, 32 + i // 4 * 16
         for y in range(16):
@@ -184,6 +192,62 @@ def snack_model(name):
     return lambda: food.lines({"parent": "bleach:item/dish", "textures": {"particle": "bleach:item/crumbs", "stuff": "bleach:item/dish"}, "display": {"gui": food.in_the_bag(elements, *tipped)}}, elements)
 
 
+# ---- The masks: painted paper over the face, which is the head's front, with the head from 1.6 to 14.4 each way ----
+
+def plate(what, low=2.0):
+    """A face of paper that bends a little about the head, narrower at the chin."""
+    return [box(1.4, low + 3, 0.7, 14.6, 14.2, 1.5, what), box(2.4, low + 1, 0.7, 13.6, low + 3, 1.5, what), box(4.2, low - 0.6, 0.7, 11.8, low + 1, 1.5, what), box(2.4, 14.2, 0.7, 13.6, 15, 1.5, what),
+            box(0.9, low + 3.6, 1.1, 1.7, 13.6, 4.2, what), box(14.3, low + 3.6, 1.1, 15.1, 13.6, 4.2, what), box(0.9, 9.2, 4.2, 1.5, 10.2, 14.9, "red"), box(14.5, 9.2, 4.2, 15.1, 10.2, 14.9, "red"), box(0.9, 9.2, 14.5, 15.1, 10.2, 15.1, "red")]
+
+
+def both(*boxes):
+    """Each of these on the left, and as in a mirror on the right."""
+    return [box(*each) for each in boxes] + [box(16 - each[3], each[1], each[2], 16 - each[0], each[4], each[5], each[6]) for each in boxes]
+
+
+def fox_mask():
+    ears = both((2.2, 14.4, 0.8, 5.6, 17.2, 2, "porcelain"), (2.7, 17.2, 0.8, 5.0, 19, 2, "porcelain"), (3.2, 19, 0.8, 4.4, 20.2, 2, "porcelain"), (3.0, 15, 0.55, 4.8, 18.4, 0.85, "red"))
+    eyes = both((3.0, 9.0, 0.4, 6.2, 9.9, 0.75, "black"), (2.6, 9.9, 0.4, 4.4, 10.6, 0.75, "black"), (2.8, 10.9, 0.45, 6.0, 11.5, 0.72, "red"), (2.2, 6.2, 0.45, 4.6, 6.8, 0.72, "red"), (2.6, 5.0, 0.45, 5.0, 5.6, 0.72, "red"))
+    return plate("porcelain") + ears + eyes + [box(5.8, 3.2, -1.2, 10.2, 7.2, 0.75, "porcelain"), box(6.8, 3.0, -2.4, 9.2, 5.8, -1.1, "porcelain"), box(7.2, 5.0, -2.8, 8.8, 6.1, -2.2, "black"), box(7.4, 11.4, 0.4, 8.6, 14, 0.75, "red"), box(6.2, 3.6, -2.5, 9.8, 3.9, -1.0, "red")]
+
+
+def hollow_mask():
+    eyes = both((2.4, 7.6, 0.35, 6.6, 11.2, 0.75, "black"), (3.6, 8.6, 0.2, 5.2, 10.2, 0.45, "gold"), (3.8, 11.2, 0.45, 5.0, 14.6, 0.75, "red"), (1.4, 14.6, 0.9, 4.0, 17.4, 2.2, "bone"), (1.0, 17.0, 0.9, 2.8, 19.4, 2.2, "bone"))
+    teeth = [box(3.6 + i * 1.1, 2.9 + 0.05 * (i % 2), 0.3, 4.5 + i * 1.1, 5.6, 0.62, "porcelain") for i in range(8)]
+    return plate("bone", 1.6) + eyes + [box(3.2, 2.6, 0.45, 12.8, 5.9, 0.75, "black"), box(7.2, 6.2, 0.45, 7.8, 7.6, 0.75, "black"), box(8.2, 6.2, 0.45, 8.8, 7.6, 0.75, "black")] + teeth
+
+
+def cat_mask():
+    ears = both((2.0, 14.2, 0.8, 5.8, 16.4, 2.2, "porcelain"), (2.4, 16.4, 0.8, 4.8, 18, 2.2, "porcelain"), (3.0, 14.8, 0.55, 4.8, 17, 0.85, "pink"))
+    eyes = both((3.2, 8.2, 0.4, 5.8, 9.0, 0.75, "black"), (3.0, 7.6, 0.4, 3.7, 8.5, 0.75, "black"), (5.3, 7.6, 0.4, 6.0, 8.5, 0.75, "black"), (-0.6, 6.0, 0.4, 3.6, 6.4, 0.7, "black"), (-0.4, 4.8, 0.4, 3.8, 5.2, 0.7, "black"), (2.2, 6.6, 0.48, 3.8, 7.4, 0.72, "pink"))
+    return plate("porcelain") + ears + eyes + [box(1.4, 11, 0.55, 6.4, 15, 0.8, "salmon"), box(2.0, 16.4, 0.7, 4.9, 18.05, 2.25, "salmon"), box(10.8, 11.6, 0.55, 14.6, 15, 0.8, "black"), box(5.6, 3.6, -0.6, 10.4, 6.4, 0.75, "porcelain"), box(7.2, 5.8, -0.9, 8.8, 6.8, 0, "pink"),
+                                               box(7.8, 4.4, -0.75, 8.2, 5.8, -0.5, "black"), box(6.4, 4.2, -0.75, 7.8, 4.6, -0.5, "black"), box(8.2, 4.2, -0.75, 9.6, 4.6, -0.5, "black")]
+
+
+def rabbit_mask():
+    ears = both((2.8, 14.6, 0.9, 6.0, 24, 2.3, "porcelain"), (3.3, 24, 0.9, 5.5, 25.4, 2.3, "porcelain"), (3.6, 15.4, 0.6, 5.2, 23.4, 0.95, "pink"))
+    eyes = both((3.4, 7.6, 0.4, 5.8, 10.6, 0.75, "black"), (3.8, 9.4, 0.25, 4.8, 10.2, 0.45, "porcelain"), (1.8, 5.6, 0.45, 4.4, 7.0, 0.72, "pink"))
+    return plate("porcelain") + ears + eyes + [box(7.0, 6.4, 0.1, 9.0, 7.5, 0.75, "pink"), box(7.75, 5.2, 0.45, 8.25, 6.4, 0.75, "black"), box(6.4, 4.9, 0.45, 9.6, 5.3, 0.75, "black"), box(7.1, 3.5, 0.35, 8.9, 4.9, 0.75, "ice")]
+
+
+MASKS = {"fox": fox_mask, "hollow": hollow_mask, "cat": cat_mask, "rabbit": rabbit_mask}
+
+
+def mask_model(name):
+    elements = MASKS[name]()
+    plain = {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
+    return lambda: food.lines({"parent": "bleach:item/dish", "textures": {"particle": "bleach:item/crumbs", "stuff": "bleach:item/dish"}, "display": {"gui": food.in_the_bag(elements, 12, 200), "head": plain}}, elements)
+
+
+TICKET = ("................", "................", "................", ".kkkkkkkkkkkkkk.", ".koooooookoyyok.", ".koyyooyookoyok.", "..oyoyyyyooyyo..", "..oyyoyyoookoo..", "..ooyyyyyoooyo..", "..oyooyyoyokyo..", ".koyyoooyyooook.", ".koooooookoyyok.", ".kkkkkkkkkkkkkk.", "................", "................", "................")
+
+
+def ticket():
+    c = Canvas(16, 16)
+    art(c, 0, 0, TICKET, {"k": tones("8a3a14")[0], "o": tones("ff9c50")[0], "y": tones("fff0c0")[0]})
+    return c
+
+
 POSTER = ("..ww........ww..", ".wrrrrrrrrrrrrw.", ".rRRRRRRRRRRRRr.", ".rRyRRRkkRRRyRr.", ".rRRRkkkkkkRRRr.", ".rRRRRkkkkRRRRr.", ".rRRkkkkkkkkRRr.", ".rRRRRRkkRRRRRr.", ".rRyRRkkkkRRyRr.", ".rRRRRRRRRRRRRr.", ".rbbbBbbbBbbbBr.", ".rBbBbBbBbBbBbr.", ".rrrrrrrrrrrrrr.",
           ".wwwwwwwwwwwwww.", "...w........w...", "................")
 
@@ -194,7 +258,7 @@ def poster():
     return c
 
 
-TEXTURES = {"entity/festival.png": sheet, "item/festival_poster.png": poster, "item/firework_shell.png": shell(0), "item/firework_shell_first.png": shell(1), "item/firework_shell_second.png": shell(2), "item/sparkler.png": sparkler,
+TEXTURES = {"entity/festival.png": sheet, "item/festival_ticket.png": ticket, "item/festival_poster.png": poster, "item/firework_shell.png": shell(0), "item/firework_shell_first.png": shell(1), "item/firework_shell_second.png": shell(2), "item/sparkler.png": sparkler,
             "block/firework_tube.png": tube_side, "block/firework_tube_inside.png": tube_dark, "block/firework_tube_board.png": tube_wood}
 # Every other file made here, by its path under assets/bleach; and the recipes, under data/bleach.
 FILES = {"models/item/firework_shell.json": flat("minecraft:item/generated", ("firework_shell", "firework_shell_first", "firework_shell_second")), "models/item/sparkler.json": flat("minecraft:item/handheld", ("sparkler",)),
@@ -202,5 +266,7 @@ FILES = {"models/item/firework_shell.json": flat("minecraft:item/generated", ("f
          "models/item/firework_tube.json": lambda: json.dumps({"parent": "bleach:block/firework_tube"}, indent=2) + "\n"}
 FILES["models/item/festival_poster.json"] = flat("minecraft:item/generated", ("festival_poster",))
 FILES["blockstates/festival_light.json"] = lambda: json.dumps({"variants": {"": {"model": "minecraft:block/air"}}}, indent=2) + "\n"
+FILES["models/item/festival_ticket.json"] = flat("minecraft:item/generated", ("festival_ticket",))
+FILES.update({"models/item/%s_festival_mask.json" % name: mask_model(name) for name in MASKS})
 FILES.update({"models/item/%s.json" % name: snack_model(name) for name in SNACKS})
 FILES.update({"../../data/bleach/recipe/firework_shell_%s.json" % kind: shell_recipe(kind) for kind in FIREWORKS})

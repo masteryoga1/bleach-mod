@@ -18,7 +18,9 @@ public enum FestivalThing {
     /** A pole and eight blocks of lanterns on a string to the next; and a string from one of those over the grass to a pole at its end. */
     LANTERNS(false, 0.1, 0.1, 8.0, 4.0), LANTERNS_OVER(false, 0.1, 0.1, 8.6, 4.0),
     /** Lanterns that float down the river. */
-    RIVER(false, 3.0, 32.0, 32.0, 0.6);
+    RIVER(false, 3.0, 32.0, 32.0, 0.6),
+    /** The three games ({@link FestivalGame}), and where their tickets are good for something. */
+    GOLDFISH(true, 2.5, 1.15, 1.55, 3.0), BOP(true, 2.5, 1.15, 1.55, 3.0), CORKS(true, 2.5, 1.15, 1.55, 3.0), PRIZES(true, 2.5, 1.15, 1.55, 3.0);
 
     private final boolean solid;
     private final double side, back, front, high;
