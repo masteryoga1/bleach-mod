@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "bleach:white_sand"
+    "bleach:white_sand",
+    "bleach:raked_sand"
   ]
 }

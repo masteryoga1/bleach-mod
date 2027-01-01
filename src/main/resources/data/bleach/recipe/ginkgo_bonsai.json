@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {"T": {"item": "bleach:ginkgo_sapling"}, "B": {"item": "minecraft:brick"}},
+  "pattern": ["BTB", " B "],
+  "result": {"count": 1, "id": "bleach:ginkgo_bonsai"}
+}

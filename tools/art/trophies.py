@@ -1010,6 +1010,21 @@ yyya.cc...ayyy
 .yyyaaaaaayyy.
 ..yyyyyyyyyy..
 ....yyyyyy...."""),
+    "garden_all": ("deed", "", """
+....cccccc....
+..ccbbbbbbcc..
+.cbbbbwwbbbbc.
+.cbbbrrwwbbbc.
+cbbbbrrrwwbbbc
+cbbbbwwwrrbbbc
+cbbbbbwwrrbbbc
+cbbpbbwwwwbbbc
+cbppybbwwrbbbc
+cbbpbbbrwwbbbc
+.cbnbbbwbwbbc.
+.cbnnbwwbwwbc.
+..ccnbbbbbcc..
+....cccccc...."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

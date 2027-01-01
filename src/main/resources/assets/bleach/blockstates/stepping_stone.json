@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "waterlogged=false": [
+      {
+        "model": "bleach:block/stepping_stone_a"
+      },
+      {
+        "model": "bleach:block/stepping_stone_a",
+        "y": 90
+      },
+      {
+        "model": "bleach:block/stepping_stone_a",
+        "y": 180
+      },
+      {
+        "model": "bleach:block/stepping_stone_a",
+        "y": 270
+      },
+      {
+        "model": "bleach:block/stepping_stone_b"
+      },
+      {
+        "model": "bleach:block/stepping_stone_b",
+        "y": 90
+      },
+      {
+        "model": "bleach:block/stepping_stone_b",
+        "y": 180
+      },
+      {
+        "model": "bleach:block/stepping_stone_b",
+        "y": 270
+      },
+      {
+        "model": "bleach:block/stepping_stone_c"
+      },
+      {
+        "model": "bleach:block/stepping_stone_c",
+        "y": 90
+      },
+      {
+        "model": "bleach:block/stepping_stone_c",
+        "y": 180
+      },
+      {
+        "model": "bleach:block/stepping_stone_c",
+        "y": 270
+      }
+    ],
+    "waterlogged=true": {
+      "model": "bleach:block/stepping_stone_wet"
+    }
+  }
+}

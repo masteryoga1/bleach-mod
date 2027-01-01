@@ -2,13 +2,19 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.BambooFountainBlock;
+import io.github.masteryoga1.bleach.block.BonsaiBlock;
 import io.github.masteryoga1.bleach.block.FallenLeavesBlock;
 import io.github.masteryoga1.bleach.block.GardenCropBlock;
 import io.github.masteryoga1.bleach.block.GardenSaplingBlock;
 import io.github.masteryoga1.bleach.block.LotusBlock;
+import io.github.masteryoga1.bleach.block.RakedSandBlock;
+import io.github.masteryoga1.bleach.block.RedBridgeBlock;
 import io.github.masteryoga1.bleach.block.RicePlantBlock;
+import io.github.masteryoga1.bleach.block.SteppingStoneBlock;
 import io.github.masteryoga1.bleach.block.WisteriaBlossomsBlock;
 import io.github.masteryoga1.bleach.entity.Koi;
+import io.github.masteryoga1.bleach.garden.Bonsai;
 import io.github.masteryoga1.bleach.garden.Garden;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.garden.GardenRecord;
@@ -40,6 +46,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
@@ -49,8 +56,13 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -456,5 +468,156 @@ public final class GardenTests {
             clear(helper);
         }
         helper.succeed();
+    }
+
+    /** Pieces of a bridge join by themselves: up at one end, down at the other, handrails on its sides only, however it is turned. */
+    @GameTest(template = "field")
+    public static void aBridgeJoinsItself(GameTestHelper helper) {
+        BlockState piece = ModBlocks.RED_BRIDGE.get().defaultBlockState().setValue(RedBridgeBlock.AXIS, Direction.Axis.X);
+        for (int x = 2; x <= 4; x++) {
+            for (int z = 3; z <= 4; z++) {
+                helper.getLevel().setBlockAndUpdate(helper.absolutePos(new BlockPos(x, 2, z)), Block.updateFromNeighbourShapes(piece, helper.getLevel(), helper.absolutePos(new BlockPos(x, 2, z))));
+            }
+        }
+        for (int x = 2; x <= 4; x++) {
+            for (int z = 3; z <= 4; z++) {
+                BlockState state = helper.getBlockState(new BlockPos(x, 2, z));
+                // Its front is the west, so its left is the south.
+                helper.assertTrue(state.getValue(RedBridgeBlock.FRONT) == x > 2 && state.getValue(RedBridgeBlock.BACK) == x < 4
+                        && state.getValue(RedBridgeBlock.LEFT) == (z == 4) && state.getValue(RedBridgeBlock.RIGHT) == (z == 3), x + ", " + z + " is " + state);
+                for (Rotation turn : Rotation.values()) {
+                    helper.assertTrue(state.rotate(turn).rotate(Rotation.values()[(4 - turn.ordinal()) % 4]) == state, turn + " and back makes another of " + state);
+                }
+                for (Mirror mirror : Mirror.values()) {
+                    helper.assertTrue(state.mirror(mirror).mirror(mirror) == state, mirror + " twice makes another of " + state);
+                }
+            }
+        }
+        BlockState corner = helper.getBlockState(new BlockPos(2, 2, 3)).rotate(Rotation.CLOCKWISE_90);
+        // The west end with its rail to the north is now the north end with its rail to the east.
+        helper.assertTrue(!corner.getValue(RedBridgeBlock.FRONT) && corner.getValue(RedBridgeBlock.BACK) && corner.getValue(RedBridgeBlock.RIGHT) && !corner.getValue(RedBridgeBlock.LEFT), "turned it is " + corner);
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.AIR);
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 4)).getValue(RedBridgeBlock.RIGHT) && !helper.getBlockState(new BlockPos(2, 2, 3)).getValue(RedBridgeBlock.BACK), "it did not see that a piece is gone");
+        for (BlockPos pos : BlockPos.betweenClosed(2, 2, 3, 4, 2, 4)) {
+            helper.setBlock(pos, Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    /** A hoe rakes sand and turns the lines, shears cut a bonsai, and a click stops the fountain. */
+    @GameTest(template = "field")
+    public static void handsShapeTheGarden(GameTestHelper helper) {
+        ServerPlayer player = gardener(helper);
+        helper.setBlock(SPOT, Blocks.SAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE));
+        Set<BlockState> seen = new HashSet<>();
+        for (int i = 0; i < RakedSandBlock.Lines.values().length; i++) {
+            click(helper, player, SPOT);
+            helper.assertTrue(helper.getBlockState(SPOT).is(ModBlocks.RAKED_SAND.get()) && seen.add(helper.getBlockState(SPOT)), "after " + i + " more strokes it is " + helper.getBlockState(SPOT));
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+        for (Bonsai bonsai : Bonsai.values()) {
+            helper.setBlock(SPOT, ModBlocks.BONSAI.get(bonsai).get());
+            for (int i = 1; i <= BonsaiBlock.SHAPES; i++) {
+                helper.assertTrue(helper.getBlockState(SPOT).getValue(BonsaiBlock.SHAPE) == i, bonsai + " is " + helper.getBlockState(SPOT));
+                click(helper, player, SPOT);
+            }
+            helper.assertTrue(helper.getBlockState(SPOT).getValue(BonsaiBlock.SHAPE) == 1, bonsai + " has too many shapes");
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.setBlock(SPOT, ModBlocks.BAMBOO_FOUNTAIN.get());
+        helper.assertTrue(helper.getBlockState(SPOT).getValue(BambooFountainBlock.RUNNING), "it stands still");
+        click(helper, player, SPOT);
+        helper.assertFalse(helper.getBlockState(SPOT).getValue(BambooFountainBlock.RUNNING), "it runs on");
+        helper.setBlock(SPOT, Blocks.AIR);
+        helper.succeed();
+    }
+
+    private static void click(GameTestHelper helper, ServerPlayer player, BlockPos at) {
+        BlockPos pos = helper.absolutePos(at);
+        player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(0.0, 0.5, 0.0), Direction.UP, pos, false));
+    }
+
+    /** All there is to have in a garden makes a master gardener, and one thing less does not. */
+    @GameTest(template = "field")
+    public static void whoHasHadAllIsAMaster(GameTestHelper helper) {
+        ServerPlayer player = gardener(helper);
+        List<String> all = Garden.all();
+        helper.assertTrue(all.size() == 16 && new HashSet<>(all).size() == 16, "there are " + all);
+        for (String name : all) {
+            helper.assertFalse(Milestones.has(player, Milestones.GARDEN_ALL), "a master before " + name);
+            Garden.note(player, name);
+        }
+        helper.assertTrue(Milestones.has(player, Milestones.GARDEN_ALL) && Garden.had(player) == 16, "no master after all of them");
+        helper.succeed();
+    }
+
+    /** A shallow pond that freezes does the koi in it no harm. */
+    @GameTest(template = "field", timeoutTicks = 300)
+    public static void koiSleepInTheIce(GameTestHelper helper) {
+        dig(helper);
+        Koi koi = koi(helper, KoiColour.SHOWA, 4.5);
+        koi.setAirSupply(20);
+        BlockPos.betweenClosed(SPOT.offset(-1, 0, -1), SPOT.offset(1, 0, 1)).forEach(at -> helper.setBlock(at, Blocks.ICE));
+        helper.runAfterDelay(160, () -> {
+            helper.assertTrue(koi.isAlive() && koi.getHealth() == koi.getMaxHealth(), "in the ice it has " + koi.getHealth() + " of its health");
+            BlockPos.betweenClosed(SPOT.offset(-1, 0, -1), SPOT.offset(1, 0, 1)).forEach(at -> helper.setBlock(at, Blocks.WATER));
+        });
+        helper.runAfterDelay(220, () -> {
+            helper.assertTrue(koi.isAlive() && koi.isInWater() && koi.getHealth() == koi.getMaxHealth(), "after the thaw it has " + koi.getHealth() + " at " + koi.position());
+            koi.discard();
+            clear(helper);
+            helper.succeed();
+        });
+    }
+
+    /** A dispenser lets a koi out of its bucket, as it does any fish. */
+    @GameTest(template = "field")
+    public static void aDispenserLetsAKoiOut(GameTestHelper helper) {
+        dig(helper);
+        helper.setBlock(SPOT, Blocks.AIR);
+        BlockPos up = SPOT.above();
+        helper.setBlock(up, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.DOWN));
+        DispenserBlockEntity dispenser = helper.getBlockEntity(up);
+        dispenser.setItem(0, new ItemStack(ModItems.KOI_BUCKET.get()));
+        helper.setBlock(up.above(), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getEntities(ModEntities.KOI.get()).size() == 1 && dispenser.getItem(0).is(Items.BUCKET) && helper.getBlockState(SPOT).is(Blocks.WATER), "there are " + helper.getEntities(ModEntities.KOI.get()).size() + " koi, and in it is " + dispenser.getItem(0));
+            helper.getEntities(ModEntities.KOI.get()).forEach(Koi::discard);
+            helper.setBlock(up.above(), Blocks.AIR);
+            clear(helper);
+        });
+    }
+
+    /** What walks finds its way over a bridge, and over stones in the water, and round a lantern. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void animalsWalkOverTheBridge(GameTestHelper helper) {
+        // A ditch too deep to get out of, from wall to wall.
+        for (BlockPos at : BlockPos.betweenClosed(0, 2, 0, 8, 4, 8)) {
+            boolean ditch = at.getX() >= 3 && at.getX() <= 5;
+            helper.setBlock(at, at.getY() == 4 || ditch ? Blocks.AIR : Blocks.STONE);
+        }
+        for (int x = 2; x <= 6; x++) {
+            BlockPos at = new BlockPos(x, 4, 4);
+            helper.getLevel().setBlockAndUpdate(helper.absolutePos(at), Block.updateFromNeighbourShapes(ModBlocks.RED_BRIDGE.get().defaultBlockState().setValue(RedBridgeBlock.AXIS, Direction.Axis.X), helper.getLevel(), helper.absolutePos(at)));
+        }
+        Pig pig = helper.spawn(EntityType.PIG, new Vec3(1.5, 4.0, 4.5));
+        pig.goalSelector.removeAllGoals(goal -> true);
+        BlockPos there = helper.absolutePos(new BlockPos(7, 4, 4));
+        helper.onEachTick(() -> {
+            if (pig.getNavigation().isDone()) {
+                pig.getNavigation().moveTo(there.getX() + 0.5, there.getY(), there.getZ() + 0.5, 1.2);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pig.distanceToSqr(Vec3.atBottomCenterOf(there)) < 1.5, "it is at " + helper.relativeVec(pig.position()));
+            pig.discard();
+            for (Block block : List.of(ModBlocks.STONE_LANTERN.get(), ModBlocks.BAMBOO_FOUNTAIN.get(), ModBlocks.BONSAI.get(Bonsai.PINE).get())) {
+                helper.assertFalse(block.defaultBlockState().isPathfindable(PathComputationType.LAND), block + " is walked through");
+            }
+            BlockState stone = ModBlocks.STEPPING_STONE.get().defaultBlockState();
+            helper.assertTrue(stone.isPathfindable(PathComputationType.LAND) && !stone.setValue(SteppingStoneBlock.WATERLOGGED, true).isPathfindable(PathComputationType.LAND), "stones are no steps");
+            BlockPos.betweenClosed(0, 2, 0, 8, 4, 8).forEach(at -> helper.setBlock(at, Blocks.AIR));
+        });
     }
 }

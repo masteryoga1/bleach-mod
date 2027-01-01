@@ -1,0 +1,292 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "bleach:block/bamboo_canes",
+    "cane": "bleach:block/bamboo_canes",
+    "stone": "bleach:block/garden_stone",
+    "water": "bleach:block/goldfish_bowl_water"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        6.5,
+        2
+      ],
+      "to": [
+        9.5,
+        9.5,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            11.5
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            11.5
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            11.5
+          ],
+          "texture": "#cane"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3,
+            11.5
+          ],
+          "texture": "#cane"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        6.5,
+        -1
+      ],
+      "to": [
+        9.5,
+        7.5,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        7.5,
+        0
+      ],
+      "to": [
+        7.3,
+        8.6,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane"
+        }
+      }
+    },
+    {
+      "from": [
+        8.7,
+        7.5,
+        0
+      ],
+      "to": [
+        9.5,
+        8.6,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#cane"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ],
+          "texture": "#cane"
+        }
+      }
+    }
+  ]
+}

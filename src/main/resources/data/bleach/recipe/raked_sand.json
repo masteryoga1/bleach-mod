@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {"S": {"item": "minecraft:sand"}, "I": {"item": "minecraft:stick"}},
+  "pattern": ["SSS", "SIS", "SSS"],
+  "result": {"count": 8, "id": "bleach:raked_sand"}
+}

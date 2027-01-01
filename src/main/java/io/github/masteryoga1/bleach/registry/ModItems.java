@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.food.Dish;
+import io.github.masteryoga1.bleach.garden.Bonsai;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.garden.GardenTree;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
@@ -211,6 +212,15 @@ public final class ModItems {
     }
 
     public static final DeferredItem<BlockItem> WISTERIA_BLOSSOMS = ITEMS.registerSimpleBlockItem(ModBlocks.WISTERIA_BLOSSOMS);
+    /** A garden's ornaments. */
+    public static final DeferredItem<BlockItem> STONE_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.STONE_LANTERN), BAMBOO_FOUNTAIN = ITEMS.registerSimpleBlockItem(ModBlocks.BAMBOO_FOUNTAIN),
+            RED_BRIDGE = ITEMS.registerSimpleBlockItem(ModBlocks.RED_BRIDGE), STEPPING_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.STEPPING_STONE), RAKED_SAND = ITEMS.registerSimpleBlockItem(ModBlocks.RAKED_SAND);
+    public static final Map<Bonsai, DeferredItem<BlockItem>> BONSAI = new EnumMap<>(Bonsai.class);
+
+    static {
+        ModBlocks.BONSAI.forEach((bonsai, block) -> BONSAI.put(bonsai, ITEMS.registerSimpleBlockItem(block)));
+    }
+
     /** What a garden's pond has in it. */
     public static final DeferredItem<KoiBucketItem> KOI_BUCKET = ITEMS.register("koi_bucket", KoiBucketItem::new);
     public static final DeferredItem<PlaceOnWaterBlockItem> PINK_LOTUS = ITEMS.register("pink_lotus", () -> new PlaceOnWaterBlockItem(ModBlocks.PINK_LOTUS.get(), new Item.Properties())),

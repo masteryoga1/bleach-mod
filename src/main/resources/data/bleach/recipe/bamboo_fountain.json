@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {"B": {"item": "minecraft:bamboo"}, "W": {"item": "minecraft:water_bucket"}, "C": {"item": "minecraft:cobblestone"}},
+  "pattern": ["BBB", "BWB", "CCC"],
+  "result": {"count": 1, "id": "bleach:bamboo_fountain"}
+}
