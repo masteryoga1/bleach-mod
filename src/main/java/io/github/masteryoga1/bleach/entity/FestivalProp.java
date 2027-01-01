@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.festival.FestivalStalls;
 import io.github.masteryoga1.bleach.festival.FestivalThing;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -35,11 +36,17 @@ public final class FestivalProp extends Entity {
     private static final EntityDataAccessor<Integer> SEED = SynchedEntityData.defineId(FestivalProp.class, EntityDataSerializers.INT);
     /** What the server tells of a drum that was beaten. */
     private static final byte BEATEN = 64;
+    /** And what it tells somebody who plays at this stall, that one alone. Public for tests. */
+    public static final byte PLAYED = 65;
     /** How far off it is still drawn. */
     private static final double SEEN = 160.0;
+    /** How far about a look a stall is looked for: half of the widest, and more. */
+    private static final double NEAR = 4.0;
 
     /** When the drum was last beaten, by this thing's own age. Client side. */
     private int beaten = -100;
+    /** Whether this side's own player is in the round that is on. Client side. */
+    private boolean played;
     /** Server side. */
     @Nullable
     private FestivalRound round;
@@ -140,6 +147,27 @@ public final class FestivalProp extends Entity {
         return entityData.get(BEGINS);
     }
 
+    /** Lets this one's client know that it plays here. */
+    public void tellPlayed(ServerPlayer player) {
+        player.connection.send(new ClientboundEntityEventPacket(this, PLAYED));
+    }
+
+    /**
+     * The stall that this player's look meets within its reach, whoever stands in between, and only one that this client's own player
+     * plays at if so asked; or null. Where four play side by side, and the town looks on, somebody always stands in between, and would
+     * take the click.
+     */
+    @Nullable
+    public static FestivalProp behindOthers(Player player, boolean played) {
+        Vec3 eye = player.getEyePosition(), to = eye.add(player.getLookAngle().scale(player.entityInteractionRange()));
+        for (FestivalProp stall : player.level().getEntitiesOfClass(FestivalProp.class, new AABB(eye, to).inflate(NEAR), prop -> prop.thing().solid() && (prop.played || !played))) {
+            if (stall.getBoundingBox().contains(eye) || stall.getBoundingBox().clip(eye, to).isPresent()) {
+                return stall;
+            }
+        }
+        return null;
+    }
+
     public long gone() {
         return entityData.get(GONE);
     }
@@ -176,6 +204,8 @@ public final class FestivalProp extends Entity {
         super.onSyncedDataUpdated(key);
         if (THING.equals(key)) {
             setBoundingBox(makeBoundingBox());
+        } else if (BEGINS.equals(key) && begins() == 0L) {
+            played = false;
         }
     }
 
@@ -236,6 +266,8 @@ public final class FestivalProp extends Entity {
     public void handleEntityEvent(byte event) {
         if (event == BEATEN) {
             beaten = tickCount;
+        } else if (event == PLAYED) {
+            played = true;
         } else {
             super.handleEntityEvent(event);
         }

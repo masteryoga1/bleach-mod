@@ -59,6 +59,8 @@ public final class Festival {
     private static final int WATCHED = 500;
     /** How far about the town nothing disturbs it, and how far from the grass one still sees the fireworks well. */
     private static final int PEACE = 48, WATCHES = 64;
+    /** How long it is still quiet after the last of it, in ticks, so that all get home. */
+    public static final int HOMEWARD = 1200;
 
     /** Who has been told of the festival of which day, and who has come to the one that is on. Not saved. */
     private static final Map<UUID, Long> TOLD = new HashMap<>();
@@ -145,9 +147,9 @@ public final class Festival {
         return -1;
     }
 
-    /** Whether nothing that fights may come to this soul by itself, since it is at a festival. */
+    /** Whether nothing that fights may come to this soul by itself, since it is at a festival, or on its way home from one. */
     public static boolean near(ServerPlayer soul) {
-        if (soul.level().dimension() != Level.OVERWORLD || !on(soul.serverLevel())) {
+        if (soul.level().dimension() != Level.OVERWORLD || !on(soul.serverLevel()) && !FestivalMark.get(soul.serverLevel()).endedWithin(HOMEWARD, soul.level().getGameTime())) {
             return false;
         }
         BlockPos corner = KarakuraTown.corner(soul.serverLevel());
@@ -216,7 +218,7 @@ public final class Festival {
         long today = day(overworld.getDayTime());
         boolean evening = hour(overworld.getDayTime()) >= START;
         // And one begun by a command on the evening of another is that one: no second follows it at once.
-        mark.end(mark.forced() ? evening && isOn(mark, today) ? today : mark.held() : evening ? day(Math.max(began, 0L)) : today - 1);
+        mark.end(mark.forced() ? evening && isOn(mark, today) ? today : mark.held() : evening ? day(Math.max(began, 0L)) : today - 1, overworld.getGameTime());
         for (ServerPlayer player : overworld.players()) {
             if (CAME.contains(player.getUUID())) {
                 player.sendSystemMessage(Component.translatable("message.bleach.festival.ends").withStyle(ChatFormatting.GOLD));

@@ -141,8 +141,20 @@ public final class Kitchen {
             player.getInventory().setChanged();
             fridges.forEach(FridgeBlockEntity::setChanged);
             stove.cook(player, recipe.result().copyWithCount(recipe.result().getCount() * times));
+        } else if (stove == null) {
+            // Its page closes by itself now, so it is told why.
+            inUse(player, pos);
+        } else if (wanted.isPresent()) {
+            player.displayClientMessage(Component.translatable("message.bleach.kitchen.gone").withStyle(ChatFormatting.YELLOW), true);
         }
         BleachNetwork.sendKitchen(player, board(player, pos), false);
+    }
+
+    /** Tells a player by a stove on which somebody else cooks that this is so. */
+    private static void inUse(ServerPlayer player, BlockPos pos) {
+        if (!player.isSpectator() && player.canInteractWithBlock(pos, LEEWAY) && player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof StoveBlockEntity stove) {
+            stove.tellBusy(player);
+        }
     }
 
     /** What this player cooked is done. Only the mod's own is noted down. */

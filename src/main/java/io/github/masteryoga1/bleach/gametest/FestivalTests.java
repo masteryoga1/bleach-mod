@@ -39,6 +39,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -129,7 +131,9 @@ public final class FestivalTests {
         mark.begin(-500, true);
         FestivalMark read = FestivalMark.load(mark.save(new CompoundTag(), helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
         helper.assertTrue(read.on() && read.began() == -500 && read.forced() && Festival.isOn(read, 3), "a world that is saved forgets it");
-        read.end(3);
+        read.end(3, 700);
+        helper.assertTrue(read.endedWithin(Festival.HOMEWARD, 700) && read.endedWithin(Festival.HOMEWARD, 699 + Festival.HOMEWARD) && !read.endedWithin(Festival.HOMEWARD, 700 + Festival.HOMEWARD) && !mark.endedWithin(Festival.HOMEWARD, 700),
+                "there is no quiet minute after it, or it goes on");
         helper.assertTrue(!read.on() && !read.forced() && !Festival.isOn(read, 3) && Festival.isOn(read, 6), "there are two on one day");
         FestivalMark old = FestivalMark.load(new CompoundTag(), helper.getLevel().registryAccess());
         helper.assertTrue(!old.on() && !Festival.isOn(old, 0) && Festival.isOn(old, 2), "a world of before has a strange one");
@@ -207,8 +211,9 @@ public final class FestivalTests {
             player.setNoGravity(true);
         }
         bad.lookAt(EntityAnchorArgument.Anchor.EYES, at.add(0.0, 9.0, 0.0));
-        FestivalStalls.use(good, stall);
+        // The worse of the two is the first of the round.
         FestivalStalls.use(bad, stall);
+        FestivalStalls.use(good, stall);
         FestivalRound round = stall.round();
         check(helper, mark::forget, round != null && round.points(good) == 0 && round.points(bad) == 0 && stall.begins() > level.getGameTime(), "nobody plays");
         FestivalStalls.use(good, stall);
@@ -217,6 +222,9 @@ public final class FestivalTests {
             if (!round.over() && level.getGameTime() >= stall.begins() && level.getGameTime() % 5 == 0) {
                 List<Target> targets = round.targets();
                 int time = (int) (level.getGameTime() - stall.begins()) + 1;
+                // One tin for the other one too, and then it looks at the sky.
+                Vec3 tin = round.points(bad) > 0 ? null : FestivalGame.CORKS.place(targets.getFirst(), time);
+                bad.lookAt(EntityAnchorArgument.Anchor.EYES, tin == null ? at.add(0.0, 9.0, 0.0) : stall.outside(tin));
                 for (int i = targets.size() - 1; i >= 0; i--) {
                     Vec3 place = FestivalGame.CORKS.place(targets.get(i), time);
                     if ((stall.gone() >> i & 1L) == 0 && place != null) {
@@ -233,7 +241,10 @@ public final class FestivalTests {
             int hits = Long.bitCount(stall.gone());
             int first = good.getInventory().countItem(ModItems.FESTIVAL_TICKET.get()), second = bad.getInventory().countItem(ModItems.FESTIVAL_TICKET.get());
             check(helper, mark::forget, round.over() && stall.round() == null && stall.begins() == 0L && hits == 0, "it goes on without corks, after " + aimed[0] + " shots");
-            check(helper, mark::forget, round.points(good) >= 20 && round.points(bad) == 0 && first == 6 && second == 1, "for " + round.points(good) + " and " + round.points(bad) + " points there were " + first + " and " + second + " tickets");
+            check(helper, mark::forget, round.points(good) >= 20 && round.points(bad) == 1 && first == 6 && second == 2, "for " + round.points(good) + " and " + round.points(bad) + " points there were " + first + " and " + second + " tickets");
+            List<Object[]> bests = TestPlayers.chat(bad).stream().map(Component::getContents).filter(TranslatableContents.class::isInstance).map(TranslatableContents.class::cast)
+                    .filter(line -> line.getKey().equals("message.bleach.festival.game.best")).map(TranslatableContents::getArgs).toList();
+            check(helper, mark::forget, bests.size() == 1 && bests.getFirst()[1].equals(round.points(good)), "of one round " + bests.size() + " were the night's best");
             check(helper, mark::forget, Milestones.has(good, Milestones.FESTIVAL_GAME) && !Milestones.has(good, "festival_champion"), "the wrong deeds are noted down");
             Milestones.grant(good, Milestones.FESTIVAL_BEST + "goldfish");
             Milestones.grant(good, Milestones.FESTIVAL_BEST + "bop");
@@ -260,6 +271,32 @@ public final class FestivalTests {
             stall.discard();
             helper.succeed();
         });
+    }
+
+    /** Who plays at a stall is heard by it, whoever steps before it; who plays at none, or looks past it, is not. */
+    @GameTest(template = "field")
+    public static void festivalGameIsPlayedPastFriends(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = helper.absoluteVec(new Vec3(8.0, 2.0, 8.0));
+        FestivalProp stall = FestivalProp.of(ModEntities.FESTIVAL_PROP.get(), level, FestivalThing.BOP, at.x, at.y, at.z, 90.0F);
+        level.addFreshEntity(stall);
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(4.9, 2.0, 8.0));
+        helper.spawn(ModEntities.KARAKURA_CITIZEN.get(), new Vec3(5.6, 2.0, 8.0)).setNoAi(true);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, stall.getBoundingBox().getCenter());
+        helper.assertTrue(FestivalProp.behindOthers(player, true) == null && FestivalProp.behindOthers(player, false) == stall, "one plays who never began, or cannot begin");
+        stall.show(level.getGameTime(), 1);
+        stall.handleEntityEvent(FestivalProp.PLAYED);
+        helper.assertTrue(FestivalProp.behindOthers(player, true) == stall, "a friend in between takes the click");
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, at.add(-9.0, 0.0, 0.0));
+        helper.assertTrue(FestivalProp.behindOthers(player, true) == null, "one plays with its back to the stall");
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, stall.getBoundingBox().getCenter());
+        player.setPos(player.position().add(-2.0, 0.0, 0.0));
+        helper.assertTrue(FestivalProp.behindOthers(player, true) == null, "one plays from further off than it can reach");
+        player.setPos(player.position().add(2.0, 0.0, 0.0));
+        stall.show(0L, 1);
+        helper.assertTrue(FestivalProp.behindOthers(player, true) == null, "one plays on when the round is over");
+        stall.discard();
+        helper.succeed();
     }
 
     /** Masks are worn, and the prizes cost tickets. */
@@ -375,6 +412,7 @@ public final class FestivalTests {
         helper.runAfterDelay(150, () -> {
             boolean gone = helper.getEntities(ModEntities.FESTIVAL_PROP.get()).isEmpty() && helper.getEntities(ModEntities.STALL_KEEPER.get()).isEmpty();
             check(helper, over, !Festival.on(level) && gone && level.getBlockState(light).is(Blocks.AIR), "of it is left: " + level.getBlockState(light) + (gone ? "" : " and a stall"));
+            check(helper, over, Festival.near(visitor) && WandenreichComing.busy(visitor), "who goes home from it is set upon");
             over.run();
             helper.succeed();
         });

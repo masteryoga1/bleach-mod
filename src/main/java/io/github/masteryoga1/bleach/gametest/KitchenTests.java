@@ -41,7 +41,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -192,6 +195,47 @@ public final class KitchenTests {
         helper.assertTrue(both.times(new KitchenRecipe.Larder(List.of(new ItemStack(Items.COD), new ItemStack(Items.SALMON))), 9) == 1, "one need took what only another can use");
         helper.assertTrue(bag.get(0).getCount() == 1 && bag.get(1).getCount() == 1 && bag.get(2).isEmpty() && bag.get(3).getCount() == 1, "the bag holds " + bag);
         helper.succeed();
+    }
+
+    /** What this player's action bar said last. */
+    private static String said(ServerPlayer player) {
+        List<Component> lines = TestPlayers.actionBar(player);
+        return !lines.isEmpty() && lines.getLast().getContents() instanceof TranslatableContents line ? line.getKey().replace("message.bleach.kitchen.", "") : "";
+    }
+
+    /** Where friends cook at one stove nobody is left without a word, who stirs along is told when, and a dish is for its cook first. */
+    @GameTest(template = "field", timeoutTicks = 260)
+    public static void friendsCookAtOneStove(GameTestHelper helper) {
+        ServerPlayer cook = FriendsTests.soul(helper, 4.5, 1.5), friend = FriendsTests.soul(helper, 5.5, 1.5);
+        BlockPos at = helper.absolutePos(STOVE);
+        StoveBlockEntity stove = stove(helper, STOVE);
+        fill(friend, recipe(helper, Dish.TAIYAKI), 1);
+        Kitchen.act(friend, at, Optional.of(id(Dish.RAMEN)), 1);
+        helper.assertTrue(said(friend).equals("gone"), "who lacks something by now hears " + said(friend));
+        stove.cook(cook, new ItemStack(item(Dish.DANGO), 2));
+        Kitchen.act(friend, at, Optional.of(id(Dish.TAIYAKI)), 1);
+        helper.assertTrue(said(friend).equals("busy") && friend.getInventory().countItem(Items.WHEAT) > 0, "who is too late hears " + said(friend));
+        Kitchen.act(cook, at, Optional.empty(), 0);
+        helper.assertTrue(said(cook).equals("cooks"), "the cook hears of itself: " + said(cook));
+        use(helper, friend, STOVE);
+        helper.runAfterDelay(StoveBlockEntity.FIRST_STIR + 5, () -> helper.assertTrue(said(friend).equals("now") && said(cook).equals("now"), "as it bubbles they hear " + said(friend) + " and " + said(cook)));
+        helper.runAfterDelay(StoveBlockEntity.COOKS + 5, () -> {
+            use(helper, friend, STOVE);
+            helper.assertTrue(stove.phase() == Phase.READY && said(friend).equals("busy.done") && friend.getInventory().countItem(item(Dish.DANGO)) == 0, "a friend takes it at once, and hears " + said(friend));
+            // Later on it is anybody's, and so it is at once if its cook has gone.
+            CompoundTag saved = stove.saveWithoutMetadata(helper.getLevel().registryAccess());
+            saved.putLong("done", helper.getLevel().getGameTime() - StoveBlockEntity.FOR_COOK);
+            stove.loadWithComponents(saved, helper.getLevel().registryAccess());
+            use(helper, friend, STOVE);
+            helper.assertTrue(stove.phase() == Phase.IDLE && friend.getInventory().countItem(item(Dish.DANGO)) == 2 && said(cook).equals("taken"), "nobody else ever gets it, and the cook hears " + said(cook));
+            saved.putLong("done", helper.getLevel().getGameTime());
+            helper.setBlock(STOVE, ModBlocks.STOVE.get().defaultBlockState().setValue(StoveBlock.PHASE, Phase.READY));
+            stove.loadWithComponents(saved, helper.getLevel().registryAccess());
+            cook.setPos(cook.position().add(0.0, 0.0, -30.0));
+            use(helper, friend, STOVE);
+            helper.assertTrue(stove.phase() == Phase.IDLE && friend.getInventory().countItem(item(Dish.DANGO)) == 4, "it waits for a cook who has gone");
+            helper.succeed();
+        });
     }
 
     /** Stirred each time it bubbles up, a dish is extra yummy, whoever else has a hand on the pot; not stirred, or with the hand held down all the time, it is done all the same, but plain. */
