@@ -9,9 +9,11 @@ import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.garden.Bonsai;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.garden.GardenTree;
+import io.github.masteryoga1.bleach.hunt.Curio;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.ChainOfHellItem;
+import io.github.masteryoga1.bleach.item.CurioItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.item.DishItem;
 import io.github.masteryoga1.bleach.item.EmptyGintoItem;
@@ -40,6 +42,7 @@ import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.item.SunKeyItem;
 import io.github.masteryoga1.bleach.item.TemariItem;
 import io.github.masteryoga1.bleach.item.TenshintaiItem;
+import io.github.masteryoga1.bleach.item.TreasureMapItem;
 import io.github.masteryoga1.bleach.item.WarDeclarationItem;
 import io.github.masteryoga1.bleach.item.WateringCanItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
@@ -171,6 +174,15 @@ public final class ModItems {
     public static final DeferredItem<SparklerItem> SPARKLER = ITEMS.register("sparkler", SparklerItem::new);
 
     public static final DeferredItem<FestivalPosterItem> FESTIVAL_POSTER = ITEMS.register("festival_poster", FestivalPosterItem::new);
+    /** The map of a treasure hunt, and the little treasures there are to find. */
+    public static final DeferredItem<TreasureMapItem> TREASURE_MAP = ITEMS.register("treasure_map", TreasureMapItem::new);
+    public static final Map<Curio, DeferredItem<CurioItem>> CURIOS = new EnumMap<>(Curio.class);
+
+    static {
+        for (Curio curio : Curio.values()) {
+            CURIOS.put(curio, ITEMS.register(curio.getSerializedName(), () -> new CurioItem(curio)));
+        }
+    }
     /** What is eaten there. */
     public static final DeferredItem<Item> CANDY_APPLE = snack("candy_apple", 4, 0.4F), COTTON_CANDY = snack("cotton_candy", 2, 0.2F), TAKOYAKI = snack("takoyaki", 6, 0.6F);
 

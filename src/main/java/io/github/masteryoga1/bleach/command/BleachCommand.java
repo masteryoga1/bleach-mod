@@ -366,6 +366,7 @@ public final class BleachCommand {
         PetsCommand.register(event.getDispatcher());
         ArenaCommand.register(event.getDispatcher());
         RaceCommand.register(event.getDispatcher());
+        TreasureCommand.register(event.getDispatcher());
         FestivalCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))

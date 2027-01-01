@@ -41,6 +41,7 @@ import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.Edrad;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
+import io.github.masteryoga1.bleach.entity.HuntMark;
 import io.github.masteryoga1.bleach.entity.Findorr;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.Fraccion;
@@ -1755,6 +1756,18 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(20)
                     .build(BleachMod.id("festival_prop").toString()));
+
+    /** What a treasure hunt has led to: a note, the red cross, or the chest. */
+    public static final DeferredHolder<EntityType<?>, EntityType<HuntMark>> HUNT_MARK =
+            ENTITY_TYPES.register("hunt_mark", () -> EntityType.Builder
+                    .<HuntMark>of(HuntMark::new, MobCategory.MISC)
+                    .sized(0.9F, 1.2F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .build(BleachMod.id("hunt_mark").toString()));
 
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());

@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.garden.GardenRecord;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
+import io.github.masteryoga1.bleach.hunt.HuntRecord;
 import io.github.masteryoga1.bleach.pet.PetRecord;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
@@ -164,6 +165,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<RaceRecord>> RACES = ATTACHMENT_TYPES.register("races",
             () -> AttachmentType.builder(() -> RaceRecord.NONE)
                     .serialize(RaceRecord.CODEC, record -> !record.equals(RaceRecord.NONE)).copyOnDeath().build());
+
+    /** What a player has found in its treasure hunts ({@code Hunts}). Kept through death; never sent. */
+    public static final Supplier<AttachmentType<HuntRecord>> HUNTS = ATTACHMENT_TYPES.register("hunts",
+            () -> AttachmentType.builder(() -> HuntRecord.NONE)
+                    .serialize(HuntRecord.CODEC, record -> !record.equals(HuntRecord.NONE)).copyOnDeath().build());
 
     /** The looks a player has kept at a closet. Kept through death; only its closet's page is told. */
     public static final Supplier<AttachmentType<Outfits>> OUTFITS = ATTACHMENT_TYPES.register("outfits",

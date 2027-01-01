@@ -151,6 +151,7 @@ public final class BleachClient {
         // Friends of one world are none of the next.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
         NeoForge.EVENT_BUS.addListener(RaceHud::onFov);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderStage);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderPlayer);
@@ -182,6 +183,7 @@ public final class BleachClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, ReiryokuHud.ID, ReiryokuHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, MatesHud.ID, MatesHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, RaceHud.ID, RaceHud::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, HuntHud.ID, HuntHud::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, JinzenOverlay.ID, JinzenOverlay::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, QuincyClient.POISON_LAYER_ID, QuincyClient::renderPoison);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, YearsOverlay.ID, YearsOverlay::render);
@@ -422,6 +424,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.KARAKURA_CITIZEN.get(), TownRenderer::new);
         event.registerEntityRenderer(ModEntities.STALL_KEEPER.get(), TownRenderer::new);
         event.registerEntityRenderer(ModEntities.FESTIVAL_PROP.get(), FestivalPropRenderer::new);
+        event.registerEntityRenderer(ModEntities.HUNT_MARK.get(), HuntMarkRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->
                 new NelFriendRenderer(context, NelFriend.Who.NEL, BleachModelLayers.NEL, 0.25F));

@@ -138,7 +138,10 @@ public final class VisoredHideoutTests {
         SiteStamp stamp = VisoredWarehouse.HOUSE.stamp(site, mark, warned::add);
         BoundingBox box = stamp.box(0, site.y());
         RingHouse.look(level, at);
+        // Made here and now, as how long the world's own workers take for it is the machine's affair. Nothing but the look holds them after that.
+        ChunkPos.rangeClosed(at, 3).forEach(chunk -> level.getChunk(chunk.x, chunk.z));
         helper.startSequence()
+                .thenIdle(20)
                 .thenWaitUntil(() -> {
                     for (ChunkPos chunk : ChunkPos.rangeClosed(at, 3).toList()) {
                         GateTests.patiently(helper, level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null,

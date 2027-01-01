@@ -12,6 +12,8 @@ import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
+import io.github.masteryoga1.bleach.hunt.Curio;
+import io.github.masteryoga1.bleach.hunt.HuntView;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
@@ -106,8 +108,9 @@ public final class BleachNetwork {
      * 76: the page of fun things.
      * 77: how a ring race stands.
      * 78: the races' page, one more trophy and one more fun thing.
+     * 79: how a treasure hunt stands.
      */
-    private static final String VERSION = "78";
+    private static final String VERSION = "79";
 
     private BleachNetwork() {
     }
@@ -160,7 +163,8 @@ public final class BleachNetwork {
                 .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle)
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
                 .playToServer(RaceActPayload.TYPE, RaceActPayload.STREAM_CODEC, RaceActPayload::handle)
-                .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle);
+                .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle)
+                .playToClient(HuntPayload.TYPE, HuntPayload.STREAM_CODEC, HuntPayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -279,6 +283,11 @@ public final class BleachNetwork {
     /** Tells a player how the race it is in stands, or with null that it is in none. */
     public static void sendRace(ServerPlayer player, @Nullable RaceView view) {
         PacketDistributor.sendToPlayer(player, new RacePayload(Optional.ofNullable(view)));
+    }
+
+    /** Tells a player how the treasure hunt it is in stands, or with null that it is in none, and which little treasure it has just dug up, if any. */
+    public static void sendHunt(ServerPlayer player, @Nullable HuntView view, @Nullable Curio found) {
+        PacketDistributor.sendToPlayer(player, new HuntPayload(Optional.ofNullable(view), Optional.ofNullable(found)));
     }
 
     /** Sends a player the looks it has kept, for the page of the closet here, which it opens or not. */
