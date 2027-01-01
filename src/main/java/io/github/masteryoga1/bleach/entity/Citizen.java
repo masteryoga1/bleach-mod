@@ -205,8 +205,15 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
         stopped = STOPS;
         talksTo = visitor;
         boolean festive = level() instanceof ServerLevel town && Festival.on(town) && random.nextInt(4) > 0;
-        String kind = festive ? "festival" : visitor.getData(SoulAttachments.TOWN).guarded() > 0 && random.nextInt(3) == 0 ? "thanks"
-                : KarakuraFolk.late(level().getDayTime()) ? "late" : look().child() ? "child" : look().pupil() ? "pupil" : "grown";
+        // Out in the rain, one time in two it is the talk. Asked at the eyes, as the feet may sink into a path or a slab.
+        boolean wet = level().isRainingAt(BlockPos.containing(getX(), getEyeY(), getZ())) && random.nextBoolean();
+        String kind = festive ? "festival"
+                : visitor.getData(SoulAttachments.TOWN).guarded() > 0 && random.nextInt(3) == 0 ? "thanks"
+                : wet ? "rain"
+                : KarakuraFolk.late(level().getDayTime()) ? "late"
+                : look().child() ? "child"
+                : look().pupil() ? "pupil"
+                : "grown";
         int line = 1 + random.nextInt(lines(kind));
         visitor.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(),
                 Component.translatable("message.bleach.karakura.passer." + kind + "." + line)));

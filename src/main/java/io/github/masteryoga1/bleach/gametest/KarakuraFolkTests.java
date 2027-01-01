@@ -118,7 +118,7 @@ public final class KarakuraFolkTests {
                 "trouble.begins", "trouble.won", "trouble.lost", "trouble.thanks", "trouble.outside", "trouble.peaceful", "trouble.already", "trouble.empty", "trouble.festival")) {
             keys.add("message.bleach.karakura." + line);
         }
-        for (String kind : List.of("grown", "child", "pupil", "late", "thanks", "festival")) {
+        for (String kind : List.of("grown", "child", "pupil", "late", "thanks", "rain", "festival")) {
             IntStream.rangeClosed(1, Citizen.lines(kind))
                     .forEach(line -> keys.add("message.bleach.karakura.passer." + kind + "." + line));
         }
@@ -367,6 +367,59 @@ public final class KarakuraFolkTests {
         helper.assertTrue(ofIt > 200, "only " + ofIt + " of 400 were of the festival");
         helper.assertTrue(Citizen.lines("festival") == 12 && Citizen.lines("grown") == Citizen.LINES,
                 "a festival has " + Citizen.lines("festival") + " lines");
+        citizen.discard();
+        helper.succeed();
+    }
+
+    /**
+     * Out in the rain a passer-by talks of it about one time in two, and in time says every one of its lines about it;
+     * also on a path, into which its feet sink. In a batch of its own, as the weather is the whole world's.
+     */
+    @GameTest(template = "empty", batch = "rain_words", skyAccess = true)
+    public static void aPasserByTalksOfTheRain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer visitor = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(0.5, 1.0, 2.5));
+        visitor.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 100.0F));
+        // Beside the structure block, which is under the corner.
+        helper.setBlock(new BlockPos(1, 0, 1), Blocks.DIRT_PATH);
+        Citizen citizen = citizen(helper, TownLook.WOMAN, new Vec3(1.5, 0.9375, 1.5));
+        int before = TestPlayers.chat(visitor).size();
+        level.setWeatherParameters(0, 6000, true, false);
+        level.setRainLevel(1.0F);
+        try {
+            helper.assertTrue(!level.isRainingAt(citizen.blockPosition())
+                    && level.isRainingAt(BlockPos.containing(citizen.getEyePosition())),
+                    "it does not rain on the passer-by, or does on the path under its feet");
+            for (int word = 0; word < 400; word++) {
+                citizen.answer(visitor);
+            }
+        } finally {
+            level.setWeatherParameters(6000, 0, false, false);
+            level.setRainLevel(0.0F);
+        }
+        String rainy = "message.bleach.karakura.passer.rain.";
+        Set<Integer> lines = new TreeSet<>();
+        List<String> wordless = new ArrayList<>();
+        int ofIt = 0;
+        List<Component> heard = TestPlayers.chat(visitor).subList(before, TestPlayers.chat(visitor).size());
+        for (Component said : heard) {
+            if (said.getContents() instanceof TranslatableContents chat && chat.getArgs().length == 2
+                    && chat.getArgs()[1] instanceof Component line
+                    && line.getContents() instanceof TranslatableContents words) {
+                if (!Language.getInstance().has(words.getKey())) {
+                    wordless.add(words.getKey());
+                }
+                if (words.getKey().startsWith(rainy)) {
+                    ofIt++;
+                    lines.add(Integer.parseInt(words.getKey().substring(rainy.length())));
+                }
+            }
+        }
+        List<Integer> all = IntStream.rangeClosed(1, Citizen.LINES).boxed().toList();
+        helper.assertTrue(heard.size() == 400 && wordless.isEmpty(),
+                heard.size() + " said, with no words for " + wordless);
+        helper.assertTrue(new ArrayList<>(lines).equals(all), "of the rain it said only lines " + lines);
+        helper.assertTrue(ofIt > 120 && ofIt < 280, "of 400, " + ofIt + " were of the rain, not about half");
         citizen.discard();
         helper.succeed();
     }
