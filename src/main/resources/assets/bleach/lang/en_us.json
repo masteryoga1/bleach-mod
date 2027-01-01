@@ -6029,7 +6029,7 @@
   "screen.bleach.kitchen": "Kitchen",
   "screen.bleach.kitchen.cook": "Cook!",
   "screen.bleach.kitchen.stars": "Extra yummy: %s of %s ★",
-  "screen.bleach.kitchen.stir": "Right-click the pot when it bubbles! Three stirs in time make it extra yummy.",
+  "screen.bleach.kitchen.stir": "Right-click the pot each time it bubbles!",
   "screen.bleach.kitchen.ash": "To a Hollow this tastes of ash. Cook it for your friends!",
   "message.bleach.kitchen.meal": "%s: %s",
   "message.bleach.kitchen.cooks": "%s is cooking! Right-click the pot when it bubbles",

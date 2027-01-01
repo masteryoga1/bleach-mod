@@ -87,6 +87,7 @@ import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
 import io.github.masteryoga1.bleach.food.Dish;
+import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
@@ -1411,7 +1412,7 @@ public final class ClientSmokeTest {
                 minecraft.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(stove), Direction.NORTH, stove, false));
             }
             case 540 -> {
-                expect(minecraft, minecraft.screen instanceof KitchenScreen page && page.board().cards().size() == Dish.values().length, "the kitchen's page never came");
+                expect(minecraft, minecraft.screen instanceof KitchenScreen page && page.board().cards().size() == Kitchen.menu().size(), "the kitchen's page never came");
                 shot(minecraft, "kitchen");
                 if (minecraft.screen instanceof KitchenScreen page) {
                     page.choose(BleachMod.id("kitchen/onigiri"));
