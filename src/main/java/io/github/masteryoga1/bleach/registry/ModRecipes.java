@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.recipe.KitchenRecipe;
 import io.github.masteryoga1.bleach.recipe.TailoringRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -19,6 +20,12 @@ public final class ModRecipes {
             RECIPE_TYPES.register("tailoring", () -> RecipeType.<TailoringRecipe>simple(BleachMod.id("tailoring")));
     public static final DeferredHolder<RecipeSerializer<?>, TailoringRecipe.Serializer> TAILORING_SERIALIZER =
             RECIPE_SERIALIZERS.register("tailoring", TailoringRecipe.Serializer::new);
+
+    /** Dishes cooked on a stove. */
+    public static final DeferredHolder<RecipeType<?>, RecipeType<KitchenRecipe>> KITCHEN =
+            RECIPE_TYPES.register("kitchen", () -> RecipeType.<KitchenRecipe>simple(BleachMod.id("kitchen")));
+    public static final DeferredHolder<RecipeSerializer<?>, KitchenRecipe.Serializer> KITCHEN_SERIALIZER =
+            RECIPE_SERIALIZERS.register("kitchen", KitchenRecipe.Serializer::new);
 
     private ModRecipes() {
     }

@@ -30,7 +30,7 @@ public final class BleachTags {
     public static final TagKey<Item> ACADEMY_UNIFORM = TagKey.create(Registries.ITEM, BleachMod.id("academy_uniform"));
     /** All of the mod's clothes, which a closet can give another look. */
     public static final TagKey<Item> CLOTHES = TagKey.create(Registries.ITEM, BleachMod.id("clothes"));
-    /** Food a Hollow player can still eat. Empty: a Hollow feeds on souls. Packs may add to it. */
+    /** Food a Hollow player can still eat: a broth of bones, and no more, as a Hollow feeds on souls. Packs may add to it. */
     public static final TagKey<Item> HOLLOW_EDIBLE = TagKey.create(Registries.ITEM, BleachMod.id("hollow_edible"));
     /** What a Hollow player can wear though its hide refuses armour: elytra, carved pumpkins and heads. */
     public static final TagKey<Item> HOLLOW_WEARABLE = TagKey.create(Registries.ITEM, BleachMod.id("hollow_wearable"));

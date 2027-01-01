@@ -1,0 +1,10 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/ice", "count": 2},
+    {"item": "minecraft:melon_slice"},
+    {"item": "minecraft:sugar"},
+    {"item": "minecraft:bowl"}
+  ],
+  "result": {"id": "bleach:shaved_ice", "count": 1}
+}

@@ -1,0 +1,9 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"item": "minecraft:bone", "count": 2},
+    {"item": "minecraft:rotten_flesh"},
+    {"item": "minecraft:bowl"}
+  ],
+  "result": {"id": "bleach:bone_broth", "count": 1}
+}

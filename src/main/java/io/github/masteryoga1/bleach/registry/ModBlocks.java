@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
 import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.block.SlidingDoorBlock;
+import io.github.masteryoga1.bleach.block.StoveBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.SwordRackBlock;
 import io.github.masteryoga1.bleach.block.TailoringTableBlock;
@@ -166,6 +167,10 @@ public final class ModBlocks {
                     .pushReaction(PushReaction.BLOCK)));
     /** A closet, two blocks high, where one gives one's clothes their look. */
     public static final DeferredBlock<ClosetBlock> CLOSET = BLOCKS.register("closet", () -> new ClosetBlock(display(MapColor.COLOR_BROWN).pushReaction(PushReaction.BLOCK)));
+    /** A clay stove with an iron pot, on which the mod's dishes are cooked. */
+    public static final DeferredBlock<StoveBlock> STOVE = BLOCKS.register("stove", () -> new StoveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+            .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(2.0F, 6.0F).noOcclusion().forceSolidOn()
+            .lightLevel(state -> state.getValue(StoveBlock.PHASE).isHot() ? StoveBlock.LIGHT : 0)));
     /** A division's banner: cloth hung on the side of a block, as a wall banner is, with cloth's colour and sound. */
     public static final DeferredBlock<DivisionBannerBlock> DIVISION_BANNER = BLOCKS.register("division_banner",
             () -> new DivisionBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).forceSolidOn()

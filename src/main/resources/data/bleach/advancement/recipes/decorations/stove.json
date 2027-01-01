@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:stove"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_campfire": {"conditions": {"items": [{"items": "minecraft:campfire"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_campfire"]],
+  "rewards": {"recipes": ["bleach:stove"]}
+}

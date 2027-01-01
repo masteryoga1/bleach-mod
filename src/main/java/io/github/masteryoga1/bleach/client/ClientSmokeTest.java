@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.block.StoveBlockEntity;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Extra;
@@ -85,6 +86,7 @@ import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
+import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
@@ -1397,6 +1399,30 @@ public final class ClientSmokeTest {
             case 515 -> shot(minecraft, "stats");
             case 520 -> expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.kidoButton() != null,
                     "the soul screen offered a new Shinigami no Kidō page");
+            case 524 -> {
+                minecraft.setScreen(null);
+                command(minecraft, "setblock ~ ~ ~2 bleach:stove[facing=north]");
+                // Just what goes into the rice balls, so that the bag is as it was after.
+                command(minecraft, "give @s wheat_seeds 4");
+                command(minecraft, "give @s dried_kelp");
+            }
+            case 532 -> {
+                BlockPos stove = BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2.0);
+                minecraft.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(stove), Direction.NORTH, stove, false));
+            }
+            case 540 -> {
+                expect(minecraft, minecraft.screen instanceof KitchenScreen page && page.board().cards().size() == Dish.values().length, "the kitchen's page never came");
+                shot(minecraft, "kitchen");
+                if (minecraft.screen instanceof KitchenScreen page) {
+                    page.choose(BleachMod.id("kitchen/onigiri"));
+                    page.cookButton().onPress();
+                }
+            }
+            case 549 -> {
+                BlockPos stove = BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2.0);
+                expect(minecraft, minecraft.level.getBlockEntity(stove) instanceof StoveBlockEntity pot && pot.phase().isHot() && pot.dish().is(ModItems.DISHES.get(Dish.ONIGIRI).get()), "nothing cooks on the stove");
+                command(minecraft, "setblock ~ ~ ~2 air");
+            }
             case 550 -> minecraft.setScreen(null);
             // Hollows vanish on Peaceful. Back on the ground, off the footing and facing north, 24 blocks north of
             // here, where every later spot is laid out.

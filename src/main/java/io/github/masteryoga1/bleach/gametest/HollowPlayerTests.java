@@ -11,11 +11,13 @@ import io.github.masteryoga1.bleach.entity.NpcAction;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.SpiderHollow;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
+import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.network.HollowKeyPayload;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.DevourEvents;
 import io.github.masteryoga1.bleach.soul.DevourLogic;
 import io.github.masteryoga1.bleach.soul.HollowBody;
@@ -760,9 +762,9 @@ public final class HollowPlayerTests {
                 new ItemStack(Items.TOTEM_OF_UNDYING))) {
             helper.assertFalse(HollowPlayerLogic.cannotConsume(other, player), "a Hollow cannot have " + other);
         }
-        // Empty in the mod's own data: a pack fills it.
-        helper.assertTrue(BuiltInRegistries.ITEM.getTag(BleachTags.HOLLOW_EDIBLE).map(set -> set.size() == 0).orElse(true),
-                "#bleach:hollow_edible is not empty");
+        // One thing in the mod's own data: a pack may add to it.
+        helper.assertTrue(BuiltInRegistries.ITEM.getTag(BleachTags.HOLLOW_EDIBLE).filter(set -> set.size() == 1).isPresent()
+                && !HollowPlayerLogic.cannotConsume(new ItemStack(ModItems.DISHES.get(Dish.BONE_BROTH).get()), player), "a Hollow can eat more or less than a broth of bones");
 
         // A cake straight from the block: a hungry Hollow takes no bite, where a hungry Human does.
         BlockPos cake = helper.absolutePos(new BlockPos(8, 2, 8));

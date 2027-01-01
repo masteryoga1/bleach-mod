@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:stove"
+    },
+    "title": {
+      "translate": "advancements.bleach.cook.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cook.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "cook": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cook"
+      }
+    }
+  }
+}

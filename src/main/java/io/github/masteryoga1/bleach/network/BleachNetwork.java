@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.entity.DialogueView;
 import io.github.masteryoga1.bleach.entity.NpcAction;
+import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.pet.PetKind;
@@ -95,8 +96,9 @@ public final class BleachNetwork {
      * 70: clothes over armour, and looks kept at the closet.
      * 71: hats, glasses, scarves and coats with the look of a top.
      * 72: the Little Friends page, the temari, and two more trophies.
+     * 73: the stove, its page and the dishes.
      */
-    private static final String VERSION = "72";
+    private static final String VERSION = "73";
 
     private BleachNetwork() {
     }
@@ -141,6 +143,8 @@ public final class BleachNetwork {
                 .playToClient(ArenaPagePayload.TYPE, ArenaPagePayload.STREAM_CODEC, ArenaPagePayload::handle)
                 .playToServer(ClosetActPayload.TYPE, ClosetActPayload.STREAM_CODEC, ClosetActPayload::handle)
                 .playToClient(ClosetPagePayload.TYPE, ClosetPagePayload.STREAM_CODEC, ClosetPagePayload::handle)
+                .playToServer(KitchenActPayload.TYPE, KitchenActPayload.STREAM_CODEC, KitchenActPayload::handle)
+                .playToClient(KitchenPagePayload.TYPE, KitchenPagePayload.STREAM_CODEC, KitchenPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle);
     }
 
@@ -245,6 +249,16 @@ public final class BleachNetwork {
     /** Tells the server what was chosen at the closet here. */
     public static void requestClosetAct(BlockPos closet, Closet.Act act) {
         PacketDistributor.sendToServer(new ClosetActPayload(closet, act));
+    }
+
+    /** Sends a player what it can cook on a stove, to open its page or for the one open. */
+    public static void sendKitchen(ServerPlayer player, Kitchen.Board board, boolean open) {
+        PacketDistributor.sendToPlayer(player, new KitchenPagePayload(board, open));
+    }
+
+    /** Asks the server to cook this dish so many times on the stove here, or, for none, how things are. */
+    public static void requestKitchenAct(BlockPos stove, Optional<ResourceLocation> recipe, int times) {
+        PacketDistributor.sendToServer(new KitchenActPayload(stove, recipe, times));
     }
 
     /** Sends a player the Missions page as it stands for it. */

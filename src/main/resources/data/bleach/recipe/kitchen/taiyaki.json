@@ -1,0 +1,9 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"item": "minecraft:wheat", "count": 2},
+    {"item": "minecraft:sugar"},
+    {"tag": "bleach:kitchen/sweet_filling"}
+  ],
+  "result": {"id": "bleach:taiyaki", "count": 2}
+}

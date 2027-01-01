@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,phase=idle": {
+      "model": "bleach:block/stove_idle"
+    },
+    "facing=east,phase=idle": {
+      "model": "bleach:block/stove_idle",
+      "y": 90
+    },
+    "facing=south,phase=idle": {
+      "model": "bleach:block/stove_idle",
+      "y": 180
+    },
+    "facing=west,phase=idle": {
+      "model": "bleach:block/stove_idle",
+      "y": 270
+    },
+    "facing=north,phase=cooks": {
+      "model": "bleach:block/stove_cooks"
+    },
+    "facing=east,phase=cooks": {
+      "model": "bleach:block/stove_cooks",
+      "y": 90
+    },
+    "facing=south,phase=cooks": {
+      "model": "bleach:block/stove_cooks",
+      "y": 180
+    },
+    "facing=west,phase=cooks": {
+      "model": "bleach:block/stove_cooks",
+      "y": 270
+    },
+    "facing=north,phase=bubbles": {
+      "model": "bleach:block/stove_bubbles"
+    },
+    "facing=east,phase=bubbles": {
+      "model": "bleach:block/stove_bubbles",
+      "y": 90
+    },
+    "facing=south,phase=bubbles": {
+      "model": "bleach:block/stove_bubbles",
+      "y": 180
+    },
+    "facing=west,phase=bubbles": {
+      "model": "bleach:block/stove_bubbles",
+      "y": 270
+    },
+    "facing=north,phase=ready": {
+      "model": "bleach:block/stove_ready"
+    },
+    "facing=east,phase=ready": {
+      "model": "bleach:block/stove_ready",
+      "y": 90
+    },
+    "facing=south,phase=ready": {
+      "model": "bleach:block/stove_ready",
+      "y": 180
+    },
+    "facing=west,phase=ready": {
+      "model": "bleach:block/stove_ready",
+      "y": 270
+    }
+  }
+}

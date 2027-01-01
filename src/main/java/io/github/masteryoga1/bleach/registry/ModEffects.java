@@ -1,11 +1,12 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.food.Meal;
+import io.github.masteryoga1.bleach.food.MealEffect;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.soul.BrittleEffect;
 import io.github.masteryoga1.bleach.soul.DollEffect;
-import io.github.masteryoga1.bleach.soul.OldFriendEffect;
 import io.github.masteryoga1.bleach.soul.DoseEffect;
 import io.github.masteryoga1.bleach.soul.FearEffect;
 import io.github.masteryoga1.bleach.soul.GritzEffect;
@@ -13,11 +14,14 @@ import io.github.masteryoga1.bleach.soul.HushEffect;
 import io.github.masteryoga1.bleach.soul.InvertedEffect;
 import io.github.masteryoga1.bleach.soul.LiquidEffect;
 import io.github.masteryoga1.bleach.soul.NumbEffect;
+import io.github.masteryoga1.bleach.soul.OldFriendEffect;
 import io.github.masteryoga1.bleach.soul.RimeEffect;
 import io.github.masteryoga1.bleach.soul.SaketsuEffect;
 import io.github.masteryoga1.bleach.soul.SenselessEffect;
 import io.github.masteryoga1.bleach.soul.WeightEffect;
 import io.github.masteryoga1.bleach.soul.YearsEffect;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -80,6 +84,15 @@ public final class ModEffects {
 
     /** A soul that remembers Tsukishima as an old friend, shown to whose it is. See {@link OldFriendEffect}. */
     public static final DeferredHolder<MobEffect, OldFriendEffect> OLD_FRIEND = EFFECTS.register("old_friend", OldFriendEffect::new);
+
+    /** What the mod's dishes do for who ate them, one at a time. See {@link Meal}. */
+    public static final Map<Meal, DeferredHolder<MobEffect, MealEffect>> MEALS = new EnumMap<>(Meal.class);
+
+    static {
+        for (Meal meal : Meal.values()) {
+            MEALS.put(meal, EFFECTS.register("meal_" + meal.getSerializedName(), () -> new MealEffect(meal)));
+        }
+    }
 
     private ModEffects() {
     }
