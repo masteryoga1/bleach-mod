@@ -30,7 +30,7 @@ public enum FunThing {
     PET("pets", true, ModItems.TEMARI, "temari"),
     FESTIVAL("festival", false, ModItems.RED_FESTIVAL_LANTERN, "festival_poster", "firework_tube", "firework_shell_star", "sparkler"),
     COOK("", false, ModItems.STOVE, "stove", "fridge", "counter"),
-    GARDEN("", false, () -> ModItems.GARDEN_CROPS.get(GardenPlant.STRAWBERRY), "rice", "daikon", "edamame", "strawberry", "tea_leaves", "watering_can", "maple_sapling", "ginkgo_sapling", "wisteria_sapling", "koi_bucket", "pink_lotus"),
+    GARDEN("", false, () -> ModItems.GARDEN_CROPS.get(GardenPlant.STRAWBERRY), "rice", "daikon", "edamame", "strawberry", "tea_leaves", "watering_can", "maple_sapling", "ginkgo_sapling", "wisteria_sapling", "koi_bucket", "pink_lotus", "red_bridge", "stone_lantern", "bamboo_fountain", "stepping_stone", "raked_sand", "pine_bonsai"),
     CLOSET("", false, ModItems.CLOSET, "closet", "tailoring_table"),
     HOUSE("", false, ModItems.SHOJI_DOOR, "tatami", "shoji", "shoji_door", "sliding_door", "paper_lantern", "low_table", "cushion",
             "sword_rack", "white_plaster", "black_plaster", "roof_tiles"),

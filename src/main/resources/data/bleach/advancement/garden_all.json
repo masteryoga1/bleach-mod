@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:garden",
+  "display": {
+    "icon": {
+      "id": "bleach:trophy_garden_all"
+    },
+    "title": {
+      "translate": "advancements.bleach.garden_all.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.garden_all.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "garden_all": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "garden_all"
+      }
+    }
+  }
+}

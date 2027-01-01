@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.ArcadeMachineBlock;
+import io.github.masteryoga1.bleach.block.BambooFountainBlock;
+import io.github.masteryoga1.bleach.block.BonsaiBlock;
 import io.github.masteryoga1.bleach.block.ClosetBlock;
 import io.github.masteryoga1.bleach.block.CounterBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
@@ -21,11 +23,15 @@ import io.github.masteryoga1.bleach.block.KoryuBlock;
 import io.github.masteryoga1.bleach.block.LotusBlock;
 import io.github.masteryoga1.bleach.block.LowTableBlock;
 import io.github.masteryoga1.bleach.block.PaperLanternBlock;
+import io.github.masteryoga1.bleach.block.RakedSandBlock;
+import io.github.masteryoga1.bleach.block.RedBridgeBlock;
 import io.github.masteryoga1.bleach.block.ReiokyuDaisBlock;
 import io.github.masteryoga1.bleach.block.ReishiFootingBlock;
 import io.github.masteryoga1.bleach.block.RicePlantBlock;
 import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.block.SlidingDoorBlock;
+import io.github.masteryoga1.bleach.block.SteppingStoneBlock;
+import io.github.masteryoga1.bleach.block.StoneLanternBlock;
 import io.github.masteryoga1.bleach.block.StoveBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.SwordRackBlock;
@@ -34,6 +40,7 @@ import io.github.masteryoga1.bleach.block.TrophyBlock;
 import io.github.masteryoga1.bleach.block.TrophyShelfBlock;
 import io.github.masteryoga1.bleach.block.WicketBlock;
 import io.github.masteryoga1.bleach.block.WisteriaBlossomsBlock;
+import io.github.masteryoga1.bleach.garden.Bonsai;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.garden.GardenTree;
 import io.github.masteryoga1.bleach.trophy.Trophy;
@@ -229,6 +236,24 @@ public final class ModBlocks {
             () -> new WisteriaBlossomsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.PINK_PETALS).mapColor(GardenTree.WISTERIA.colour())));
     /** Lotus flowers, for a pond. */
     public static final DeferredBlock<LotusBlock> PINK_LOTUS = BLOCKS.register("pink_lotus", ModBlocks::lotus), WHITE_LOTUS = BLOCKS.register("white_lotus", ModBlocks::lotus);
+    /** A garden's ornaments: a lantern of stone, a bamboo fountain that knocks, sand with lines, stones to step on, a bridge, and tiny trees. */
+    public static final DeferredBlock<StoneLanternBlock> STONE_LANTERN = BLOCKS.register("stone_lantern", () -> new StoneLanternBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+            .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(state -> 14)));
+    public static final DeferredBlock<BambooFountainBlock> BAMBOO_FOUNTAIN = BLOCKS.register("bamboo_fountain", () -> new BambooFountainBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT)
+            .strength(1.0F).sound(SoundType.BAMBOO_WOOD).noOcclusion().pushReaction(PushReaction.DESTROY)));
+    public static final DeferredBlock<RakedSandBlock> RAKED_SAND = BLOCKS.register("raked_sand", () -> new RakedSandBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE).strength(0.5F).sound(SoundType.SAND)));
+    public static final DeferredBlock<SteppingStoneBlock> STEPPING_STONE = BLOCKS.register("stepping_stone", () -> new SteppingStoneBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+            .instrument(NoteBlockInstrument.BASEDRUM).strength(1.0F, 6.0F).sound(SoundType.STONE).noOcclusion()));
+    public static final DeferredBlock<RedBridgeBlock> RED_BRIDGE = BLOCKS.register("red_bridge", () -> new RedBridgeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+            .instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
+    public static final Map<Bonsai, DeferredBlock<BonsaiBlock>> BONSAI = new EnumMap<>(Bonsai.class);
+
+    static {
+        for (Bonsai bonsai : Bonsai.values()) {
+            BONSAI.put(bonsai, BLOCKS.register(bonsai.block(), () -> new BonsaiBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).instabreak().sound(SoundType.DECORATED_POT).noOcclusion().pushReaction(PushReaction.DESTROY))));
+        }
+    }
+
     /** What grows in a garden. */
     public static final Map<GardenPlant, DeferredBlock<GardenCropBlock>> GARDEN_PLANTS = new EnumMap<>(GardenPlant.class);
 

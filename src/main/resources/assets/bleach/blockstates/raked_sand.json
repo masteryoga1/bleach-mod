@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "lines=north_south": {
+      "model": "bleach:block/raked_sand"
+    },
+    "lines=east_west": {
+      "model": "bleach:block/raked_sand",
+      "y": 90
+    },
+    "lines=north_west": {
+      "model": "bleach:block/raked_sand_round"
+    },
+    "lines=north_east": {
+      "model": "bleach:block/raked_sand_round",
+      "y": 90
+    },
+    "lines=south_east": {
+      "model": "bleach:block/raked_sand_round",
+      "y": 180
+    },
+    "lines=south_west": {
+      "model": "bleach:block/raked_sand_round",
+      "y": 270
+    }
+  }
+}

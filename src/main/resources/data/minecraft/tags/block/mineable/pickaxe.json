@@ -36,6 +36,8 @@
     "bleach:reiokyu_tiles",
     "bleach:reiokyu_pillar",
     "bleach:reiokyu_crest",
-    "bleach:stove"
+    "bleach:stove",
+    "bleach:stone_lantern",
+    "bleach:stepping_stone"
   ]
 }

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,running=true": {
+      "model": "bleach:block/bamboo_fountain"
+    },
+    "facing=north,running=false": {
+      "model": "bleach:block/bamboo_fountain"
+    },
+    "facing=east,running=true": {
+      "model": "bleach:block/bamboo_fountain",
+      "y": 90
+    },
+    "facing=east,running=false": {
+      "model": "bleach:block/bamboo_fountain",
+      "y": 90
+    },
+    "facing=south,running=true": {
+      "model": "bleach:block/bamboo_fountain",
+      "y": 180
+    },
+    "facing=south,running=false": {
+      "model": "bleach:block/bamboo_fountain",
+      "y": 180
+    },
+    "facing=west,running=true": {
+      "model": "bleach:block/bamboo_fountain",
+      "y": 270
+    },
+    "facing=west,running=false": {
+      "model": "bleach:block/bamboo_fountain",
+      "y": 270
+    }
+  }
+}

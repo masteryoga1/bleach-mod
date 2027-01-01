@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:stepping_stone"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_stone": {"conditions": {"items": [{"items": "minecraft:stone_slab"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_stone"]],
+  "rewards": {"recipes": ["bleach:stepping_stone"]}
+}

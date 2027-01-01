@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {"S": {"item": "minecraft:stone_slab"}},
+  "pattern": ["SS"],
+  "result": {"count": 4, "id": "bleach:stepping_stone"}
+}

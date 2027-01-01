@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.garden;
 
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import java.util.Arrays;
@@ -38,6 +39,9 @@ public final class Garden {
         GardenRecord record = player.getData(SoulAttachments.GARDEN);
         if (!record.has(name)) {
             player.setData(SoulAttachments.GARDEN, record.with(name));
+        }
+        if (had(player) == all().size()) {
+            Milestones.grant(player, Milestones.GARDEN_ALL);
         }
     }
 

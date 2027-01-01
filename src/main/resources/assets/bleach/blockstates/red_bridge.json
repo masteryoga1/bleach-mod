@@ -1,0 +1,275 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "axis": "z",
+        "front": "true",
+        "back": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_flat"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "true",
+        "back": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_left"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "true",
+        "back": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_right"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "false",
+        "back": "false"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_flat"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "false",
+        "back": "false",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_left"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "false",
+        "back": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_right"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "false",
+        "back": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "false",
+        "back": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_left"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "false",
+        "back": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_right"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "true",
+        "back": "false"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "true",
+        "back": "false",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "front": "true",
+        "back": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "true",
+        "back": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_flat",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "true",
+        "back": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "true",
+        "back": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "false",
+        "back": "false"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_flat",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "false",
+        "back": "false",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "false",
+        "back": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_rail_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "false",
+        "back": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "false",
+        "back": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "false",
+        "back": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "true",
+        "back": "false"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "true",
+        "back": "false",
+        "left": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "front": "true",
+        "back": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "bleach:block/red_bridge_slope_rail_left",
+        "y": 90
+      }
+    }
+  ]
+}

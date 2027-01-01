@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.block.BambooFountainBlockEntity;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
 import io.github.masteryoga1.bleach.block.FridgeBlockEntity;
 import io.github.masteryoga1.bleach.block.GoldfishBowlBlockEntity;
@@ -41,6 +42,10 @@ public final class ModBlockEntities {
     /** The fish of a goldfish bowl. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GoldfishBowlBlockEntity>> GOLDFISH_BOWL = BLOCK_ENTITIES.register("goldfish_bowl",
             () -> BlockEntityType.Builder.of(GoldfishBowlBlockEntity::new, ModBlocks.GOLDFISH_BOWL.get()).build(null));
+
+    /** The tube of a bamboo fountain. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BambooFountainBlockEntity>> BAMBOO_FOUNTAIN = BLOCK_ENTITIES.register("bamboo_fountain",
+            () -> BlockEntityType.Builder.of(BambooFountainBlockEntity::new, ModBlocks.BAMBOO_FOUNTAIN.get()).build(null));
 
     private ModBlockEntities() {
     }

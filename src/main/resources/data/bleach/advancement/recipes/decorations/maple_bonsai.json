@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:maple_bonsai"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_sapling": {"conditions": {"items": [{"items": "bleach:maple_sapling"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_sapling"]],
+  "rewards": {"recipes": ["bleach:maple_bonsai"]}
+}
