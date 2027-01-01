@@ -1,6 +1,12 @@
 package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.emote.Tune;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -405,6 +411,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FIREWORK_RISE = variable("festival.rise"), FIREWORK_BOOM = variable("festival.boom"),
             FIREWORK_CRACKLE = variable("festival.crackle"), FESTIVAL_DON = variable("festival.don"), FESTIVAL_KA = variable("festival.ka"),
             FESTIVAL_MUSIC = variable("festival.music");
+    /** A clack on each beat until the music to a dance sets in. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DANCE_COUNT = variable("dance.count");
+    /** What is danced to: each bar of each tune, to be played one after the other. */
+    public static final Map<Tune, List<DeferredHolder<SoundEvent, SoundEvent>>> DANCE_MUSIC = Arrays.stream(Tune.values())
+            .collect(Collectors.toUnmodifiableMap(tune -> tune, tune -> IntStream.range(0, Tune.BARS).mapToObj(bar -> variable(tune.key(bar))).toList()));
 
     private static DeferredHolder<SoundEvent, SoundEvent> variable(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(BleachMod.id(name)));

@@ -209,7 +209,7 @@ public final class SoulAttachments {
 
     /** Server side only: the pose a player holds or the dance it dances, while it does ({@link Emotes}). Never saved. */
     public static final Supplier<AttachmentType<Emotes.Doing>> EMOTE = ATTACHMENT_TYPES.register("emote",
-            () -> AttachmentType.builder(() -> new Emotes.Doing(Emote.READY, 0L, Vec3.ZERO)).build());
+            () -> AttachmentType.builder(() -> new Emotes.Doing(Emote.READY, 0L, Vec3.ZERO, null)).build());
 
     /** Server side only: when the player last asked for one, in the server's own ticks. Never saved. */
     public static final Supplier<AttachmentType<Integer>> EMOTE_ASKED = ATTACHMENT_TYPES.register("emote_asked", () -> AttachmentType.builder(() -> -100).build());

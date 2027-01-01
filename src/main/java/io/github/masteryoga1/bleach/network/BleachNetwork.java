@@ -115,7 +115,7 @@ public final class BleachNetwork {
      * 80: the page of the treasure hunts, one more trophy and one more fun thing.
      * 81: the poses and dances, one more fun thing.
      */
-    private static final String VERSION = "81";
+    private static final String VERSION = "82";
 
     private BleachNetwork() {
     }
@@ -173,6 +173,7 @@ public final class BleachNetwork {
                 .playToServer(HuntActPayload.TYPE, HuntActPayload.STREAM_CODEC, HuntActPayload::handle)
                 .playToClient(HuntPagePayload.TYPE, HuntPagePayload.STREAM_CODEC, HuntPagePayload::handle)
                 .playToServer(EmoteActPayload.TYPE, EmoteActPayload.STREAM_CODEC, EmoteActPayload::handle)
+                .playToServer(EmoteJoinPayload.TYPE, EmoteJoinPayload.STREAM_CODEC, EmoteJoinPayload::handle)
                 .playToClient(EmotePayload.TYPE, EmotePayload.STREAM_CODEC, EmotePayload::handle)
                 .playToClient(OpenEmotesPayload.TYPE, OpenEmotesPayload.STREAM_CODEC, OpenEmotesPayload::handle);
     }
@@ -323,6 +324,11 @@ public final class BleachNetwork {
     /** Tells the server to strike this pose or dance this, or with none, to stop. */
     public static void requestEmote(Optional<Emote> emote) {
         PacketDistributor.sendToServer(new EmoteActPayload(emote));
+    }
+
+    /** Tells the server to do what this player does, with it. */
+    public static void requestEmoteJoin(int entityId) {
+        PacketDistributor.sendToServer(new EmoteJoinPayload(entityId));
     }
 
     /** Opens a player's page of poses and dances. */

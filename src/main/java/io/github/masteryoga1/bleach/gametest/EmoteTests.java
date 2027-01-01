@@ -1,12 +1,16 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
+import io.github.masteryoga1.bleach.emote.Tune;
 import io.github.masteryoga1.bleach.network.EmoteActPayload;
 import io.github.masteryoga1.bleach.network.EmotePayload;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
@@ -18,6 +22,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -121,6 +126,78 @@ public final class EmoteTests {
             helper.assertTrue("held".equals(Emotes.refusal(player)), "the dead may: " + Emotes.refusal(player));
             player.setHealth(10.0F);
         }).thenSucceed();
+    }
+
+    /** One who joins another does what that one does and then what it does next, until it picks one of its own; who is joined by it leads on. */
+    @GameTest(template = "empty")
+    public static void friendsFollowWhomTheyJoined(GameTestHelper helper) {
+        ServerPlayer first = FriendsTests.soul(helper, 1.5, 1.5), second = FriendsTests.soul(helper, 3.5, 1.5), third = FriendsTests.soul(helper, 1.5, 3.5);
+        List.of(first, second, third).forEach(each -> each.setOnGround(true));
+        helper.assertTrue(Emotes.join(second, first) == null && does(second, null), "one joined where there was nothing to join");
+        starts(helper, first, Emote.CHICKEN, "the first");
+        helper.assertTrue(Emotes.join(second, first) == null && does(second, Emote.CHICKEN), "the second did not join");
+        // Joined by way of the second, it is the first that all follow.
+        helper.assertTrue(Emotes.join(third, second) == null && first.getUUID().equals(Emotes.of(third).leader()), "the third follows " + Emotes.of(third));
+        starts(helper, first, Emote.GUITAR, "the first");
+        helper.assertTrue(does(second, Emote.GUITAR) && does(third, Emote.GUITAR), "they did not go along: " + Emotes.of(second) + ", " + Emotes.of(third));
+        starts(helper, second, Emote.ROBOT, "the second");
+        helper.assertTrue(does(first, Emote.GUITAR) && does(third, Emote.GUITAR), "all did what the second wanted for itself");
+        starts(helper, first, Emote.STARS, "the first");
+        helper.assertTrue(does(second, Emote.ROBOT) && does(third, Emote.STARS), "the second still follows, or the third no longer");
+        // The leader stops and comes back by way of one that follows it: the two do not follow each other round and round.
+        Emotes.stop(first);
+        helper.assertTrue(does(third, Emote.STARS) && Emotes.join(first, third) == null && does(first, Emote.STARS) && Emotes.of(first).leader() == null, "the first came back as " + Emotes.of(first));
+        starts(helper, first, Emote.KICKS, "the first");
+        helper.assertTrue(does(third, Emote.KICKS), "the third no longer follows");
+        // Who was led joins somebody else, and brings along those who follow it.
+        starts(helper, second, Emote.WIGGLE, "the second");
+        helper.assertTrue(Emotes.join(first, second) == null && does(first, Emote.WIGGLE) && does(third, Emote.WIGGLE), "the third did not come along: " + Emotes.of(third));
+        starts(helper, second, Emote.OCEAN, "the second");
+        helper.assertTrue(does(first, Emote.OCEAN) && does(third, Emote.OCEAN), "they do not follow the second: " + Emotes.of(first) + ", " + Emotes.of(third));
+        // Nobody does what it can not see.
+        second.setInvisible(true);
+        starts(helper, second, Emote.ROBOT, "the unseen second");
+        helper.assertTrue(does(first, Emote.OCEAN) && Emotes.of(first).leader() == null && Emotes.join(first, second) == null && does(first, Emote.OCEAN), "the first does what the unseen second does: " + Emotes.of(first));
+        for (ServerPlayer each : List.of(first, second)) {
+            helper.assertTrue(each.getAdvancements().getOrStartProgress(each.server.getAdvancements().get(BleachMod.id(Milestones.DANCE_FRIENDS))).isDone(), "no dance party for who danced with another");
+        }
+        helper.succeed();
+    }
+
+    /** None joins from too far off, and no soul that sees no spirits joins a spirit. */
+    @GameTest(template = "empty")
+    public static void noneJoinsWhatItCannotSee(GameTestHelper helper) {
+        ServerPlayer first = FriendsTests.soul(helper, 1.5, 1.5), second = FriendsTests.soul(helper, 3.5, 1.5);
+        first.setOnGround(true);
+        second.setOnGround(true);
+        first.setData(SoulAttachments.SOUL, GuideTests.souls().get("a Hollow of tier 1"));
+        starts(helper, first, Emote.WIGGLE, "a Hollow");
+        second.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 20.0F));
+        helper.assertTrue(!SoulLogic.seesSpirits(second) && Emotes.join(second, first) == null && does(second, null), "a Human danced with a Hollow it can not see");
+        second.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 900.0F));
+        second.teleportTo(first.getX() + Emotes.NEAR + 1.0, first.getY(), first.getZ());
+        helper.assertTrue(Emotes.join(second, first) == null && does(second, null), "it joined from far off");
+        second.teleportTo(first.getX() + Emotes.NEAR - 1.0, first.getY(), first.getZ());
+        second.setOnGround(true);
+        helper.assertTrue(Emotes.join(second, first) == null && does(second, Emote.WIGGLE), "it did not join from near");
+        helper.succeed();
+    }
+
+    /** A dance has a tune and a pose none, and each bar of each tune is a sound of its own. */
+    @GameTest(template = "empty")
+    public static void everyDanceHasATune(GameTestHelper helper) {
+        for (Emote emote : Emote.values()) {
+            helper.assertTrue(emote.isDance() == (emote.tune() != null), emote + " has the tune " + emote.tune());
+        }
+        Set<ResourceLocation> sounds = new HashSet<>();
+        for (Tune tune : Tune.values()) {
+            for (int bar = 0; bar < Tune.BARS; bar++) {
+                helper.assertTrue(sounds.add(tune.sound(bar).getLocation()) && tune.sound(bar).getLocation().equals(BleachMod.id(tune.key(bar))), tune + " plays " + tune.sound(bar).getLocation() + " as bar " + bar);
+            }
+            helper.assertTrue(Emote.all(true).stream().anyMatch(emote -> emote.tune() == tune), "nobody dances to " + tune);
+        }
+        helper.assertTrue(Emote.ROUND * Emote.BEAT % Tune.BAR == 0, "a dance and its tune do not go round together");
+        helper.succeed();
     }
 
     /** By command, for a player without rights: one by its name, no other word, and an end. */

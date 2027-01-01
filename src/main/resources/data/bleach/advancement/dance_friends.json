@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:emote",
+  "display": {
+    "icon": {
+      "id": "minecraft:note_block"
+    },
+    "title": {
+      "translate": "advancements.bleach.dance_friends.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.dance_friends.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "dance_friends": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "dance_friends"
+      }
+    }
+  }
+}

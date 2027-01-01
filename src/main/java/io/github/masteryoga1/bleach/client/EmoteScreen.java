@@ -60,7 +60,7 @@ public final class EmoteScreen extends Screen {
     }
 
     /**
-     * Opens it at its key. In creative that key held down with a number keeps the hotbar, as the game has it from the start, so there the page waits until the key
+     * Opens it at its key, or joins one who poses or dances near. In creative that key held down with a number keeps the hotbar, as the game has it from the start, so there the page waits until the key
      * is let go, and stays away if a number came with it.
      */
     static void tick(Minecraft minecraft) {
@@ -73,7 +73,11 @@ public final class EmoteScreen extends Screen {
             called = Arrays.stream(minecraft.options.keyHotbarSlots).noneMatch(KeyMapping::isDown);
         } else if (called) {
             called = false;
-            minecraft.setScreen(new EmoteScreen(null));
+            if (DanceParty.host() != null) {
+                BleachNetwork.requestEmoteJoin(DanceParty.host().getId());
+            } else {
+                minecraft.setScreen(new EmoteScreen(null));
+            }
         }
     }
 

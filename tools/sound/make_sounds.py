@@ -994,6 +994,132 @@ def festival_music(b):
     return mix(8.0, *layers)
 
 
+# ---- To dance to ----
+#
+# Four tunes of our own, each of four bars that go round without an end. A bar is four beats of ten of the game's ticks, so two seconds, and a sound of its own, which
+# the game starts as the last is over: so music and feet stay together, and it is over soon after the dance. What still rings at a bar's end rings on into the next.
+
+BAR, EIGHTH = 2.0, 0.25
+
+
+def note(key):
+    """The pitch of a key of a piano, where 69 is the A of 440."""
+    return 440.0 * 2.0 ** ((key - 69) / 12.0)
+
+
+def tune(bar, voice, loud):
+    """Layers for (key, eighths) in turn, each sung by voice(key, seconds); none for the key 0."""
+    layers, at = [], 0
+    for key, long in bar:
+        if key:
+            layers.append((loud, voice(key, long * EIGHTH), at * EIGHTH))
+        at += long
+    return layers
+
+
+def held_tone(pitch, seconds):
+    return np.full(int(seconds * RATE), pitch)
+
+
+def plucked(b, key, seconds, half=0.14, bright=0.55):
+    """A string that is plucked, its high tones dying first."""
+    t, out = times(seconds), 0.0
+    for n in range(1, 9):
+        out = out + np.sin(2 * np.pi * note(key) * n * 1.0006 ** n * t) * bright ** (n - 1) * 0.5 ** (t / (half / (0.6 + 0.4 * n)))
+    return even(out * np.minimum(1.0, t / 0.003))
+
+
+def hat(b, half=0.016):
+    return even(over(b.noise(half * 9.0), 7500.0)) * fall(half * 9.0, half, 0.001)
+
+
+def clap(b):
+    """A few hands, not quite at once."""
+    return mix(0.3, *[(0.6, crack(b, 0.1, b.about(1500.0), 0.011), at) for at in (0.0, 0.011, 0.021)], (0.7, even(band(b.noise(0.22), 1700.0, 0.9)) * fall(0.22, 0.035), 0.026))
+
+
+def kick(b):
+    return mix(0.35, (1.0, thump(b, 0.34, 165.0, 47.0, 0.075)), (0.16, crack(b, 0.03, 2200.0, 0.004)))
+
+
+def dance_disco(b):
+    """A beat on every foot, a bass that hops, and a bright voice over it."""
+    bar = b.variant - 1
+    root, third, fifth = ((45, 48, 52), (41, 45, 48), (48, 52, 55), (43, 47, 50))[bar]
+    song = (((76, 1), (0, 1), (76, 1), (74, 1), (72, 2), (69, 2)), ((69, 1), (72, 1), (77, 2), (76, 1), (74, 1), (72, 2)),
+            ((67, 1), (72, 1), (76, 2), (79, 2), (76, 2)), ((74, 2), (71, 1), (74, 1), (79, 1), (77, 1), (74, 1), (71, 1)))[bar]
+    layers = [(0.95, kick(b), beat * 0.5) for beat in range(4)] + [(0.5, clap(b), at) for at in (0.5, 1.5)]
+    for each in range(8):
+        layers.append((0.13 if each % 2 else 0.07, hat(b, 0.045 if each % 2 else 0.014), each * EIGHTH))
+        low = held_tone(note(root - 12 + 12 * (each % 2)), 0.23)
+        layers.append((0.5, warm(under(saw(low, 0.8, 12), 800.0), 1.5) * fall(0.23, 0.13, 0.004), each * EIGHTH))
+        if each % 2:
+            layers += [(0.085, saw(held_tone(note(key + 12), 0.2), 0.8) * fall(0.2, 0.06, 0.004), each * EIGHTH) for key in (root, third, fifth)]
+
+    def voice(key, seconds):
+        shake = 1.0 + 0.006 * np.sin(2 * np.pi * 5.5 * times(seconds))
+        return under(choir(note(key) * shake, bright=0.85), 3200.0) * line(seconds, (0.0, 0.0), (0.012, 1.0), (seconds * 0.6, 0.65), (seconds - 0.03, 0.4), (seconds, 0.0))
+    return echoed(b, mix(2.5, *layers, *tune(song, voice, 0.34)), 0.35, 0.1, 4000.0)
+
+
+def dance_bounce(b):
+    """A silly one: a fat horn on the beat, strings that answer it, a block of wood, and someone who whistles."""
+    bar = b.variant - 1
+    root, chord = ((36, (64, 67, 72)), (41, (65, 69, 72)), (43, (65, 67, 71)), (36, (64, 67, 72)))[bar]
+    song = (((79, 1), (76, 1), (79, 1), (76, 1), (72, 1), (76, 1), (79, 2)), ((81, 1), (77, 1), (81, 1), (77, 1), (72, 1), (77, 1), (81, 2)),
+            ((83, 1), (79, 1), (77, 1), (79, 1), (74, 1), (77, 1), (79, 1), (77, 1)), ((76, 1), (79, 1), (84, 2), (79, 1), (76, 1), (72, 2)))[bar]
+    layers = []
+    for beat in range(4):
+        low = held_tone(note(root + 12 - (5 if beat % 2 else 0)), 0.32)
+        layers.append((0.85, (sine(low) + 0.5 * sine(low * 2.0) + 0.3 * sine(low * 3.0) + 0.14 * sine(low * 4.0)) * line(0.32, (0.0, 0.0), (0.02, 1.0), (0.2, 0.6), (0.32, 0.0)), beat * 0.5))
+        layers += [(0.17, plucked(b, key, 0.3, 0.07), beat * 0.5 + EIGHTH) for key in chord]
+        layers.append((0.35 if beat % 2 else 0.5, kick(b), beat * 0.5))
+        if beat % 2:
+            layers.append((0.34, sine(held_tone(b.about(980.0, 0.01), 0.12)) * fall(0.12, 0.016), beat * 0.5))
+    if bar == 3:
+        layers += [(0.3, sine(held_tone(pitch, 0.12)) * fall(0.12, 0.016), at) for pitch, at in ((1250.0, 1.5), (980.0, 1.625), (780.0, 1.75))]
+
+    def whistle(key, seconds):
+        t = times(seconds)
+        pitch = note(key) * (1.0 - 0.06 * 0.5 ** (t / 0.02)) * (1.0 + 0.008 * np.sin(2 * np.pi * 6.0 * t))
+        return (sine(pitch) + 0.12 * sine(pitch * 2.0) + 0.05 * even(band(b.noise(seconds), note(key) * 1.3, 0.5))) * line(seconds, (0.0, 0.0), (0.02, 1.0), (seconds * 0.55, 0.8), (seconds * 0.9, 0.0), (seconds, 0.0))
+    return echoed(b, mix(2.4, *layers, *tune(song, whistle, 0.36)), 0.3, 0.1, 3000.0)
+
+
+def dance_lantern(b):
+    """A summer's evening: a flute, a harp that lies on the floor, and a great drum not far off."""
+    bar = b.variant - 1
+    song = (((74, 2), (76, 1), (79, 1), (81, 3), (79, 1)), ((81, 1), (83, 1), (81, 1), (79, 1), (76, 4)),
+            ((79, 2), (81, 1), (83, 1), (86, 3), (83, 1)), ((81, 1), (79, 1), (76, 1), (79, 1), (74, 4)))[bar]
+    harp = ((50, 57, 62, 64, 67, 64, 62, 57), (52, 59, 64, 67, 71, 67, 64, 59), (43, 50, 59, 62, 67, 62, 59, 50), (45, 52, 57, 64, 62, 57, 50, 57))[bar]
+    layers = [(0.8, taiko(b), 0.0), (0.55, taiko(b), 1.0), (0.5, taiko(b), 1.25)] + [(0.3, taiko_rim(b), at) for at in (0.5, 1.5)]
+    layers += [(0.3, plucked(b, key, 0.9, 0.2, 0.5), each * EIGHTH) for each, key in enumerate(harp)]
+    layers += [(0.07, ring(b, 0.3, 2350.0, 0.08), beat * 0.5) for beat in range(4)]
+    return echoed(b, mix(2.7, *layers, *tune(song, lambda key, seconds: flute(b, note(key), seconds - 0.012), 0.33)), 0.6, 0.16, 2500.0)
+
+
+def dance_rock(b):
+    """Loud strings, and a drum that is hit as hard as it will bear."""
+    bar = b.variant - 1
+    riff = (((40, 1), (40, 1), (43, 1), (40, 1), (45, 2), (43, 2)), ((40, 1), (40, 1), (43, 1), (40, 1), (38, 2), (40, 2)),
+            ((45, 1), (45, 1), (48, 1), (45, 1), (50, 2), (48, 2)), ((47, 1), (47, 1), (45, 1), (43, 1), (40, 4)))[bar]
+    layers = [(0.95, kick(b), at) for at in ((0.0, 0.75, 1.0) if bar != 3 else (0.0, 0.5, 1.0))]
+    for at in (0.5, 1.5) if bar != 3 else (0.5, 1.5, 1.75):
+        layers.append((0.75, mix(0.3, (0.7, thump(b, 0.2, 260.0, 170.0, 0.035)), (0.8, even(band(b.noise(0.28), 2600.0, 1.4)) * fall(0.28, 0.045))), at))
+    layers += [(0.1, hat(b, 0.02), each * EIGHTH) for each in range(8)]
+
+    def strings(key, seconds):
+        long = seconds + 0.02
+        loud = saw(held_tone(note(key), long), 0.95) + saw(held_tone(note(key + 7) * 1.002, long), 0.95) + 0.8 * saw(held_tone(note(key + 12) * 0.998, long), 0.95)
+        return over(under(warm(loud, 3.5), 3000.0, 1.5), 90.0) * line(long, (0.0, 0.0), (0.006, 1.0), (long * 0.7, 0.75), (long - 0.03, 0.5), (long, 0.0))
+
+    def high(key, seconds):
+        shake = 1.0 + 0.008 * np.sin(2 * np.pi * 6.0 * times(seconds)) * np.clip((times(seconds) - 0.1) * 8.0, 0.0, 1.0)
+        return under(warm(saw(note(key) * shake, 0.95), 3.0), 3800.0) * line(seconds, (0.0, 0.0), (0.01, 1.0), (seconds - 0.04, 0.7), (seconds, 0.0))
+    solo = (((0, 8),), ((0, 4), (71, 1), (74, 1), (76, 2)), ((0, 8),), ((74, 1), (71, 1), (69, 1), (67, 1), (64, 4)))[bar]
+    return echoed(b, mix(2.4, *layers, *tune(riff, strings, 0.42), *tune(solo, high, 0.24)), 0.4, 0.12, 3500.0)
+
+
 SOUNDS = {
     "zanpakuto/release": (shikai_release, 2, -20.0),
     "zanpakuto/bankai": (bankai_release, 2, -15.0),
@@ -1060,6 +1186,10 @@ SOUNDS = {
     "festival/don": (festival_don, 2, -17.0),
     "festival/ka": (festival_ka, 2, -20.0),
     "festival/music": (festival_music, 2, -21.0),
+    "dance/disco": (dance_disco, 4, -21.0),
+    "dance/bounce": (dance_bounce, 4, -21.0),
+    "dance/lantern": (dance_lantern, 4, -21.0),
+    "dance/rock": (dance_rock, 4, -21.0),
 }
 
 
