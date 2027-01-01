@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.registry;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
+import io.github.masteryoga1.bleach.block.StoveBlockEntity;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
 import io.github.masteryoga1.bleach.block.TrophyBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -22,6 +23,10 @@ public final class ModBlockEntities {
     /** What stands on a sword rack, a trophy shelf or a low table. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DisplayBlockEntity>> DISPLAY = BLOCK_ENTITIES.register("display",
             () -> BlockEntityType.Builder.of(DisplayBlockEntity::new, ModBlocks.SWORD_RACK.get(), ModBlocks.TROPHY_SHELF.get(), ModBlocks.LOW_TABLE.get()).build(null));
+
+    /** What cooks on a stove. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StoveBlockEntity>> STOVE = BLOCK_ENTITIES.register("stove",
+            () -> BlockEntityType.Builder.of(StoveBlockEntity::new, ModBlocks.STOVE.get()).build(null));
 
     private ModBlockEntities() {
     }

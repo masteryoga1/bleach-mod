@@ -1,0 +1,10 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"item": "bleach:onigiri"},
+    {"tag": "bleach:kitchen/grilled"},
+    {"item": "minecraft:egg"},
+    {"item": "minecraft:carrot"}
+  ],
+  "result": {"id": "bleach:bento", "count": 1}
+}

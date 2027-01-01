@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.ClosetPagePayload;
 import io.github.masteryoga1.bleach.network.FriendsPagePayload;
 import io.github.masteryoga1.bleach.network.GuidePayload;
+import io.github.masteryoga1.bleach.network.KitchenPagePayload;
 import io.github.masteryoga1.bleach.network.MatesPayload;
 import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
@@ -113,6 +114,15 @@ public final class ClientPayloads {
             Minecraft.getInstance().setScreen(new ClosetScreen(payload.closet(), payload.outfits()));
         } else if (Minecraft.getInstance().screen instanceof ClosetScreen screen) {
             screen.update(payload.outfits());
+        }
+    }
+
+    /** Opens the page of the stove this player stands by, or tells the one open how things are. */
+    public static void kitchen(KitchenPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof KitchenScreen screen) {
+            screen.update(payload.board());
+        } else if (payload.open() && !payload.board().cards().isEmpty()) {
+            Minecraft.getInstance().setScreen(new KitchenScreen(payload.board()));
         }
     }
 

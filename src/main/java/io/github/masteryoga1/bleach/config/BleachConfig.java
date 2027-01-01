@@ -39,6 +39,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue MISSION_GROWTH_SHARE, MISSION_GROWTH_LEAST;
     public static final ModConfigSpec.BooleanValue PETS;
     public static final ModConfigSpec.DoubleValue PET_MINUTES;
+    public static final ModConfigSpec.DoubleValue MEAL_MINUTES;
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.DoubleValue STARTING_REIRYOKU;
@@ -6191,6 +6192,12 @@ public final class BleachConfig {
                 .comment("The same, but once nothing of the kind is left near the soul: the next then comes this soon after the last came,"
                         + " if that is sooner. A Menos always takes tear_seconds.")
                 .defineInRange("next_seconds", 20, 0, 3_600);
+        builder.pop();
+
+        builder.push("kitchen");
+        MEAL_MINUTES = builder
+                .comment("For how many minutes a dish from the stove does its good; an extra yummy one half as long again. 0: dishes only fill.")
+                .defineInRange("meal_minutes", 5.0, 0.0, 1_000.0);
         builder.pop();
 
         builder.push("pets");

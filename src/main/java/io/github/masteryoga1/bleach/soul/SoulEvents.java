@@ -12,10 +12,11 @@ import io.github.masteryoga1.bleach.entity.Tesla;
 import io.github.masteryoga1.bleach.entity.TrainingDummy;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.guide.GuideEvents;
-import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.pet.PetHelp;
+import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.world.AcademyLocator;
 import java.util.HashMap;
 import java.util.Map;
@@ -154,7 +155,7 @@ public final class SoulEvents {
         data.reforged = player.getData(SoulAttachments.ROYAL).reforged();
         if (mayRegenerate(player, data)) {
             SoulLogic.regenTick(data, meditating || player.isSleeping(),
-                    ShinigamiLogic.regenMultiplier(player, data, player.level().getGameTime()) * PetHelp.refill(player));
+                    ShinigamiLogic.regenMultiplier(player, data, player.level().getGameTime()) * PetHelp.refill(player) * Kitchen.refill(player));
         }
 
         if (meditating) {

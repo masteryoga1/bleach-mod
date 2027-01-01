@@ -63,6 +63,10 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Cover>> COVER =
             COMPONENTS.registerComponentType("cover", builder -> builder.persistent(Cover.CODEC).networkSynchronized(Cover.STREAM_CODEC));
 
+    /** On a dish: it was stirred well, and is extra yummy. Saved, and sent to clients. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> YUMMY =
+            COMPONENTS.registerComponentType("yummy", builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     private ModComponents() {
     }
 }

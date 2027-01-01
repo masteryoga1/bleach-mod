@@ -4,10 +4,12 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
+import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.ChainOfHellItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
+import io.github.masteryoga1.bleach.item.DishItem;
 import io.github.masteryoga1.bleach.item.EmptyGintoItem;
 import io.github.masteryoga1.bleach.item.GigaiItem;
 import io.github.masteryoga1.bleach.item.GintoItem;
@@ -133,6 +135,16 @@ public final class ModItems {
     /** A ball for the little spirits to fetch. */
     public static final DeferredItem<TemariItem> TEMARI = ITEMS.register("temari", () -> new TemariItem(new Item.Properties().stacksTo(1).fireResistant()));
     public static final DeferredItem<BlockItem> TROPHY_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.TROPHY_SHELF);
+    public static final DeferredItem<BlockItem> STOVE = ITEMS.registerSimpleBlockItem(ModBlocks.STOVE);
+    /** What is cooked on it. */
+    public static final Map<Dish, DeferredItem<DishItem>> DISHES = new EnumMap<>(Dish.class);
+
+    static {
+        for (Dish dish : Dish.values()) {
+            DISHES.put(dish, ITEMS.register(dish.getSerializedName(), () -> new DishItem(dish)));
+        }
+    }
+
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",
             () -> new BlockItem(ModBlocks.DIVISION_BANNER.get(), new Item.Properties()

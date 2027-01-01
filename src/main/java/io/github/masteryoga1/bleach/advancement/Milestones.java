@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.advancement;
 
+import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
 import io.github.masteryoga1.bleach.item.QuincyGarbItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
@@ -22,7 +23,6 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
-import io.github.masteryoga1.bleach.BleachMod;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.advancements.AdvancementHolder;
@@ -252,6 +252,8 @@ public final class Milestones {
     public static final String CLOSET = "closet";
     /** Made friends with a little spirit, had the last heart of one, and has one of every kind. Granted when it happens (Pets). */
     public static final String PET = "pet", PET_BEST = "pet_best", PET_ALL = "pet_all";
+    /** Cooked a dish, one extra yummy, and every one. Granted as it is done (Kitchen). */
+    public static final String COOK = "cook", COOK_YUMMY = "cook_yummy", COOK_ALL = "cook_all";
     /** A mission done, all of a day's, and as many as {@link io.github.masteryoga1.bleach.soul.Missions#MASTERED}. Granted as one is. */
     public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */

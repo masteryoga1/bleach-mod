@@ -1,0 +1,11 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/rice", "count": 3},
+    {"item": "minecraft:carrot"},
+    {"item": "minecraft:potato"},
+    {"tag": "bleach:kitchen/meat"},
+    {"item": "minecraft:bowl"}
+  ],
+  "result": {"id": "bleach:curry", "count": 1}
+}

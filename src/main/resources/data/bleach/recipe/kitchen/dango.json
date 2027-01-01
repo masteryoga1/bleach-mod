@@ -1,0 +1,9 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/rice", "count": 3},
+    {"item": "minecraft:sugar"},
+    {"item": "minecraft:stick"}
+  ],
+  "result": {"id": "bleach:dango", "count": 2}
+}

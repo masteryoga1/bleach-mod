@@ -1,0 +1,11 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/mushrooms"},
+    {"item": "minecraft:beetroot"},
+    {"item": "minecraft:apple"},
+    {"item": "minecraft:sugar"},
+    {"item": "minecraft:bowl"}
+  ],
+  "result": {"id": "bleach:mystery_stew", "count": 1}
+}

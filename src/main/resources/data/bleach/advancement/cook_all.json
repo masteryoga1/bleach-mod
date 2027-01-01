@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:cook_yummy",
+  "display": {
+    "icon": {
+      "id": "bleach:bento"
+    },
+    "title": {
+      "translate": "advancements.bleach.cook_all.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cook_all.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "cook_all": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cook_all"
+      }
+    }
+  }
+}

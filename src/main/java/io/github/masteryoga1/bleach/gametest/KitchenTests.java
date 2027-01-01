@@ -1,0 +1,306 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.StoveBlock;
+import io.github.masteryoga1.bleach.block.StoveBlock.Phase;
+import io.github.masteryoga1.bleach.block.StoveBlockEntity;
+import io.github.masteryoga1.bleach.food.CookRecord;
+import io.github.masteryoga1.bleach.food.Dish;
+import io.github.masteryoga1.bleach.food.Kitchen;
+import io.github.masteryoga1.bleach.food.Meal;
+import io.github.masteryoga1.bleach.item.DishItem;
+import io.github.masteryoga1.bleach.recipe.KitchenRecipe;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModComponents;
+import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.HollowBody;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The kitchen: what is cooked of what, the stirring of it, and what it does for who eats it. */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class KitchenTests {
+    private static final BlockPos STOVE = new BlockPos(4, 2, 4);
+
+    private KitchenTests() {
+    }
+
+    private static Item item(Dish dish) {
+        return ModItems.DISHES.get(dish).get();
+    }
+
+    private static ResourceLocation id(Dish dish) {
+        return BleachMod.id("kitchen/" + dish.getSerializedName());
+    }
+
+    private static StoveBlockEntity stove(GameTestHelper helper, BlockPos at) {
+        helper.setBlock(at, ModBlocks.STOVE.get());
+        return helper.getBlockEntity(at);
+    }
+
+    /** A hand on the stove here. */
+    private static void use(GameTestHelper helper, ServerPlayer player, BlockPos at) {
+        BlockPos pos = helper.absolutePos(at);
+        helper.getBlockState(at).useWithoutItem(helper.getLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+
+    private static KitchenRecipe recipe(GameTestHelper helper, Dish dish) {
+        return Kitchen.recipes(helper.getLevel()).stream().filter(holder -> holder.id().equals(id(dish))).map(RecipeHolder::value).findFirst().orElseThrow();
+    }
+
+    /** What goes into this dish, so many times. */
+    private static void fill(GameTestHelper helper, ServerPlayer player, Dish dish, int times) {
+        player.getInventory().clearContent();
+        recipe(helper, dish).needs().forEach(need -> player.getInventory().add(need.getItems()[0].copyWithCount(need.count() * times)));
+    }
+
+    private static ItemStack eat(ServerPlayer player, Dish dish, boolean yummy) {
+        ItemStack stack = new ItemStack(item(dish));
+        if (yummy) {
+            stack.set(ModComponents.YUMMY, true);
+        }
+        return stack.finishUsingItem(player.serverLevel(), player);
+    }
+
+    /** Each dish has one recipe, in the page's order, which takes just what it says, and its name is in every list that needs it. */
+    @GameTest(template = "field")
+    public static void everyDishIsCooked(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        List<RecipeHolder<KitchenRecipe>> recipes = Kitchen.recipes(helper.getLevel());
+        helper.assertTrue(recipes.stream().map(holder -> holder.value().result().getItem()).toList().equals(Arrays.stream(Dish.values()).map(KitchenTests::item).toList()), "the page has " + recipes);
+        for (RecipeHolder<KitchenRecipe> holder : recipes) {
+            RegistryFriendlyByteBuf sent = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+            KitchenRecipe.STREAM_CODEC.encode(sent, holder.value());
+            KitchenRecipe read = KitchenRecipe.STREAM_CODEC.decode(sent);
+            helper.assertTrue(read.needs().size() == holder.value().needs().size() && ItemStack.matches(read.result(), holder.value().result()), holder.id() + " is sent otherwise");
+        }
+        BlockPos at = helper.absolutePos(STOVE);
+        for (Dish dish : Dish.values()) {
+            helper.setBlock(STOVE, Blocks.AIR);
+            StoveBlockEntity stove = stove(helper, STOVE);
+            fill(helper, player, dish, 1);
+            Kitchen.Board board = Kitchen.board(player, at);
+            Kitchen.Card card = board.cards().get(dish.ordinal());
+            helper.assertTrue(card.recipe().equals(id(dish)) && card.times() == 1 && !card.cooked(), dish + " can be cooked as " + card);
+            Kitchen.act(player, at, Optional.of(id(dish)), 2);
+            helper.assertTrue(stove.phase() == Phase.IDLE, dish + " was cooked twice of what is for one");
+            Kitchen.act(player, at, Optional.of(id(dish)), 1);
+            helper.assertTrue(stove.phase() == Phase.COOKS && stove.dish().is(item(dish)) && player.getInventory().isEmpty(), dish + " left " + player.getInventory().items);
+            helper.assertTrue(Kitchen.board(player, at).cards().isEmpty(), "a stove in use has a page");
+        }
+        helper.succeed();
+    }
+
+    /** The stove obeys who stands by it, for what there is; a creative cook needs nothing. */
+    @GameTest(template = "field")
+    public static void theStoveObeysWhoStandsByIt(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        StoveBlockEntity stove = stove(helper, STOVE);
+        BlockPos at = helper.absolutePos(STOVE);
+        fill(helper, player, Dish.TAIYAKI, 9);
+        helper.assertTrue(Kitchen.board(player, at).cards().get(Dish.TAIYAKI.ordinal()).times() == Kitchen.MOST, "it takes more or less than four times at once");
+        for (int times : new int[] {0, -3, Kitchen.MOST + 1}) {
+            Kitchen.act(player, at, Optional.of(id(Dish.TAIYAKI)), times);
+        }
+        Kitchen.act(player, at, Optional.of(BleachMod.id("kitchen/of_tomorrow")), 1);
+        Kitchen.act(player, at, Optional.of(id(Dish.RAMEN)), 1);
+        Kitchen.act(player, at, Optional.empty(), 1);
+        player.setPos(player.position().add(0.0, 0.0, -30.0));
+        Kitchen.act(player, at, Optional.of(id(Dish.TAIYAKI)), 1);
+        helper.assertTrue(stove.phase() == Phase.IDLE && player.getInventory().countItem(Items.WHEAT) == 18, "it cooked what it should not");
+        player.setPos(player.position().add(0.0, 0.0, 30.0));
+        Kitchen.act(player, at, Optional.of(id(Dish.TAIYAKI)), 3);
+        helper.assertTrue(stove.dish().getCount() == 6 && player.getInventory().countItem(Items.WHEAT) == 12, "three times taiyaki are " + stove.dish());
+        helper.setBlock(STOVE, Blocks.AIR);
+        ItemEntity dropped = helper.getEntities(EntityType.ITEM).stream().findFirst().orElse(null);
+        helper.assertTrue(dropped != null && dropped.getItem().is(item(Dish.TAIYAKI)) && dropped.getItem().getCount() == 6, "a broken stove loses its dish");
+        dropped.discard();
+        player.getInventory().clearContent();
+        player.setGameMode(GameType.CREATIVE);
+        stove(helper, STOVE);
+        helper.assertTrue(Kitchen.board(player, at).cards().stream().allMatch(card -> card.times() >= 1), "a creative cook lacks something");
+        Kitchen.act(player, at, Optional.of(id(Dish.BENTO)), Kitchen.MOST);
+        helper.assertTrue(helper.<StoveBlockEntity>getBlockEntity(STOVE).dish().getCount() == Kitchen.MOST, "a creative cook cooked nothing");
+        helper.succeed();
+    }
+
+    /** Honey leaves its bottle. */
+    @GameTest(template = "empty")
+    public static void whatIsLeftComesBack(GameTestHelper helper) {
+        List<ItemStack> left = new ArrayList<>();
+        List<ItemStack> bag = List.of(new ItemStack(Items.WHEAT, 5), new ItemStack(Items.HONEY_BOTTLE, 3), new ItemStack(Items.SUGAR, 2), new ItemStack(Items.WHEAT, 1));
+        KitchenRecipe taiyaki = recipe(helper, Dish.TAIYAKI);
+        KitchenRecipe.Larder larder = new KitchenRecipe.Larder(bag);
+        helper.assertTrue(taiyaki.times(larder, 9) == 2 && !taiyaki.take(larder, 3, left::add) && left.isEmpty() && bag.getFirst().getCount() == 5, "it takes what is not enough");
+        helper.assertTrue(taiyaki.take(larder, 2, left::add) && left.size() == 1 && ItemStack.matches(left.getFirst(), new ItemStack(Items.GLASS_BOTTLE, 2)), "left is " + left);
+        helper.assertTrue(bag.get(0).getCount() == 1 && bag.get(1).getCount() == 1 && bag.get(2).isEmpty() && bag.get(3).getCount() == 1, "the bag holds " + bag);
+        helper.succeed();
+    }
+
+    /** Stirred each time it bubbles up, a dish is extra yummy; not stirred, or with the hand held down all the time, it is done all the same, but plain. */
+    @GameTest(template = "field", timeoutTicks = 260)
+    public static void stirringMakesItYummy(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        BlockPos plain = STOVE.east(3), held = STOVE.west(3);
+        for (BlockPos at : List.of(STOVE, plain, held)) {
+            stove(helper, at).cook(player, new ItemStack(item(Dish.DANGO), 2));
+        }
+        helper.onEachTick(() -> {
+            StoveBlockEntity good = helper.getBlockEntity(STOVE), lazy = helper.getBlockEntity(held);
+            if (good.phase() == Phase.BUBBLES) {
+                use(helper, player, STOVE);
+            }
+            if (lazy.phase().isHot() && helper.getTick() % 4 == 0) {
+                use(helper, player, held);
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (BlockPos at : List.of(STOVE, plain, held)) {
+                helper.assertTrue(helper.getBlockState(at).getValue(StoveBlock.PHASE) == Phase.READY, "it still cooks");
+            }
+            ItemStack made = helper.<StoveBlockEntity>getBlockEntity(STOVE).dish();
+            helper.assertTrue(DishItem.isYummy(made) && made.getCount() == 2, "stirred well it is " + made);
+            helper.assertFalse(DishItem.isYummy(helper.<StoveBlockEntity>getBlockEntity(plain).dish()), "it is yummy without a stir");
+            helper.assertFalse(DishItem.isYummy(helper.<StoveBlockEntity>getBlockEntity(held).dish()), "it is yummy for a hand held down");
+            CookRecord record = player.getData(SoulAttachments.COOKED);
+            helper.assertTrue(record.has(Dish.DANGO) && record.hasYummy(Dish.DANGO) && Milestones.has(player, Milestones.COOK) && Milestones.has(player, Milestones.COOK_YUMMY)
+                    && !Milestones.has(player, Milestones.COOK_ALL), "it was noted down as " + record);
+            use(helper, player, STOVE);
+            helper.assertTrue(DishItem.isYummy(player.getMainHandItem()) && helper.getBlockState(STOVE).getValue(StoveBlock.PHASE) == Phase.IDLE, "it was not handed over");
+            use(helper, player, plain);
+            helper.assertTrue(player.getInventory().countItem(item(Dish.DANGO)) == 4 && player.getMainHandItem().getCount() == 2, "the plain ones are in the bag as " + player.getInventory().items);
+        });
+    }
+
+    /** What is in the pot is saved with how far it is. */
+    @GameTest(template = "field", timeoutTicks = 200)
+    public static void thePotIsSaved(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        stove(helper, STOVE).cook(player, new ItemStack(item(Dish.CURRY)));
+        helper.runAfterDelay(45, () -> {
+            StoveBlockEntity stove = helper.getBlockEntity(STOVE);
+            helper.assertTrue(stove.phase() == Phase.BUBBLES, "it does not bubble up in time");
+            use(helper, player, STOVE);
+            BlockEntity read = BlockEntity.loadStatic(stove.getBlockPos(), stove.getBlockState(), stove.saveWithFullMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+            helper.assertTrue(read instanceof StoveBlockEntity other && ItemStack.matches(other.dish(), stove.dish())
+                    && other.saveWithoutMetadata(helper.getLevel().registryAccess()).equals(stove.saveWithoutMetadata(helper.getLevel().registryAccess())), "it comes back otherwise");
+            helper.assertTrue(stove.getUpdateTag(helper.getLevel().registryAccess()).size() == 1, "clients are told more than what is in it");
+            helper.succeed();
+        });
+    }
+
+    /** Each dish does its one good, and the next takes its place; what comes in a bowl leaves it. */
+    @GameTest(template = "field")
+    public static void everyDishDoesItsGood(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        float health = player.getMaxHealth();
+        double speed = player.getSpeed();
+        for (Dish dish : Dish.values()) {
+            player.removeAllEffects();
+            ItemStack left = eat(player, dish, false);
+            boolean bowl = List.of(Dish.SHAVED_ICE, Dish.RAMEN, Dish.CURRY, Dish.MYSTERY_STEW, Dish.BONE_BROTH).contains(dish);
+            helper.assertTrue(bowl ? left.is(Items.BOWL) : left.isEmpty(), dish + " leaves " + left);
+            Meal meal = Meal.of(player);
+            helper.assertTrue(dish.meals().isEmpty() ? meal == null : dish.meals().contains(meal) && player.getActiveEffects().size() == 1 && player.getEffect(meal.effect()).getDuration() == Meal.ticks(false),
+                    dish + " does " + player.getActiveEffects());
+        }
+        helper.assertTrue(Arrays.stream(Dish.values()).filter(dish -> dish.meals().isEmpty()).toList().equals(List.of(Dish.ONIGIRI)), "more than rice balls do nothing");
+        player.setHealth(10.0F);
+        eat(player, Dish.BENTO, true);
+        helper.assertTrue(player.getMaxHealth() == health + 4.0F && player.getHealth() == 14.0F && player.getEffect(Meal.HEARTY.effect()).getDuration() == Meal.ticks(false) * 3 / 2, "a bento gives " + player.getHealth());
+        eat(player, Dish.BENTO, false);
+        helper.assertTrue(player.getHealth() == 14.0F, "a second bento heals");
+        eat(player, Dish.DANGO, false);
+        helper.assertTrue(player.getMaxHealth() == health && Meal.of(player) == Meal.FOCUS && Kitchen.refill(player) == Meal.REFILL, "two meals do their good at once");
+        eat(player, Dish.TAIYAKI, false);
+        helper.assertTrue(Kitchen.refill(player) == 1.0 && player.getActiveEffects().size() == 1 && player.getAttributeValue(Attributes.MOVEMENT_SPEED) > speed, "taiyaki does not quicken");
+        player.setRemainingFireTicks(200);
+        eat(player, Dish.SHAVED_ICE, false);
+        helper.assertTrue(player.getRemainingFireTicks() <= 0, "shaved ice puts no fire out");
+        player.igniteForTicks(100);
+        helper.assertTrue(player.getRemainingFireTicks() == 50, "it burns on for " + player.getRemainingFireTicks());
+        helper.succeed();
+    }
+
+    /** A bowl of broth stills a Hollow's hunger by a little. */
+    @GameTest(template = "field")
+    public static void brothFeedsAHollow(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        SoulData data = ShinigamiTests.soul(SoulState.HOLLOW, 300.0F);
+        player.setData(SoulAttachments.SOUL, data);
+        data.setHollow(data.hollow().withSatiety(40.0F));
+        eat(player, Dish.BONE_BROTH, false);
+        helper.assertTrue(HollowBody.satiety(SoulLogic.get(player)) == 40.0F + Dish.BROTH_SATIETY && Meal.of(player) == Meal.WARM, "it is as full as " + HollowBody.satiety(SoulLogic.get(player)));
+        helper.succeed();
+    }
+
+    /** Warmth gives hearts back, but not in a fight. */
+    @GameTest(template = "field", timeoutTicks = 260)
+    public static void warmthHealsAtRest(GameTestHelper helper) {
+        ServerPlayer rests = FriendsTests.soul(helper, 2.5, 1.5), fights = FriendsTests.soul(helper, 6.5, 1.5);
+        for (ServerPlayer each : List.of(rests, fights)) {
+            each.getFoodData().setFoodLevel(10);
+            each.setHealth(8.0F);
+            Meal.WARM.give(each, 2000);
+        }
+        helper.onEachTick(() -> fights.setLastHurtByMob(rests));
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(rests.getHealth() >= 10.0F && rests.getHealth() <= 11.0F, "at rest it has " + rests.getHealth());
+            helper.assertTrue(fights.getHealth() == 8.0F, "in a fight it has " + fights.getHealth());
+            helper.succeed();
+        });
+    }
+
+    /** All dishes cooked make a master; names of another version are kept, and nonsense is none. */
+    @GameTest(template = "field")
+    public static void theCookIsRemembered(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 1.5);
+        CookRecord read = CookRecord.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"cooked\": [\"pizza\", \"curry\"], \"yummy\": 7}")).getOrThrow();
+        helper.assertTrue(read.equals(new CookRecord(Set.of("pizza", "curry"), Set.of())), "it was read as " + read);
+        player.setData(SoulAttachments.COOKED, read);
+        for (Dish dish : Dish.values()) {
+            helper.assertFalse(Milestones.has(player, Milestones.COOK_ALL), "a master before " + dish);
+            Kitchen.done(player, dish, dish == Dish.MOCHI);
+        }
+        CookRecord record = player.getData(SoulAttachments.COOKED);
+        helper.assertTrue(Milestones.has(player, Milestones.COOK_ALL) && record.cooked().size() == Dish.values().length + 1 && record.yummy().equals(Set.of("mochi")), "it is remembered as " + record);
+        helper.assertTrue(CookRecord.CODEC.encodeStart(JsonOps.INSTANCE, record).flatMap(json -> CookRecord.CODEC.parse(JsonOps.INSTANCE, json)).getOrThrow().equals(record), "it is saved otherwise");
+        helper.assertTrue(BuiltInRegistries.ITEM.stream().filter(DishItem.class::isInstance).count() == Dish.values().length && player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty(), "a dish has no item");
+        helper.succeed();
+    }
+}

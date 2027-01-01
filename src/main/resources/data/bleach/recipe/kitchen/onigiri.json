@@ -1,0 +1,8 @@
+{
+  "type": "bleach:kitchen",
+  "ingredients": [
+    {"tag": "bleach:kitchen/rice", "count": 4},
+    {"item": "minecraft:dried_kelp"}
+  ],
+  "result": {"id": "bleach:onigiri", "count": 2}
+}

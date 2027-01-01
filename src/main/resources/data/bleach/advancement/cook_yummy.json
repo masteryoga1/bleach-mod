@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:cook",
+  "display": {
+    "icon": {
+      "id": "bleach:ramen"
+    },
+    "title": {
+      "translate": "advancements.bleach.cook_yummy.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.cook_yummy.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "cook_yummy": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "cook_yummy"
+      }
+    }
+  }
+}

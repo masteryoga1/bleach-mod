@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.closet.Outfits;
+import io.github.masteryoga1.bleach.food.CookRecord;
 import io.github.masteryoga1.bleach.friends.TookPart;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.pet.PetRecord;
@@ -166,6 +167,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<PetRecord>> PETS = ATTACHMENT_TYPES.register("pets",
             () -> AttachmentType.builder(() -> PetRecord.NONE)
                     .serialize(PetRecord.CODEC, record -> !record.equals(PetRecord.NONE)).copyOnDeath().build());
+
+    /** Which dishes a player has cooked ({@code Kitchen}). Kept through death; only the kitchen's page is told. */
+    public static final Supplier<AttachmentType<CookRecord>> COOKED = ATTACHMENT_TYPES.register("cooked",
+            () -> AttachmentType.builder(() -> CookRecord.NONE)
+                    .serialize(CookRecord.CODEC, record -> !record.equals(CookRecord.NONE)).copyOnDeath().build());
 
     /** Which trophies a player has been handed ({@code Trophies}). Kept through death; never sent. */
     public static final Supplier<AttachmentType<TrophyRecord>> TROPHIES = ATTACHMENT_TYPES.register("trophies",
