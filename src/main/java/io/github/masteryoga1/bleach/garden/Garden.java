@@ -25,7 +25,7 @@ public final class Garden {
 
     /** All there is to have in a garden, by name. */
     public static List<String> all() {
-        return Stream.concat(Arrays.stream(GardenPlant.values()).map(GardenPlant::getSerializedName), Arrays.stream(GardenTree.values()).map(GardenTree::getSerializedName)).toList();
+        return Stream.of(Arrays.stream(GardenPlant.values()).map(GardenPlant::getSerializedName), Arrays.stream(GardenTree.values()).map(GardenTree::getSerializedName), Arrays.stream(KoiColour.values()).map(KoiColour::noted)).flatMap(names -> names).toList();
     }
 
     public static int had(ServerPlayer player) {

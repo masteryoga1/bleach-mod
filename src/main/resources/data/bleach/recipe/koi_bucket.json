@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [[{"item": "minecraft:cod_bucket"}, {"item": "minecraft:salmon_bucket"}, {"item": "minecraft:tropical_fish_bucket"}], {"item": "minecraft:orange_dye"}],
+  "result": {"count": 1, "id": "bleach:koi_bucket"}
+}

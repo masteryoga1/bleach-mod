@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:pink_lotus"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_lily_pad": {"conditions": {"items": [{"items": "minecraft:lily_pad"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_lily_pad"]],
+  "rewards": {"recipes": ["bleach:pink_lotus"]}
+}

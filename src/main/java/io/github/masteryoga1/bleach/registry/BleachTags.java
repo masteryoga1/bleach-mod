@@ -17,6 +17,8 @@ public final class BleachTags {
     public static final TagKey<Item> ZANPAKUTO = TagKey.create(Registries.ITEM, BleachMod.id("zanpakuto"));
     /** The pieces of the Shihakushō, the Shinigami uniform. */
     public static final TagKey<Item> SHINIGAMI_GARB = TagKey.create(Registries.ITEM, BleachMod.id("shinigami_garb"));
+    /** What a koi eats. Packs may add to it. */
+    public static final TagKey<Item> KOI_FOOD = TagKey.create(Registries.ITEM, BleachMod.id("koi_food"));
     /**
      * The pieces that count as Quincy garb for its set bonus: the white garb's tunic, trousers and
      * shoes, and the Wandenreich coat, trousers and boots, which can be worn mixed.

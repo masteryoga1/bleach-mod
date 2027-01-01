@@ -5,15 +5,20 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.block.FallenLeavesBlock;
 import io.github.masteryoga1.bleach.block.GardenCropBlock;
 import io.github.masteryoga1.bleach.block.GardenSaplingBlock;
+import io.github.masteryoga1.bleach.block.LotusBlock;
 import io.github.masteryoga1.bleach.block.RicePlantBlock;
 import io.github.masteryoga1.bleach.block.WisteriaBlossomsBlock;
+import io.github.masteryoga1.bleach.entity.Koi;
 import io.github.masteryoga1.bleach.garden.Garden;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.garden.GardenRecord;
 import io.github.masteryoga1.bleach.garden.GardenTree;
+import io.github.masteryoga1.bleach.garden.KoiColour;
+import io.github.masteryoga1.bleach.item.KoiBucketItem;
 import io.github.masteryoga1.bleach.item.WateringCanItem;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModComponents;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import java.util.ArrayList;
@@ -25,11 +30,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BoneMealItem;
@@ -326,6 +335,124 @@ public final class GardenTests {
             }
         } finally {
             helper.setBlock(beam, Blocks.AIR);
+            clear(helper);
+        }
+        helper.succeed();
+    }
+
+    /** A pond: three blocks by three and two deep, with a rim. */
+    private static void dig(GameTestHelper helper) {
+        for (BlockPos at : BlockPos.betweenClosed(SPOT.offset(-2, -1, -2), SPOT.offset(2, 1, 2))) {
+            boolean edge = Math.max(Math.abs(at.getX() - SPOT.getX()), Math.abs(at.getZ() - SPOT.getZ())) == 2;
+            helper.setBlock(at, edge || at.getY() < SPOT.getY() ? Blocks.STONE : Blocks.WATER);
+        }
+    }
+
+    private static Koi koi(GameTestHelper helper, KoiColour colour, double x) {
+        Koi koi = helper.spawn(ModEntities.KOI.get(), new Vec3(x, 3.5, 4.5));
+        koi.setColour(colour);
+        return koi;
+    }
+
+    private static InteractionResult feed(ServerPlayer player, Koi koi, ItemStack food) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, food);
+        return koi.interact(player, InteractionHand.MAIN_HAND);
+    }
+
+    /** Two that are fed swim together and have a young one, which a meal helps to grow; all of it goes through a save and a bucket. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void fedKoiHaveAYoungOne(GameTestHelper helper) {
+        ServerPlayer player = gardener(helper);
+        dig(helper);
+        Koi red = koi(helper, KoiColour.KOHAKU, 3.5), black = koi(helper, KoiColour.SHOWA, 5.5);
+        ItemStack rice = new ItemStack(crop(GardenPlant.RICE), 5);
+        helper.assertTrue(feed(player, red, rice).consumesAction() && red.isLooking() && rice.getCount() == 4, "the first ate no rice");
+        feed(player, red, rice);
+        helper.assertTrue(rice.getCount() == 4, "a full one ate again");
+        feed(player, black, rice);
+        helper.assertTrue(black.isLooking() && Garden.had(player) == 2, "two fed count as " + Garden.had(player));
+        helper.succeedWhen(() -> {
+            List<Koi> all = helper.getEntities(ModEntities.KOI.get());
+            Koi young = all.stream().filter(Koi::isBaby).findFirst().orElse(null);
+            helper.assertTrue(all.size() == 3 && young != null, "there are " + all.size() + " koi");
+            helper.assertTrue(young.getBbWidth() < 0.5F * red.getBbWidth() && !red.isLooking() && !black.isLooking(), "the young one is as large, or they look on");
+            CompoundTag saved = new CompoundTag();
+            young.saveWithoutId(saved);
+            int left = saved.getInt("Young");
+            feed(player, young, rice);
+            young.saveWithoutId(saved);
+            helper.assertTrue(left > 0 && saved.getInt("Young") < left - 2000, "a meal left it at " + saved.getInt("Young") + " of " + left);
+            Koi again = ModEntities.KOI.get().create(helper.getLevel());
+            again.load(saved);
+            helper.assertTrue(again.isBaby() && again.colour() == young.colour() && again.requiresCustomPersistence() && !again.removeWhenFarAway(1.0E6), "it came back as " + again.colour());
+            young.setCustomName(Component.literal("Spot"));
+            ItemStack water = new ItemStack(Items.WATER_BUCKET);
+            feed(player, young, water);
+            ItemStack bucket = player.getMainHandItem();
+            helper.assertTrue(young.isRemoved() && bucket.is(ModItems.KOI_BUCKET.get()), "in the hand is " + bucket);
+            ((KoiBucketItem) bucket.getItem()).checkExtraContent(player, helper.getLevel(), bucket, helper.absolutePos(SPOT));
+            Koi out = helper.getEntities(ModEntities.KOI.get()).stream().filter(Koi::isBaby).findFirst().orElse(null);
+            helper.assertTrue(out != null && out.colour() == young.colour() && out.hasCustomName(), "out of the bucket came " + out);
+            helper.getEntities(ModEntities.KOI.get()).forEach(Koi::discard);
+            clear(helper);
+        });
+    }
+
+    /** What is thrown in is eaten, one by one, and whoever threw it gets the credit; a full pond has no more young ones. */
+    @GameTest(template = "field", timeoutTicks = 400)
+    public static void koiEatWhatIsThrownIn(GameTestHelper helper) {
+        ServerPlayer player = gardener(helper);
+        dig(helper);
+        List<Koi> many = new ArrayList<>();
+        for (int i = 0; i < Koi.CROWD; i++) {
+            many.add(koi(helper, KoiColour.OGON, 3.5 + i % 3));
+        }
+        ItemEntity bread = helper.spawnItem(Items.BREAD, 4.5F, 4.5F, 4.5F);
+        bread.getItem().setCount(3);
+        bread.setThrower(player);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!bread.isAlive() && player.getData(SoulAttachments.GARDEN).has(KoiColour.OGON.noted()), "the bread lies there");
+            helper.assertTrue(many.stream().noneMatch(Koi::isLooking), "a full pond wants more");
+            many.forEach(Koi::discard);
+            clear(helper);
+        });
+    }
+
+    /** Every colour can come of others, or out of a bucket just made. */
+    @GameTest(template = "empty")
+    public static void koiComeInEveryColour(GameTestHelper helper) {
+        Set<KoiColour> any = new HashSet<>(), young = new HashSet<>();
+        for (int i = 0; i < 600; i++) {
+            any.add(KoiColour.any(helper.getLevel().random));
+            young.add(KoiColour.young(KoiColour.PLATINUM, KoiColour.GOLDFISH, helper.getLevel().random));
+        }
+        helper.assertTrue(any.size() == KoiColour.values().length && young.contains(KoiColour.OGON) && young.contains(KoiColour.PLATINUM) && young.contains(KoiColour.GOLDFISH), any + ", " + young);
+        for (KoiColour colour : KoiColour.values()) {
+            helper.assertTrue(Language.getInstance().has("koi.bleach." + colour.key()) && Garden.all().contains(colour.noted()) && KoiColour.of(colour.key()) == colour, colour + " has no name");
+        }
+        helper.succeed();
+    }
+
+    /** A lotus lies on water alone, is open by day and closes by night. */
+    @GameTest(template = "field", batch = "lotus_night")
+    public static void theLotusSleepsByNight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long time = level.getDayTime();
+        try {
+            dig(helper);
+            BlockPos top = SPOT.above(2);
+            BlockState lotus = ModBlocks.PINK_LOTUS.get().defaultBlockState();
+            helper.assertTrue(lotus.canSurvive(level, helper.absolutePos(top)) && !lotus.canSurvive(level, helper.absolutePos(top.east(2))), "it lies on stone, or on no water");
+            helper.setBlock(top, lotus);
+            level.setDayTime(18_000L);
+            helper.getBlockState(top).randomTick(level, helper.absolutePos(top), level.random);
+            helper.assertFalse(helper.getBlockState(top).getValue(LotusBlock.OPEN), "it is open at midnight");
+            level.setDayTime(30_000L);
+            helper.getBlockState(top).randomTick(level, helper.absolutePos(top), level.random);
+            helper.assertTrue(helper.getBlockState(top).getValue(LotusBlock.OPEN), "it is closed at noon");
+            helper.setBlock(top, Blocks.AIR);
+        } finally {
+            level.setDayTime(time);
             clear(helper);
         }
         helper.succeed();

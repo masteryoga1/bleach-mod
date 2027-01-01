@@ -13,5 +13,7 @@
   "bleach:fallen_maple_leaves": {"chance": 0.1},
   "bleach:fallen_ginkgo_leaves": {"chance": 0.1},
   "bleach:fallen_wisteria_petals": {"chance": 0.1},
-  "bleach:wisteria_blossoms": {"chance": 0.3}
+  "bleach:wisteria_blossoms": {"chance": 0.3},
+  "bleach:pink_lotus": {"chance": 0.65},
+  "bleach:white_lotus": {"chance": 0.65}
 }}

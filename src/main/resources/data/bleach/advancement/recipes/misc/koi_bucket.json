@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {"has_the_recipe": {"conditions": {"recipe": "bleach:koi_bucket"}, "trigger": "minecraft:recipe_unlocked"},
+    "has_fish": {"conditions": {"items": [{"items": "#minecraft:fishes"}]}, "trigger": "minecraft:inventory_changed"}},
+  "requirements": [["has_the_recipe", "has_fish"]],
+  "rewards": {"recipes": ["bleach:koi_bucket"]}
+}

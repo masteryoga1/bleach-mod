@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.item.GintoItem;
 import io.github.masteryoga1.bleach.item.HellButterflyItem;
 import io.github.masteryoga1.bleach.item.HollowBaitItem;
 import io.github.masteryoga1.bleach.item.HotPotItem;
+import io.github.masteryoga1.bleach.item.KoiBucketItem;
 import io.github.masteryoga1.bleach.item.OkenItem;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.item.QuincyGarbItem;
@@ -58,6 +59,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
@@ -209,6 +211,10 @@ public final class ModItems {
     }
 
     public static final DeferredItem<BlockItem> WISTERIA_BLOSSOMS = ITEMS.registerSimpleBlockItem(ModBlocks.WISTERIA_BLOSSOMS);
+    /** What a garden's pond has in it. */
+    public static final DeferredItem<KoiBucketItem> KOI_BUCKET = ITEMS.register("koi_bucket", KoiBucketItem::new);
+    public static final DeferredItem<PlaceOnWaterBlockItem> PINK_LOTUS = ITEMS.register("pink_lotus", () -> new PlaceOnWaterBlockItem(ModBlocks.PINK_LOTUS.get(), new Item.Properties())),
+            WHITE_LOTUS = ITEMS.register("white_lotus", () -> new PlaceOnWaterBlockItem(ModBlocks.WHITE_LOTUS.get(), new Item.Properties()));
 
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",
@@ -497,6 +503,9 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> YHWACH_SPAWN_EGG = ITEMS.register(
             "yhwach_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.YHWACH, 0x1A1216, 0x8C1020, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> KOI_SPAWN_EGG = ITEMS.register(
+            "koi_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.KOI, 0xF6F2EA, 0xE0482C, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> TOGABITO_SPAWN_EGG = ITEMS.register(
             "togabito_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TOGABITO, 0x4A4246, 0x8C1E14, new Item.Properties()));
