@@ -1,0 +1,35 @@
+{
+  "parent": "bleach:festival_game",
+  "display": {
+    "icon": {
+      "id": "bleach:fox_festival_mask"
+    },
+    "title": {
+      "translate": "advancements.bleach.festival_champion.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.festival_champion.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "festival_best_goldfish": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "festival_best_goldfish"
+      }
+    },
+    "festival_best_bop": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "festival_best_bop"
+      }
+    },
+    "festival_best_corks": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "festival_best_corks"
+      }
+    }
+  }
+}

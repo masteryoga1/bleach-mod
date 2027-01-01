@@ -38,7 +38,13 @@ public final class FestivalPlan {
             new Spot("gate", FestivalThing.GATE, new Vec3(37.5, 0.0, 101.0), EAST, null),
             new Spot("river", FestivalThing.RIVER, new Vec3(12.5, KarakuraPlan.WATER + 0.9, 111.0), SOUTH, null),
             along(81), along(89), along(97), along(105), along(113), along(121), along(129),
-            across(96), across(103), across(110), across(123), across(130));
+            across(96), across(103), across(110), across(117), across(124), across(131),
+            new Spot("goldfish", FestivalThing.GOLDFISH, new Vec3(STALLS, GRASS, 114.6), WEST, TownLook.HAPPI_WOMAN),
+            new Spot("bop", FestivalThing.BOP, new Vec3(STALLS, GRASS, 121.4), WEST, TownLook.HAPPI_MAN),
+            new Spot("corks", FestivalThing.CORKS, new Vec3(STALLS, GRASS, 128.2), WEST, TownLook.HAPPI_GRANDFATHER),
+            new Spot("prizes", FestivalThing.PRIZES, new Vec3(STALLS, GRASS, 139.4), WEST, TownLook.HAPPI_WOMAN));
+    /** The drum and the stalls among them, which those who come go and look at. */
+    private static final List<Spot> STANDS = SPOTS.stream().filter(spot -> spot.thing().solid()).toList();
 
     /** Where its lanterns light the ground: blocks of light in the air. */
     public static final List<BlockPos> LIGHTS = lights();
@@ -76,10 +82,13 @@ public final class FestivalPlan {
     /** Somewhere on the grass to go and look, before a stall as often as not. */
     public static BlockPos somewhere(RandomSource random) {
         if (random.nextBoolean()) {
-            Vec3 stall = SPOTS.get(random.nextInt(3)).at();
-            return BlockPos.containing(stall.x - 4.0 - random.nextInt(2), GRASS, stall.z - 2.0 + random.nextInt(5));
+            Vec3 stall = STANDS.get(random.nextInt(STANDS.size())).at();
+            return besideTree(BlockPos.containing(stall.x - 4.0 - random.nextInt(2), GRASS, stall.z - 2.0 + random.nextInt(5)));
         }
-        BlockPos to = new BlockPos(18 + random.nextInt(6), GRASS, FROM + 2 + random.nextInt(TO - FROM - 4));
+        return besideTree(new BlockPos(18 + random.nextInt(6), GRASS, FROM + 2 + random.nextInt(TO - FROM - 4)));
+    }
+
+    private static BlockPos besideTree(BlockPos to) {
         return to.equals(TREE) ? to.west() : to;
     }
 
@@ -93,10 +102,10 @@ public final class FestivalPlan {
     public static Post post(Person person) {
         return switch (person) {
             case YUZU -> post(22.5, 94.5, EAST);
-            case KARIN -> post(21.5, 96.0, -60.0F);
-            case KEIGO -> post(22.5, 91.0, EAST);
-            case MIZUIRO -> post(20.5, 90.0, -70.0F);
-            case TATSUKI -> post(20.5, 109.0, WEST);
+            case KARIN -> post(22.5, 113.0, EAST);
+            case KEIGO -> post(22.5, 120.0, EAST);
+            case MIZUIRO -> post(22.5, 91.0, EAST);
+            case TATSUKI -> post(22.5, 127.0, EAST);
             case OCHI -> post(19.5, 120.5, WEST);
             case IKUMI -> post(22.5, 105.5, EAST);
             case KANONJI -> post(19.5, 85.0, EAST);

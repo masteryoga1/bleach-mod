@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:festival",
+  "display": {
+    "icon": {
+      "id": "bleach:festival_ticket"
+    },
+    "title": {
+      "translate": "advancements.bleach.festival_game.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.festival_game.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "festival_game": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "festival_game"
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
+import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
@@ -11,6 +12,7 @@ import io.github.masteryoga1.bleach.item.ChainOfHellItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.item.DishItem;
 import io.github.masteryoga1.bleach.item.EmptyGintoItem;
+import io.github.masteryoga1.bleach.item.FestivalMaskItem;
 import io.github.masteryoga1.bleach.item.FestivalPosterItem;
 import io.github.masteryoga1.bleach.item.FireworkShellItem;
 import io.github.masteryoga1.bleach.item.GigaiItem;
@@ -167,6 +169,16 @@ public final class ModItems {
 
     private static DeferredItem<Item> snack(String name, int nutrition, float saturation) {
         return ITEMS.registerSimpleItem(name, new Item.Properties().food(new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).alwaysEdible().build()));
+    }
+
+    /** What its games bring, and what its prize stall gives for that: masks. */
+    public static final DeferredItem<Item> FESTIVAL_TICKET = ITEMS.registerSimpleItem("festival_ticket");
+    public static final Map<FestivalMask, DeferredItem<FestivalMaskItem>> FESTIVAL_MASKS = new EnumMap<>(FestivalMask.class);
+
+    static {
+        for (FestivalMask mask : FestivalMask.values()) {
+            FESTIVAL_MASKS.put(mask, ITEMS.register(mask.item(), FestivalMaskItem::new));
+        }
     }
 
     /** The division banner's item: the First's, unless its block state names another division. */

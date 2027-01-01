@@ -4,13 +4,16 @@ import io.github.masteryoga1.bleach.entity.FestivalCounter;
 import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
@@ -22,12 +25,35 @@ public final class FestivalStalls {
     private static final double REACH = 8.0;
     /** Who has had the snack there is for nothing at the festival that is on. Not saved. */
     private static final Set<UUID> TREATED = new HashSet<>();
+    /** Who has been told how a game goes: once a night is enough. Not saved. */
+    private static final Map<FestivalGame, Set<UUID>> TOLD = new EnumMap<>(FestivalGame.class);
+    /** The most points anybody has made at each game tonight. Not saved. */
+    private static final Map<FestivalGame, Integer> BEST = new EnumMap<>(FestivalGame.class);
 
     private FestivalStalls() {
     }
 
     static void forget() {
         TREATED.clear();
+        TOLD.clear();
+        BEST.clear();
+    }
+
+    /** Whether this one has not played this game tonight; it has now. */
+    static boolean isNew(ServerPlayer player, FestivalGame game) {
+        return TOLD.computeIfAbsent(game, any -> new HashSet<>()).add(player.getUUID());
+    }
+
+    /** Tells everybody by the river of the best round of the night, if this was it. */
+    static void best(ServerPlayer player, FestivalGame game, int points, ServerLevel level) {
+        if (points > BEST.getOrDefault(game, 0)) {
+            BEST.put(game, points);
+            for (ServerPlayer other : level.players()) {
+                if (other.distanceToSqr(player) < 64.0 * 64.0) {
+                    other.sendSystemMessage(Component.translatable("message.bleach.festival.game.best", player.getDisplayName(), points, Component.translatable("container.bleach.festival." + game.key())).withStyle(ChatFormatting.AQUA));
+                }
+            }
+        }
     }
 
     /** Whether this one is still at this thing of a festival that is on. */
@@ -47,8 +73,12 @@ public final class FestivalStalls {
                 treat(visitor);
                 FestivalCounter.open(visitor, prop);
             }
-            case FIREWORKS -> FestivalCounter.open(visitor, prop);
+            case FIREWORKS, PRIZES -> FestivalCounter.open(visitor, prop);
             default -> {
+                FestivalGame game = FestivalGame.at(prop.thing());
+                if (game != null) {
+                    prop.play(visitor, game);
+                }
             }
         }
     }

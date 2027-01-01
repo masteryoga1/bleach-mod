@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.festival.Firework;
+import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.festival.FestivalStalls;
 import io.github.masteryoga1.bleach.festival.FestivalThing;
 import io.github.masteryoga1.bleach.food.Dish;
@@ -60,6 +61,12 @@ public final class FestivalCounter extends Marker implements Merchant {
             sell(offers, Items.EMERALD, 1, ModItems.FIREWORK_TUBE.toStack());
             for (Firework kind : Firework.values()) {
                 sell(offers, Items.EMERALD, 1, FireworkShellItem.of(kind, 3));
+            }
+        } else if (stall == FestivalThing.PRIZES) {
+            sell(offers, ModItems.FESTIVAL_TICKET, 2, ModItems.SPARKLER.toStack(6));
+            sell(offers, ModItems.FESTIVAL_TICKET, 3, FireworkShellItem.of(Firework.CAT, 3));
+            for (FestivalMask mask : FestivalMask.values()) {
+                sell(offers, ModItems.FESTIVAL_TICKET, 10, ModItems.FESTIVAL_MASKS.get(mask).toStack());
             }
         }
         return offers;
