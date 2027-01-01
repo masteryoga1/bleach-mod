@@ -30,11 +30,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -54,6 +56,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Rides {
     /** How often a player's is looked at. */
     public static final int LOOK_TICKS = 10;
+    /** For how long one that came back into the game is still put in its saddle, should there have been no room at first. */
+    private static final int WAITS = 100;
     /** How near one must be to be climbed on at a whistle, and from how far it comes running; from farther off it turns up near its friend. */
     private static final double CLIMBS_FROM = 5.0, HEARS = 48.0;
     /** How near where it was left its friend must be for it to stand there again, and how far off it is let go of. */
@@ -410,11 +414,14 @@ public final class Rides {
             if (player.isPassenger()) {
                 return;
             }
-            Vec3 under = player.position().subtract(0.0, kind.seatHigh(), 0.0);
+            Vec3 under = player.position().add(0.0, player.getAttachments().get(EntityAttachment.VEHICLE, 0, 0.0F).y - kind.seatHigh() + 0.01, 0.0);
             Vec3 place = level.noCollision(type(kind).getSpawnAABB(under.x, under.y, under.z)) ? under : SpawnSpots.floorNear(level, player, type(kind), 0.0, 3.0, 16, 3);
             RideBeast body = place == null ? null : setDown(player, kind, place, player.getYRot());
             if (body != null) {
                 player.startRiding(body, true);
+            } else if (player.tickCount < WAITS) {
+                // The land about one that has just come is not all there yet.
+                set(player, record);
             }
             return;
         }
@@ -487,6 +494,14 @@ public final class Rides {
     static void onIncomingHurt(LivingIncomingDamageEvent event) {
         if (event.getSource().is(DamageTypes.IN_WALL) && event.getEntity().getVehicle() instanceof RideBeast) {
             event.setCanceled(true);
+        }
+    }
+
+    /** Whoever left the game in the saddle sits there again at once: one left in the air would fall before it is next looked at. After all that puts somebody elsewhere as it comes. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.hasData(SoulAttachments.RIDES) && record(player).riding()) {
+            look(player);
         }
     }
 

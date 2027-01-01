@@ -553,4 +553,26 @@ public final class RideTests {
         helper.assertTrue(Milestones.has(player, Milestones.RIDE_BEST), "the last heart is no advancement");
         helper.succeed();
     }
+
+    /** Whoever left the game in the saddle sits in it as it comes back at once, on each kind as high as it sat: not in the ground, nor dropped from it. */
+    @GameTest(template = "field")
+    public static void eachIsUnderItsRiderAgain(GameTestHelper helper) {
+        for (RideKind kind : RideKind.values()) {
+            ServerPlayer player = FriendsTests.soul(helper, 7.5, 7.5);
+            RideBeast body = beside(helper, player, kind);
+            player.startRiding(body);
+            Vec3 sat = player.position();
+            double feet = body.getY();
+            Rides.look(player);
+            RideRecord riding = Rides.record(player);
+            Rides.putAway(player);
+            player.moveTo(sat);
+            player.setData(SoulAttachments.RIDES, riding);
+            Rides.look(player);
+            helper.assertTrue(Rides.rides(player) && Math.abs(Rides.bodyOf(player).getY() - feet) < 0.05 && player.position().distanceTo(sat) < 3.5,
+                    "a " + kind + " stood at " + feet + " and is at " + (Rides.bodyOf(player) == null ? "home" : Rides.bodyOf(player).getY()));
+            Rides.putAway(player);
+        }
+        helper.succeed();
+    }
 }
