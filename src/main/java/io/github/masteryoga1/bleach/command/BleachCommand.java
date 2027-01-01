@@ -228,6 +228,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach karakura calm   (and leave it)
  * /bleach karakura story &lt;players&gt; girl|boy|parakeet|show|menos|leave   (one of the town's little stories, or out of it)
  * /bleach karakura forget &lt;players&gt;   (all they had and did there: favours, parcels)
+ * /bleach festival start|finale|stop   (begins the festival by the town's river now, or its great fireworks; or sends all home)
  * /bleach mission &lt;players&gt; give &lt;mission&gt;|done|new   (sends each on a mission, ends the one it is on as done, or
  *                                    makes a new board for today)
  * /bleach pet &lt;players&gt; give|forget &lt;kind&gt;   (a little spirit for a friend, or no more)
@@ -364,6 +365,7 @@ public final class BleachCommand {
         MissionsCommand.register(event.getDispatcher());
         PetsCommand.register(event.getDispatcher());
         ArenaCommand.register(event.getDispatcher());
+        FestivalCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("info")
@@ -482,6 +484,7 @@ public final class BleachCommand {
                 .then(xcution())
                 .then(Commands.literal("mission").then(missions()))
                 .then(Commands.literal("pet").then(pets()))
+                .then(FestivalCommand.operators())
                 .then(Commands.literal("karakura")
                         .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
                         .then(Commands.literal("build").executes(context -> buildKarakura(context.getSource())))

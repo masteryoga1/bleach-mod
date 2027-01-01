@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.item.ChainOfHellItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.item.DishItem;
 import io.github.masteryoga1.bleach.item.EmptyGintoItem;
+import io.github.masteryoga1.bleach.item.FestivalPosterItem;
 import io.github.masteryoga1.bleach.item.FireworkShellItem;
 import io.github.masteryoga1.bleach.item.GigaiItem;
 import io.github.masteryoga1.bleach.item.GintoItem;
@@ -45,6 +46,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
@@ -158,6 +160,14 @@ public final class ModItems {
     public static final DeferredItem<FireworkShellItem> FIREWORK_SHELL = ITEMS.register("firework_shell", FireworkShellItem::new);
     public static final DeferredItem<BlockItem> FIREWORK_TUBE = ITEMS.registerSimpleBlockItem(ModBlocks.FIREWORK_TUBE);
     public static final DeferredItem<SparklerItem> SPARKLER = ITEMS.register("sparkler", SparklerItem::new);
+
+    public static final DeferredItem<FestivalPosterItem> FESTIVAL_POSTER = ITEMS.register("festival_poster", FestivalPosterItem::new);
+    /** What is eaten there. */
+    public static final DeferredItem<Item> CANDY_APPLE = snack("candy_apple", 4, 0.4F), COTTON_CANDY = snack("cotton_candy", 2, 0.2F), TAKOYAKI = snack("takoyaki", 6, 0.6F);
+
+    private static DeferredItem<Item> snack(String name, int nutrition, float saturation) {
+        return ITEMS.registerSimpleItem(name, new Item.Properties().food(new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).alwaysEdible().build()));
+    }
 
     /** The division banner's item: the First's, unless its block state names another division. */
     public static final DeferredItem<BlockItem> DIVISION_BANNER = ITEMS.register("division_banner",

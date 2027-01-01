@@ -34,6 +34,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue TOWN_TROUBLE_MINUTES;
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_REST;
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_PAY;
+    public static final ModConfigSpec.IntValue FESTIVAL_DAYS;
     public static final ModConfigSpec.BooleanValue MISSIONS, MISSION_GIFTS;
     public static final ModConfigSpec.IntValue MISSIONS_A_DAY, MISSION_XP, MISSION_PAY, MISSION_TEAR_SECONDS, MISSION_NEXT_SECONDS;
     public static final ModConfigSpec.DoubleValue MISSION_GROWTH_SHARE, MISSION_GROWTH_LEAST;
@@ -6154,6 +6155,13 @@ public final class BleachConfig {
         TOWN_TROUBLE_PAY = builder
                 .comment("Emeralds each soul that beat them gets for each of the people still alive.")
                 .defineInRange("trouble_pay", 1, 0, 64);
+        builder.pop();
+
+        builder.push("festival");
+        FESTIVAL_DAYS = builder
+                .comment("Every so many days there is a festival by Karakura Town's river in the evening, with stalls and fireworks."
+                        + " 0 for none by itself; a festival poster still calls for one.")
+                .defineInRange("every_days", 4, 0, 1000);
         builder.pop();
 
         builder.push("missions");

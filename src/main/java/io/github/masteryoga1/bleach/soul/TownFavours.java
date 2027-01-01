@@ -122,7 +122,7 @@ public final class TownFavours {
 
     /** Where that parcel goes: to whom, and where they are now, or that they come back in the morning. */
     private static MutableComponent whither(ServerPlayer visitor, Person to) {
-        KarakuraFolk.Post post = KarakuraFolk.post(to, visitor.level().getDayTime());
+        KarakuraFolk.Post post = KarakuraFolk.post(to, visitor.serverLevel());
         return Component.translatable("screen.bleach.dialogue.karakura.parcel", to.title(),
                 Component.translatable("place.bleach.karakura." + (post == null ? "away" : post.place())));
     }
@@ -243,7 +243,7 @@ public final class TownFavours {
     private static boolean errand(ServerPlayer visitor) {
         boolean aware = SoulLogic.seesSpirits(visitor);
         List<Person> about = Arrays.stream(Person.values()).filter(person -> person != Person.IKUMI && (aware || !person.spirit())
-                && KarakuraFolk.post(person, visitor.level().getDayTime()) != null).toList();
+                && KarakuraFolk.post(person, visitor.serverLevel()) != null).toList();
         if (about.isEmpty()) {
             return false;
         }

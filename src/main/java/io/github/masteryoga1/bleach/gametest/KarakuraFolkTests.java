@@ -106,13 +106,14 @@ public final class KarakuraFolkTests {
                 Post post = KarakuraFolk.post(person, hour);
                 keys.add("place.bleach.karakura." + (post == null ? "away" : post.place()));
             }
+            keys.add("place.bleach.karakura.festival");
         }
         for (String line : List.of("isshin.did", "isshin.well", "yuzu.did", "tatsuki.did", "ryuken.did", "ochi.did", "karin.hollow", "karin.plus",
                 "karin.quiet", "ikumi.parcel", "trained", "brought", "unseen", "zennosuke.did",
-                "trouble.begins", "trouble.won", "trouble.lost", "trouble.thanks", "trouble.outside", "trouble.peaceful", "trouble.already", "trouble.empty")) {
+                "trouble.begins", "trouble.won", "trouble.lost", "trouble.thanks", "trouble.outside", "trouble.peaceful", "trouble.already", "trouble.empty", "trouble.festival")) {
             keys.add("message.bleach.karakura." + line);
         }
-        for (String kind : List.of("grown", "child", "pupil", "late", "thanks")) {
+        for (String kind : List.of("grown", "child", "pupil", "late", "thanks", "festival")) {
             IntStream.rangeClosed(1, Citizen.LINES).forEach(line -> keys.add("message.bleach.karakura.passer." + kind + "." + line));
         }
         IntStream.rangeClosed(1, TownFavours.GOSSIP).forEach(line -> keys.add("screen.bleach.dialogue.karakura.gossip." + line));

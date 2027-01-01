@@ -40,6 +40,7 @@ import io.github.masteryoga1.bleach.entity.DragonSpirit;
 import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.Edrad;
 import io.github.masteryoga1.bleach.entity.EspadaServant;
+import io.github.masteryoga1.bleach.entity.FestivalProp;
 import io.github.masteryoga1.bleach.entity.Findorr;
 import io.github.masteryoga1.bleach.entity.FishboneD;
 import io.github.masteryoga1.bleach.entity.Fraccion;
@@ -108,6 +109,7 @@ import io.github.masteryoga1.bleach.entity.QuincyHunter;
 import io.github.masteryoga1.bleach.entity.QuincyNpc;
 import io.github.masteryoga1.bleach.entity.RisenDead;
 import io.github.masteryoga1.bleach.entity.Roka;
+import io.github.masteryoga1.bleach.entity.StallKeeper;
 import io.github.masteryoga1.bleach.entity.Tessai;
 import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.GreatKido;
@@ -1728,6 +1730,21 @@ public final class ModEntities {
             ENTITY_TYPES.register("karakura_citizen", () -> townsfolk(EntityType.Builder.<Citizen>of(Citizen::new, MobCategory.MISC),
                     "karakura_citizen"));
 
+    /** Who keeps a stall of the festival by the town's river. */
+    public static final DeferredHolder<EntityType<?>, EntityType<StallKeeper>> STALL_KEEPER =
+            ENTITY_TYPES.register("stall_keeper", () -> townsfolk(EntityType.Builder.<StallKeeper>of(StallKeeper::new, MobCategory.MISC), "stall_keeper"));
+    /** A stall of the festival, its drum, its gate or its lanterns. */
+    public static final DeferredHolder<EntityType<?>, EntityType<FestivalProp>> FESTIVAL_PROP =
+            ENTITY_TYPES.register("festival_prop", () -> EntityType.Builder
+                    .<FestivalProp>of(FestivalProp::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(20)
+                    .build(BleachMod.id("festival_prop").toString()));
+
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());
     }
@@ -1823,6 +1840,7 @@ public final class ModEntities {
         event.put(KARAKURA_FOLK.get(), Mob.createMobAttributes().build());
         event.put(KARAKURA_SPIRIT.get(), Mob.createMobAttributes().build());
         event.put(KARAKURA_CITIZEN.get(), Citizen.createAttributes().build());
+        event.put(STALL_KEEPER.get(), Mob.createMobAttributes().build());
         event.put(NELLIEL.get(), NelFriend.createAttributes(NelFriend.Who.NELLIEL).build());
         event.put(BAWABAWA.get(), Bawabawa.createAttributes().build());
         event.put(BAZZ_B.get(), Sternritter.createAttributes().build());

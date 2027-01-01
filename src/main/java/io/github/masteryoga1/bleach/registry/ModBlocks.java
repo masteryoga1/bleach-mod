@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.block.CounterBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
+import io.github.masteryoga1.bleach.block.FestivalLightBlock;
 import io.github.masteryoga1.bleach.block.FireworkTubeBlock;
 import io.github.masteryoga1.bleach.block.FridgeBlock;
 import io.github.masteryoga1.bleach.block.HotPotBlock;
@@ -185,6 +186,9 @@ public final class ModBlocks {
     /** Paper tubes out of which a festival's rockets go up. */
     public static final DeferredBlock<FireworkTubeBlock> FIREWORK_TUBE = BLOCKS.register("firework_tube", () -> new FireworkTubeBlock(display(MapColor.COLOR_RED).strength(0.5F)
             .lightLevel(state -> state.getValue(FireworkTubeBlock.ROCKET) > 0 ? 8 : 0).pushReaction(PushReaction.DESTROY)));
+    /** The light of a festival's lanterns, in the air; only Festival lays it, and it goes out by itself. */
+    public static final DeferredBlock<FestivalLightBlock> FESTIVAL_LIGHT = BLOCKS.register("festival_light",
+            () -> new FestivalLightBlock(BlockBehaviour.Properties.of().replaceable().noCollission().noLootTable().air().lightLevel(state -> 14)));
     /** A division's banner: cloth hung on the side of a block, as a wall banner is, with cloth's colour and sound. */
     public static final DeferredBlock<DivisionBannerBlock> DIVISION_BANNER = BLOCKS.register("division_banner",
             () -> new DivisionBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).forceSolidOn()

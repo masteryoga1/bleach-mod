@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.entity.ArrancarNpc;
 import io.github.masteryoga1.bleach.entity.GargantaRift;
 import io.github.masteryoga1.bleach.entity.Grimmjow;
 import io.github.masteryoga1.bleach.entity.Raider;
+import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaKeeper;
@@ -114,7 +115,7 @@ public final class GrimmjowRaid {
         }
         for (ServerPlayer soul : server.getPlayerList().getPlayers()) {
             long now = soul.level().getGameTime();
-            if (now >= RESTS.getOrDefault(soul.getUUID(), 0L) && draws(soul)
+            if (now >= RESTS.getOrDefault(soul.getUUID(), 0L) && draws(soul) && !Festival.near(soul)
                     && soul.getRandom().nextDouble() < chance(BleachConfig.get(BleachConfig.RAID_NIGHTS))
                     && Invasion.at(soul.serverLevel(), soul.position(), Invasion.REACH * 2.0) == null
                     && begin(soul, FIRST_TICKS) != null) {
