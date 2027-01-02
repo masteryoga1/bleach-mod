@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:picture",
+  "display": {
+    "icon": {
+      "id": "minecraft:painting"
+    },
+    "title": {
+      "translate": "advancements.bleach.picture_wall.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.picture_wall.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "picture_wall": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "picture_wall"
+      }
+    }
+  }
+}

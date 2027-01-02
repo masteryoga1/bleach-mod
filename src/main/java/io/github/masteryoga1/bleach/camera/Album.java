@@ -17,6 +17,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -162,11 +163,36 @@ public final class Album {
         answer(player, new Answer(null, null, true));
     }
 
+    private static Component forget(ServerPlayer player, UUID id) {
+        if (!store(player).forget(player.getUUID(), id)) {
+            return words("gone");
+        }
+        if (store(player).photo(id) == null) {
+            tellGone(player.server, id);
+        }
+        return words("thrown_away");
+    }
+
+    /** Takes this picture out of every album, and off every wall too. Returns whether there was such a picture. */
+    public static boolean remove(MinecraftServer server, UUID id) {
+        if (!PictureStore.get(server).remove(id)) {
+            return false;
+        }
+        tellGone(server, id);
+        return true;
+    }
+
+    /** Where this picture still hangs or lies, there is nothing on it from now on. */
+    private static void tellGone(MinecraftServer server, UUID id) {
+        server.getPlayerList().getPlayers().forEach(player -> BleachNetwork.sendPicture(player, id, new byte[0]));
+    }
+
     /** Does what a player's album asks for, and sends it back as it is then. */
     public static void act(ServerPlayer player, AlbumPage.Act act, UUID id) {
         Component said = switch (act) {
             case LOOK -> null;
-            case FORGET -> store(player).forget(player.getUUID(), id) ? words("thrown_away") : words("gone");
+            case FORGET -> forget(player, id);
+            case PRINT -> Prints.print(player, id);
         };
         answer(player, new Answer(null, said, false));
     }

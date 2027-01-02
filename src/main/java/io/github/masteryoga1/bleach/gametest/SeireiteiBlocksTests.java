@@ -324,7 +324,8 @@ public final class SeireiteiBlocksTests {
             helper.assertTrue(turned.getValue(DivisionBannerBlock.DIVISION) == Division.FIRST
                             && ItemStack.matches(picked, ModItems.DIVISION_BANNER.toStack()),
                     "the used Zero's banner is " + turned + ", and picked it gives " + picked);
-            // The tab's own list, run into the test's: every item once, but the banner once for each division and the firework once for each kind, in order.
+            // The tab's own list, run into the test's: every item once, but the banner once for each division and the firework once for each kind, in order,
+            // and no picture, which is an empty sheet until it is printed from an album.
             List<ItemStack> listed = new ArrayList<>();
             CreativeModeTab.ItemDisplayParameters parameters =
                     new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess());
@@ -333,7 +334,8 @@ public final class SeireiteiBlocksTests {
                     .map(DivisionBannerBlock::divisionOf).toList();
             List<Firework> fireworks = listed.stream().filter(stack -> stack.is(ModItems.FIREWORK_SHELL.get()))
                     .map(FireworkShellItem::kind).toList();
-            helper.assertTrue(listed.size() == ModItems.ITEMS.getEntries().size() + 15 + Firework.values().length - 1
+            helper.assertTrue(listed.size() == ModItems.ITEMS.getEntries().size() + 15 + Firework.values().length - 1 - 1
+                            && listed.stream().noneMatch(stack -> stack.is(ModItems.PICTURE.get()))
                             && banners.equals(List.of(Division.values())) && fireworks.equals(List.of(Firework.values())),
                     "the tab lists " + listed.size() + " stacks, with the banners of " + banners + " and the fireworks " + fireworks);
             // The building tab: the same list, with what cannot be set down left out.

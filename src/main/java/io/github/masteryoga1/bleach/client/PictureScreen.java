@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.camera.PictureCode;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -37,6 +38,10 @@ public final class PictureScreen extends Screen {
     private Button keep;
     @Nullable
     private Component refused;
+
+    /** What was sent to be kept, or null. */
+    @Nullable
+    private byte[] sent;
 
     public PictureScreen(Picture taken) {
         super(Component.translatable("screen.bleach.picture"));
@@ -84,7 +89,15 @@ public final class PictureScreen extends Screen {
         if (keep != null && keep.active) {
             keep.active = false;
             refused = null;
-            BleachNetwork.requestPictureKept(PictureCode.write(shown), Photo.clean(name.getValue()));
+            sent = PictureCode.write(shown);
+            BleachNetwork.requestPictureKept(sent, Photo.clean(name.getValue()));
+        }
+    }
+
+    /** It is in the album, by this name: what it shows is here already, and need not be asked for. */
+    void kept(UUID id) {
+        if (sent != null) {
+            PictureBook.have(id, sent);
         }
     }
 

@@ -5,7 +5,6 @@ import io.github.masteryoga1.bleach.camera.Photo;
 import io.github.masteryoga1.bleach.camera.Picture;
 import io.github.masteryoga1.bleach.camera.PictureCode;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -26,12 +25,14 @@ import net.minecraft.resources.ResourceLocation;
  * few at a time and what was drawn last first, and until it has come there is a blank to draw.
  */
 final class PictureBook {
-    /** How many are kept ready, how many may be on their way, and how long one is waited for before it is asked for again, in milliseconds. */
-    private static final int KEPT = 128, AT_ONCE = 4;
-    private static final long PATIENCE = 15_000L;
+    /** How many are kept ready, and how many while all of them are being looked at; how many may be on their way. */
+    private static final int KEPT = 128, MOST = 320, AT_ONCE = 4;
+    /** How long one is waited for before it is asked for again, and how long after it was drawn last it may be let go, in milliseconds. */
+    private static final long PATIENCE = 15_000L, UNSEEN = 2_000L;
     private static final int BLANK = 0xFF3A3A44, BLANK_EDGE = 0xFF5A5A66, LOST = 0xFF6A6660, LOST_CROSS = 0xFF8A867E;
 
-    private static final Map<UUID, ResourceLocation> READY = new LinkedHashMap<>(16, 0.75F, true);
+    /** What is ready, and when it was drawn last; those drawn longest ago come first. */
+    private static final Map<UUID, Ready> READY = new LinkedHashMap<>(16, 0.75F, true);
     /** Those that are on their way, with when they were asked for. */
     private static final Map<UUID, Long> ASKED = new LinkedHashMap<>();
     /** Those drawn since the last tick that are not there. */
@@ -41,17 +42,30 @@ final class PictureBook {
     /** Goes up as a world is left, so that what was still on its way then is not taken for one of the next. */
     private static int world;
 
+    private static final class Ready {
+        private final ResourceLocation at;
+        private long seen = Util.getMillis();
+
+        private Ready(ResourceLocation at) {
+            this.at = at;
+        }
+    }
+
     private PictureBook() {
     }
 
     /** What to draw this picture with, or null while it is not there. */
     @Nullable
     static ResourceLocation look(UUID id) {
-        ResourceLocation ready = READY.get(id);
-        if (ready == null && !LOST_ONES.contains(id)) {
+        Ready ready = READY.get(id);
+        if (ready != null) {
+            ready.seen = Util.getMillis();
+            return ready.at;
+        }
+        if (!LOST_ONES.contains(id)) {
             WANTED.add(id);
         }
-        return ready;
+        return null;
     }
 
     /** Whether there is no such picture any more. */
@@ -60,10 +74,15 @@ final class PictureBook {
     }
 
     static void tick(Minecraft minecraft) {
-        if (minecraft.level == null || WANTED.isEmpty()) {
+        long now = Util.getMillis();
+        // Those on a wall one looks at stay, however many they are: else one after another would go and be asked for again.
+        while (READY.size() > KEPT && now - READY.values().iterator().next().seen > UNSEEN) {
+            release(READY.keySet().iterator().next());
+        }
+        if (minecraft.level == null || WANTED.isEmpty() || READY.size() >= MOST) {
+            WANTED.clear();
             return;
         }
-        long now = Util.getMillis();
         ASKED.values().removeIf(since -> now - since > PATIENCE);
         for (UUID id : List.copyOf(WANTED)) {
             if (ASKED.size() >= AT_ONCE) {
@@ -77,8 +96,20 @@ final class PictureBook {
         WANTED.clear();
     }
 
-    /** What the server sent of one. It is made ready beside the game, as that takes some milliseconds. */
+    /** One that was taken here, and is known to the server by this name now. */
+    static void have(UUID id, byte[] bytes) {
+        ASKED.put(id, Util.getMillis());
+        put(id, bytes);
+    }
+
+    /** What the server sent of one. It is made ready beside the game, as that takes some milliseconds. No bytes, asked for or not, say that there is no such picture. */
     static void put(UUID id, byte[] bytes) {
+        if (bytes.length == 0) {
+            ASKED.remove(id);
+            LOST_ONES.add(id);
+            release(id);
+            return;
+        }
         int from = world;
         CompletableFuture.supplyAsync(() -> PictureCode.read(bytes), Util.backgroundExecutor()).thenAcceptAsync(read -> {
             if (from == world) {
@@ -91,18 +122,20 @@ final class PictureBook {
     private static void ready(UUID id, Picture picture) {
         ResourceLocation at = BleachMod.id("picture/" + id);
         Minecraft.getInstance().getTextureManager().register(at, new PictureTexture(picture));
-        READY.put(id, at);
-        if (READY.size() > KEPT) {
-            UUID eldest = READY.keySet().iterator().next();
-            Minecraft.getInstance().getTextureManager().release(READY.remove(eldest));
+        READY.put(id, new Ready(at));
+    }
+
+    private static void release(UUID id) {
+        Ready ready = READY.remove(id);
+        if (ready != null) {
+            Minecraft.getInstance().getTextureManager().release(ready.at);
         }
     }
 
     /** Out of the world: the next one has pictures of its own. */
     static void clear() {
         world++;
-        new ArrayList<>(READY.values()).forEach(Minecraft.getInstance().getTextureManager()::release);
-        READY.clear();
+        List.copyOf(READY.keySet()).forEach(PictureBook::release);
         ASKED.clear();
         WANTED.clear();
         LOST_ONES.clear();
@@ -151,6 +184,6 @@ final class PictureBook {
 
     /** Of a picture a player has asked for, whether it has come, for the smoke test. */
     static Optional<ResourceLocation> ready(UUID id) {
-        return Optional.ofNullable(READY.get(id));
+        return Optional.ofNullable(READY.get(id)).map(ready -> ready.at);
     }
 }

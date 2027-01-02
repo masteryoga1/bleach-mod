@@ -38,7 +38,7 @@ public final class ModCreativeTabs {
 
     /**
      * Lists every item this mod registers, in registration order, with the division banner once for each division and
-     * the firework once for each kind, in order. It reads only the item registry and writes only to the output it is given.
+     * the firework once for each kind, in order, and without the picture. It reads only the item registry and writes only to the output it is given.
      */
     public static void fill(CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output) {
         for (DeferredHolder<Item, ? extends Item> item : ModItems.ITEMS.getEntries()) {
@@ -50,7 +50,8 @@ public final class ModCreativeTabs {
                 for (Firework kind : Firework.values()) {
                     output.accept(FireworkShellItem.of(kind, 1));
                 }
-            } else {
+            } else if (item.get() != ModItems.PICTURE.get()) {
+                // A picture is printed from an album: one without is an empty sheet.
                 output.accept(item.get());
             }
         }

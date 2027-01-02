@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.camera.PrintPage;
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.AlbumPagePayload;
 import io.github.masteryoga1.bleach.network.ArenaPagePayload;
@@ -281,6 +282,16 @@ public final class ClientPayloads {
         PictureBook.put(payload.picture(), payload.bytes());
     }
 
+    /** Opens the page of a printed picture, or gives it how it stands, if it is open. */
+    public static void print(PrintPage.Board board, boolean opens) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen instanceof PrintScreen screen) {
+            screen.update(board);
+        } else if (opens && minecraft.screen == null) {
+            minecraft.setScreen(new PrintScreen(board));
+        }
+    }
+
     /** Opens the player's album, or gives it how it stands, if it is open; the page of a picture just taken is told if it can't be kept. */
     public static void album(AlbumPagePayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -288,6 +299,9 @@ public final class ClientPayloads {
         if (minecraft.screen instanceof AlbumScreen screen) {
             screen.update(payload.board());
         } else if (payload.opens()) {
+            if (minecraft.screen instanceof PictureScreen screen) {
+                payload.board().shown().ifPresent(screen::kept);
+            }
             minecraft.setScreen(new AlbumScreen(minecraft.screen instanceof PictureScreen ? new CameraScreen() : null, payload.board()));
         } else if (minecraft.screen instanceof PictureScreen screen) {
             payload.board().said().ifPresent(screen::refused);

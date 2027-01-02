@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.registry;
 
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.camera.Print;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Cover;
 import io.github.masteryoga1.bleach.festival.Firework;
@@ -82,6 +83,10 @@ public final class ModComponents {
     /** How much water there is in a watering can. Saved, and sent to clients. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WATER =
             COMPONENTS.registerComponentType("water", builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Which picture is printed on this, and in what frame it is. Saved, and sent to clients. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Print>> PRINT =
+            COMPONENTS.registerComponentType("print", builder -> builder.persistent(Print.CODEC).networkSynchronized(Print.STREAM_CODEC));
 
     private ModComponents() {
     }
