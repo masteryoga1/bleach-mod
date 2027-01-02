@@ -73,7 +73,7 @@ public final class Sled extends VehicleEntity {
     /** No way it goes by itself in a tick is so far. */
     private static final double FAR = 8.0;
     /** How long a lent one waits for somebody, in ticks, and how long one may ride again from the top once it is through the finish. */
-    private static final int WAITS = 240, AGAIN = 200;
+    private static final int WAITS = 240, AGAIN = 1200;
     /** When its rider is told how it is steered, in ticks from sitting down: by then the game's own words are gone. */
     private static final int TELLS = 50;
     /** How long a ride counts, in ticks, and what each pair of flags that was missed costs. */
@@ -433,7 +433,7 @@ public final class Sled extends VehicleEntity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
-        double along = getPassengers().size() < 2 ? -0.12 : getPassengers().indexOf(passenger) == 0 ? 0.25 : -0.5;
+        double along = getPassengers().size() < 2 ? -0.12 : getPassengers().indexOf(passenger) == 0 ? 0.2 : -0.52;
         return new Vec3(0.0, 0.3, along).xRot(-getXRot() * Mth.DEG_TO_RAD).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 

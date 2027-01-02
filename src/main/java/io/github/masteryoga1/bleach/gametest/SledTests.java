@@ -116,6 +116,7 @@ public final class SledTests {
         helper.assertTrue(sled.getPassengers().size() == 2 && sled.getControllingPassenger() == first && !friends.getLast().isPassenger(), "on it sit " + sled.getPassengers());
         Pig pig = helper.spawn(EntityType.PIG, new Vec3(3.5, 2.0, 3.5));
         helper.assertTrue(!pig.startRiding(sled), "a pig rides as well");
+        helper.assertTrue(first.isInvulnerableTo(helper.getLevel().damageSources().inWall()) && !friends.getLast().isInvulnerableTo(helper.getLevel().damageSources().inWall()), "who rides into a tree is hurt by it");
         friends.getLast().setShiftKeyDown(true);
         sled.interact(friends.getLast(), InteractionHand.MAIN_HAND);
         helper.assertTrue(!sled.isRemoved(), "it is taken from under its riders");

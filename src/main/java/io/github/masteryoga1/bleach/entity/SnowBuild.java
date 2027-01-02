@@ -28,6 +28,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -212,7 +213,9 @@ public abstract class SnowBuild extends Entity {
 
     /** This part of it is clicked: there is snow to have. Asked on both sides. */
     protected InteractionResult touched(Player player, InteractionHand hand, int part) {
-        if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || player.isSpectator() || player.getCooldowns().isOnCooldown(Items.SNOWBALL)) {
+        ItemStack held = player.getMainHandItem();
+        boolean more = held.is(Items.SNOWBALL) && player.isSecondaryUseActive();
+        if (hand != InteractionHand.MAIN_HAND || !held.isEmpty() && !more || player.isSpectator() || player.getCooldowns().isOnCooldown(Items.SNOWBALL)) {
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer one) {
