@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.mixin;
 
+import io.github.masteryoga1.bleach.entity.SnowHill;
 import io.github.masteryoga1.bleach.soul.ShakonmakuEvents;
 import java.util.Set;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
@@ -24,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * vanilla means to count no tick in which the player sinks, as it counts none for a vehicle; but it sets that measure to 0
  * just before it reads it, so every long fall counts, and every Slow Falling of some 25 blocks. This mod sends souls down
  * slowly from far higher (out of the Dangai, onto the Royal Realm), and into worlds that a client on a slow line needs
- * longer than those 80 ticks to load.
+ * longer than those 80 ticks to load. Nor is it one to stand or ride on the town's {@link SnowHill}, which is no block.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
@@ -98,7 +99,7 @@ public abstract class ServerGamePacketListenerImplMixin {
             clientIsFloating = false;
             aboveGroundTickCount = 0;
         }
-        if (from != null && (player.getY() - from.y < -BLEACH$SINKS || bleach$stillArriving())) {
+        if (from != null && (player.getY() - from.y < -BLEACH$SINKS || bleach$stillArriving() || SnowHill.bears(player))) {
             clientIsFloating = false;
         }
     }
@@ -157,6 +158,9 @@ public abstract class ServerGamePacketListenerImplMixin {
             vehicleLastGoodZ = from.z;
             clientVehicleIsFloating = false;
             aboveGroundVehicleTickCount = 0;
+        }
+        if (vehicle != null && SnowHill.bears(vehicle)) {
+            clientVehicleIsFloating = false;
         }
     }
 }

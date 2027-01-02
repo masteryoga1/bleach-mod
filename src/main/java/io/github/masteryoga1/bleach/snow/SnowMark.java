@@ -167,6 +167,7 @@ public final class SnowMark extends SavedData {
     /** It never snowed. For tests. */
     public void forget() {
         began = last = NEVER;
+        rides.clear();
         setDirty();
     }
 }

@@ -10,8 +10,11 @@ import io.github.masteryoga1.bleach.snow.SnowGround;
 import io.github.masteryoga1.bleach.snow.SnowMark;
 import io.github.masteryoga1.bleach.snow.SnowPlay;
 import io.github.masteryoga1.bleach.snow.SnowSlope;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -83,6 +86,8 @@ public final class Sled extends VehicleEntity {
     private int alone;
     /** The ride it is on: when it began, which flags it went through, and how long one may still ride again. */
     private int began = -1, flags, again;
+    /** Who sat on it as that began: nobody gets on halfway and has a time. */
+    private final Set<UUID> starters = new HashSet<>();
     /** How long somebody has steered it. */
     private int steered;
     private Vec3 was = Vec3.ZERO;
@@ -276,8 +281,6 @@ public final class Sled extends VehicleEntity {
 
     private void ride(ServerLevel here) {
         ServerPlayer rider = getControllingPassenger() instanceof ServerPlayer player ? player : null;
-        // No server takes it for somebody who flies while the hill bears it.
-        setNoGravity(rider != null && SnowHill.bears(this));
         if (lent) {
             alone = isVehicle() || position().distanceToSqr(stood) < 4.0 ? 0 : alone + 1;
             if (alone > WAITS || !SnowDay.on(here)) {
@@ -304,6 +307,8 @@ public final class Sled extends VehicleEntity {
             began = tickCount;
             flags = 0;
             again = 0;
+            starters.clear();
+            riders().forEach(one -> starters.add(one.getUUID()));
         }
         if (began >= 0) {
             for (int pair = 0; pair < SnowSlope.FLAGS.size(); pair++) {
@@ -354,6 +359,9 @@ public final class Sled extends VehicleEntity {
         again = AGAIN;
         SnowMark mark = SnowMark.get(here.getServer().overworld());
         for (ServerPlayer one : riders()) {
+            if (!starters.contains(one.getUUID())) {
+                continue;
+            }
             Milestones.grant(one, Milestones.SLED);
             if (missed == 0) {
                 Milestones.grant(one, Milestones.SLED_FLAGS);

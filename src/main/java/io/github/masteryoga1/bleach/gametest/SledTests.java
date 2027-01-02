@@ -181,6 +181,7 @@ public final class SledTests {
         pig.moveTo(top.x + 8.0, top.y - 4.0, top.z);
         level.addFreshEntity(pig);
         ServerPlayer rider = TestPlayers.join(helper, GameType.CREATIVE, new Vec3(8.5, 2.0, 8.5));
+        ServerPlayer late = TestPlayers.join(helper, GameType.CREATIVE, new Vec3(7.5, 2.0, 8.5));
         Sled[] sled = {null};
         helper.onEachTick(() -> {
             if (SnowDay.on(level)) {
@@ -207,6 +208,8 @@ public final class SledTests {
                     helper.assertTrue(waiting.interact(rider, InteractionHand.MAIN_HAND).consumesAction() && rider.getVehicle() == waiting, "nobody may ride it");
                     sled[0] = waiting;
                 })
+                .thenWaitUntil(() -> helper.assertTrue(sled[0].getZ() - corner.getZ() < 90.0, "it does not get to the last flags"))
+                .thenExecute(() -> helper.assertTrue(late.startRiding(sled[0], true), "there is no room for one more"))
                 .thenWaitUntil(() -> helper.assertTrue(Milestones.has(rider, Milestones.SLED), "the finish does not count"))
                 .thenExecute(() -> {
                     List<SnowMark.Ride> rides = SnowMark.get(level).rides();
@@ -214,7 +217,8 @@ public final class SledTests {
                             "the best are " + rides);
                     SnowMark read = SnowMark.load(SnowMark.get(level).save(new CompoundTag(), level.registryAccess()), level.registryAccess());
                     helper.assertTrue(read.rides().equals(rides) && read.rode(rider, 20) == rides.getFirst().took() && read.rode(rider, 30) == 20 && read.rides().getFirst().took() == 20, "the world forgets them");
-                    rider.stopRiding();
+                    helper.assertTrue(late.getVehicle() == sled[0] && !Milestones.has(late, Milestones.SLED), "who got on halfway has come down all of it");
+                    sled[0].ejectPassengers();
                     SnowDay.skipTo(level, SnowSlope.GONE - 5);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(SnowHill.in(level) == null, "it is left when the snow goes"))

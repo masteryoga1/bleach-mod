@@ -62,7 +62,8 @@ public final class SledItem extends Item {
             Vec3 at = eye.add(look.scale(far));
             double floor = SnowHill.floor(player.level(), at.x, at.z);
             if (at.y <= floor) {
-                return new Vec3(at.x, floor, at.z);
+                // From the side one looks at its wall, and its top is out of reach.
+                return floor - at.y < 0.4 ? new Vec3(at.x, floor, at.z) : null;
             }
         }
         return null;
