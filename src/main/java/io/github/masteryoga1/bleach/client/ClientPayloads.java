@@ -283,11 +283,11 @@ public final class ClientPayloads {
     }
 
     /** Opens the page of a printed picture, or gives it how it stands, if it is open. */
-    public static void print(PrintPage.Board board) {
+    public static void print(PrintPage.Board board, boolean opens) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof PrintScreen screen) {
             screen.update(board);
-        } else if (minecraft.screen == null) {
+        } else if (opens && minecraft.screen == null) {
             minecraft.setScreen(new PrintScreen(board));
         }
     }
@@ -299,6 +299,9 @@ public final class ClientPayloads {
         if (minecraft.screen instanceof AlbumScreen screen) {
             screen.update(payload.board());
         } else if (payload.opens()) {
+            if (minecraft.screen instanceof PictureScreen screen) {
+                payload.board().shown().ifPresent(screen::kept);
+            }
             minecraft.setScreen(new AlbumScreen(minecraft.screen instanceof PictureScreen ? new CameraScreen() : null, payload.board()));
         } else if (minecraft.screen instanceof PictureScreen screen) {
             payload.board().said().ifPresent(screen::refused);

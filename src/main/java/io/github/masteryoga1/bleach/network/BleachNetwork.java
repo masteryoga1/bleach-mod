@@ -440,9 +440,9 @@ public final class BleachNetwork {
         PacketDistributor.sendToPlayer(player, new AlbumPagePayload(board, opens));
     }
 
-    /** Sends a player the page of a printed picture, which it opens there. */
-    public static void sendPrint(ServerPlayer player, PrintPage.Board board) {
-        PacketDistributor.sendToPlayer(player, new PrintPagePayload(board));
+    /** Sends a player the page of a printed picture, and opens it there if asked to. */
+    public static void sendPrint(ServerPlayer player, PrintPage.Board board, boolean opens) {
+        PacketDistributor.sendToPlayer(player, new PrintPagePayload(board, opens));
     }
 
     /** Asks for something on the page of the printed picture there ({@link PrintPage.Board#where}). */

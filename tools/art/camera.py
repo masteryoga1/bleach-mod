@@ -101,7 +101,7 @@ TEXTURES = {"item/camera.png": picture(CAMERA), "gui/sprites/page/shutter.png": 
 TEXTURES.update({"entity/picture/%s.png" % name: (lambda name=name: frame(name)) for name in FRAMES})
 # A printed picture is drawn by the game's own code; here is only how it is held.
 HELD = {"ground": ([0, 0, 0], [0, 2, 0], 0.5), "head": ([0, 180, 0], [0, 13, 7], 1.0), "fixed": ([0, 180, 0], [0, 0, 0], 1.0),
-        "thirdperson_righthand": ([0, 0, 0], [0, 4, 1], 0.6), "thirdperson_lefthand": ([0, 0, 0], [0, 4, 1], 0.6),
+        "thirdperson_righthand": ([-90, 0, 0], [0, 2, 3], 0.6), "thirdperson_lefthand": ([-90, 0, 0], [0, 2, 3], 0.6),
         "firstperson_righthand": ([0, 8, 0], [-1, 5, 0], 0.55), "firstperson_lefthand": ([0, -8, 0], [-1, 5, 0], 0.55)}
 PICTURE = {"parent": "builtin/entity", "gui_light": "front", "display": {where: {"rotation": turn, "translation": at, "scale": [size] * 3} for where, (turn, at, size) in HELD.items()}}
 FILES = {"models/item/camera.json": flat("camera"), "models/item/picture.json": lambda: json.dumps(PICTURE, indent=2) + "\n"}

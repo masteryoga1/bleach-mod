@@ -72,7 +72,8 @@ public final class Prints {
     @Nullable
     public static Print before(ServerPlayer player) {
         double far = player.entityInteractionRange() + SLACK;
-        Vec3 eye = player.getEyePosition(), to = eye.add(player.getLookAngle().scale(far));
+        // No further than the next block: what hangs in the room behind is not meant.
+        Vec3 eye = player.getEyePosition(), to = player.pick(far, 1.0F, false).getLocation().add(player.getLookAngle().scale(WallPicture.DEPTH));
         EntityHitResult seen = ProjectileUtil.getEntityHitResult(player, eye, to, player.getBoundingBox().inflate(far), entity -> entity instanceof WallPicture, far * far);
         InteractionHand hand = hand(player);
         return seen != null && seen.getEntity() instanceof WallPicture hung && hung.print() != null ? hung.print() : hand == null ? null : Print.of(player.getItemInHand(hand));
@@ -80,14 +81,14 @@ public final class Prints {
 
     /** Shows this player the page of what it holds, or of this one on a wall. */
     public static void show(ServerPlayer player, int where) {
-        show(player, where, null);
+        show(player, where, null, true);
     }
 
-    private static void show(ServerPlayer player, int where, @Nullable Component said) {
+    private static void show(ServerPlayer player, int where, @Nullable Component said, boolean opens) {
         InteractionHand hand = hand(player);
         Print print = where != PrintPage.IN_HAND ? player.level().getEntity(where) instanceof WallPicture hung ? hung.print() : null : hand == null ? null : Print.of(player.getItemInHand(hand));
         if (print != null) {
-            BleachNetwork.sendPrint(player, new PrintPage.Board(where, print, PictureStore.get(player.server).has(player.getUUID(), print.photo().id()), Optional.ofNullable(said)));
+            BleachNetwork.sendPrint(player, new PrintPage.Board(where, print, PictureStore.get(player.server).has(player.getUUID(), print.photo().id()), Optional.ofNullable(said)), opens);
         }
     }
 
@@ -103,14 +104,14 @@ public final class Prints {
             switch (act) {
                 case FRAME -> held.set(ModComponents.PRINT, print.in(print.frame().next(1)));
                 case KEEP -> {
-                    show(player, where, keep(player, print.photo().id()));
+                    show(player, where, keep(player, print.photo().id()), false);
                     return;
                 }
                 default -> {
                     return;
                 }
             }
-            show(player, where);
+            show(player, where, null, false);
         } else if (player.level().getEntity(where) instanceof WallPicture hung && hung.print() != null && player.canInteractWithEntity(hung, SLACK)) {
             Component said = null;
             if (act == PrintPage.Act.KEEP) {
@@ -125,7 +126,7 @@ public final class Prints {
             } else {
                 said = words(act == PrintPage.Act.BIGGER ? "no_bigger" : "no_smaller");
             }
-            show(player, where, said);
+            show(player, where, said, false);
         }
     }
 
