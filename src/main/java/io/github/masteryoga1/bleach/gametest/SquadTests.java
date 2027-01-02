@@ -2,21 +2,30 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.block.SquadFlagBlockEntity;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.SquadPagePayload;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModComponents;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.squad.FlagCanvas;
 import io.github.masteryoga1.bleach.squad.FlagPattern;
 import io.github.masteryoga1.bleach.squad.FlagStamp;
 import io.github.masteryoga1.bleach.squad.Squad;
 import io.github.masteryoga1.bleach.squad.SquadCheer;
 import io.github.masteryoga1.bleach.squad.SquadFlag;
+import io.github.masteryoga1.bleach.squad.SquadFlags;
 import io.github.masteryoga1.bleach.squad.SquadLook;
+import io.github.masteryoga1.bleach.squad.SquadMark;
 import io.github.masteryoga1.bleach.squad.SquadPage;
 import io.github.masteryoga1.bleach.squad.Squads;
 import io.netty.buffer.Unpooled;
+import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -24,8 +33,21 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
@@ -135,6 +157,56 @@ public final class SquadTests {
         helper.assertTrue(flies(three) == null, "a squad that is gone still flies");
         Squads.get(one.server).remove(two.getUUID());
         helper.succeed();
+    }
+
+    private static BlockState putUp(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos against, Direction face) {
+        BlockPos at = helper.absolutePos(against);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        ((BlockItem) stack.getItem()).place(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, new BlockHitResult(Vec3.atCenterOf(at).relative(face, 0.5), face, at, false)));
+        return helper.getLevel().getBlockState(at.relative(face));
+    }
+
+    /** A flag is whose squad's its bearer goes with, on a pole or a wall, and it keeps that when it is taken down, whoever puts it up again. */
+    @GameTest(template = "field")
+    public static void aFlagIsItsSquads(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5), two = FriendsTests.soul(helper, 9.5, 4.5);
+        ServerLevel level = helper.getLevel();
+        SquadPage.make(one, look("Flyers", 6));
+        ItemStack carried = ModItems.SQUAD_FLAG.toStack(3);
+        carried.getItem().inventoryTick(carried, level, two, 0, false);
+        helper.assertTrue(!carried.has(ModComponents.SQUAD), "a flag became that of a squad there is none of");
+        carried.getItem().inventoryTick(carried, level, one, 0, false);
+        helper.assertTrue(carried.get(ModComponents.SQUAD).owner().equals(one.getUUID()), "a flag in the bag did not become its bearer's squad's");
+        BlockPos floor = new BlockPos(6, 1, 6), pole = floor.above(), wall = new BlockPos(6, 3, 9), hung = wall.north();
+        helper.setBlock(wall, Blocks.STONE);
+        // Put up by another, it is still the flag it was.
+        BlockState standing = putUp(helper, two, carried.split(1), floor, Direction.UP);
+        helper.assertTrue(standing.is(ModBlocks.SQUAD_FLAG.get()) && mark(helper, pole).owner().equals(one.getUUID()) && DangaiTests.earned(two, Milestones.SQUAD_FLAG), "a flag on a pole is " + standing);
+        BlockState hangs = putUp(helper, one, ModItems.GIANT_SQUAD_FLAG.toStack(), wall, Direction.NORTH);
+        helper.assertTrue(hangs.is(ModBlocks.GIANT_SQUAD_WALL_FLAG.get()) && hangs.getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.NORTH && mark(helper, hung).owner().equals(one.getUUID()),
+                "a flag on a wall is " + hangs);
+        // Taken down it is the same flag, and it falls with what holds it.
+        List<ItemStack> drops = Block.getDrops(hangs, level, helper.absolutePos(hung), level.getBlockEntity(helper.absolutePos(hung)));
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().is(ModItems.GIANT_SQUAD_FLAG) && one.getUUID().equals(drops.getFirst().get(ModComponents.SQUAD).owner()), "taken down it gives " + drops);
+        helper.setBlock(wall, Blocks.AIR);
+        helper.assertTrue(helper.getBlockState(hung).isAir(), "a flag hangs on nothing");
+        helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(hung)).inflate(3.0)).stream().anyMatch(item -> item.getItem().has(ModComponents.SQUAD)), "it fell, and is gone");
+        // Who has no squad puts up a white one, which is that of the squad it makes then, and is told so.
+        helper.setBlock(pole, Blocks.AIR);
+        putUp(helper, two, ModItems.SQUAD_FLAG.toStack(), floor, Direction.UP);
+        helper.assertTrue(mark(helper, pole).owner().equals(two.getUUID()), "a white flag is nobody's");
+        SquadPage.make(two, look("Runners", 7));
+        helper.assertTrue(Squads.get(two.server).of(mark(helper, pole).owner()).look().name().equals("Runners"), "a white flag did not become that of its owner's squad");
+        SquadFlags.used(one, (SquadFlagBlockEntity) level.getBlockEntity(helper.absolutePos(pole)));
+        helper.setBlock(pole, Blocks.AIR);
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(floor)).inflate(8.0)).forEach(ItemEntity::discard);
+        Squads.get(one.server).remove(one.getUUID());
+        Squads.get(one.server).remove(two.getUUID());
+        helper.succeed();
+    }
+
+    private static SquadMark mark(GameTestHelper helper, BlockPos at) {
+        return ((SquadFlagBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(at))).mark();
     }
 
     /** Squads are there after a save, names nobody may read are mended, and what can't be read is kept for a build that can. */

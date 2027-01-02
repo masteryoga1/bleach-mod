@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Cover;
 import io.github.masteryoga1.bleach.festival.Firework;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.squad.SquadMark;
 import io.github.masteryoga1.bleach.trophy.WonBy;
 import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoBlade;
@@ -62,6 +63,11 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WonBy>> WON_BY =
             COMPONENTS.registerComponentType("won_by",
                     builder -> builder.persistent(WonBy.CODEC).networkSynchronized(WonBy.STREAM_CODEC));
+
+    /** On a flag: whose squad's it is. Saved, and sent to clients. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SquadMark>> SQUAD =
+            COMPONENTS.registerComponentType("squad",
+                    builder -> builder.persistent(SquadMark.CODEC).networkSynchronized(SquadMark.STREAM_CODEC));
 
     /** How a piece of the mod's clothes was made its wearer's own at a closet. Saved, and sent to clients, so that all who see it worn see it. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClothesLook>> CLOTHES_LOOK =

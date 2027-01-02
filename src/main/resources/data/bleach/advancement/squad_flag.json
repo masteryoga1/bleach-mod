@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:squad",
+  "display": {
+    "icon": {
+      "id": "bleach:squad_flag"
+    },
+    "title": {
+      "translate": "advancements.bleach.squad_flag.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.squad_flag.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "squad_flag": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "squad_flag"
+      }
+    }
+  }
+}

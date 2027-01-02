@@ -13,6 +13,10 @@
     "bleach:firework_tube",
     "bleach:counter",
     "bleach:bamboo_fountain",
-    "bleach:red_bridge"
+    "bleach:red_bridge",
+    "bleach:squad_flag",
+    "bleach:squad_wall_flag",
+    "bleach:giant_squad_flag",
+    "bleach:giant_squad_wall_flag"
   ]
 }

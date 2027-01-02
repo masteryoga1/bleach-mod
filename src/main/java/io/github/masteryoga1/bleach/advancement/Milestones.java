@@ -298,8 +298,8 @@ public final class Milestones {
     public static final String EMOTE = "emote", DANCE_FRIENDS = "dance_friends";
     /** A picture taken with a camera, and one with another player close by. */
     public static final String PICTURE = "picture", PICTURE_FRIENDS = "picture_friends", PICTURE_WALL = "picture_wall";
-    /** Made a squad. */
-    public static final String SQUAD = "squad";
+    /** Made a squad, and put up a squad's flag. */
+    public static final String SQUAD = "squad", SQUAD_FLAG = "squad_flag";
     /** Those that are won where a player has all it came with back afterwards, and where it wins no other. A picture stays in its album. */
     public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS, PICTURE, PICTURE_FRIENDS);
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */

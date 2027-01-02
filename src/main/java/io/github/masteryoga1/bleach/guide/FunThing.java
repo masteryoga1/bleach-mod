@@ -50,7 +50,7 @@ public enum FunThing {
             "sword_rack", "white_plaster", "black_plaster", "roof_tiles"),
     TROPHY("", true, () -> ModItems.TROPHIES.get(Trophy.BANKAI), "trophy_shelf"),
     FRIENDS("friends", true, () -> Items.CAKE),
-    SQUAD("squad", true, () -> Items.WHITE_BANNER);
+    SQUAD("squad", true, ModItems.SQUAD_FLAG, "squad_flag", "giant_squad_flag");
 
     public static final StreamCodec<ByteBuf, FunThing> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], FunThing::ordinal);
 

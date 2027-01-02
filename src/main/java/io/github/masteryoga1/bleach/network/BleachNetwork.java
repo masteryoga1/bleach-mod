@@ -42,6 +42,7 @@ import io.github.masteryoga1.bleach.soul.HidePage;
 import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.squad.Squad;
 import io.github.masteryoga1.bleach.squad.SquadLook;
 import io.github.masteryoga1.bleach.squad.SquadPage;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -148,7 +149,7 @@ public final class BleachNetwork {
      * 102: the page of hide-and-seek, one more trophy and one more fun thing.
      * 103: the page of a player's squad, and one more fun thing.
      */
-    private static final String VERSION = "103";
+    private static final String VERSION = "104";
 
     private BleachNetwork() {
     }
@@ -186,6 +187,8 @@ public final class BleachNetwork {
                 .playToServer(SquadActPayload.TYPE, SquadActPayload.STREAM_CODEC, SquadActPayload::handle)
                 .playToServer(SquadMakePayload.TYPE, SquadMakePayload.STREAM_CODEC, SquadMakePayload::handle)
                 .playToClient(SquadPagePayload.TYPE, SquadPagePayload.STREAM_CODEC, SquadPagePayload::handle)
+                .playToServer(SquadWantPayload.TYPE, SquadWantPayload.STREAM_CODEC, SquadWantPayload::handle)
+                .playToClient(SquadLookPayload.TYPE, SquadLookPayload.STREAM_CODEC, SquadLookPayload::handle)
                 .playToServer(FriendsActPayload.TYPE, FriendsActPayload.STREAM_CODEC, FriendsActPayload::handle)
                 .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
                 .playToServer(TrophyActPayload.TYPE, TrophyActPayload.STREAM_CODEC, TrophyActPayload::handle)
@@ -328,6 +331,16 @@ public final class BleachNetwork {
     /** Tells the server the name and the flag the player gives its squad. */
     public static void requestSquadMade(SquadLook look) {
         PacketDistributor.sendToServer(new SquadMakePayload(look));
+    }
+
+    /** Tells a player how the squad looks that this player made, or that there is none. */
+    public static void sendSquadLook(ServerPlayer player, UUID owner, Optional<Squad> squad) {
+        PacketDistributor.sendToPlayer(player, new SquadLookPayload(owner, squad));
+    }
+
+    /** Asks the server how the squads of these players look. */
+    public static void requestSquadLooks(List<UUID> owners) {
+        PacketDistributor.sendToServer(new SquadWantPayload(owners));
     }
 
     /** Tells a player how its friends in the game are. */

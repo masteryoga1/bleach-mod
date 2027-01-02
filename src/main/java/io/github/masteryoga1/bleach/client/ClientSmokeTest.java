@@ -218,6 +218,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -1547,6 +1548,10 @@ public final class ClientSmokeTest {
             }
             case 492 -> {
                 expect(minecraft, minecraft.screen instanceof SquadScreen page && page.board().own().map(SquadLook::flag).filter(painted::equals).isPresent(), "the painted flag was not kept");
+                // A flag in the hand and one on its pole show it.
+                command(minecraft, "item replace entity @s weapon.offhand with bleach:squad_flag");
+                int[] owner = UUIDUtil.uuidToIntArray(player.getUUID());
+                command(minecraft, String.format(Locale.ROOT, "setblock ~ ~ ~3 bleach:giant_squad_flag[rotation=8]{squad:{owner:[I;%d,%d,%d,%d]}}", owner[0], owner[1], owner[2], owner[3]));
                 command(minecraft, "tournament");
             }
             case 496 -> {
@@ -1564,6 +1569,8 @@ public final class ClientSmokeTest {
                 shot(minecraft, "bracket");
                 TournamentHud.set(null);
                 command(minecraft, "kill @e[type=bleach:cup_fighter]");
+                command(minecraft, "item replace entity @s weapon.offhand with air");
+                command(minecraft, "setblock ~ ~ ~3 air");
             }
             // The picture on a wall before the player, and its page.
             case 501 -> command(minecraft, "fill ~-1 ~ ~3 ~1 ~2 ~3 stone");
@@ -1581,6 +1588,8 @@ public final class ClientSmokeTest {
             }
             case 509 -> {
                 expect(minecraft, minecraft.screen instanceof PrintScreen page && !page.board().held() && page.board().kept(), "the page of the picture on the wall never came");
+                // It was asked for as the flags were drawn, and the answer, or news of what was painted since, takes a moment.
+                expect(minecraft, SquadBook.look(player.getUUID()) != null && SquadBook.look(player.getUUID()).look().flag().equals(painted), "the flags in the hand and on the pole do not show what was painted");
                 shot(minecraft, "wall_picture");
                 command(minecraft, "kill @e[type=bleach:wall_picture]");
                 command(minecraft, "item replace entity @s weapon.mainhand with air");
