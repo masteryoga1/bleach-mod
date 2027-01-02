@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:snow_day",
+  "display": {
+    "icon": {
+      "id": "bleach:sled"
+    },
+    "title": {
+      "translate": "advancements.bleach.sled.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.sled.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "sled": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "sled"
+      }
+    }
+  }
+}

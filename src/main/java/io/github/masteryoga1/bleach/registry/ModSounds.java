@@ -423,7 +423,7 @@ public final class ModSounds {
             FIREWORK_CRACKLE = variable("festival.crackle"), FESTIVAL_DON = variable("festival.don"), FESTIVAL_KA = variable("festival.ka"),
             FESTIVAL_MUSIC = variable("festival.music");
     /** A snow day: a hand goes into the snow, and a snowball hits somebody. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> SNOW_SCOOP = variable("snow.scoop"), SNOW_SPLAT = variable("snow.splat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SNOW_SCOOP = variable("snow.scoop"), SNOW_SPLAT = variable("snow.splat"), SNOW_GLIDE = variable("snow.glide");
     /** A clack on each beat until the music to a dance sets in. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DANCE_COUNT = variable("dance.count");
     /** A camera: it clicks, and it counts down to that. */

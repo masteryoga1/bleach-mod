@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.snow;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.SnowHill;
 import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
@@ -152,6 +153,7 @@ public final class SnowDay {
             end(overworld);
         } else if (now % LOOK_TICKS == 0) {
             overworld.players().forEach(player -> visit(player, corner));
+            SnowHill.look(overworld, corner, age(overworld));
         }
     }
 

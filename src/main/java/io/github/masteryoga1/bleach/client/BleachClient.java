@@ -37,6 +37,7 @@ import io.github.masteryoga1.bleach.entity.TownFolk;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.item.FireworkShellItem;
+import io.github.masteryoga1.bleach.item.SledItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModBlockEntities;
 import io.github.masteryoga1.bleach.registry.ModComponents;
@@ -260,8 +261,9 @@ public final class BleachClient {
         event.register(RideKeys.WHISTLE);
     }
 
-    /** A firework bears the two colours it bursts into, and a sword of a player's own making those it was given. */
+    /** A sled is painted, a firework bears the two colours it bursts into, and a sword of a player's own making those it was given. */
     private static void registerItemColours(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 ? -1 : 0xFF000000 | SledItem.paint(stack).getTextureDiffuseColor(), ModItems.SLED.get());
         event.register((stack, layer) -> layer == 0 ? -1 : 0xFF000000 | (layer == 1 ? FireworkShellItem.kind(stack).colour() : FireworkShellItem.kind(stack).second()),
                 ModItems.FIREWORK_SHELL.get());
         event.register((stack, layer) -> {
@@ -487,6 +489,8 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.HIDE_PAL.get(), HidePalRenderer::new);
         event.registerEntityRenderer(ModEntities.FESTIVAL_PROP.get(), FestivalPropRenderer::new);
         event.registerEntityRenderer(ModEntities.SNOWMAN.get(), SnowmanRenderer::new);
+        event.registerEntityRenderer(ModEntities.SNOW_HILL.get(), SnowHillRenderer::new);
+        event.registerEntityRenderer(ModEntities.SLED.get(), SledRenderer::new);
         event.registerEntityRenderer(ModEntities.HUNT_MARK.get(), HuntMarkRenderer::new);
         event.registerEntityRenderer(ModEntities.WALL_PICTURE.get(), WallPictureRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);

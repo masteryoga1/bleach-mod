@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:sled",
+  "display": {
+    "icon": {
+      "id": "minecraft:red_banner"
+    },
+    "title": {
+      "translate": "advancements.bleach.sled_flags.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.sled_flags.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "sled_flags": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "sled_flags"
+      }
+    }
+  }
+}

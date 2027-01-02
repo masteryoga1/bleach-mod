@@ -37,6 +37,7 @@ import io.github.masteryoga1.bleach.item.SanreiGloveItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.item.ShihakushoItem;
 import io.github.masteryoga1.bleach.item.ShineiyakuItem;
+import io.github.masteryoga1.bleach.item.SledItem;
 import io.github.masteryoga1.bleach.item.SnowDollItem;
 import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.item.SparklerItem;
@@ -195,6 +196,8 @@ public final class ModItems {
     public static final DeferredItem<FestivalPosterItem> FESTIVAL_POSTER = ITEMS.register("festival_poster", FestivalPosterItem::new);
     /** Has it snow on the town. */
     public static final DeferredItem<SnowDollItem> SNOW_DOLL = ITEMS.register("snow_doll", SnowDollItem::new);
+    /** A sled to put down and ride. */
+    public static final DeferredItem<SledItem> SLED = ITEMS.register("sled", SledItem::new);
     /** Takes pictures, which are kept in an album. */
     public static final DeferredItem<CameraItem> CAMERA = ITEMS.register("camera", CameraItem::new);
     /** One of its pictures on paper, to hang on a wall. */

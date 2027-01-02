@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import io.github.masteryoga1.bleach.soul.Duel;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,13 +24,18 @@ import java.util.UUID;
  * more, until each is back with its owner. A world of an older build has had none.
  */
 public final class SnowMark extends SavedData {
-    private static final String NAME = "bleach_snow", BEGAN = "Began", LAST = "Last", OWED = "Owed", OWNER = "Owner", THINGS = "Things";
+    private static final String NAME = "bleach_snow", BEGAN = "Began", LAST = "Last", OWED = "Owed", OWNER = "Owner", THINGS = "Things", RIDES = "Rides", NAME_OF = "Name", TOOK = "Took";
     private static final SavedData.Factory<SnowMark> FACTORY = new SavedData.Factory<>(SnowMark::new, SnowMark::load, null);
     /** Never, for a time and for a day. */
     static final long NEVER = Long.MIN_VALUE;
 
     private long began = NEVER, last = NEVER;
     private final Map<UUID, List<ItemStack>> owed = new HashMap<>();
+    private final Map<UUID, Ride> rides = new HashMap<>();
+
+    /** The fastest way down the hill of somebody of this name, in ticks. */
+    public record Ride(String name, int took) {
+    }
 
     public static SnowMark get(ServerLevel overworld) {
         return overworld.getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -40,6 +46,10 @@ public final class SnowMark extends SavedData {
         SnowMark mark = new SnowMark();
         mark.began = tag.contains(BEGAN) ? tag.getLong(BEGAN) : NEVER;
         mark.last = tag.contains(LAST) ? tag.getLong(LAST) : NEVER;
+        for (Tag each : tag.getList(RIDES, Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) each;
+            mark.rides.put(one.getUUID(OWNER), new Ride(one.getString(NAME_OF), one.getInt(TOOK)));
+        }
         for (Tag each : tag.getList(OWED, Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) each;
             for (Tag thing : one.getList(THINGS, Tag.TAG_COMPOUND)) {
@@ -56,6 +66,17 @@ public final class SnowMark extends SavedData {
         }
         if (last != NEVER) {
             tag.putLong(LAST, last);
+        }
+        if (!rides.isEmpty()) {
+            ListTag all = new ListTag();
+            rides.forEach((rider, ride) -> {
+                CompoundTag one = new CompoundTag();
+                one.putUUID(OWNER, rider);
+                one.putString(NAME_OF, ride.name());
+                one.putInt(TOOK, ride.took());
+                all.add(one);
+            });
+            tag.put(RIDES, all);
         }
         if (!owed.isEmpty()) {
             ListTag all = new ListTag();
@@ -95,6 +116,23 @@ public final class SnowMark extends SavedData {
     public void end() {
         began = NEVER;
         setDirty();
+    }
+
+    // ---- Down the hill ----
+
+    /** This player has come down the hill in so many ticks: what its best was before that, or -1. */
+    public int rode(ServerPlayer rider, int took) {
+        Ride before = rides.get(rider.getUUID());
+        if (before == null || took < before.took()) {
+            rides.put(rider.getUUID(), new Ride(rider.getScoreboardName(), took));
+            setDirty();
+        }
+        return before == null ? -1 : before.took();
+    }
+
+    /** The best of everybody, the fastest first. */
+    public List<Ride> rides() {
+        return rides.values().stream().sorted(Comparator.comparingInt(Ride::took)).toList();
     }
 
     // ---- What snowmen wore ----

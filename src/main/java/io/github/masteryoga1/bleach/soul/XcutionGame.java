@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
 import io.github.masteryoga1.bleach.item.PictureItem;
+import io.github.masteryoga1.bleach.item.SledItem;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
@@ -425,7 +426,7 @@ public final class XcutionGame {
     static void onHang(PlayerInteractEvent.RightClickBlock event) {
         Item item = event.getItemStack().getItem();
         boolean block = item instanceof BlockItem;
-        if (!block && !(item instanceof PictureItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem) || !fixed(event.getLevel(), event.getEntity())) {
+        if (!block && !(item instanceof PictureItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem || item instanceof SledItem) || !fixed(event.getLevel(), event.getEntity())) {
             return;
         }
         if (block) {
