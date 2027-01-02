@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The spirit bows that Quincy make up themselves ({@link BowDesign}), one a soul, kept with what it is as a Quincy
  * ({@link QuincyProgress#bow}). It is drawn in place of the Heilig Bogen and of its greater forms, and all its arrows are its own.
- * A soul that never made one draws the bows it always did.
+ * What it does is in {@link BowArts}. A soul that never made one draws the bows it always did.
  */
 public final class OwnBows {
     private OwnBows() {
@@ -49,8 +49,19 @@ public final class OwnBows {
     @Nullable
     public static String make(Player soul, SoulData data, Optional<BowDesign> design) {
         String no = refusal(soul, data);
+        long now = soul.level().getGameTime();
+        Craft<BowDesign.Arts> craft = data.quincy().craft();
+        BowDesign.Arts arts = design.map(BowDesign::arts).orElse(null);
+        boolean other = arts != null && craft.differs(arts, data.quincy().bow().map(BowDesign::arts));
+        if (no == null && other && rests(data, now) > 0L) {
+            return "rests";
+        }
         if (no == null && !design.equals(data.quincy().bow())) {
-            data.setQuincy(data.quincy().withBow(design));
+            data.setQuincy(data.quincy().withBow(design).withCraft(other ? craft.made(arts, now) : craft));
+            OwnMove.end(soul, data);
+            if (other) {
+                BowArts.tellMade(soul, design.get());
+            }
             if (soul instanceof ServerPlayer player) {
                 BleachNetwork.syncSoul(player, data);
             }
@@ -58,8 +69,18 @@ public final class OwnBows {
         return no;
     }
 
+    /** Ticks until its own bow may be made to do something else: 0 when it may. */
+    public static long rests(SoulData data, long now) {
+        return data.quincy().craft().rests(now, BleachConfig.get(BleachConfig.OWN_BOW_WAIT_MINUTES));
+    }
+
+    /** Nothing of it waits any more. For the command. */
+    public static void rested(SoulData data) {
+        data.setQuincy(data.quincy().withCraft(data.quincy().craft().rested()));
+    }
+
     /** Why not, in words, for the soul itself. */
-    public static Component told(String no) {
-        return Component.translatable("message.bleach.own_bow." + no);
+    public static Component told(String no, SoulData data, long now) {
+        return Component.translatable("message.bleach.own_bow." + no, (rests(data, now) + 1199L) / 1200L);
     }
 }

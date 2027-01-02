@@ -517,7 +517,12 @@ public final class QuincyLogic {
      * @return the power paid for, or -1, spending nothing, if no shot worth firing can be paid for
      */
     public static float payForShot(SoulData data, float power) {
-        float cost = shotCost(power);
+        return payForShot(data, power, 1.0F);
+    }
+
+    /** The same for a shot that costs this many times as much ({@link BowArts#drawn}). */
+    static float payForShot(SoulData data, float power, float dearer) {
+        float cost = shotCost(power) * dearer;
         float reishi = reishi(data);
         if (reishi >= cost) {
             setReishi(data, reishi - cost);
@@ -530,16 +535,16 @@ public final class QuincyLogic {
             data.setReiryoku(data.reiryoku() - need);
             return power;
         }
-        double extra = BleachConfig.get(BleachConfig.BOGEN_FULL_DRAW_EXTRA_COST);
+        double extra = BleachConfig.get(BleachConfig.BOGEN_FULL_DRAW_EXTRA_COST) * dearer;
         double available = reishi + (rate > 0.0 ? Math.max(0.0, (data.reiryoku() - SHOT_RESERVE) / rate) : 0.0);
         if (extra <= 0.0) {
             return -1.0F;
         }
-        float weaker = (float) Math.min(power, (available - BleachConfig.get(BleachConfig.BOGEN_BASE_COST)) / extra);
+        float weaker = (float) Math.min(power, (available - BleachConfig.get(BleachConfig.BOGEN_BASE_COST) * dearer) / extra);
         if (!(weaker >= MIN_SHOT_POWER)) {
             return -1.0F;
         }
-        float weakerCost = shotCost(weaker);
+        float weakerCost = shotCost(weaker) * dearer;
         float fromReishi = Math.min(reishi, weakerCost);
         setReishi(data, reishi - fromReishi);
         float rest = weakerCost - fromReishi;

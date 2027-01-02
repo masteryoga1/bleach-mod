@@ -32,6 +32,8 @@ public final class HeiligPfeilRenderer<T extends HeiligPfeil> extends ArrowRende
     /** A tap is drawn at this size, and a full draw this much bigger again. */
     private static final float TAP_SCALE = 0.8F;
     private static final float FULL_DRAW_EXTRA_SCALE = 0.4F;
+    /** How many times as big the one great arrow is that a bow of its Quincy's own making may loose. */
+    private static final float GREAT = 2.6F;
     private static final int FULL_BRIGHT_BLOCK_LIGHT = 15;
     /** How long the light behind a tapped arrow is, and how much longer behind a fully drawn one, in blocks. */
     private static final double TRAIL = 2.2;
@@ -71,7 +73,7 @@ public final class HeiligPfeilRenderer<T extends HeiligPfeil> extends ArrowRende
         if (own && arrow.tickCount < 2 && far < OWN_VIEW_GAP) {
             return;
         }
-        float scale = baseScale + chargeScale * arrow.charge();
+        float scale = (baseScale + chargeScale * arrow.charge()) * (arrow.isGreat() ? GREAT : 1.0F);
         poseStack.pushPose();
         poseStack.scale(scale, scale, scale);
         super.render(arrow, entityYaw, partialTick, poseStack, arrow.ownArrow() == null ? buffer : coloured(buffer, arrow.tint().colour()), packedLight);

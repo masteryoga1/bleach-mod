@@ -154,16 +154,21 @@ public final class TheWind implements SchriftArt {
         if (arrow instanceof LetztPfeil || !(arrow.getOwner() instanceof Player bearer) || !SoulLogic.hasSoul(bearer) || !blows(bearer, SoulLogic.get(bearer))) {
             return;
         }
+        wind(arrow, bearer, FINDS, AHEAD, TURNS);
+    }
+
+    /** It turns by this share towards the nearest before it, this near to its way, that its bearer may strike and sees. */
+    static void wind(HeiligPfeil arrow, Player bearer, double finds, double ahead, double turns) {
         Vec3 way = arrow.getDeltaMovement(), at = arrow.position();
         double speed = way.length();
         if (speed < 0.1) {
             return;
         }
-        SpiritProjectiles.creaturesIn(arrow.level(), arrow.getBoundingBox().inflate(FINDS), each -> SpiritProjectiles.mayStrike(bearer, each)
-                        && each.getBoundingBox().getCenter().subtract(at).normalize().dot(way) > AHEAD * speed && bearer.hasLineOfSight(each))
+        SpiritProjectiles.creaturesIn(arrow.level(), arrow.getBoundingBox().inflate(finds), each -> SpiritProjectiles.mayStrike(bearer, each)
+                        && each.getBoundingBox().getCenter().subtract(at).normalize().dot(way) > ahead * speed && bearer.hasLineOfSight(each))
                 .stream().min(Comparator.comparingDouble(arrow::distanceToSqr)).ifPresent(foe -> {
                     Vec3 to = foe.getBoundingBox().getCenter().subtract(at).normalize();
-                    arrow.setDeltaMovement(way.normalize().lerp(to, TURNS).normalize().scale(speed));
+                    arrow.setDeltaMovement(way.normalize().lerp(to, turns).normalize().scale(speed));
                     arrow.hasImpulse = true;
                 });
     }

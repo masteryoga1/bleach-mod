@@ -16,14 +16,15 @@ import net.minecraft.util.RandomSource;
 
 /** The page a Quincy makes up its own spirit bow on ({@link OwnBows}): on the left that bow, drawn again and again. */
 public final class OwnBowScreen extends DesignScreen<BowDesign> {
-    private static final String BOW = "bow", ARROW = "arrow";
+    private static final String BOW = "bow", ARROW = "arrow", POWER = "power", SHOT = "shot";
+    private static final int SECOND_ROWS_Y = FIRST_Y + 11 + 2 * (BUTTON + GAP) + 2;
     /** The draw it shows over and over, in ticks: when the string goes back further, when the arrow flies, and when the next comes. */
     private static final int SECOND = 10, THIRD = 18, LOOSED = 42, AGAIN = 54;
     /** An arrow's picture on its sheet, and how many times as big a cell shows it. */
     private static final int SHAFT = 16, WIDE_SHAFT = 5, SHEET = 32, TIMES = 2;
 
     public OwnBowScreen(Screen parent) {
-        super(OwnDesignAnswerPayload.BOW, parent, List.of(NAME, BOW, ARROW, COLOUR), List.of("bow", "light", "charm"));
+        super(OwnDesignAnswerPayload.BOW, parent, List.of(NAME, BOW, ARROW, COLOUR, POWER, SHOT), List.of("bow", "light", "charm"));
     }
 
     @Override
@@ -39,6 +40,16 @@ public final class OwnBowScreen extends DesignScreen<BowDesign> {
     @Override
     BowDesign any(RandomSource random) {
         return BowDesign.random(random);
+    }
+
+    @Override
+    long rests(SoulData soul, long now) {
+        return OwnBows.rests(soul, now);
+    }
+
+    @Override
+    BowDesign doingAsOwn(BowDesign other, SoulData soul) {
+        return soul.quincy().craft().arts().map(other::doing).orElse(other);
     }
 
     @Override
@@ -81,17 +92,44 @@ public final class OwnBowScreen extends DesignScreen<BowDesign> {
     @Override
     void place() {
         row(BOW, BowDesign.Charm.values(), 3, belowPictures(), false);
+        row(POWER, SwordDesign.Element.values(), 4, FIRST_Y + 11, true);
+        row(POWER, BowDesign.Move.values(), 3, SECOND_ROWS_Y + 11, true);
+        row(SHOT, BowDesign.Shot.values(), 3, FIRST_Y + 11, true);
+        row(SHOT, BowDesign.Draw.values(), 4, SECOND_ROWS_Y + 11, true);
     }
 
     @Override
     int headings(GuiGraphics graphics, String tab) {
-        if (tab.equals(ARROW)) {
-            heading(graphics, "arrow", FIRST_Y);
-            return belowPictures() - 5;
-        }
-        heading(graphics, "bow", FIRST_Y);
-        heading(graphics, "charm", belowPictures() - 11);
-        return belowPictures() + 2 * (BUTTON + GAP) + 2;
+        return switch (tab) {
+            case ARROW -> {
+                heading(graphics, "arrow", FIRST_Y);
+                yield belowPictures() - 5;
+            }
+            case POWER -> {
+                heading(graphics, "element", FIRST_Y);
+                heading(graphics, "move", SECOND_ROWS_Y);
+                yield SECOND_ROWS_Y + 11 + 2 * (BUTTON + GAP) + 2;
+            }
+            case SHOT -> {
+                heading(graphics, "shot", FIRST_Y);
+                heading(graphics, "draw", SECOND_ROWS_Y);
+                yield SECOND_ROWS_Y + 11 + BUTTON + GAP + 2;
+            }
+            default -> {
+                heading(graphics, "bow", FIRST_Y);
+                heading(graphics, "charm", belowPictures() - 11);
+                yield belowPictures() + 2 * (BUTTON + GAP) + 2;
+            }
+        };
+    }
+
+    @Override
+    List<SwordDesign.Part> told(BowDesign design, String tab) {
+        return switch (tab) {
+            case POWER -> List.of(design.arts().element(), design.arts().move());
+            case SHOT -> List.of(design.arts().shot(), design.arts().draw());
+            default -> List.of();
+        };
     }
 
     @Override

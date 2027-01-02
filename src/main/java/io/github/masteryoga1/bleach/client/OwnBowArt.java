@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -24,11 +26,14 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 
 /**
@@ -55,6 +60,8 @@ final class OwnBowArt {
             return size() > KEPT;
         }
     });
+    /** Until when whose bow is out for its own move, by its number, in game time. */
+    private static final Map<Integer, Long> OUT = new HashMap<>();
     /** The bow last drawn in a hand, for the smoke test. */
     @Nullable
     private static BowDesign.Look drawn;
@@ -67,6 +74,29 @@ final class OwnBowArt {
         bus.addListener((ModelEvent.ModifyBakingResult event) -> event.getModels()
                 .computeIfPresent(ModelResourceLocation.inventory(ModItems.QUINCY_CROSS.getId()), (at, cross) -> new Cross(cross)));
         bus.addListener((ModelEvent.BakingCompleted event) -> READY.clear());
+        bus.addListener((RegisterClientExtensionsEvent event) -> event.registerItem(new IClientItemExtensions() {
+            @Override
+            @Nullable
+            public HumanoidModel.ArmPose getArmPose(LivingEntity bearer, InteractionHand hand, ItemStack stack) {
+                return !bearer.isUsingItem() && held(stack, bearer).isPresent() ? HumanoidModel.ArmPose.BOW_AND_ARROW : null;
+            }
+        }, ModItems.QUINCY_CROSS.get()));
+    }
+
+    /** Shows the bow of this creature drawn for so many ticks, though it draws none: it does a move with it. */
+    static void out(int who, int ticks) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null) {
+            long now = level.getGameTime();
+            OUT.values().removeIf(until -> until <= now || until > now + 200L);
+            OUT.put(who, now + ticks);
+        }
+    }
+
+    private static boolean isOut(LivingEntity who) {
+        Long until = OUT.get(who.getId());
+        long left = until == null ? 0L : until - who.level().getGameTime();
+        return left > 0L && left <= 200L;
     }
 
     /** Every little model there is. */
@@ -178,7 +208,11 @@ final class OwnBowArt {
 
     /** The bow of its own making that this creature draws out of this Cross now, for eyes that see it. */
     private static Optional<Drawn> held(ItemStack stack, @Nullable LivingEntity entity) {
-        if (entity == null || !entity.isUsingItem() || entity.getUseItem() != stack || !QuincyCrossItem.is(stack) || !QuincyClient.viewerSeesSpirits()) {
+        if (entity == null || !QuincyCrossItem.is(stack) || !QuincyClient.viewerSeesSpirits()) {
+            return Optional.empty();
+        }
+        boolean draws = entity.isUsingItem();
+        if (draws ? entity.getUseItem() != stack : entity.getMainHandItem() != stack && entity.getOffhandItem() != stack || !isOut(entity)) {
             return Optional.empty();
         }
         int form = QuincyClient.look(entity);
@@ -186,7 +220,7 @@ final class OwnBowArt {
             return Optional.empty(); // No bow at all.
         }
         boolean great = (form & (QuincyArtsLogic.LOOK_LETZT | QuincyArtsLogic.LOOK_GINREI)) != 0;
-        float pull = entity.getTicksUsingItem() / (float) QuincyClient.drawTicksFor(entity);
+        float pull = !draws ? 1.0F : entity.getTicksUsingItem() / (float) QuincyClient.drawTicksFor(entity);
         return QuincyClient.ownBow(entity).map(look -> new Drawn(look, pull >= FULL ? 2 : pull >= HALF ? 1 : 0, true, great ? GREAT : 1.0F));
     }
 }

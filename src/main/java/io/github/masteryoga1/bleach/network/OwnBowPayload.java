@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.soul.OwnBows;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -26,11 +27,12 @@ public record OwnBowPayload(Optional<BowDesign> design) implements CustomPacketP
 
     static void handle(OwnBowPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && player.isAlive()) {
-            String no = OwnBows.make(player, player.getData(SoulAttachments.SOUL), payload.design);
+            SoulData data = player.getData(SoulAttachments.SOUL);
+            String no = OwnBows.make(player, data, payload.design);
             if (no == null && payload.design.isPresent()) {
                 Milestones.grant(player, Milestones.OWN_BOW);
             }
-            BleachNetwork.answerOwnDesign(player, OwnDesignAnswerPayload.BOW, Optional.ofNullable(no).map(OwnBows::told), payload.design.isPresent());
+            BleachNetwork.answerOwnDesign(player, OwnDesignAnswerPayload.BOW, Optional.ofNullable(no).map(why -> OwnBows.told(why, data, player.level().getGameTime())), payload.design.isPresent());
         }
     }
 }

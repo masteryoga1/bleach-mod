@@ -2737,9 +2737,11 @@ public final class BleachCommand {
         for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
             SoulData data = SoulLogic.get(player);
             Optional<BowDesign> next = how.apply(data.quincy().bow().orElse(BowDesign.PLAIN));
+            OwnBows.rested(data); // Nobody has to wait for an operator.
             String no = OwnBows.make(player, data, next);
             if (no != null) {
-                context.getSource().sendFailure(Component.translatable("commands.bleach.quincy.own.not", player.getDisplayName(), OwnBows.told(no)));
+                context.getSource().sendFailure(Component.translatable("commands.bleach.quincy.own.not", player.getDisplayName(),
+                        OwnBows.told(no, data, player.level().getGameTime())));
                 continue;
             }
             done++;

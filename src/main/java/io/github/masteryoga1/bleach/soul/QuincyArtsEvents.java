@@ -381,7 +381,7 @@ public final class QuincyArtsEvents {
                 && QuincyArtsLogic.streamAllowed(p, d)) {
             return true;
         }
-        if (QuincyArtsLogic.inLetzt(d) && ticks >= draw + QuincyArtsLogic.LETZT_CHARGE_EXTRA_TICKS
+        if (QuincyArtsLogic.inLetzt(d) && ticks >= QuincyArtsLogic.plainDrawTicks(d) + QuincyArtsLogic.LETZT_CHARGE_EXTRA_TICKS
                 && QuincyLogic.trySpendReishi(d, (float) BleachConfig.get(BleachConfig.LETZT_PFEIL_COST))) {
             fireLetztPfeil(p, d);
             return true;
@@ -419,7 +419,7 @@ public final class QuincyArtsEvents {
             return false;
         }
         ItemStack blade = p.getItemInHand(other);
-        float damage = (float) (QuincyLogic.arrowDamage(d, power) * BleachConfig.get(BleachConfig.SEELE_FIRED_DAMAGE_MULTIPLIER));
+        float damage = (float) (QuincyLogic.arrowDamage(d, power) * BowArts.drawn(d) * BleachConfig.get(BleachConfig.SEELE_FIRED_DAMAGE_MULTIPLIER));
         float speed = QuincyLogic.shotSpeed(power) * QuincyArtsLogic.shotSpeedMultiplier(d)
                 * QuincyArtsLogic.SEELE_FIRED_SPEED_MULTIPLIER;
         SeeleSchneiderPfeil.launch(level, p, shotOrigin(p), p.getViewVector(1.0F), damage,
