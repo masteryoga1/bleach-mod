@@ -241,7 +241,7 @@ public final class Tournament implements Duel.Match {
         }
     }
 
-    /** Takes this one, whom nothing hinders, into the one this other is in: to fight if that has not begun and has a place left, and else to look on; whether it came. */
+    /** Takes this one, whom nothing hinders, into the one this other is in: to fight if that has not begun and has a place left, and else to look on; whether it came. Friends may fight together for a cup that only one of them may begin. */
     public static boolean join(ServerPlayer soul, ServerPlayer friend) {
         Tournament game = of(friend);
         if (game == null || game.phase == Phase.CHEER || of(soul) != null || !game.enter(soul)) {
@@ -422,11 +422,11 @@ public final class Tournament implements Duel.Match {
         cheer(now);
     }
 
-    /** The player of this place, if it is still there. */
+    /** The player of this place, if it is still there: one that left and came again looks on. */
     @Nullable
     private ServerPlayer here(int place) {
         UUID soul = bracket.entry(place).soul();
-        return soul != null && guests.containsKey(soul) ? player(soul) : null;
+        return soul != null && guests.containsKey(soul) && guests.get(soul).fights ? player(soul) : null;
     }
 
     private void settle(int at, int first, int second) {

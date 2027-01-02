@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * What a {@link Tournament} is fought for: each harder than the last, and open to who has won that. Kept and sent by its place, so
+ * What a {@link Tournament} is fought for: each harder than the last, and begun by who has won that. Kept and sent by its place, so
  * append only.
  */
 public enum Cup {

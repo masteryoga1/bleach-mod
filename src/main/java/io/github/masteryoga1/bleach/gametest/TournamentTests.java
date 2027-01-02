@@ -201,6 +201,7 @@ public final class TournamentTests {
             // The other goes home before its turn: nobody is left to fight.
             ServerPlayer sits = one.getUUID().equals(sat[0]) ? one : two;
             helper.assertTrue(TournamentPage.stop(sits) == null && !Duel.isGuest(sits) && Tournament.of(sits) == null && sits.level() == helper.getLevel(), "it can't go home");
+            helper.assertTrue(TournamentPage.join(sits, late) == null && Tournament.of(late).names().size() == 1 && Tournament.of(late).watchers().contains(sits), "it can't come back to look on");
         }).thenWaitUntil(() -> helper.assertTrue(Tournament.of(late).phase() == Tournament.Phase.CHEER, "it goes on for nobody")).thenExecute(() -> {
             Bracket bracket = Tournament.of(late).bracket();
             helper.assertTrue(bracket.champion().contender() != null && one.serverLevel().getServer().getLevel(BleachWorlds.DIGITAL_SPACE)
