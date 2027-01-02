@@ -100,21 +100,29 @@ public final class ArenaPage {
                 Optional.ofNullable(not == null ? null : words("not." + not)));
     }
 
-    /** Opens the page for this player. The stage it would play on is made by the time it has chosen. */
+    /** Opens the page for this player. */
     public static void open(ServerPlayer player) {
+        makeAhead(player);
+        BleachNetwork.sendArena(player, of(player), true, null);
+    }
+
+    /** Has the stage the next game would be played on made while this one looks at the page, or all in the world stand still as it begins. */
+    private static void makeAhead(ServerPlayer player) {
         ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
         GameStage stage = WaveArena.free(games);
         if (stage != null) {
             TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()));
         }
-        BleachNetwork.sendArena(player, of(player), true, null);
     }
 
     /** Does what a player's page asks for, and sends the page back as it stands then, unless the player is off to a game. */
     public static void act(ServerPlayer player, Act act, int wave, UUID friend) {
         ServerPlayer mate = act == Act.JOIN ? player.server.getPlayerList().getPlayer(friend) : null;
         Component not = switch (act) {
-            case LOOK -> null;
+            case LOOK -> {
+                makeAhead(player);
+                yield null;
+            }
             case START -> start(player, wave);
             case JOIN -> mate == null ? words("gone") : join(player, mate);
             case STOP -> stop(player);

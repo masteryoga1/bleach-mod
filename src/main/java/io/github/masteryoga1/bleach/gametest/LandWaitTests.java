@@ -3,8 +3,10 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
 import io.github.masteryoga1.bleach.hide.HidePlace;
+import io.github.masteryoga1.bleach.hide.HideWish;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
+import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.HidePage;
 import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.TournamentPage;
@@ -13,6 +15,7 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import io.github.masteryoga1.bleach.world.KarakuraFolk;
 import java.util.Optional;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -104,9 +107,10 @@ public final class LandWaitTests {
         ServerLevel digital = helper.getLevel().getServer().getLevel(BleachWorlds.DIGITAL_SPACE);
         ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 1.5));
         RacePage.open(soul);
-        HidePage.open(soul);
         ArenaPage.open(soul);
-        TournamentPage.open(soul);
+        // Off the page of fun things a page opens by itself, and only asks how things stand.
+        HidePage.act(soul, HidePage.Act.LOOK, HidePlace.STREET, HideWish.LOTS, Util.NIL_UUID);
+        TournamentPage.act(soul, TournamentPage.Act.LOOK, Cup.BRONZE, Util.NIL_UUID);
         helper.succeedWhen(() -> {
             for (RaceTrack track : RaceTrack.values()) {
                 helper.assertTrue(near(digital, BlockPos.containing(track.start(0))), "the start of " + track + " is not made yet");

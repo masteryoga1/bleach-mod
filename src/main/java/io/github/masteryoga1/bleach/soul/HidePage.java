@@ -96,20 +96,28 @@ public final class HidePage {
                 mates, playing, Optional.ofNullable(not == null ? null : words("not." + not)));
     }
 
-    /** Opens the page for this player. Each place to play in is made by the time it has chosen. */
+    /** Opens the page for this player. */
     public static void open(ServerPlayer player) {
+        makeAhead(player);
+        BleachNetwork.sendHidePage(player, of(player), true, null);
+    }
+
+    /** Has the land of each place to play in made while this one looks at the page, or all in the world stand still as it begins. */
+    private static void makeAhead(ServerPlayer player) {
         ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
         for (HidePlace place : HidePlace.values()) {
             TravelEvents.makeAhead(games, Vec3.atCenterOf(place.middle()));
         }
-        BleachNetwork.sendHidePage(player, of(player), true, null);
     }
 
     /** Does what a player's page asks for, and sends the page back as it stands then, unless the player is off to a game. */
     public static void act(ServerPlayer player, Act act, HidePlace place, HideWish wish, UUID friend) {
         ServerPlayer mate = act == Act.JOIN ? player.server.getPlayerList().getPlayer(friend) : null;
         Component not = switch (act) {
-            case LOOK -> null;
+            case LOOK -> {
+                makeAhead(player);
+                yield null;
+            }
             case ALONE, FRIENDS -> start(player, place, wish, act == Act.FRIENDS);
             case JOIN -> mate == null ? words("gone") : join(player, mate);
             case STOP -> stop(player);

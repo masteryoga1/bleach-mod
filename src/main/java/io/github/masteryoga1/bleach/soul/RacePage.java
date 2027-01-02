@@ -106,20 +106,28 @@ public final class RacePage {
                 mates, racing, Optional.ofNullable(not == null ? null : words("not." + not)));
     }
 
-    /** Opens the page for this player. Where each track starts is made by the time it has chosen one. */
+    /** Opens the page for this player. */
     public static void open(ServerPlayer player) {
+        makeAhead(player);
+        BleachNetwork.sendRacePage(player, of(player), true, null);
+    }
+
+    /** Has the land where each track starts made while this one looks at the page, or all in the world stand still as it begins. */
+    private static void makeAhead(ServerPlayer player) {
         ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
         for (RaceTrack track : RaceTrack.values()) {
             TravelEvents.makeAhead(games, track.start(0));
         }
-        BleachNetwork.sendRacePage(player, of(player), true, null);
     }
 
     /** Does what a player's page asks for, and sends the page back as it stands then, unless the player is off to a race. */
     public static void act(ServerPlayer player, Act act, RaceTrack track, UUID friend) {
         ServerPlayer mate = act == Act.JOIN ? player.server.getPlayerList().getPlayer(friend) : null;
         Component not = switch (act) {
-            case LOOK -> null;
+            case LOOK -> {
+                makeAhead(player);
+                yield null;
+            }
             case ALONE, FRIENDS -> start(player, track, act == Act.FRIENDS);
             case JOIN -> mate == null ? words("gone") : join(player, mate);
             case STOP -> stop(player);
