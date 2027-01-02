@@ -12064,13 +12064,13 @@ def main(argv):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(encode(canvas))
             print("wrote", path)
-    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES, **treasure.FILES, **camera.FILES, **fish.FILES, **tank.FILES, **own_bow.FILES, **own_fullbring.FILES, **own_sword.FILES, **snow.FILES}.items():
+    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES, **treasure.FILES, **camera.FILES, **fish.FILES, **tank.FILES, **own_bow.FILES, **own_fullbring.FILES, **own_sword.FILES, **snow.FILES, **story.FILES}.items():
         path, text = ASSETS.parent / name, write()
         if not check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
         elif not path.is_file() or path.read_text(encoding="utf-8") != text:
-            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py, ornaments.py, treasure.py, camera.py, fish.py, tank.py, own_bow.py, own_fullbring.py, own_sword.py or snow.py writes" % path)
+            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py, ornaments.py, treasure.py, camera.py, fish.py, tank.py, own_bow.py, own_fullbring.py, own_sword.py, snow.py or story.py writes" % path)
     if stale:
         print("Placeholder textures are out of date. Run python3 tools/art/make_placeholders.py", file=sys.stderr)
         for line in stale:

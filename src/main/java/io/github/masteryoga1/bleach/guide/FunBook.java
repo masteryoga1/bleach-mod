@@ -44,6 +44,10 @@ import io.github.masteryoga1.bleach.soul.WaveArena;
 import io.github.masteryoga1.bleach.squad.Squad;
 import io.github.masteryoga1.bleach.squad.SquadPage;
 import io.github.masteryoga1.bleach.squad.Squads;
+import io.github.masteryoga1.bleach.story.Chapter;
+import io.github.masteryoga1.bleach.story.Stories;
+import io.github.masteryoga1.bleach.story.StoryRecord;
+import io.github.masteryoga1.bleach.story.StoryRun;
 import io.github.masteryoga1.bleach.trophy.Trophies;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -99,6 +103,19 @@ public final class FunBook {
     private static Row row(GuideView view, FunThing thing) {
         ServerPlayer player = view.player();
         return switch (thing) {
+            case STORY -> {
+                if (!Stories.enabled()) {
+                    yield null;
+                }
+                StoryRecord record = Stories.record(player);
+                if (Stories.isNowhere(player.server)) {
+                    yield not(thing, record.count() > 0, "story.not.no_town");
+                }
+                StoryRun run = Stories.of(player);
+                Chapter next = record.next();
+                yield row(thing, record.count() > 0, record.count(), StoryRecord.ALL, Component.translatable("guide.bleach.fun.story.chapters"),
+                        run != null ? Component.translatable("guide.bleach.fun.story.now", run.chapter().number(), run.chapter().title()) : next == null ? null : Component.translatable("guide.bleach.fun.story.next", next.number(), next.title()));
+            }
             case MISSION -> {
                 String not = SoulLogic.hasSoul(player) ? Missions.refusal(player, view.data()) : "no_power";
                 if ("off".equals(not)) {

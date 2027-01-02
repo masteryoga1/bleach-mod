@@ -99,6 +99,7 @@ public final class FunScreen extends Screen {
     @Nullable
     private Screen page(FunThing thing) {
         return switch (thing) {
+            case STORY -> new StoryScreen(this);
             case MISSION -> new MissionScreen(this);
             case ARENA -> new ArenaScreen(this);
             case RACE -> new RaceScreen(this);

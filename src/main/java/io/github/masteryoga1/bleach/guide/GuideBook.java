@@ -40,6 +40,8 @@ import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.VisoredGame;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
+import io.github.masteryoga1.bleach.story.Stories;
+import io.github.masteryoga1.bleach.story.StoryRecord;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.EspadaGround;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -548,6 +550,7 @@ public final class GuideBook {
         int invasion = BleachConfig.get(BleachConfig.WANDENREICH_LEAST_REIRYOKU);
         GuideStep shop = GuideStep.of("shop", view -> view.record().has(GuideRecord.SHOP)).way(GuideView::shop);
         GuideStep town = GuideStep.of("karakura", view -> view.has(Milestones.KARAKURA)).way(GuideView::karakura);
+        GuideStep story = unless(!Stories.enabled(), GuideStep.of("story", view -> view.has(Milestones.story(StoryRecord.LAST))).way(GuideView::karakura).progress(view -> Stories.record(view.player()).count(), StoryRecord.ALL));
         GuideStep guard = GuideStep.of("karakura_guard", view -> view.has(Milestones.KARAKURA_GUARD)).strength(100).way(GuideView::karakura);
         GuideStep stories = GuideStep.of("karakura_stories", view -> view.has(Milestones.KARAKURA_STORIES)).strength(120).way(GuideView::karakura);
         GuideStep hueco = hollow || arrancar
@@ -556,6 +559,7 @@ public final class GuideBook {
         return Stream.of(
                 noShop ? shop.asExtra() : shop,
                 KarakuraTown.middle(soul.player().server) == null ? town.asExtra() : town,
+                story != null && KarakuraTown.middle(soul.player().server) == null ? story.asExtra() : story,
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? guard.asExtra() : guard),
                 unless(hollow || arrancar, KarakuraTown.middle(soul.player().server) == null ? stories.asExtra() : stories),
                 // Those who never come for a Hollow or an Arrancar are no step on its way. They come only by luck, a Shrieker

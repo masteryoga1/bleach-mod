@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HuntPay;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -56,6 +57,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.EntityHitResult;
@@ -70,6 +72,7 @@ import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * The story adventures that go on in this world ({@link Chapter}), kept in the Overworld's saved data. One is played alone or with
@@ -134,7 +137,7 @@ public final class Stories extends SavedData {
         return player.getData(SoulAttachments.STORY);
     }
 
-    private static boolean enabled() {
+    public static boolean enabled() {
         return BleachConfig.get(BleachConfig.STORY);
     }
 
@@ -191,6 +194,18 @@ public final class Stories extends SavedData {
         }
         all.loud(run, player);
         return null;
+    }
+
+    /** Why this player, who is in none, can begin no chapter now, in words, or null when it can. Public for the page of fun things. */
+    @Nullable
+    public static Component refusal(ServerPlayer player) {
+        String not = !enabled() ? "off" : !StoryRun.free(player) ? "busy" : isNowhere(player.server) ? "no_town" : null;
+        return not == null ? null : words("not." + not);
+    }
+
+    /** Whether this world has no town for the story to begin in. */
+    public static boolean isNowhere(MinecraftServer server) {
+        return get(server).nowhere(server, Chapter.TOWN);
     }
 
     private boolean nowhere(MinecraftServer server, Chapter chapter) {
@@ -300,6 +315,12 @@ public final class Stories extends SavedData {
             sound(each, SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2F);
         }
         return null;
+    }
+
+    /** Whether there is room for this player in the adventure that this other one is in, and it may come to it. */
+    static boolean open(ServerPlayer host, ServerPlayer guest) {
+        StoryRun run = of(host);
+        return run != null && run.open() && StoryRun.asks(host, guest);
     }
 
     /** Takes this player into the adventure that this other one is in; why not, or null. */
@@ -544,6 +565,12 @@ public final class Stories extends SavedData {
             }
             SquadStars.earn(player, STARS);
         }
+        // Mugi fills a jar each time, so that whoever plays it again with friends has one more to put up.
+        ItemStack jar = ModItems.DREAM_JARS.get(chapter.jar()).toStack();
+        Component named = words("jar", jar.getHoverName());
+        ItemHandlerHelper.giveItemToPlayer(player, jar);
+        gifts.addFirst(words("paid", named));
+        player.sendSystemMessage(words("paid", named).withStyle(ChatFormatting.GREEN));
         Milestones.grant(player, Milestones.story(chapter));
         Component next = record(player).next() == null ? words("more") : words("next", click("click.next", "start"));
         player.sendSystemMessage(next.copy().withStyle(ChatFormatting.GRAY));

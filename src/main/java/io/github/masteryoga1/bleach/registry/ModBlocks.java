@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.block.ClosetBlock;
 import io.github.masteryoga1.bleach.block.CounterBlock;
 import io.github.masteryoga1.bleach.block.CushionBlock;
 import io.github.masteryoga1.bleach.block.DivisionBannerBlock;
+import io.github.masteryoga1.bleach.block.DreamJarBlock;
 import io.github.masteryoga1.bleach.block.EmperorsCupBlock;
 import io.github.masteryoga1.bleach.block.FallenLeavesBlock;
 import io.github.masteryoga1.bleach.block.FestivalLanternBlock;
@@ -45,6 +46,7 @@ import io.github.masteryoga1.bleach.block.WisteriaBlossomsBlock;
 import io.github.masteryoga1.bleach.garden.Bonsai;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.garden.GardenTree;
+import io.github.masteryoga1.bleach.story.DreamJar;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import java.util.EnumMap;
 import java.util.Map;
@@ -265,6 +267,15 @@ public final class ModBlocks {
     static {
         for (Bonsai bonsai : Bonsai.values()) {
             BONSAI.put(bonsai, BLOCKS.register(bonsai.block(), () -> new BonsaiBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).instabreak().sound(SoundType.DECORATED_POT).noOcclusion().pushReaction(PushReaction.DESTROY))));
+        }
+    }
+
+    /** A jar of dreams for each chapter of the story adventure. */
+    public static final Map<DreamJar, DeferredBlock<DreamJarBlock>> DREAM_JARS = new EnumMap<>(DreamJar.class);
+
+    static {
+        for (DreamJar jar : DreamJar.values()) {
+            DREAM_JARS.put(jar, BLOCKS.register(jar.block(), () -> new DreamJarBlock(jar, BlockBehaviour.Properties.of().mapColor(jar.map()).strength(0.3F).sound(SoundType.GLASS).noOcclusion().lightLevel(state -> 12).pushReaction(PushReaction.DESTROY))));
         }
     }
 

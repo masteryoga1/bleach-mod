@@ -106,12 +106,22 @@ public enum Chapter {
         return ordinal() + 1;
     }
 
+    /** What Mugi gives to whoever has been through it. */
+    public DreamJar jar() {
+        return DreamJar.values()[ordinal()];
+    }
+
     public String key() {
         return name().toLowerCase(Locale.ROOT);
     }
 
     public MutableComponent title() {
         return Component.translatable("story.bleach." + key());
+    }
+
+    /** Where it is played, in words. */
+    public Component place() {
+        return Component.translatable("story.bleach.place." + world.location().getPath());
     }
 
     /** The one after it, or null. */

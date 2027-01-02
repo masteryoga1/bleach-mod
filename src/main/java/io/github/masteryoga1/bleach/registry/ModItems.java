@@ -54,6 +54,7 @@ import io.github.masteryoga1.bleach.item.TreasureMapItem;
 import io.github.masteryoga1.bleach.item.WarDeclarationItem;
 import io.github.masteryoga1.bleach.item.WateringCanItem;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
+import io.github.masteryoga1.bleach.story.DreamJar;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import java.util.EnumMap;
 import java.util.List;
@@ -262,6 +263,13 @@ public final class ModItems {
 
     static {
         ModBlocks.BONSAI.forEach((bonsai, block) -> BONSAI.put(bonsai, ITEMS.registerSimpleBlockItem(block)));
+    }
+
+    /** What Mugi gives for the chapters of the story adventure. */
+    public static final Map<DreamJar, DeferredItem<BlockItem>> DREAM_JARS = new EnumMap<>(DreamJar.class);
+
+    static {
+        ModBlocks.DREAM_JARS.forEach((jar, block) -> DREAM_JARS.put(jar, ITEMS.registerSimpleBlockItem(block)));
     }
 
     /** What a garden's pond has in it. */

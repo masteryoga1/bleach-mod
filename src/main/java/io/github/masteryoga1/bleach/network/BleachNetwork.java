@@ -55,6 +55,7 @@ import io.github.masteryoga1.bleach.soul.TournamentView;
 import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.story.StoryEnd;
 import io.github.masteryoga1.bleach.story.StoryLine;
+import io.github.masteryoga1.bleach.story.StoryPage;
 import io.github.masteryoga1.bleach.story.StoryView;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.trophy.TrophyPage;
@@ -162,8 +163,9 @@ public final class BleachNetwork {
      * 111: the fun things in another order.
      * 112: the story adventure.
      * 113: dream doors, yarn, lamps and the end of a chapter in it.
+     * 114: its page, and one more fun thing.
      */
-    private static final String VERSION = "113";
+    private static final String VERSION = "114";
 
     private BleachNetwork() {
     }
@@ -255,6 +257,8 @@ public final class BleachNetwork {
                 .playToClient(StoryEndPayload.TYPE, StoryEndPayload.STREAM_CODEC, StoryEndPayload::handle)
                 .playToClient(StoryTalkPayload.TYPE, StoryTalkPayload.STREAM_CODEC, StoryTalkPayload::handle)
                 .playToServer(StoryReadPayload.TYPE, StoryReadPayload.STREAM_CODEC, StoryReadPayload::handle)
+                .playToServer(StoryActPayload.TYPE, StoryActPayload.STREAM_CODEC, StoryActPayload::handle)
+                .playToClient(StoryPagePayload.TYPE, StoryPagePayload.STREAM_CODEC, StoryPagePayload::handle)
                 .playToServer(EmoteActPayload.TYPE, EmoteActPayload.STREAM_CODEC, EmoteActPayload::handle)
                 .playToServer(EmoteJoinPayload.TYPE, EmoteJoinPayload.STREAM_CODEC, EmoteJoinPayload::handle)
                 .playToClient(EmotePayload.TYPE, EmotePayload.STREAM_CODEC, EmotePayload::handle)
@@ -527,6 +531,16 @@ public final class BleachNetwork {
     /** Tells the server that what was said under this number is read. */
     public static void requestStoryRead(int id) {
         PacketDistributor.sendToServer(new StoryReadPayload(id));
+    }
+
+    /** Sends a player the page of the story adventure as it stands, and why what it asked for last was not done. */
+    public static void sendStoryPage(ServerPlayer player, StoryPage.Board board, @Nullable Component answer) {
+        PacketDistributor.sendToPlayer(player, new StoryPagePayload(board, Optional.ofNullable(answer)));
+    }
+
+    /** Client side: asks for something on the page of the story adventure, for a chapter by its place or a friend by its id where that needs one. */
+    public static void requestStoryAct(StoryPage.Act act, int chapter, UUID friend) {
+        PacketDistributor.sendToServer(new StoryActPayload(act, chapter, friend));
     }
 
     /** Tells all who see this player, and itself, what pose it strikes now or what it dances, or that it has stopped. */

@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.story.Chapter;
 import io.github.masteryoga1.bleach.story.StoryEnd;
 import io.github.masteryoga1.bleach.story.StoryFace;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** A chapter of the story adventure is over: who was in it, what one has for it, and three big buttons for what to do now. It comes once the big words are gone. */
@@ -112,12 +114,19 @@ public final class StoryEndScreen extends Screen {
         graphics.drawCenteredString(font, chapter.title(), middle, y, NAME);
         y += LINE + 4;
         List<StoryFace> faces = chapter.faces();
-        int x = middle - (faces.size() * (FACE + GAP) - GAP) / 2;
+        int x = middle - ((faces.size() + 1) * (FACE + GAP) - GAP) / 2;
         for (StoryFace who : faces) {
             graphics.fill(x - 1, y - 1, x + FACE + 1, y + FACE + 1, 0xFF2A2440);
             StoryTalkScreen.face(graphics, who, x, y, FACE);
             x += FACE + GAP;
         }
+        // And what Mugi gives for it.
+        graphics.fill(x - 1, y - 1, x + FACE + 1, y + FACE + 1, 0xFF2A2440);
+        graphics.pose().pushPose();
+        graphics.pose().translate(x + 2.0F, y + 2.0F, 0.0F);
+        graphics.pose().scale((FACE - 4) / 16.0F, (FACE - 4) / 16.0F, 1.0F);
+        graphics.renderItem(new ItemStack(ModItems.DREAM_JARS.get(chapter.jar()).get()), 0, 0);
+        graphics.pose().popPose();
         y += FACE + GAP;
         for (FormattedCharSequence row : rows) {
             graphics.drawCenteredString(font, row, middle, y, WORDS);
