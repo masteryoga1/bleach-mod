@@ -122,7 +122,7 @@ public class FishboneD extends Hollow {
     }
 
     @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+    public boolean isStray() {
         return false;
     }
 

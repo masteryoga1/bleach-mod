@@ -988,8 +988,12 @@ public abstract class Hollow extends Monster implements OwnableEntity {
      */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return !isPractice() && !isBaitHeld() && !raider && packOf == null && level().getGameTime() - lastHurtByMobAt > MOB_HURT_PROTECTION_TICKS
-                && super.removeWhenFarAway(distanceToClosestPlayer);
+        return isStray() && level().getGameTime() - lastHurtByMobAt > MOB_HURT_PROTECTION_TICKS && super.removeWhenFarAway(distanceToClosestPlayer);
+    }
+
+    /** Whether it is nobody's, and one of the many that come and go by themselves. Never for the great ones. */
+    public boolean isStray() {
+        return !isPractice() && !isBaitHeld() && !raider && packOf == null;
     }
 
     /** Nor does one of a player's pack go for any crowd. */

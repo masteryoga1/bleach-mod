@@ -201,7 +201,7 @@ public class GrandFisher extends Hollow implements BossFloor.Floored {
 
     /** It goes when it is killed, or leaves for lack of prey, never because players are far. */
     @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+    public boolean isStray() {
         return false;
     }
 

@@ -115,8 +115,8 @@ public final class Stories extends SavedData {
 
     private final Map<UUID, Rest> rests = new HashMap<>();
 
-    /** Who has been through a chapter together, and till when they are taken to go on together. */
-    private record Company(Set<UUID> souls, long till) {
+    /** Those who have been through a chapter together have the same one: till when they are taken to go on together. */
+    private record Company(long till) {
     }
 
     private final Map<UUID, Company> company = new HashMap<>();
@@ -143,10 +143,10 @@ public final class Stories extends SavedData {
         return runs.stream().filter(run -> run.has(soul)).findFirst().orElse(null);
     }
 
-    /** Whether these two souls play it together: no blow of the one that goes wide harms the other. */
+    /** Whether these two souls play it together and are both where it is going on: no blow of the one that goes wide harms the other there. */
     public static boolean together(MinecraftServer server, UUID one, UUID other) {
         StoryRun run = enabled() ? get(server).run(one) : null;
-        return run != null && run.has(other);
+        return run != null && !run.quiet && run.has(other) && run.isThere(server.getPlayerList().getPlayer(one)) && run.isThere(server.getPlayerList().getPlayer(other));
     }
 
     public static StoryRecord record(Player player) {
@@ -163,9 +163,8 @@ public final class Stories extends SavedData {
             return false;
         }
         StoryRun run = of(player);
-        BlockPos at = run == null || !run.calm() ? null : run.place(player.serverLevel());
         Rest rest = get(player.server).rests.get(player.getUUID());
-        return at != null && at.distSqr(player.blockPosition()) < Mth.square(run.chapter().calm())
+        return run != null && run.calm() && run.isThere(player)
                 || rest != null && rest.level == player.level().dimension() && rest.till > player.server.overworld().getGameTime() && rest.at.distSqr(player.blockPosition()) < RESTS * RESTS;
     }
 
@@ -229,7 +228,7 @@ public final class Stories extends SavedData {
     private StoryRun theirs(ServerPlayer player, Chapter chapter) {
         Company with = company.get(player.getUUID());
         return with == null || player.server.getTickCount() > with.till ? null : runs.stream()
-                .filter(run -> !run.quiet && run.chapter() == chapter && run.open() && run.members.keySet().stream().anyMatch(with.souls::contains)).findFirst().orElse(null);
+                .filter(run -> !run.quiet && run.chapter() == chapter && run.open() && run.members.keySet().stream().anyMatch(soul -> company.get(soul) == with)).findFirst().orElse(null);
     }
 
     /** Why this player, who is in none, can begin no chapter now, in words, or null when it can. Public for the page of fun things. */
@@ -572,8 +571,8 @@ public final class Stories extends SavedData {
     static void finish(MinecraftServer server, StoryRun run) {
         Stories all = get(server);
         Chapter chapter = run.chapter();
-        Company company = new Company(Set.copyOf(run.members.keySet()), server.getTickCount() + COMPANY_TICKS);
-        for (UUID soul : company.souls) {
+        Company company = new Company(server.getTickCount() + COMPANY_TICKS);
+        for (UUID soul : run.members.keySet()) {
             all.company.put(soul, company);
             ServerPlayer player = server.getPlayerList().getPlayer(soul);
             // What is given to the dead, or to who plays in a bag that is not its own, would be lost.

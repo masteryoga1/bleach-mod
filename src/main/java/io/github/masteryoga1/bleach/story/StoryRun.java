@@ -729,7 +729,7 @@ public final class StoryRun {
         for (Hollow each : level.getEntitiesOfClass(Hollow.class, new AABB(place).inflate(SHOOS), Hollow::isAlive)) {
             LivingEntity foe = each.getTarget() != null ? each.getTarget() : each.getLastHurtByMob();
             // Those that are somebody's, and the great ones that never go by themselves, stay.
-            if (each.removeWhenFarAway(Double.MAX_VALUE) && !each.isPersistenceRequired() && !each.hasCustomName() && !each.isPurifying() && !each.isDeparting()
+            if (each.isStray() && !each.isPersistenceRequired() && !each.hasCustomName() && !each.isPurifying() && !each.isDeparting()
                     && foe instanceof Player soul && has(soul.getUUID())) {
                 level.sendParticles(ParticleTypes.POOF, each.getX(), each.getY(0.5), each.getZ(), 16, 0.5, 0.5, 0.5, 0.03);
                 each.discard();
@@ -765,6 +765,12 @@ public final class StoryRun {
     /** Whether nothing else comes at those who play this scene. */
     boolean calm() {
         return lasts < CALM_LOOKS && scene().calm();
+    }
+
+    /** Whether this player is about where the scene is now. */
+    boolean isThere(@Nullable ServerPlayer player) {
+        BlockPos at = player == null ? null : place(player.serverLevel());
+        return at != null && at.distSqr(player.blockPosition()) < Mth.square(chapter.calm());
     }
 
     /** Where the scene is now, or null. */

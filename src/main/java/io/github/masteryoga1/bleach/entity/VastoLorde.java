@@ -476,7 +476,7 @@ public class VastoLorde extends Hollow implements CeroBeam.Caster {
 
     /** It goes when it is killed, leaves for lack of prey or its chunk unloads, never because players are far. */
     @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+    public boolean isStray() {
         return false;
     }
 

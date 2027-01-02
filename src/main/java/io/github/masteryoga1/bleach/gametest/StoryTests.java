@@ -462,6 +462,10 @@ public final class StoryTests {
         helper.assertTrue(Stories.leave(second) == null && run.names().size() == 2 && Stories.join(second, third) == null && run.names().size() == 3, "a friend could not go and come");
         Stream.of(first, second, third).forEach(each -> Friends.get(each.server).leave(each.getUUID()));
         helper.assertTrue(Friends.spares(first, second) && !Friends.spares(first, stranger), "those who play it together may hurt each other");
+        Vec3 by = second.position();
+        second.moveTo(by.add(0.0, 0.0, 90.0));
+        helper.assertTrue(!Friends.spares(first, second), "they are let be far from the story too");
+        second.moveTo(by);
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, figure(run, StoryFace.NAO) != null, "Nao is not there")).thenExecute(() -> {
             talk(run, second, StoryFace.NAO);
             helper.assertTrue(figure(run, StoryFace.NAO).broadcastToPlayer(third) && run.reads(first.getUUID()) && run.reads(second.getUUID()) && run.reads(third.getUUID()), "not all hear her");
@@ -567,7 +571,7 @@ public final class StoryTests {
         helper.getLevel().addFreshEntity(wild);
         run.lead(3);
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, !run.foes().isEmpty(), "no bad dream comes")).thenIdle(FriendsTests.HURTS_FROM).thenExecute(() -> {
-            wild.setLastHurtByMob(player);
+            wild.hurt(player.damageSources().playerAttack(player), 1.0F);
             kept.setLastHurtByMob(player);
             zombie.setTarget(player);
             helper.assertTrue(Stories.near(player) && zombie.getTarget() == null, "a zombie comes at it in the middle of the story");
