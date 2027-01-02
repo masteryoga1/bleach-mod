@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.netty.buffer.ByteBuf;
@@ -48,14 +49,15 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
      *
      * @param hollow its Hollow ({@link OwnHollows#look})
      * @param bow    its spirit bow ({@link OwnBows#look})
+     * @param fullbring its Fullbring ({@link OwnFullbrings#look})
      */
-    public record Own(Optional<HollowDesign.Look> hollow, Optional<BowDesign.Look> bow) {
-        public static final Own NONE = new Own(Optional.empty(), Optional.empty());
+    public record Own(Optional<HollowDesign.Look> hollow, Optional<BowDesign.Look> bow, Optional<FullbringDesign.Look> fullbring) {
+        public static final Own NONE = new Own(Optional.empty(), Optional.empty(), Optional.empty());
         static final StreamCodec<ByteBuf, Own> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.optional(HollowDesign.Look.STREAM_CODEC), Own::hollow,
-                ByteBufCodecs.optional(BowDesign.Look.STREAM_CODEC), Own::bow, Own::new);
+                ByteBufCodecs.optional(BowDesign.Look.STREAM_CODEC), Own::bow, ByteBufCodecs.optional(FullbringDesign.Look.STREAM_CODEC), Own::fullbring, Own::new);
 
         static Own of(SoulData data) {
-            return new Own(OwnHollows.look(data), OwnBows.look(data));
+            return new Own(OwnHollows.look(data), OwnBows.look(data), OwnFullbrings.look(data));
         }
     }
 
@@ -135,6 +137,11 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
         return own.bow();
     }
 
+    /** And of its Fullbring. */
+    public Optional<FullbringDesign.Look> ownFullbring() {
+        return own.fullbring();
+    }
+
     /** Whether a zanpakutō is drawn sheathed on this soul. */
     public boolean bladeSheathed() {
         return sheathModel >= 0;
@@ -142,7 +149,7 @@ public record SoulAppearance(SoulState state, float chainFraction, boolean reiat
 
     /** How a soul of this kind looks that has this Hollow, and nothing else to see. */
     public static SoulAppearance with(SoulState state, HollowDesign.Look own) {
-        return new SoulAppearance(state, 0.0F, false, -1, BlutMode.OFF, 0, 0, 0, 0, new Own(Optional.of(own), Optional.empty()));
+        return new SoulAppearance(state, 0.0F, false, -1, BlutMode.OFF, 0, 0, 0, 0, new Own(Optional.of(own), Optional.empty(), Optional.empty()));
     }
 
     /** The same appearance with these Hollow look bits instead. */

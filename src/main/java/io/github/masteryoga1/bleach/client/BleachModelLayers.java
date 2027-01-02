@@ -176,7 +176,7 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation BANKAI_PELT = layer("bankai_pelt");
     public static final ModelLayerLocation BANKAI_BANDS = layer("bankai_bands");
     /** Complete Fullbring's armour of bone, under a Bankai's coat (see {@link CompleteFullbringModel}). */
-    public static final ModelLayerLocation COMPLETE_FULLBRING = layer("complete_fullbring");
+    public static final ModelLayerLocation COMPLETE_FULLBRING = layer("complete_fullbring"), OWN_BOOTS = layer("own_boots");
     /** A lieutenant's badge, over the Shihakushō's left sleeve (see {@link GoteiLayer}). */
     public static final ModelLayerLocation LIEUTENANT_BADGE = layer("lieutenant_badge");
     /** A captain's haori, over the Shihakushō's top (see {@link HaoriModel}). */
@@ -319,6 +319,7 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(BANKAI_PELT, BankaiPeltModel::createLayer);
         event.registerLayerDefinition(BANKAI_BANDS, BankaiBandModel::createLayer);
         event.registerLayerDefinition(COMPLETE_FULLBRING, CompleteFullbringModel::createLayer);
+        event.registerLayerDefinition(OWN_BOOTS, OwnBootsLayer::createLayer);
         event.registerLayerDefinition(LIEUTENANT_BADGE, GoteiLayer::createBadge);
         event.registerLayerDefinition(CAPTAIN_HAORI, HaoriModel::createLayer);
         event.registerLayerDefinition(CLOSET_EXTRAS, ExtrasModel::createLayer);

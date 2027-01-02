@@ -288,7 +288,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue PACK_BITE;
     public static final ModConfigSpec.DoubleValue PACK_GREAT_SHARE;
     public static final ModConfigSpec.IntValue CROWN_HOLLOWS, CROWN_VASTO_LORDES, CROWN_PACK, ASTADO_GATHER_TICKS, ASTADO_REST_SECONDS;
-    public static final ModConfigSpec.BooleanValue OWN_HOLLOWS, OWN_BOWS;
+    public static final ModConfigSpec.BooleanValue OWN_HOLLOWS, OWN_BOWS, OWN_FULLBRINGS;
     public static final ModConfigSpec.IntValue OWN_HOLLOW_WAIT_MINUTES, OWN_BOW_WAIT_MINUTES;
     public static final ModConfigSpec.DoubleValue OWN_HOLLOW_STRENGTH, OWN_BOW_STRENGTH;
     public static final ModConfigSpec.BooleanValue CROWN_BARAGGAN;
@@ -3892,6 +3892,10 @@ public final class BleachConfig {
         FULLBRING_REGAINED_DRAIN = builder
                 .comment("How many times as fast a Fullbring won back drains.")
                 .defineInRange("regained_drain", 0.5, 0.0, 1.0);
+        builder.comment("The Fullbrings that Fullbringers make up themselves.").push("own");
+        OWN_FULLBRINGS = builder.comment("Whether a Fullbringer may make one. Those made already stay as they are.")
+                .define("enabled", true);
+        builder.pop();
         builder.pop();
 
         builder.push("hollow_bait");

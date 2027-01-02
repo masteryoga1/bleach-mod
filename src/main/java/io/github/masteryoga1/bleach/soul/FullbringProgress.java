@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
@@ -19,8 +20,9 @@ import net.minecraft.core.UUIDUtil;
  * @param mastery how far the soul has mastered its Fullbring by using it, never below 0
  * @param shares the shares of others' Fullbrings it has been given
  * @param regained whether its Complete Fullbring was taken by Ginjō and won back
+ * @param design what the soul made its Fullbring up as itself, if it did ({@link OwnFullbrings})
  */
-public record FullbringProgress(boolean born, Optional<UUID> cherished, int mastery, ShareRecord shares, boolean regained) {
+public record FullbringProgress(boolean born, Optional<UUID> cherished, int mastery, ShareRecord shares, boolean regained, Optional<FullbringDesign> design) {
     public static final FullbringProgress NONE = new FullbringProgress(false, Optional.empty(), 0);
 
     public FullbringProgress {
@@ -29,7 +31,7 @@ public record FullbringProgress(boolean born, Optional<UUID> cherished, int mast
 
     /** A soul's Fullbring with no share of anyone else's. */
     public FullbringProgress(boolean born, Optional<UUID> cherished, int mastery) {
-        this(born, cherished, mastery, ShareRecord.NONE, false);
+        this(born, cherished, mastery, ShareRecord.NONE, false, Optional.empty());
     }
 
     /** A soul's Fullbring with the birth trait given or not, and no cherished object yet. */
@@ -48,31 +50,37 @@ public record FullbringProgress(boolean born, Optional<UUID> cherished, int mast
             UUIDUtil.CODEC.lenientOptionalFieldOf("cherished").forGetter(FullbringProgress::cherished),
             Codec.INT.lenientOptionalFieldOf("mastery", 0).forGetter(FullbringProgress::mastery),
             ShareRecord.CODEC.lenientOptionalFieldOf("shares", ShareRecord.NONE).forGetter(FullbringProgress::shares),
-            Codec.BOOL.lenientOptionalFieldOf("regained", false).forGetter(FullbringProgress::regained)
+            Codec.BOOL.lenientOptionalFieldOf("regained", false).forGetter(FullbringProgress::regained),
+            FullbringDesign.CODEC.lenientOptionalFieldOf("design").forGetter(FullbringProgress::design)
     ).apply(instance, FullbringProgress::new));
 
     /** The same progress with the birth trait given or taken. */
     public FullbringProgress withBorn(boolean value) {
-        return new FullbringProgress(value, cherished, mastery, shares, regained);
+        return new FullbringProgress(value, cherished, mastery, shares, regained, design);
     }
 
     /** The same progress cherishing the object with this id. */
     public FullbringProgress withCherished(UUID id) {
-        return new FullbringProgress(born, Optional.of(id), mastery, shares, regained);
+        return new FullbringProgress(born, Optional.of(id), mastery, shares, regained, design);
     }
 
     /** The same progress with this much mastery. */
     public FullbringProgress withMastery(int value) {
-        return new FullbringProgress(born, cherished, value, shares, regained);
+        return new FullbringProgress(born, cherished, value, shares, regained, design);
     }
 
     /** The same progress with these shares. */
     public FullbringProgress withShares(ShareRecord value) {
-        return new FullbringProgress(born, cherished, mastery, value, regained);
+        return new FullbringProgress(born, cherished, mastery, value, regained, design);
     }
 
     /** The same progress, its Complete Fullbring won back from Ginjō or not. */
     public FullbringProgress withRegained(boolean value) {
-        return new FullbringProgress(born, cherished, mastery, shares, value);
+        return new FullbringProgress(born, cherished, mastery, shares, value, design);
+    }
+
+    /** The same progress with this Fullbring of its own making, or none. */
+    public FullbringProgress withDesign(Optional<FullbringDesign> value) {
+        return new FullbringProgress(born, cherished, mastery, shares, regained, value);
     }
 }

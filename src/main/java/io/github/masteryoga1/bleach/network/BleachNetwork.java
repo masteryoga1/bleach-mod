@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
+import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.hunt.Curio;
@@ -133,7 +134,7 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      */
-    private static final String VERSION = "95";
+    private static final String VERSION = "96";
 
     private BleachNetwork() {
     }
@@ -179,6 +180,7 @@ public final class BleachNetwork {
                 .playToClient(RidePagePayload.TYPE, RidePagePayload.STREAM_CODEC, RidePagePayload::handle)
                 .playToServer(OwnHollowPayload.TYPE, OwnHollowPayload.STREAM_CODEC, OwnHollowPayload::handle)
                 .playToServer(OwnBowPayload.TYPE, OwnBowPayload.STREAM_CODEC, OwnBowPayload::handle)
+                .playToServer(OwnFullbringPayload.TYPE, OwnFullbringPayload.STREAM_CODEC, OwnFullbringPayload::handle)
                 .playToClient(OwnDesignAnswerPayload.TYPE, OwnDesignAnswerPayload.STREAM_CODEC, OwnDesignAnswerPayload::handle)
                 .playToServer(FishLookPayload.TYPE, FishLookPayload.STREAM_CODEC, FishLookPayload::handle)
                 .playToClient(FishPagePayload.TYPE, FishPagePayload.STREAM_CODEC, FishPagePayload::handle)
@@ -429,6 +431,11 @@ public final class BleachNetwork {
     /** The same of its spirit bow. */
     public static void requestOwnBow(Optional<BowDesign> design) {
         PacketDistributor.sendToServer(new OwnBowPayload(design));
+    }
+
+    /** And of its Fullbring. */
+    public static void requestOwnFullbring(Optional<FullbringDesign> design) {
+        PacketDistributor.sendToServer(new OwnFullbringPayload(design));
     }
 
     /** Tells a player whether it has what it made up on this page, and why not. */

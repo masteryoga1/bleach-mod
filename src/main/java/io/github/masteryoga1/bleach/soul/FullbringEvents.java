@@ -313,7 +313,7 @@ public final class FullbringEvents {
             takeGifts(player);
             SpiritSenses.play(player, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.2F, false);
             player.displayClientMessage(
-                    Component.translatable("message.bleach.fullbring.sealed", held.getHoverName())
+                    Component.translatable(data.fullbring().design().isPresent() ? "message.bleach.fullbring.sealed.own" : "message.bleach.fullbring.sealed", OwnFullbrings.named(data, held))
                             .withStyle(ChatFormatting.GRAY), true);
             return true;
         }
@@ -358,10 +358,12 @@ public final class FullbringEvents {
                 .ifPresent(bond -> DRAWN_OUT.put(player.getUUID(), new DrawnOut(player, bond.id(), 0)));
         giveGifts(player, FullbringKind.of(held).orElse(null), FullbringLogic.giftFactor(data));
         SpiritSenses.play(player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F, false);
-        PowerLooks.release(player, LIGHT, FullbringLogic.isComplete(data) ? PowerLooks.SHIKAI : DRAWN_OUT_LOOK);
-        player.displayClientMessage(
-                Component.translatable("message.bleach.fullbring.released", held.getHoverName())
-                        .withStyle(ChatFormatting.AQUA), true);
+        PowerLooks.release(player, OwnFullbrings.look(data).map(own -> PowerTint.of(own.light())).orElse(LIGHT),
+                FullbringLogic.isComplete(data) ? PowerLooks.SHIKAI : DRAWN_OUT_LOOK);
+        player.displayClientMessage(data.fullbring().design()
+                .map(own -> Component.translatable("message.bleach.fullbring.released.own", own.call(), OwnFullbrings.named(data, held)))
+                .orElseGet(() -> Component.translatable("message.bleach.fullbring.released", held.getHoverName()))
+                .withStyle(ChatFormatting.AQUA), true);
         return true;
     }
 

@@ -27,6 +27,7 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
@@ -103,6 +104,7 @@ import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.Orders;
 import io.github.masteryoga1.bleach.soul.OwnBows;
+import io.github.masteryoga1.bleach.soul.OwnFullbrings;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -777,7 +779,17 @@ public final class BleachCommand {
                                 .then(Commands.literal("born")
                                         .then(Commands.argument("born", StringArgumentType.word())
                                                 .suggests(TOGGLES)
-                                                .executes(BleachCommand::setBorn)))))
+                                                .executes(BleachCommand::setBorn)))
+                                .then(Commands.literal("own")
+                                        .then(Commands.literal("make")
+                                                .then(Commands.argument("design", CompoundTagArgument.compoundTag())
+                                                        .executes(context -> ownFullbring(context, was -> Optional.of(
+                                                                designed(context, FullbringDesign.CODEC, was))))))
+                                        .then(Commands.literal("random")
+                                                .executes(context -> ownFullbring(context, was -> Optional.of(
+                                                        FullbringDesign.random(context.getSource().getLevel().random)))))
+                                        .then(Commands.literal("forget")
+                                                .executes(context -> ownFullbring(context, was -> Optional.empty()))))))
                 .then(Commands.literal("quincy")
                         .then(Commands.argument("players", EntityArgument.players())
                                 .then(Commands.literal("bloodline")
@@ -2727,6 +2739,25 @@ public final class BleachCommand {
             context.getSource().sendSuccess(() -> next.isEmpty()
                     ? Component.translatable("commands.bleach.hollow.own.forgot", player.getDisplayName())
                     : Component.translatable("commands.bleach.hollow.own.made", player.getDisplayName(), next.get().name()), true);
+        }
+        return done;
+    }
+
+    /** The same of a Fullbringer's Fullbring. */
+    private static int ownFullbring(CommandContext<CommandSourceStack> context, Function<FullbringDesign, Optional<FullbringDesign>> how) throws CommandSyntaxException {
+        int done = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            Optional<FullbringDesign> next = how.apply(data.fullbring().design().orElse(FullbringDesign.PLAIN));
+            String no = OwnFullbrings.make(player, data, next);
+            if (no != null) {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.fullbring.own.not", player.getDisplayName(), OwnFullbrings.told(no)));
+                continue;
+            }
+            done++;
+            context.getSource().sendSuccess(() -> next.isEmpty()
+                    ? Component.translatable("commands.bleach.fullbring.own.forgot", player.getDisplayName())
+                    : Component.translatable("commands.bleach.fullbring.own.made", player.getDisplayName(), next.get().name()), true);
         }
         return done;
     }
