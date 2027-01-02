@@ -111,7 +111,7 @@ public final class ArenaPage {
         ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
         GameStage stage = WaveArena.free(games);
         if (stage != null) {
-            TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()));
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()), 2);
         }
     }
 

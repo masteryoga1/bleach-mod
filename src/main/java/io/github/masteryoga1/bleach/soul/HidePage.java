@@ -106,7 +106,7 @@ public final class HidePage {
     private static void makeAhead(ServerPlayer player) {
         ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
         for (HidePlace place : HidePlace.values()) {
-            TravelEvents.makeAhead(games, Vec3.atCenterOf(place.middle()));
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(place.middle()), 1);
         }
     }
 

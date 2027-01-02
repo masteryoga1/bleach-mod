@@ -115,7 +115,7 @@ public final class TournamentPage {
         ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
         GameStage stage = Tournament.free(games);
         if (stage != null) {
-            TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()));
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()), 2);
         }
     }
 

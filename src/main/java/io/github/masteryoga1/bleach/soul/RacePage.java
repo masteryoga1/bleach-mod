@@ -116,7 +116,7 @@ public final class RacePage {
     private static void makeAhead(ServerPlayer player) {
         ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
         for (RaceTrack track : RaceTrack.values()) {
-            TravelEvents.makeAhead(games, track.start(0));
+            TravelEvents.makeAhead(games, track.start(0), 1);
         }
     }
 
