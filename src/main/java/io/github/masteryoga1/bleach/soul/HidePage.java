@@ -32,7 +32,9 @@ public final class HidePage {
     /** Plays once more; or why not, in words. */
     @Nullable
     public static Component again(ServerPlayer player) {
-        return HideGame.again(player) ? null : words(HideGame.of(player) == null ? "none" : "off".equals(HideGame.refusal(player)) ? "not.off" : "not_over");
+        HideGame game = HideGame.of(player);
+        return HideGame.again(player) ? null : game == null ? words("none") : "off".equals(HideGame.refusal(player)) ? words("not.off") : game.part() != HideView.Part.OVER ? words("not_over")
+                : words("not.taken", game.place().title());
     }
 
     /** Takes this one home from its game; or why not, in words. */

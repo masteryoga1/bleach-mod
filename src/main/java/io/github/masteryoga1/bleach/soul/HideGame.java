@@ -560,10 +560,7 @@ public final class HideGame {
                 becomes(each, Role.SEEKER);
                 if (body instanceof ServerPlayer soul) {
                     put(each, soul, place.den(), 0.0F);
-                    Race.modify(soul, true);
-                    // It neither sees nor hears where they go.
-                    soul.addEffect(new MobEffectInstance(ModEffects.SENSELESS, HIDE_TICKS + SECOND_TICKS, 0, false, false, false));
-                    XcutionGame.title(soul, words("count").withStyle(ChatFormatting.GOLD), words("count.under", HIDE_TICKS / SECOND_TICKS), 2 * SECOND_TICKS);
+                    shuts(soul, now);
                 }
             } else if (body instanceof ServerPlayer soul) {
                 put(each, soul, place.start(each.start), place.startYaw(each.start));
@@ -572,6 +569,14 @@ public final class HideGame {
             }
         }
         all(soul -> soul.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 1.0F, 1.2F));
+    }
+
+    /** One that is to seek stands at the den until it has counted, and neither sees nor hears where the others go. */
+    private void shuts(ServerPlayer soul, long now) {
+        int left = (int) (ends - now);
+        Race.modify(soul, true);
+        soul.addEffect(new MobEffectInstance(ModEffects.SENSELESS, left + SECOND_TICKS, 0, false, false, false));
+        XcutionGame.title(soul, words("count").withStyle(ChatFormatting.GOLD), words("count.under", left / SECOND_TICKS), 2 * SECOND_TICKS);
     }
 
     /** Who is to seek: whose turn it is after the last game, and else what the one who began it wished. */
@@ -861,7 +866,7 @@ public final class HideGame {
                 if (one.hides()) {
                     tell(soul, colour, "result.hidden", one.name);
                 } else if (one.foundAt >= 0) {
-                    tell(soul, colour, "result.found", one.name, RaceRecord.read(one.foundAt * 50).substring(0, 4), one.by);
+                    tell(soul, colour, "result.found", one.name, time(one.foundAt), one.by);
                 } else {
                     tell(soul, colour, "result.seeker", one.name, one.found);
                 }
@@ -908,7 +913,11 @@ public final class HideGame {
             hiders--;
             if (body(seeker) instanceof ServerPlayer one) {
                 put(seeker, one, place.den(), 0.0F);
-                Race.modify(one, part == Part.HIDE);
+                if (part == Part.HIDE) {
+                    shuts(one, now);
+                } else {
+                    Race.modify(one, false);
+                }
             }
             all(other -> tell(other, ChatFormatting.GOLD, "seeks_now", seeker.name));
         }
@@ -970,6 +979,12 @@ public final class HideGame {
                 what.accept(soul);
             }
         }
+    }
+
+    /** So long a time in the game, in minutes and seconds. */
+    private static String time(int ticks) {
+        String read = RaceRecord.read(ticks * 50);
+        return read.substring(0, read.indexOf('.'));
     }
 
     /** Words to click, which do as if this were typed after the game's command. */
