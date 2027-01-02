@@ -319,12 +319,13 @@ public final class GargantaEvents {
      * coming a few seconds before the sky tears. {@code woundedAlreadyHere} is for a wounded Shinigami
      * who came on her own just now.
      *
-     * @return false, changing nothing, if Fishbone D is already hunting the soul or there is no open
+     * @return false, changing nothing, if Fishbone D is already on the soul's track or there is no open
      *         ground; also false if the world refused the rift, though a wounded Shinigami may have come
      */
     public static boolean startFirstHollow(ServerPlayer player, SoulData data, long now, boolean woundedAlreadyHere) {
         ServerLevel level = player.serverLevel();
-        if (firstHollowOf(player, data) != null) {
+        FishboneD before = firstHollowOf(player, data);
+        if (before != null && level.isPositionEntityTicking(before.blockPosition())) {
             return false;
         }
         EntityType<FishboneD> type = ModEntities.FISHBONE_D.get();
@@ -352,6 +353,10 @@ public final class GargantaEvents {
                 FIRST_HOLLOW_SIZE);
         if (!level.addFreshEntity(rift)) {
             return false;
+        }
+        if (before != null) {
+            // The soul left it where the land stands still, such as about the world's spawn: there it neither hunts nor gives up.
+            before.discard();
         }
         data.setHunt(data.hunt().withLastArrivalAt(now));
         if (message != null) {

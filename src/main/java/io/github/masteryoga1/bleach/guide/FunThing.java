@@ -22,17 +22,18 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 /**
- * What there is to do beside the big adventure, in the order of the page that shows it all ({@link FunBook}). Its words are
+ * What there is to do beside the big adventure, in the order of the page that shows it all ({@link FunBook}): of the games,
+ * those anybody can play with bare hands come before the fights. Its words are
  * {@code guide.bleach.fun.<name>} and the same with {@code .how}. A new one needs those, a case in {@link FunBook}, and, if it
  * has a page of its own, one in the client's FunScreen.
  */
 public enum FunThing {
     MISSION("missions", true, () -> Items.WRITABLE_BOOK),
-    ARENA("arena", true, ModItems.ARCADE_MACHINE, "arcade_machine"),
-    TOURNAMENT("tournament", true, () -> ModItems.TROPHIES.get(Trophy.TOURNAMENT_GOLD)),
     RACE("race", true, () -> Items.LEATHER_BOOTS),
     HIDE("hide", true, () -> ModItems.FESTIVAL_MASKS.get(FestivalMask.FOX)),
     HUNT("treasure", true, ModItems.TREASURE_MAP, "treasure_map"),
+    ARENA("arena", true, ModItems.ARCADE_MACHINE, "arcade_machine"),
+    TOURNAMENT("tournament", true, () -> ModItems.TROPHIES.get(Trophy.TOURNAMENT_GOLD)),
     PET("pets", true, ModItems.TEMARI, "temari"),
     RIDE("rides", true, () -> Items.SADDLE),
     FISH("fish", true, ModItems.SPIRIT_ROD, "spirit_rod", "fish_tank"),

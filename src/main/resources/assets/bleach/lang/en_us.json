@@ -672,6 +672,7 @@
   "sign.bleach.karakura.dojo.karate": "Karate",
   "title.bleach.karakura": "Karakura Town",
   "message.bleach.karakura.welcome": "You have found Karakura Town. Have a look round!",
+  "message.bleach.karakura.welcome.people": "Right-click the people: they can heal you, feed you, train you and teach you to fish.",
   "message.bleach.karakura.unseen": "%s looks right through you. Come back in your body, or in a gigai.",
   "message.bleach.karakura.trained": "Trained: %s +%s xp",
   "message.bleach.karakura.brought": "You brought %s the parcel. +%s emeralds",

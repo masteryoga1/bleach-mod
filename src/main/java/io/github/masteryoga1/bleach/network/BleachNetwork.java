@@ -156,8 +156,9 @@ public final class BleachNetwork {
      * 102: the page of hide-and-seek, one more trophy and one more fun thing.
      * 103: the page of a player's squad, and one more fun thing.
      * 107: on which town it snows, a snowball in the face, and one more fun thing.
+     * 111: the fun things in another order.
      */
-    private static final String VERSION = "110";
+    private static final String VERSION = "111";
 
     private BleachNetwork() {
     }

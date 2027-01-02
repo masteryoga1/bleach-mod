@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.GargantaEvents;
 import io.github.masteryoga1.bleach.soul.HollowLogic;
 import io.github.masteryoga1.bleach.soul.HuntRecord;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
@@ -29,12 +30,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -58,6 +61,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -650,6 +654,52 @@ public final class HollowTests {
             helper.assertFalse(helper.getLevel().getEntitiesOfClass(GargantaRift.class, helper.getBounds(),
                     GargantaRift::isDeparture).isEmpty(), "Fishbone D left without a tear");
         });
+    }
+
+    /**
+     * While its first Hollow is after a soul no other comes; but one left where the land is loaded and stands still, as
+     * about the world's spawn, neither hunts nor gives up, so it makes way for the next.
+     */
+    @GameTest(template = "field", timeoutTicks = 600)
+    public static void aFirstHollowLeftBehindMakesWay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(7.5, 2.0, 7.5));
+        soul.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
+        SoulData data = SoulLogic.get(soul);
+        List<ChunkPos> held = HollowBaitTests.forceAround(level, soul.position(), 24.0);
+        // A forced chunk ticks, and so does the ring about it in part; the second ring is only loaded.
+        ChunkPos forced = new ChunkPos(soul.blockPosition().offset(4000, 0, 4000));
+        BlockPos still = new ChunkPos(forced.x + 2, forced.z).getMiddleBlockPosition(soul.getBlockY());
+        level.getChunk(still);
+        level.setChunkForced(forced.x, forced.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(level, soul.position(), 24.0)
+                        && level.isPositionEntityTicking(forced.getMiddleBlockPosition(still.getY())) && level.isLoaded(still), "the land never loads"))
+                .thenExecute(() -> {
+                    try {
+                        FishboneD near = helper.spawnWithNoFreeWill(ModEntities.FISHBONE_D.get(), 8, 2, 8);
+                        near.hunt(soul);
+                        GargantaEvents.onFirstHollowLanded(soul, near);
+                        helper.assertTrue(!GargantaEvents.startFirstHollow(soul, data, NOW, true) && near.isAlive(), "a second one came while the first hunts");
+                        near.discard();
+
+                        FishboneD left = ModEntities.FISHBONE_D.get().create(level);
+                        left.moveTo(Vec3.atBottomCenterOf(still));
+                        left.hunt(soul);
+                        helper.assertTrue(!level.isPositionEntityTicking(still) && level.addFreshEntity(left) && level.getEntity(left.getUUID()) == left, "it does not stand in land that is loaded and still");
+                        GargantaEvents.onFirstHollowLanded(soul, left);
+                        boolean comes = false;
+                        for (int i = 0; i < 20 && !comes; i++) {
+                            comes = GargantaEvents.startFirstHollow(soul, data, NOW, true);
+                        }
+                        helper.assertTrue(comes && left.isRemoved(), "one left behind keeps the next away");
+                    } finally {
+                        level.getEntitiesOfClass(GargantaRift.class, soul.getBoundingBox().inflate(40.0), rift -> rift.pending().contains(HollowKind.FISHBONE_D)).forEach(Entity::discard);
+                        level.setChunkForced(forced.x, forced.z, false);
+                        held.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
+                    }
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "empty")
