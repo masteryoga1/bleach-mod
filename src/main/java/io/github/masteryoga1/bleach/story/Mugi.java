@@ -143,11 +143,14 @@ public final class Mugi extends StoryFigure {
         setYBodyRot(Mth.approachDegrees(yBodyRot, getYHeadRot(), 10.0F));
     }
 
-    /** A little ahead of this one, to one side, at the height of its breast. */
-    private Vec3 beside(LivingEntity near) {
-        float turn = near.getYRot() + (random.nextBoolean() ? 28.0F : -28.0F);
-        Vec3 ahead = Vec3.directionFromRotation(0.0F, turn).scale(AHEAD * Math.max(1.0, near.getBbHeight() / 2.5));
-        return free(near, near.getEyePosition().add(ahead).add(0.0, -0.75, 0.0));
+    /** A little ahead of this one, to the side where it is already, at the height of its breast. */
+    Vec3 beside(LivingEntity near) {
+        Vec3 left = beside(near, -28.0F), right = beside(near, 28.0F);
+        return free(near, distanceToSqr(left) < distanceToSqr(right) ? left : right);
+    }
+
+    private static Vec3 beside(LivingEntity near, float turn) {
+        return near.getEyePosition().add(Vec3.directionFromRotation(0.0F, near.getYRot() + turn).scale(AHEAD * Math.max(1.0, near.getBbHeight() / 2.5))).add(0.0, -0.75, 0.0);
     }
 
     /** That place, or as far to it as one sees from there. */

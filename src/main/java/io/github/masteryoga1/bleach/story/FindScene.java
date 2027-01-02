@@ -87,6 +87,7 @@ final class FindScene extends Scene {
         }
         thing.burst();
         run.bits(run.bits() | 1 << thing.index());
+        Stories.changed(by.server);
         run.each(each -> {
             each.sendSystemMessage(words("." + (thing.index() + 1)).withStyle(ChatFormatting.LIGHT_PURPLE));
             Stories.sound(each, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F + 0.15F * done(run));

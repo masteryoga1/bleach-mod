@@ -74,6 +74,8 @@ public final class BadDream extends PathfinderMob implements StoryFoe {
     public BadDream(EntityType<? extends BadDream> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+        // Others may build where it stands: they do not see it.
+        blocksBuilding = false;
         setNoGravity(true);
         turn = random.nextDouble() * Mth.TWO_PI;
         pause = 20 + random.nextInt(40);

@@ -35,6 +35,8 @@ public abstract class StoryFigure extends Mob implements StoryPart {
     StoryFigure(EntityType<? extends StoryFigure> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+        // Others may build where it stands: they do not see it.
+        blocksBuilding = false;
         setInvulnerable(true);
     }
 

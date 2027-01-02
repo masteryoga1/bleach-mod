@@ -70,6 +70,11 @@ public abstract class Scene {
         return 0;
     }
 
+    /** Whether those who play it are let be about its place. Not where that place goes along with them: they would be let be everywhere. */
+    boolean calm() {
+        return true;
+    }
+
     /** All that may be said in it, for whoever looks whether there are words for it. */
     public List<Component> allWords() {
         return List.of(words(""));

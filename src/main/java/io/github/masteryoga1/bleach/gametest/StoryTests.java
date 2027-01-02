@@ -38,7 +38,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -182,7 +187,8 @@ public final class StoryTests {
         helper.assertTrue("not.friend_none".equals(key(Stories.join(second, first))), "it came to nothing");
         StoryRun run = town(helper, first);
         helper.assertTrue(run.names().size() == 3 && Stories.of(second) == run && Stories.of(third) == run && Stories.of(stranger) == null, "in it are " + run.names());
-        helper.assertTrue(Stories.join(stranger, first) == null && run.names().size() == 4 && Stories.leave(stranger) == null && run.names().size() == 3, "a stranger could not come and go");
+        helper.assertTrue("not.not_friend".equals(key(Stories.join(stranger, first))) && run.names().size() == 3, "a stranger came to friends who had not asked it");
+        helper.assertTrue(Stories.leave(second) == null && run.names().size() == 2 && Stories.join(second, third) == null && run.names().size() == 3, "a friend could not go and come");
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, figure(run, StoryFace.NAO) != null, "Nao is not there")).thenExecute(() -> {
             talk(run, second, StoryFace.NAO);
             helper.assertTrue(figure(run, StoryFace.NAO).broadcastToPlayer(third) && run.reads(first.getUUID()) && run.reads(second.getUUID()) && run.reads(third.getUUID()), "not all hear her");
@@ -193,8 +199,8 @@ public final class StoryTests {
             Stories.read(third, run.saying());
         }).thenWaitUntil(() -> helper.assertTrue(run.at() == 1, "it does not go on")).thenExecute(() -> {
             run.lead(3);
-            helper.assertTrue(run.scene().of(run) > 5, "there are no more foes for three than for one");
         }).thenWaitUntil(() -> GateTests.patiently(helper, run.foes().size() >= 3, "only " + run.foes().size() + " came")).thenExecute(() -> {
+            helper.assertTrue(run.scene().of(run) == 11, "three have " + run.scene().of(run) + " foes to beat");
             helper.assertTrue(Stories.leave(third) == null && Stories.of(third) == null && run.names().size() == 2, "it can't leave");
             for (int scene = 3; scene < Chapter.TOWN.scenes().size(); scene++) {
                 run.skip(helper.getLevel());
@@ -207,7 +213,7 @@ public final class StoryTests {
     /** What a bad dream does never kills: whom it would is dizzy, and is let be. And nothing else comes at those who play. */
     @GameTest(template = "field", skyAccess = true, timeoutTicks = 200)
     public static void nobodyDiesOfABadDream(GameTestHelper helper) {
-        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.PLUS);
+        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.PLUS), stranger = soul(helper, 8.5, 2.5, SoulState.HUMAN);
         StoryRun run = town(helper, player);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
         run.lead(3);
@@ -226,7 +232,9 @@ public final class StoryTests {
             player.invulnerableTime = 0;
             player.setHealth(1.5F);
             player.hurt(foe.damageSources().mobAttack(foe), 1000.0F);
-            helper.assertTrue(player.isAlive() && player.getHealth() > player.getMaxHealth() * 0.5F && run.rests(player), "it has " + player.getHealth() + " left");
+            helper.assertTrue(player.isAlive() && player.getHealth() > 1.5F && player.getHealth() < player.getMaxHealth() * 0.9F && run.rests(player), "it has " + player.getHealth() + " left");
+            Arrow shot = new Arrow(helper.getLevel(), stranger, new ItemStack(Items.ARROW), null), own = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+            helper.assertTrue(NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(shot, new EntityHitResult(foe))).isCanceled() && !NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(own, new EntityHitResult(foe))).isCanceled(), "a stranger's arrow hits it, or one's own does not");
             player.invulnerableTime = 0;
             left = player.getHealth();
             Stories.strike(foe, player, 0.1F);

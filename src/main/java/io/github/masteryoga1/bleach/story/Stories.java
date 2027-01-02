@@ -51,10 +51,12 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -122,7 +124,7 @@ public final class Stories extends SavedData {
     /** Whether this player is where its adventure is going on: nothing that fights may come to it there by itself. */
     public static boolean near(ServerPlayer player) {
         StoryRun run = of(player);
-        BlockPos at = run == null ? null : run.place(player.serverLevel());
+        BlockPos at = run == null || !run.calm() || !enabled() ? null : run.place(player.serverLevel());
         return at != null && at.distSqr(player.blockPosition()) < CALM * CALM;
     }
 
@@ -268,7 +270,7 @@ public final class Stories extends SavedData {
     @Nullable
     public static Component join(ServerPlayer player, ServerPlayer friend) {
         StoryRun run = of(friend);
-        String not = !enabled() ? "off" : of(player) != null ? "already" : !StoryRun.free(player) ? "busy" : run == null ? "friend_none" : !run.open() ? "full" : null;
+        String not = !enabled() ? "off" : of(player) != null ? "already" : !StoryRun.free(player) ? "busy" : run == null ? "friend_none" : !run.open() ? "full" : !StoryRun.asks(friend, player) ? "not_friend" : null;
         if (not != null) {
             return words("not." + not, friend.getDisplayName());
         }
@@ -358,8 +360,6 @@ public final class Stories extends SavedData {
             return;
         }
         run.dizzy(player, DIZZY_TICKS);
-        player.clearFire();
-        player.setHealth(Math.max(player.getHealth(), player.getMaxHealth() * 0.6F));
         player.displayClientMessage(words("dizzy").withStyle(ChatFormatting.LIGHT_PURPLE), true);
         sound(player, SoundEvents.ALLAY_ITEM_GIVEN, 0.7F);
         player.serverLevel().sendParticles(ParticleTypes.HEART, player.getX(), player.getEyeY(), player.getZ(), 6, 0.5, 0.4, 0.5, 0.0);
@@ -449,9 +449,15 @@ public final class Stories extends SavedData {
 
     private void tick(MinecraftServer server) {
         if (!enabled()) {
-            List.copyOf(runs).forEach(run -> {
-                run.each(server, each -> BleachNetwork.sendStory(each, null));
-                end(run);
+            // Nothing of it is there, but where each was is kept for when it is turned on again.
+            runs.removeIf(run -> run.quiet);
+            runs.forEach(run -> {
+                run.clear();
+                run.each(server, each -> {
+                    if (run.told.remove(each.getUUID()) != null) {
+                        BleachNetwork.sendStory(each, null);
+                    }
+                });
             });
             return;
         }
@@ -514,7 +520,7 @@ public final class Stories extends SavedData {
     public static void onHarm(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             StoryRun run = of(player);
-            if (run != null && run.rests(player) && (run.reads(player.getUUID()) || event.getSource().getEntity() instanceof StoryFoe)) {
+            if (run != null && (run.sheltered(player) || run.rests(player) && event.getSource().getEntity() instanceof StoryFoe)) {
                 event.setCanceled(true);
             }
         }
@@ -523,9 +529,23 @@ public final class Stories extends SavedData {
     /** A foe of the story never kills. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onHarmed(LivingDamageEvent.Pre event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getSource().getEntity() instanceof StoryFoe foe && event.getNewDamage() >= player.getHealth() - 1.0F) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getSource().getEntity() instanceof StoryFoe foe)) {
+            return;
+        }
+        if (event.getNewDamage() >= player.getHealth() - 1.0F) {
             event.setNewDamage(0.0F);
             dizzy((LivingEntity) foe, player);
+        } else if (foe.run() != null) {
+            foe.run().takes(player, event.getNewDamage());
+        }
+    }
+
+    /** What those shoot who do not see it goes through it. */
+    @SubscribeEvent
+    public static void onShot(ProjectileImpactEvent event) {
+        if (event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof StoryPart part
+                && !(event.getProjectile().getOwner() instanceof ServerPlayer by && part.run() != null && part.run().has(by.getUUID()))) {
+            event.setCanceled(true);
         }
     }
 

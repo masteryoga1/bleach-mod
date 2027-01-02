@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.story.Mugi;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -25,6 +26,12 @@ public final class MugiRenderer extends MobRenderer<Mugi, MugiModel> {
     public MugiRenderer(EntityRendererProvider.Context context) {
         super(context, new MugiModel(context.bakeLayer(BleachModelLayers.MUGI)), 0.35F);
         addLayer(new Cloud(this, context.bakeLayer(BleachModelLayers.MUGI_CLOUD)));
+    }
+
+    /** Not while it flies through the one who looks, who would see nothing else. */
+    @Override
+    public boolean shouldRender(Mugi mugi, Frustum view, double x, double y, double z) {
+        return !mugi.getBoundingBox().inflate(0.5).contains(x, y, z) && super.shouldRender(mugi, view, x, y, z);
     }
 
     @Override

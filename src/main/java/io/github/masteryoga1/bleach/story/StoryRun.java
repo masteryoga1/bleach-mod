@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.story;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.Hunts;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.Duel;
@@ -39,6 +40,8 @@ public final class StoryRun {
     private static final double HEARS = 32.0;
     /** How long it is told to whoever is in another world where it goes on, in looks of a quarter of a second. */
     private static final int AWAY_LOOKS = 120;
+    /** For how long at most nothing harms whoever reads, in ticks; and for how long at one scene nothing comes at them, in looks. */
+    private static final int SHELTER_TICKS = 45 * 20, CALM_LOOKS = 10 * 60 * 4;
 
     /** One who is in it, by id and by the name it had. */
     private record Member(UUID soul, String name) {
@@ -77,6 +80,12 @@ public final class StoryRun {
     private final Map<UUID, Long> dizzy = new HashMap<>();
     /** For how long each has been in another world, in looks. */
     private final Map<UUID, Integer> away = new HashMap<>();
+    /** What the foes have taken from each since it was last dizzy. */
+    private final Map<UUID, Float> taken = new HashMap<>();
+    /** For how long it has gone on at this scene with somebody there, in looks. */
+    private int lasts;
+    /** How many fight. */
+    int strong = 1;
     long nextFoe;
     private int talks;
     @Nullable
@@ -86,15 +95,14 @@ public final class StoryRun {
     private static final class Talk {
         private final int id;
         private final Set<UUID> reads = new HashSet<>();
-        /** Whether it goes on once it is read. */
-        private final boolean leads;
+        private final long began;
         private long till;
         private boolean read;
 
-        private Talk(int id, boolean leads, long till) {
+        private Talk(int id, long now) {
             this.id = id;
-            this.leads = leads;
-            this.till = till;
+            this.began = now;
+            this.till = now + READS_TICKS;
         }
     }
 
@@ -170,6 +178,7 @@ public final class StoryRun {
     public void lead(int scene) {
         at = Mth.clamp(scene, 0, chapter.scenes().size() - 1);
         bits = 0;
+        lasts = 0;
         for (Entity each : List.copyOf(cast)) {
             // Whoever had something to say stays a while; what there was to find or to beat does not.
             if (each instanceof BadDream foe) {
@@ -217,6 +226,12 @@ public final class StoryRun {
     /** Whether others may come to it. */
     public boolean open() {
         return !quiet && called && members.size() < MOST;
+    }
+
+    /** Whether this one may come to this member of it: a friend, or anybody where that one has no friends. */
+    static boolean asks(ServerPlayer member, ServerPlayer one) {
+        List<ServerPlayer> friends = Friends.mates(member);
+        return friends.isEmpty() || friends.contains(one);
     }
 
     /** Those of it who are in this world now, alive, and not in the middle of something that lets them do nothing else. */
@@ -348,7 +363,7 @@ public final class StoryRun {
             BleachNetwork.sendStoryTalk(by, 0, lines);
             return;
         }
-        talk = new Talk(++talks, true, now + READS_TICKS);
+        talk = new Talk(++talks, now);
         for (ServerPlayer each : here(by.serverLevel())) {
             if (each == by || each.distanceToSqr(by) < HEARS * HEARS) {
                 talk.reads.add(each.getUUID());
@@ -368,15 +383,30 @@ public final class StoryRun {
         }
     }
 
-    /** Whether this one reads now what somebody says: nothing harms it meanwhile. */
+    /** Whether this one reads now what somebody says. */
     public boolean reads(UUID soul) {
         return talk != null && talk.reads.contains(soul);
     }
 
+    /** Whether nothing harms this one meanwhile. That ends, or whoever never reads to the end would be safe for ever. */
+    boolean sheltered(ServerPlayer player) {
+        return reads(player.getUUID()) && player.server.overworld().getGameTime() - talk.began < SHELTER_TICKS;
+    }
+
     // ---- Those who are dizzy ----
 
+    /** One of the foes has taken so much health from it. */
+    void takes(ServerPlayer player, float harm) {
+        taken.merge(player.getUUID(), harm, Float::sum);
+    }
+
+    /** From now on it is dizzy, and has back what the foes have taken from it, and no more: they are nobody's cure. */
     void dizzy(ServerPlayer player, int ticks) {
         dizzy.put(player.getUUID(), player.server.overworld().getGameTime() + ticks);
+        Float back = taken.remove(player.getUUID());
+        if (back != null) {
+            player.heal(back);
+        }
     }
 
     boolean isDizzy(ServerPlayer player) {
@@ -399,7 +429,9 @@ public final class StoryRun {
         ServerLevel level = level(server, chapter);
         List<ServerPlayer> here = level == null ? List.of() : here(level);
         cast.removeIf(Entity::isRemoved);
+        lasts++;
         if (here.isEmpty()) {
+            lasts = 0;
             clear();
             talk = null;
             return;
@@ -427,7 +459,8 @@ public final class StoryRun {
         }
         if (scene().along(this)) {
             if (mugi() == null) {
-                mugi(level, here.getFirst().position().add(0.0, 1.5, 0.0));
+                mugi(level, here.getFirst().position());
+                mugi.moveTo(mugi.beside(here.getFirst()));
             }
             mugi.follows(scene() instanceof FightScene);
         }
@@ -451,6 +484,11 @@ public final class StoryRun {
         // Mugi moves about: where it is need not be told anew with each step.
         BlockPos at = aim instanceof Mugi ? null : scene.where(this, player);
         return new StoryView(chapter.title(), scene.words(""), scene.done(this), scene.of(this), aim == null ? -1 : aim.getId(), at == null ? StoryView.NOWHERE : at);
+    }
+
+    /** Whether nothing else comes at those who play this scene. */
+    boolean calm() {
+        return lasts < CALM_LOOKS && scene().calm();
     }
 
     /** Where the scene is now, or null. */

@@ -38,6 +38,12 @@ final class FightScene extends Scene {
         if (at == null) {
             return;
         }
+        // Only those who have come fight, so only for them there is more to do.
+        run.strong = Math.max(1, (int) here.stream().filter(each -> each.blockPosition().distSqr(at) < GONE * GONE).count());
+        if (run.bits() > 0 && run.bits() >= of(run)) {
+            won(run, level);
+            return;
+        }
         List<BadDream> foes = run.foes();
         double nearest = here.stream().mapToDouble(each -> each.blockPosition().distSqr(at)).min().orElse(Double.MAX_VALUE);
         if (nearest > LETS_BE * LETS_BE && foes.stream().noneMatch(foe -> here.stream().anyMatch(each -> each.distanceToSqr(foe) < STARTS * STARTS))) {
@@ -66,10 +72,15 @@ final class FightScene extends Scene {
     @Override
     void beaten(StoryRun run, LivingEntity foe) {
         run.bits(run.bits() + 1);
+        Stories.changed(foe.getServer());
+        won(run, (ServerLevel) foe.level());
+    }
+
+    private void won(StoryRun run, ServerLevel level) {
         if (run.bits() >= of(run)) {
             run.foes().forEach(BadDream::fade);
             run.each(each -> Stories.sound(each, SoundEvents.PLAYER_LEVELUP, 1.3F));
-            run.next((ServerLevel) foe.level());
+            run.next(level);
         }
     }
 
@@ -80,6 +91,6 @@ final class FightScene extends Scene {
 
     @Override
     public int of(StoryRun run) {
-        return many + MORE * (run.size() - 1);
+        return many + MORE * (run.strong - 1);
     }
 }

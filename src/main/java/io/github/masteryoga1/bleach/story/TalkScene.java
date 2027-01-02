@@ -46,6 +46,11 @@ final class TalkScene extends Scene {
         return super.along(run) && (who != StoryFace.MUGI || spot == null);
     }
 
+    @Override
+    boolean calm() {
+        return spot != null;
+    }
+
     @Nullable
     @Override
     BlockPos where(StoryRun run, ServerLevel level) {
