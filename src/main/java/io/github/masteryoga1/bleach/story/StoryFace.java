@@ -18,7 +18,13 @@ public enum StoryFace {
     /** A little girl of the town, who can't dream any more. */
     NAO(TownLook.NAO, 1.7F),
     /** The baku: a little beast of old tales that eats bad dreams. It has a model of its own. */
-    MUGI(null, 1.95F);
+    MUGI(null, 1.95F),
+    /** An old soul of the Rukongai, who spins thread out of spirits. */
+    ITO(TownLook.ITO, 0.95F),
+    /** A Shinigami of the night watch, who is very tired. */
+    TOMA(TownLook.TOMA, 0.7F),
+    /** Somebody small in a grey scarf, half his face behind a mask. */
+    BOY(TownLook.GREY_BOY, 1.45F);
 
     public static final StreamCodec<ByteBuf, StoryFace> STREAM_CODEC = ByteBufCodecs.idMapper(StoryFace::of, StoryFace::ordinal);
 

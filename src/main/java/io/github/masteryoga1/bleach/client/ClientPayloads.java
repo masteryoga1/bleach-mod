@@ -36,6 +36,7 @@ import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.RidePagePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.SquadWornPayload;
+import io.github.masteryoga1.bleach.network.StoryEndPayload;
 import io.github.masteryoga1.bleach.network.StoryPayload;
 import io.github.masteryoga1.bleach.network.StoryTalkPayload;
 import io.github.masteryoga1.bleach.network.TournamentPagePayload;
@@ -291,9 +292,13 @@ public final class ClientPayloads {
         payload.found().ifPresent(curio -> Minecraft.getInstance().gameRenderer.displayItemActivation(ModItems.CURIOS.get(curio).toStack()));
     }
 
-    /** What there is to do in the story adventure, and what somebody says there. */
+    /** What there is to do in the story adventure, and what somebody says there, and the end of a chapter. */
     public static void story(StoryPayload payload) {
         StoryHud.set(payload.view().orElse(null));
+    }
+
+    public static void storyEnd(StoryEndPayload payload) {
+        StoryEndScreen.comes(payload.end());
     }
 
     public static void storyTalk(StoryTalkPayload payload) {

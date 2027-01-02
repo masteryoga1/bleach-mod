@@ -181,7 +181,7 @@ public final class StoryTalkScreen extends Screen {
         StoryFace who = lines.get(at).who();
         int x = left + EDGE, y = top + EDGE;
         graphics.fill(x, y, x + FACE + 2, y + FACE + 2, 0xFF2A2440);
-        face(graphics, who, x + 1, y + 1);
+        face(graphics, who, x + 1, y + 1, FACE);
         x += FACE + EDGE + 2;
         graphics.drawString(font, who.title(), x, y, NAME);
         PageLook.rule(graphics, x, y + 10, wide - FACE - 3 * EDGE);
@@ -201,13 +201,14 @@ public final class StoryTalkScreen extends Screen {
         }
     }
 
-    private static void face(GuiGraphics graphics, StoryFace who, int x, int y) {
+    /** The face of one of them, so big. */
+    static void face(GuiGraphics graphics, StoryFace who, int x, int y, int size) {
         if (who.look() != null) {
-            CupFaces.draw(graphics, who.look(), x, y, FACE);
+            CupFaces.draw(graphics, who.look(), x, y, size);
         } else {
             ResourceLocation picture = BleachMod.id("textures/gui/story/" + who.key() + ".png");
             RenderSystem.enableBlend();
-            graphics.blit(picture, x, y, FACE, FACE, 0.0F, 0.0F, 24, 24, 24, 24);
+            graphics.blit(picture, x, y, size, size, 0.0F, 0.0F, 24, 24, 24, 24);
         }
     }
 }

@@ -17,13 +17,16 @@ import io.github.masteryoga1.bleach.story.StoryFigure;
 import io.github.masteryoga1.bleach.story.StoryRecord;
 import io.github.masteryoga1.bleach.story.StoryRun;
 import io.github.masteryoga1.bleach.story.StoryThing;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,6 +45,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -51,6 +55,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class StoryTests {
+    /** How far about a field the ground ticks where something may leave it. */
+    private static final double WIDE = 30.0;
+
     private StoryTests() {
     }
 
@@ -179,6 +186,139 @@ public final class StoryTests {
         }).thenSucceed();
     }
 
+    /** The wait for the scene with the bad dreams, and the fight itself. */
+    private static GameTestSequence fought(GameTestSequence before, GameTestHelper helper, StoryRun run, ServerPlayer player, int scene) {
+        return before.thenWaitUntil(() -> GateTests.patiently(helper, run.at() == scene && !run.foes().isEmpty(), "no bad dream comes in scene " + run.at())).thenExecute(() -> player.setHealth(4.0F)).thenWaitUntil(() -> {
+            if (run.at() == scene) {
+                strike(run, player);
+            }
+            helper.assertTrue(run.at() == scene + 1, "the bad dreams are not beaten, " + run.scene().done(run) + " of " + run.scene().of(run));
+        }).thenExecute(() -> helper.assertTrue(player.getHealth() >= player.getMaxHealth() * 0.5F, "nothing comforts it after the fight: " + player.getHealth()));
+    }
+
+    /** Waits until the ground about the field ticks as well: what hops or runs away may leave the field. */
+    private static GameTestSequence wide(GameTestHelper helper, Vec3... places) {
+        for (Vec3 place : places) {
+            HollowBaitTests.forceAround(helper.getLevel(), place, WIDE);
+        }
+        return helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, Arrays.stream(places).allMatch(place -> HollowBaitTests.allTicking(helper.getLevel(), place, WIDE)), "the ground about the field never ticks"));
+    }
+
+    private static StoryThing thing(StoryRun run, StoryThing.Kind kind, int index) {
+        return run.cast().stream().filter(one -> one instanceof StoryThing thing && thing.kind() == kind && thing.index() == index && !one.isRemoved()).map(StoryThing.class::cast).findFirst().orElse(null);
+    }
+
+    /** Granny Ito's yarn hops off twice before it lets itself be caught, and her wheel stands there only to be seen. Soul Society is the test's own world for it. */
+    @GameTest(template = "field", batch = HuntTests.SANDS_HERE, skyAccess = true, timeoutTicks = 1200)
+    public static void theSecondChapterIsPlayed(GameTestHelper helper) {
+        BleachWorlds.standIn(BleachWorlds.SOUL_SOCIETY, helper.getLevel().dimension());
+        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.SHINIGAMI);
+        BlockPos ito = helper.absolutePos(new BlockPos(5, 2, 7));
+        StoryRun run = Stories.begin(player, Chapter.THREAD, Map.of("ito", ito, "spin", ito, "fight", ito, "yarn.0", helper.absolutePos(new BlockPos(2, 2, 9)),
+                "yarn.1", helper.absolutePos(new BlockPos(5, 2, 9)), "yarn.2", helper.absolutePos(new BlockPos(8, 2, 9))));
+        GameTestSequence sequence = talked(wide(helper, player.position()), helper, run, player, StoryFace.ITO, 0);
+        for (int ball = 0; ball < 3; ball++) {
+            int index = ball;
+            sequence = sequence.thenWaitUntil(() -> GateTests.patiently(helper, run.at() == 1 && run.mugi() != null && thing(run, StoryThing.Kind.YARN, index) != null, "yarn " + index + " is not there")).thenExecute(() -> {
+                StoryThing yarn = thing(run, StoryThing.Kind.YARN, index);
+                int had = run.bits();
+                helper.assertFalse(yarn.isTired(), "the yarn is tired before it has hopped");
+                yarn.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(run.bits() == had && !yarn.isBurst(), "the yarn lets itself be caught at once");
+            }).thenWaitUntil(() -> {
+                StoryThing yarn = thing(run, StoryThing.Kind.YARN, index);
+                if (yarn != null) {
+                    player.moveTo(yarn.position().add(0.0, 0.0, -0.4));
+                }
+                helper.assertTrue((run.bits() & 1 << index) != 0 || run.at() == 2, "yarn " + index + " is never caught");
+            });
+        }
+        sequence = fought(sequence, helper, run, player, 2);
+        talked(sequence, helper, run, player, StoryFace.ITO, 3).thenWaitUntil(() -> helper.assertTrue(Stories.of(player) == null, "it is not over")).thenExecute(() ->
+                helper.assertTrue(Stories.record(player).has(Chapter.THREAD) && DangaiTests.earned(player, Milestones.story(Chapter.THREAD)), "it is not noted down: " + Stories.record(player))).thenSucceed();
+    }
+
+    /** The lamps stay when they are lit, and the grey boy runs from place to place until he is caught. */
+    @GameTest(template = "field", batch = HuntTests.SANDS_HERE, skyAccess = true, timeoutTicks = 1200)
+    public static void theThirdChapterIsPlayed(GameTestHelper helper) {
+        BleachWorlds.standIn(BleachWorlds.SOUL_SOCIETY, helper.getLevel().dimension());
+        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.HOLLOW);
+        BlockPos caught = helper.absolutePos(new BlockPos(5, 2, 7));
+        StoryRun run = Stories.begin(player, Chapter.WATCH, Map.of("toma", caught, "lamps.0", helper.absolutePos(new BlockPos(2, 2, 9)), "lamps.1", helper.absolutePos(new BlockPos(5, 2, 9)), "lamps.2", helper.absolutePos(new BlockPos(8, 2, 9)),
+                "chase.0", helper.absolutePos(new BlockPos(2, 2, 8)), "chase.1", helper.absolutePos(new BlockPos(8, 2, 8)), "chase.2", caught, "boy", caught, "fight", caught));
+        GameTestSequence sequence = talked(wide(helper, player.position()), helper, run, player, StoryFace.TOMA, 0);
+        sequence = sequence.thenWaitUntil(() -> GateTests.patiently(helper, run.at() == 1 && IntStream.range(0, 3).allMatch(lamp -> thing(run, StoryThing.Kind.LAMP, lamp) != null), "the lamps are not there")).thenExecute(() -> {
+            for (int lamp = 0; lamp < 3; lamp++) {
+                StoryThing one = thing(run, StoryThing.Kind.LAMP, lamp);
+                one.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(one.isBurst() && (run.at() == 2) == (lamp == 2), "after lamp " + lamp + " it is at " + run.at());
+            }
+        }).thenIdle(StoryThing.BURSTS * 2).thenExecute(() -> helper.assertTrue(run.at() == 2 && thing(run, StoryThing.Kind.LAMP, 0) != null, "a lamp is gone once it is lit"));
+        int[] runs = new int[1];
+        sequence = sequence.thenWaitUntil(() -> {
+            StoryFigure boy = figure(run, StoryFace.BOY);
+            if (boy != null && run.at() == 2) {
+                runs[0] = Math.max(runs[0], run.bits());
+                player.moveTo(boy.position().add(0.0, 0.0, -2.0));
+            }
+            GateTests.patiently(helper, run.at() == 3, "the boy is never caught, he ran " + runs[0] + " times");
+        }).thenExecute(() -> helper.assertTrue(runs[0] == 2, "he ran " + runs[0] + " times"));
+        sequence = talked(sequence, helper, run, player, StoryFace.BOY, 3);
+        sequence = fought(sequence, helper, run, player, 4);
+        talked(sequence, helper, run, player, StoryFace.MUGI, 5).thenWaitUntil(() -> helper.assertTrue(Stories.of(player) == null, "it is not over")).thenExecute(() ->
+                helper.assertTrue(Stories.record(player).has(Chapter.WATCH) && player.getInventory().countItem(Items.EMERALD) == 0, "it is not noted down, or a Hollow has emeralds: " + Stories.record(player))).thenSucceed();
+    }
+
+    private static StoryThing door(GameTestHelper helper, ServerPlayer player, boolean home) {
+        return helper.getLevel().getEntitiesOfClass(StoryThing.class, player.getBoundingBox().inflate(12.0), one -> one.kind() == StoryThing.Kind.DOOR && one.leadsHome() == home && !one.isBurst() && one.broadcastToPlayer(player)).stream().findFirst().orElse(null);
+    }
+
+    /** Whoever is far from where its story goes on finds a door there, and one back to where it came from; a door that was let go comes again only when asked for. */
+    @GameTest(template = "field", batch = HuntTests.SANDS_HERE, skyAccess = true, timeoutTicks = 900)
+    public static void dreamDoorsLeadThereAndHome(GameTestHelper helper) {
+        BleachWorlds.standIn(BleachWorlds.SOUL_SOCIETY, helper.getLevel().dimension());
+        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.HUMAN), other = soul(helper, 8.5, 3.5, SoulState.HUMAN), mate = soul(helper, 2.5, 3.5, SoulState.HUMAN);
+        FriendsTests.team(helper, player, mate);
+        helper.assertTrue("not.no_home".equals(key(Stories.home(player))), "there is a way home for who never left");
+        Vec3 from = player.position();
+        // Beside all the tests: they are laid out towards the east.
+        BlockPos far = helper.absolutePos(new BlockPos(5, 2, 7)).west(400);
+        StoryRun run = Stories.begin(player, Chapter.THREAD, Map.of("ito", far));
+        wide(helper, from, far.getCenter()).thenWaitUntil(() -> {
+            player.setOnGround(true);
+            StoryThing door = door(helper, player, false);
+            GateTests.patiently(helper, door != null && door.tickCount > StoryThing.OPENS, "no door comes");
+        }).thenExecute(() -> {
+            StoryThing door = door(helper, player, false);
+            helper.assertTrue(run.has(mate.getUUID()) && door.broadcastToPlayer(player) && !door.broadcastToPlayer(mate) && !door.broadcastToPlayer(other) && door(helper, other, false) == null, "the door is not for the one it came for alone");
+            other.moveTo(door.position());
+            mate.moveTo(door.position());
+        }).thenIdle(5).thenExecute(() -> {
+            helper.assertTrue(other.position().closerThan(from, 20.0) && mate.position().closerThan(from, 20.0), "a friend or a stranger went through the door");
+            Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
+            player.setLastHurtByMob(zombie);
+            player.moveTo(door(helper, player, false).position());
+            helper.assertTrue("not.danger".equals(key(Stories.begin(player))), "the door is a way out of a fight");
+        }).thenIdle(5).thenExecute(() -> {
+            helper.assertTrue(player.position().closerThan(from, 20.0), "it went through the door in the middle of a fight");
+            player.setLastHurtByMob(null);
+            player.moveTo(door(helper, player, false).position());
+        }).thenWaitUntil(() -> GateTests.patiently(helper, player.blockPosition().closerThan(far, 12.0), "the door leads to " + player.position())).thenWaitUntil(() -> GateTests.patiently(helper, figure(run, StoryFace.ITO) != null, "nobody is there")).thenExecute(() -> {
+            helper.assertTrue(Stories.record(player).home().filter(home -> home.pos().closerThan(BlockPos.containing(from), 12.0)).isPresent(), "it forgot where it came from: " + Stories.record(player));
+            helper.assertTrue(Stories.home(player) == null && door(helper, player, true) != null, "no door leads home");
+            helper.assertTrue(Stories.home(player) == null, "it can't ask twice");
+        }).thenIdle(StoryThing.OPENS + 5).thenExecute(() -> player.moveTo(door(helper, player, true).position())).thenWaitUntil(() -> helper.assertTrue(player.position().closerThan(from, 12.0), "the door home leads to " + player.position())).thenExecute(() ->
+                helper.assertTrue(Stories.record(player).home().isEmpty() && Stories.of(player) == run, "it may go home twice, or its story is over")).thenExecuteFor(40, () -> {
+            player.setOnGround(true);
+            helper.assertTrue(door(helper, player, false) == null, "a door comes to who went home");
+        }).thenExecute(() -> {
+            Stories.begin(player);
+            helper.assertTrue(door(helper, player, false) != null, "no door comes to who asks for one");
+            Stories.leave(player);
+            helper.assertTrue(run.names().size() == 1, "its friend left as well");
+        }).thenIdle(StoryThing.BURSTS + 5).thenExecute(() -> helper.assertTrue(door(helper, player, false) == null, "the door stays though the story is left")).thenSucceed();
+    }
+
     /** Friends who are near come along at once, see the same, and have as much of it; one that left has none, and one that is away has it later. */
     @GameTest(template = "field", skyAccess = true, timeoutTicks = 400)
     public static void friendsPlayItTogether(GameTestHelper helper) {
@@ -220,6 +360,8 @@ public final class StoryTests {
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, !run.foes().isEmpty(), "no bad dream comes")).thenIdle(FriendsTests.HURTS_FROM).thenExecute(() -> {
             zombie.setTarget(player);
             helper.assertTrue(Stories.near(player) && zombie.getTarget() == null, "a zombie comes at it in the middle of the story");
+            // It may be burning in the sun just now, and then a blow as small as that does nothing.
+            zombie.invulnerableTime = 0;
             zombie.hurt(player.damageSources().playerAttack(player), 1.0F);
             zombie.setTarget(player);
             helper.assertTrue(zombie.getTarget() == player, "it may hit a zombie for nothing");

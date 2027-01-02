@@ -11233,6 +11233,81 @@ def story_nao():
     return town_smile(c, rgb(198, 110, 110))
 
 
+def story_ito():
+    """Granny Ito: an old woman with snow white hair in a knot, a moss green kimono with threads that cross all over it, and an apron."""
+    cloth, fold, thread = rgb(104, 128, 88), rgb(78, 100, 66), rgb(150, 172, 126)
+    c = townsperson(TOWN_LIGHT, rgb(204, 204, 218), HAORI_WHITE, rgb(72, 64, 88), cloth, cloth, fold, HAORI_WHITE, fringe=(4, 3, 2, 1, 1, 1, 2, 3, 4))
+    town_skirt(c, cloth, fold, cloth, 0, HAORI_WHITE)
+    for left, top, right, bottom in ((16, 20, 40, 32), (40, 20, 56, 30), (32, 52, 48, 62)):
+        for y in range(top, bottom):
+            for x in range(left, right):
+                if (x + y) % 6 == 0 or (x - y) % 6 == 0:
+                    c.put(x, y, thread)
+    c.rect(16, 26, 40, 29, rgb(196, 120, 92))
+    c.rect(21, 29, 27, 32, rgb(240, 232, 214))
+    x0, y0, x1, y1 = faces(*TOWN_SKIRT)[3]
+    c.rect(x0 + 1, y0, x1 - 1, y1 - 1, rgb(240, 232, 214))
+    for x in range(x0 + 1, x1 - 1, 2):
+        c.put(x, y1 - 1, rgb(240, 232, 214))
+    town_collar(c, HAORI_WHITE)
+    # Round cheeks, lines by her eyes, and a smile.
+    for x in (9, 14):
+        c.put(x, 14, rgb(238, 170, 160))
+    for x in (8, 15):
+        c.put(x, 13, rgb(214, 172, 150))
+    return town_smile(town_glasses(c, rgb(190, 160, 96), TOWN_LENS), rgb(190, 110, 104))
+
+
+def story_toma():
+    """Toma: a Shinigami in his black robe, hair as blue as the night that stands up as if from bed, and eyes that will not stay open."""
+    black, fold = rgb(34, 32, 40), rgb(20, 18, 26)
+    skin = TOWN_LIGHT
+    c = townsperson(skin, rgb(48, 58, 96), rgb(82, 96, 142), rgb(60, 66, 100), black, black, fold, HAORI_WHITE, fringe=(4, 2, 3, 3, 1, 2, 3, 1, 4))
+    cup_robe(c, skin, black, fold, HAORI_WHITE)
+    for y in range(20, 27):
+        c.put(21 + (y - 20) // 2, y, HAORI_WHITE)
+        c.put(26 - (y - 20) // 2, y, HAORI_WHITE)
+    # Lids half shut, and blue shadows below.
+    for x in (9, 10, 13, 14):
+        c.put(x, 11, rgb(214, 170, 150))
+        c.put(x, 13, rgb(176, 160, 190))
+    c.rect(11, 14, 13, 15, rgb(168, 104, 96))
+    c.put(12, 15, rgb(168, 104, 96))
+    return c
+
+
+def story_grey_boy():
+    """The grey boy: grey hair, grey rags, a long grey scarf, and half a white mask over one eye."""
+    skin, rag, fold, scarf, knit = rgb(216, 204, 206), rgb(74, 72, 88), rgb(56, 54, 68), rgb(206, 206, 220), rgb(172, 172, 190)
+    c = townsperson(skin, rgb(150, 152, 168), rgb(196, 198, 212), rgb(112, 84, 168), rag, fold, rgb(54, 52, 64), skin, fringe=(3, 1, 2, 3, 2, 1, 2, 3, 3))
+    mottle(c, 16, 20, 40, 32, fold, 7)
+    town_sleeves(c, skin, 7)
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 12, u + 16, v + 16, skin)
+        for x in range(u, u + 16, 3):
+            c.put(x, v + 12, fold)
+    # The scarf about his neck, and its end down his chest.
+    for top, left, right, bottom in ((36, 16, 40, 39), (39, 25, 28, 46)):
+        for y in range(top, bottom):
+            for x in range(left, right):
+                c.put(x, y, knit if (x + y) % 3 == 0 else scarf)
+    c.rect(20, 32, 28, 36, scarf)
+    for x in (25, 27):
+        c.put(x, 46, knit)
+    # The mask: the left half of his face, with a dark hole for the eye and three little teeth.
+    bone, rim = rgb(244, 240, 230), rgb(200, 192, 178)
+    c.rect(44, 9, 48, 15, bone)
+    c.rect(48, 9, 51, 14, bone)
+    for y in range(9, 15):
+        c.put(44, y, rim)
+    c.rect(45, 11, 47, 13, rgb(24, 18, 32))
+    c.put(46, 12, rgb(255, 214, 110))
+    for x in (45, 47):
+        c.put(x, 14, rgb(90, 80, 90))
+    c.put(11, 14, rgb(170, 110, 120))
+    return c
+
+
 TOWN_LOOKS = {
     "isshin": town_isshin, "yuzu": town_yuzu, "karin": town_karin, "tatsuki": town_tatsuki, "keigo": town_keigo,
     "mizuiro": town_mizuiro, "ochi": town_ochi, "ikumi": town_ikumi, "ryuken": town_ryuken, "kanonji": town_kanonji,
@@ -11259,7 +11334,7 @@ TOWN_LOOKS = {
     "barnacle": lambda: cup_hollow(rgb(52, 84, 82), rgb(72, 122, 104), rgb(38, 72, 66)),
     "vesper": lambda: cup_hollow(rgb(84, 38, 34), rgb(44, 40, 48), rgb(196, 82, 36)),
     "dot": cup_dot, "pip": cup_pip, "bruno": cup_bruno, "hattie": cup_hattie,
-    "nao": story_nao,
+    "nao": story_nao, "ito": story_ito, "toma": story_toma, "grey_boy": story_grey_boy,
 }
 
 

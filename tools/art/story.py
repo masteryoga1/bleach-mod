@@ -1,10 +1,10 @@
 """The story adventure (see story/Chapter): little Mugi the baku and the cloud it lies on, its face for the talking box, the bad dreams
-with what shines of them, and the marble with a dream in it. Bodies are drawn two pixels to the model's one (MugiModel, BadDreamModel).
+with what shines of them, the marble with a dream in it, the yarn, the night lamps, the spinning wheel and the dream doors. Bodies are drawn two pixels to the model's one (MugiModel, BadDreamModel).
 """
 import math
 
 from hollows import BACK, BOTTOM, FRONT, LEFT, RIGHT, TOP, cover, fur, noise, sheet
-from paint import Canvas, mix, pick, scatter, tones
+from paint import Canvas, cloud as cloud_noise, mix, pick, scatter, tones
 from pets import BLACK, BLUSH, SHINE, draw
 
 NIGHT = tones("2b2450", "3a3168", "4b4184", "5f54a0", "776cba", "948ad0")
@@ -180,7 +180,139 @@ def dream():
     return c
 
 
+YARN = tones("8c8c8c", "a6a6a6", "bebebe", "d2d2d2", "e6e6e6", "f8f8f8")
+YARN_CORE, YARN_TOP, YARN_SIDE = (0, 0, 8, 8, 8), (32, 0, 6, 1, 6), (32, 8, 6, 6, 1)
+
+
+def yarn():
+    """A ball wound of thick thread, this way and that. The game gives it its colour."""
+    c = sheet(64, 32)
+
+    def wound(way):
+        def look(s):
+            # Bundles of thread that cross: in each patch they run another way.
+            patch = (s.x // 6 + s.y // 6 + way) % 3
+            strand = (s.x if patch == 0 else s.y if patch == 1 else s.x + s.y) % 3
+            return pick(YARN, s.light + (0.26, 0.08, -0.26)[strand] + 0.1 * (scatter(s.x, s.y, 91) - 0.5))
+        return look
+    for way, part in enumerate((YARN_CORE, YARN_TOP, YARN_SIDE)):
+        cover(c, part, wound(way))
+    return c
+
+
+WOOD = tones("2c1a12", "43291b", "5c3a26", "764d33", "916443", "ad7d57", "c89a70")
+DARK_WOOD = tones("15131c", "211e2b", "2f2b3c", "403b50", "544e66", "6b6580")
+PAPER, PAPER_LIT = tones("6f6a62", "878176", "9f988b", "b5ada0"), tones("f0a040", "ffc060", "ffdc8c", "fff0bc", "fffbe4")
+LAMP_BODY, LAMP_ROOF, LAMP_KNOB = (0, 0, 7, 10, 7), (28, 0, 9, 1, 9), (28, 10, 5, 1, 5)
+LAMP_POST, LAMP_FOOT = (0, 17, 2, 14, 2), (28, 16, 8, 2, 8)
+
+
+def lamp(lit):
+    """A night lamp as they stood by the streets long ago: paper in a frame of dark wood, on a post, a little moon on each side."""
+    def draw_it():
+        c = sheet(64, 40)
+        for part in (LAMP_ROOF, LAMP_KNOB, LAMP_POST, LAMP_FOOT):
+            cover(c, part, lambda s: pick(DARK_WOOD, s.light + 0.12 * (noise(s, 3, 95) - 0.5)))
+
+        def body(s):
+            if s.face in (TOP, BOTTOM) or s.u < 2 or s.u >= s.w - 2 or s.v < 2 or s.v >= s.h - 2 or s.v == 13:
+                return pick(DARK_WOOD, s.light)
+            du, dv = s.u - 6.5, s.v - 7.5
+            moon = du * du + dv * dv < 12 and (du - 2.0) * (du - 2.0) + (dv + 0.8) * (dv + 0.8) > 8
+            if lit:
+                away = abs(s.u - 6.5) / 7.0 + abs(s.v - 9.5) / 14.0
+                return (255, 150, 60, 255) if moon else pick(PAPER_LIT, 0.98 - 0.6 * away)
+            return DARK_WOOD[3] if moon else pick(PAPER, s.light + 0.1 * (noise(s, 4, 96) - 0.5))
+        cover(c, LAMP_BODY, body)
+        return c
+    return draw_it
+
+
+WHEEL_BOARD, WHEEL_LEG, WHEEL_POST, WHEEL_SPINDLE, WHEEL_THREAD = (0, 0, 16, 1, 4), (0, 6, 1, 3, 1), (6, 6, 1, 9, 1), (12, 6, 5, 1, 1), (26, 6, 3, 3, 3)
+RIM = 30
+
+
+def wheel():
+    """Granny Ito's spinning wheel: a board on four legs, two posts, a spindle with grey thread on it, and at (0, 40) the wheel, flat."""
+    c = sheet(64, 40)
+    for part in (WHEEL_BOARD, WHEEL_LEG, WHEEL_POST, WHEEL_SPINDLE):
+        cover(c, part, lambda s: pick(WOOD, s.light + 0.24 * (noise(s, 8, 97, 2) - 0.5)))
+    cover(c, WHEEL_THREAD, lambda s: pick(PUFF, s.light + (0.16, 0.0, -0.2)[s.y % 3]))
+    middle = (RIM - 1) / 2.0
+    for y in range(RIM):
+        for x in range(RIM):
+            dx, dy = x - middle, y - middle
+            far = dx * dx + dy * dy
+            spoke = min(abs(dx), abs(dy), abs(dx - dy) * 0.7, abs(dx + dy) * 0.7) < 0.8
+            if 150 < far <= 222:
+                c.put(x, 40 + y, pick(WOOD, 0.55 + (0.2 if far > 200 or far < 165 else -0.1) - dy * 0.012))
+            elif far < 8 or far <= 150 and spoke:
+                c.put(x, 40 + y, pick(WOOD, 0.5 - dy * 0.01))
+    return c
+
+
+DOOR_POST, DOOR_LINTEL, DOOR_CAP, DOOR_SILL, DOOR_MOON = (0, 0, 3, 38, 3), (12, 0, 26, 4, 4), (12, 8, 18, 2, 3), (12, 13, 26, 2, 6), (12, 21, 8, 8, 1)
+LILAC = tones("3c2c66", "4f3c82", "65509e", "7e68ba", "9a86d2", "b9a8e6", "d8ccf6")
+GOLD = tones("a86a1c", "cf9030", "f0b848", "ffd870", "ffefb0")
+
+
+def door():
+    """The frame of a dream door: lilac wood with little stars in it, and a golden moon on top."""
+    c = sheet(80, 44)
+
+    def wood(s):
+        if scatter(s.x // 2, s.y // 2, 99) > 0.965:
+            return STAR
+        return pick(LILAC, s.light + 0.2 * (noise(s, 8, 98, 3) - 0.5))
+    for part in (DOOR_POST, DOOR_LINTEL, DOOR_CAP, DOOR_SILL):
+        cover(c, part, wood)
+
+    def moon(s):
+        if s.face not in (FRONT, BACK):
+            return None
+        du, dv = s.u - 7.5, s.v - 7.5
+        if du * du + dv * dv > 58 or (du - 3.4) * (du - 3.4) + (dv + 2.0) * (dv + 2.0) < 30:
+            return None
+        return pick(GOLD, 0.6 - 0.06 * du - 0.05 * dv)
+    cover(c, DOOR_MOON, moon)
+    return c
+
+
+def sky(low, high):
+    """What one sees in a dream door: a sky that glows, all one piece from edge to edge, so that it can drift."""
+    def draw_it():
+        size, c = 64, Canvas(64, 64)
+        for y in range(size):
+            for x in range(size):
+                mist = 0.6 * cloud_noise(x, y, 16, 101, size, size) + 0.4 * cloud_noise(x, y, 8, 102, size, size)
+                c.put(x, y, mix(low, high, max(0.0, min(1.0, mist * 1.5 - 0.25))))
+        return c
+    return draw_it
+
+
+def stars():
+    """The stars before that sky, which drift faster: some with four points."""
+    size, c = 64, Canvas(64, 64)
+    for n in range(26):
+        x, y = int(scatter(n, 1, 103) * size), int(scatter(n, 2, 103) * size)
+        c.put(x, y, SHINE)
+        if n % 4 == 0:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                c.put((x + dx) % size, (y + dy) % size, (255, 240, 200, 220))
+            for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+                c.put((x + dx) % size, (y + dy) % size, (255, 230, 170, 90))
+    return c
+
+
 TEXTURES = {
+    "entity/story/yarn.png": yarn,
+    "entity/story/lamp.png": lamp(False),
+    "entity/story/lamp_lit.png": lamp(True),
+    "entity/story/wheel.png": wheel,
+    "entity/story/door.png": door,
+    "entity/story/sky.png": sky((58, 32, 120, 255), (240, 150, 220, 255)),
+    "entity/story/sky_home.png": sky((40, 96, 170, 255), (255, 232, 170, 255)),
+    "entity/story/stars.png": stars,
     "entity/story/mugi.png": mugi,
     "entity/story/cloud.png": cloud,
     "entity/story/bad_dream.png": bad_dream,

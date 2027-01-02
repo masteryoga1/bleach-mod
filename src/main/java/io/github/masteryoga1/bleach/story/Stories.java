@@ -7,22 +7,27 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HuntPay;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.TravelEvents;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.squad.SquadCheer;
 import io.github.masteryoga1.bleach.squad.SquadStars;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -39,12 +44,14 @@ import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -78,8 +85,6 @@ public final class Stories extends SavedData {
     private static final double SITS = 48.0, LEAVES = 72.0, CALLS = 14.0;
     /** How near friends are who are taken along at once. */
     private static final double WITH = 40.0;
-    /** How far about the place of a scene nothing else comes at those who play it. */
-    static final double CALM = 56.0;
     /** How long friends are left alone once they have been asked along, and how long one is dizzy. */
     private static final int ASK_AGAIN_TICKS = 15 * SECOND_TICKS, DIZZY_TICKS = 7 * SECOND_TICKS;
     /** What a chapter is worth the first time. */
@@ -126,7 +131,7 @@ public final class Stories extends SavedData {
     public static boolean near(ServerPlayer player) {
         StoryRun run = of(player);
         BlockPos at = run == null || !run.calm() || !enabled() ? null : run.place(player.serverLevel());
-        return at != null && at.distSqr(player.blockPosition()) < CALM * CALM;
+        return at != null && at.distSqr(player.blockPosition()) < Mth.square(run.chapter().calm());
     }
 
     // ---- Beginning one ----
@@ -143,6 +148,14 @@ public final class Stories extends SavedData {
     public static Component begin(ServerPlayer player, Chapter chapter) {
         Stories all = get(player.server);
         StoryRun run = all.run(player.getUUID());
+        if (enabled() && run != null && !run.quiet && run.isFar(player)) {
+            String not = hindrance(player);
+            if (not != null) {
+                return words("not." + not);
+            }
+            run.calls(player);
+            return null;
+        }
         String not = !enabled() ? "off" : run != null && !run.quiet ? "already" : !StoryRun.free(player) ? "busy" : !record(player).opens(chapter) ? "before" : all.nowhere(player.server, chapter) ? "no_town" : null;
         if (not != null) {
             return words("not." + not);
@@ -290,6 +303,7 @@ public final class Stories extends SavedData {
         if (run == null) {
             return words("not.none");
         }
+        run.shuts(player.getUUID());
         run.members.remove(player.getUUID());
         run.told.remove(player.getUUID());
         run.clear();
@@ -304,6 +318,75 @@ public final class Stories extends SavedData {
         all.called.add(player.getUUID());
         player.sendSystemMessage(words("stopped").withStyle(ChatFormatting.GRAY));
         return null;
+    }
+
+    // ---- The dream doors ----
+
+    /** Worlds that keep whoever is in them: no dream door is a way out of them, nor back into them. */
+    private static final Set<ResourceKey<Level>> KEEP = Set.of(BleachWorlds.HELL, BleachWorlds.DANGAI, BleachWorlds.SCHATTEN_BEREICH, BleachWorlds.REIOKYU, BleachWorlds.WAHRWELT, BleachWorlds.DIGITAL_SPACE);
+
+    /** Why no dream door takes this player away now, as the end of the words' key, or null when one may: it is no way out of a fight. */
+    @Nullable
+    static String hindrance(ServerPlayer player) {
+        String not = Duel.hindrance(player);
+        return !StoryRun.free(player) ? "busy" : KEEP.contains(player.level().dimension()) ? "kept" : player.isPassenger() || player.isVehicle() ? "riding"
+                // To whoever only builds or stands on something odd it comes all the same.
+                : "watching".equals(not) || "unsteady".equals(not) ? null : not;
+    }
+
+    /** Opens a door for this player to where it stood before a dream door first took it elsewhere; why not, or null. */
+    @Nullable
+    public static Component home(ServerPlayer player) {
+        String not = record(player).home().isEmpty() ? "no_home" : hindrance(player);
+        if (not != null) {
+            return words("not." + not);
+        }
+        StoryThing door = StoryThing.home(player.serverLevel(), StoryRun.before(player), player);
+        player.serverLevel().getEntitiesOfClass(StoryThing.class, player.getBoundingBox().inflate(32.0), one -> one.leadsHome() && one.broadcastToPlayer(player)).forEach(StoryThing::burst);
+        player.serverLevel().addFreshEntity(door);
+        player.sendSystemMessage(words("home_door").withStyle(ChatFormatting.LIGHT_PURPLE));
+        sound(player, SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.8F);
+        return null;
+    }
+
+    /** This player has walked into this door. */
+    static void through(ServerPlayer player, StoryThing door) {
+        String not = hindrance(player);
+        if (!enabled() && !door.leadsHome() || not != null) {
+            if (not != null) {
+                player.displayClientMessage(words("not." + not), true);
+            }
+            return;
+        }
+        GlobalPos left = GlobalPos.of(player.level().dimension(), player.blockPosition());
+        StoryRecord record = record(player);
+        if (door.leadsHome()) {
+            StoryRun run = of(player);
+            if (run != null) {
+                run.lets(player);
+            }
+            if (goesHome(player, record.home())) {
+                player.setData(SoulAttachments.STORY, record(player).withHome(Optional.empty()));
+            }
+        } else if (door.run() != null && door.run().takes(player)) {
+            player.setData(SoulAttachments.STORY, record(player).withHome(record.home().isEmpty() || left.dimension() == Level.OVERWORLD ? Optional.of(left) : record.home()));
+        }
+        door.burst();
+        sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F);
+    }
+
+    /** Whoever comes back to its home's world some other way needs no door there any more. */
+    @SubscribeEvent
+    public static void onTravelled(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && record(player).home().filter(home -> home.dimension() == event.getTo()).isPresent()) {
+            player.setData(SoulAttachments.STORY, record(player).withHome(Optional.empty()));
+        }
+    }
+
+    private static boolean goesHome(ServerPlayer player, Optional<GlobalPos> home) {
+        ServerLevel level = home.map(at -> player.server.getLevel(at.dimension())).orElse(null);
+        Vec3 spot = level == null ? null : TravelEvents.landing(player, level, home.get().pos().getBottomCenter());
+        return spot != null ? TravelEvents.carry(player, level, spot, player.getYRot()) : TravelEvents.letBack(player, home);
     }
 
     // ---- A hand on something ----
@@ -367,6 +450,13 @@ public final class Stories extends SavedData {
         player.serverLevel().sendParticles(ParticleTypes.HEART, player.getX(), player.getEyeY(), player.getZ(), 6, 0.5, 0.4, 0.5, 0.0);
     }
 
+    /** The fight is won: half of its health comes back. */
+    static void comforts(ServerPlayer player) {
+        sound(player, SoundEvents.PLAYER_LEVELUP, 1.3F);
+        player.heal(player.getMaxHealth() * 0.5F);
+        player.serverLevel().sendParticles(ParticleTypes.HEART, player.getX(), player.getEyeY(), player.getZ(), 5, 0.5, 0.4, 0.5, 0.0);
+    }
+
     /** This one has beaten it: Mugi eats what is left. */
     static void beaten(LivingEntity foe, ServerPlayer by) {
         StoryRun run = foe instanceof StoryFoe one ? one.run() : null;
@@ -414,6 +504,7 @@ public final class Stories extends SavedData {
     /** What this player has of it. */
     private static void ends(ServerPlayer player, Chapter chapter) {
         StoryRecord before = record(player);
+        List<Component> gifts = new ArrayList<>();
         player.sendSystemMessage(Component.translatable("story.bleach." + chapter.key() + ".done").withStyle(ChatFormatting.LIGHT_PURPLE));
         sound(player, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.2F);
         if (before.has(chapter)) {
@@ -421,6 +512,7 @@ public final class Stories extends SavedData {
         } else {
             player.setData(SoulAttachments.STORY, before.with(chapter));
             for (Component gift : HuntPay.pay(player, EMERALDS, POINTS, false)) {
+                gifts.add(words("paid", gift));
                 player.sendSystemMessage(words("paid", gift).withStyle(ChatFormatting.GREEN));
             }
             SquadStars.earn(player, STARS);
@@ -428,6 +520,10 @@ public final class Stories extends SavedData {
         Milestones.grant(player, Milestones.story(chapter));
         Component next = record(player).next() == null ? words("more") : words("next", click("click.next", "start"));
         player.sendSystemMessage(next.copy().withStyle(ChatFormatting.GRAY));
+        BleachNetwork.sendStoryEnd(player, new StoryEnd(chapter.ordinal(), gifts, record(player).next() != null, record(player).home().isPresent()));
+        if (record(player).home().isPresent()) {
+            player.sendSystemMessage(words("home", click("click.home", "home")).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     /** For operators: this player knows these chapters, and is in none. */
@@ -455,6 +551,7 @@ public final class Stories extends SavedData {
             runs.stream().filter(run -> run.quiet).toList().forEach(this::end);
             runs.forEach(run -> {
                 run.clear();
+                run.shuts(null);
                 run.each(server, each -> {
                     if (run.told.remove(each.getUUID()) != null) {
                         BleachNetwork.sendStory(each, null);
