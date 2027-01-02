@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.network.PicturePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
 import io.github.masteryoga1.bleach.network.NewFishPayload;
+import io.github.masteryoga1.bleach.network.HidePayload;
 import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.RidePagePayload;
@@ -208,6 +209,11 @@ public final class ClientPayloads {
     /** Tells the clock and the rings how the race stands this player is in, if it is in one. */
     public static void race(RacePayload payload) {
         RaceHud.set(payload.view().orElse(null));
+    }
+
+    /** Tells the screen how the game of hide-and-seek stands this player is in, if it is in one. */
+    public static void hide(HidePayload payload) {
+        HideHud.set(payload.view().orElse(null));
     }
 
     /** Opens the tournaments' page, or gives it how it stands, if it is still open. */

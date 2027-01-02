@@ -1,0 +1,275 @@
+package io.github.masteryoga1.bleach.gametest;
+
+import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.festival.FestivalMask;
+import io.github.masteryoga1.bleach.hide.HidePlace;
+import io.github.masteryoga1.bleach.hide.HideView;
+import io.github.masteryoga1.bleach.hide.HideView.Part;
+import io.github.masteryoga1.bleach.hide.HideView.Role;
+import io.github.masteryoga1.bleach.hide.HideWish;
+import io.github.masteryoga1.bleach.race.RacePlan;
+import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.Duel;
+import io.github.masteryoga1.bleach.soul.HideGame;
+import io.github.masteryoga1.bleach.soul.HidePage;
+import io.github.masteryoga1.bleach.soul.Race;
+import io.github.masteryoga1.bleach.soul.Sensing;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.XcutionGame;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Tests for hide-and-seek ({@link HideGame}): that one gets to every place to hide at, that power held in is hardly felt, that who is found helps, and that it costs nothing. */
+@GameTestHolder(BleachMod.MODID)
+@PrefixGameTestTemplate(false)
+public final class HideTests {
+    private HideTests() {
+    }
+
+    private static ServerPlayer soul(GameTestHelper helper, double x, SoulState state) {
+        ServerPlayer soul = FriendsTests.soul(helper, x, 4.5);
+        SoulData data = ShinigamiTests.soul(state, 300.0F);
+        soul.setData(SoulAttachments.SOUL, data);
+        data.setReiryoku(data.maxReiryoku());
+        return soul;
+    }
+
+    private static void to(ServerPlayer soul, Vec3 at) {
+        soul.teleportTo(at.x, at.y, at.z);
+    }
+
+    // ---- The playgrounds ----
+
+    private static VoxelShape shape(RacePlan plan, BlockPos at) {
+        return plan.at(at).getCollisionShape(EmptyBlockGetter.INSTANCE, at);
+    }
+
+    /** Whether one may have its feet here, upright or only if it crouches. */
+    private static boolean free(RacePlan plan, BlockPos at, boolean crouched) {
+        VoxelShape feet = shape(plan, at), head = shape(plan, at.above()), under = shape(plan, at.below());
+        double floor = feet.isEmpty() ? 0.0 : feet.max(Direction.Axis.Y);
+        boolean room = head.isEmpty() || crouched && floor == 0.0 && head.min(Direction.Axis.Y) >= 0.5;
+        // On half a block one's head is higher.
+        return room && floor <= 0.5 && (floor == 0.0 || shape(plan, at.above(2)).isEmpty())
+                && (floor > 0.0 || !under.isEmpty() && under.max(Direction.Axis.Y) >= 1.0 || !plan.at(at).getFluidState().isEmpty());
+    }
+
+    /** All the places one gets to on foot from the den, with jumps one block high and no fall deeper than three. */
+    private static Set<BlockPos> walked(HidePlace place, boolean crouched) {
+        RacePlan plan = place.plan();
+        Set<BlockPos> been = new HashSet<>();
+        Deque<BlockPos> open = new ArrayDeque<>(List.of(place.middle()));
+        been.add(place.middle());
+        while (!open.isEmpty()) {
+            BlockPos at = open.poll();
+            for (Direction way : Direction.Plane.HORIZONTAL) {
+                for (int up = 1; up >= -3; up--) {
+                    BlockPos to = at.relative(way).above(up);
+                    if (!free(plan, to, crouched)) {
+                        continue;
+                    }
+                    boolean clear = up <= 0 || shape(plan, at.above(2)).isEmpty();
+                    for (int over = 2; over < 2 - up; over++) {
+                        clear &= shape(plan, to.above(over)).isEmpty();
+                    }
+                    if (clear && been.add(to)) {
+                        open.add(to);
+                    }
+                }
+            }
+        }
+        return been;
+    }
+
+    /** Each playground is whole: one can stand where it begins and at every place to hide at, get to all of these on foot, and never out of it; and none is in sight of the den. */
+    @GameTest(template = "field")
+    public static void thePlaygroundsAreWhole(GameTestHelper helper) {
+        StringBuilder wrong = new StringBuilder();
+        for (HidePlace place : HidePlace.values()) {
+            wrong.append("\n").append(place);
+            int before = wrong.length();
+            RacePlan plan = place.plan();
+            BlockPos middle = place.middle();
+            helper.assertTrue(HidePlace.isFar(middle.getZ()) && plan.chunks().size() < 24 && place.spots().size() >= 14, place + " has " + place.spots().size() + " places to hide at, in " + plan.chunks().size() + " chunks");
+            Set<BlockPos> upright = walked(place, false), crouched = walked(place, true);
+            for (int i = 0; i < HidePlace.MOST; i++) {
+                if (!free(plan, BlockPos.containing(place.start(i)), false)) {
+                    wrong.append("\nnobody can stand at start ").append(i);
+                }
+            }
+            for (BlockPos at : crouched) {
+                if (!place.holds(Vec3.atBottomCenterOf(at))) {
+                    wrong.append("\none gets out at ").append(at.subtract(middle));
+                    break;
+                }
+            }
+            for (HidePlace.Spot spot : place.spots()) {
+                BlockPos at = BlockPos.containing(spot.at());
+                if (!(spot.roomy() ? upright : crouched).contains(at)) {
+                    wrong.append("\nnobody gets to ").append(at.subtract(middle)).append(": there is ").append(plan.at(at)).append(" under ").append(plan.at(at.above())).append(" on ").append(plan.at(at.below()));
+                } else if (!spot.roomy() && upright.contains(at)) {
+                    wrong.append("\none stands upright at ").append(at.subtract(middle));
+                }
+                if (sees(plan, place.den().add(0.0, 1.6, 0.0), spot.at().add(0.0, 1.0, 0.0))) {
+                    wrong.append("\none sees from the den who is at ").append(at.subtract(middle));
+                }
+            }
+            if (wrong.length() == before) {
+                wrong.setLength(before - place.toString().length() - 1);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), "what is wrong:" + wrong);
+        helper.succeed();
+    }
+
+    /** Whether nothing one can't look through is between these two places. */
+    private static boolean sees(RacePlan plan, Vec3 from, Vec3 to) {
+        int steps = (int) (from.distanceTo(to) * 8.0);
+        for (int i = 1; i < steps; i++) {
+            Vec3 at = from.lerp(to, i / (double) steps);
+            BlockPos block = BlockPos.containing(at);
+            VoxelShape shape = plan.at(block).getShape(EmptyBlockGetter.INSTANCE, block);
+            if (shape.toAabbs().stream().anyMatch(box -> box.move(block).contains(at))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** What the screen is told comes over whole. */
+    @GameTest(template = "field")
+    public static void howItStandsIsTold(GameTestHelper helper) {
+        HideView view = new HideView(HidePlace.GARDEN, Part.SEEK, 123_456L, Role.HELPER, 3, 5, 17, HideView.Loud.WALKS, 99L, 100L, HideView.Heat.HOT);
+        ByteBuf buffer = Unpooled.buffer();
+        HideView.STREAM_CODEC.encode(buffer, view);
+        helper.assertTrue(HideView.STREAM_CODEC.decode(buffer).equals(view) && buffer.readableBytes() == 0 && !view.hides() && !view.counts(), "it comes as something else");
+        helper.succeed();
+    }
+
+    // ---- The game ----
+
+    /** Three play: one counts and is held, the others hide; the nearer hand finds one, who helps to find the other; then all go home as they came. */
+    @GameTest(template = "field", timeoutTicks = 1200)
+    public static void aGameWithFriends(GameTestHelper helper) {
+        ServerPlayer one = soul(helper, 1.5, SoulState.SHINIGAMI), two = soul(helper, 3.5, SoulState.HOLLOW), three = soul(helper, 5.5, SoulState.HUMAN), other = soul(helper, 7.5, SoulState.HUMAN);
+        FriendsTests.team(helper, one, two, three);
+        two.getInventory().clearContent();
+        two.getInventory().add(new ItemStack(Items.APPLE, 7));
+        HidePlace place = HidePlace.STREET;
+        helper.startSequence().thenExecute(() -> {
+            helper.assertTrue(!HideGame.go(one) && !HideGame.again(one) && HideGame.of(one) == null && HidePage.join(two, one) != null, "it is in none yet");
+            helper.assertTrue(HidePage.start(one, place, HideWish.SEEK, true) == null && HidePage.join(two, one) == null && HidePage.join(three, one) == null, "no game: " + HideGame.refusal(one));
+            helper.assertTrue(HidePage.start(other, place, HideWish.SEEK, false) != null && !Duel.isGuest(other) && HidePage.start(one, HidePlace.STORE, HideWish.HIDE, false) != null, "two games on one playground");
+            helper.assertTrue(two.level().dimension() == BleachWorlds.DIGITAL_SPACE && two.getInventory().countItem(Items.APPLE) == 0 && SoulLogic.get(two).state() == SoulState.HUMAN && HideGame.of(two).names().size() == 3, "they are " + HideGame.of(two).names());
+            helper.assertTrue(HideGame.go(two), "it does not begin");
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts")).thenExecute(() -> {
+            HideGame game = HideGame.of(one);
+            helper.assertTrue(game.role(one) == Role.SEEKER && game.role(two) == Role.HIDER && game.hidden() == 2 && one.position().distanceTo(place.den()) < 0.1, "who seeks: " + game.role(one));
+            helper.assertTrue(one.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0 && two.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0.09 && one.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FESTIVAL_MASKS.get(FestivalMask.FOX).get())
+                    && two.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "it is not held, or all are");
+            // It may not go before it has counted, nor find anybody.
+            to(one, two.position());
+            one.attack(two);
+            helper.assertTrue(HidePage.join(other, one) != null && HideGame.again(two) == false, "one comes late");
+        }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(one.position().distanceTo(place.den()) < 1.0 && HideGame.of(one).hidden() == 2, "it does not count: " + one.position());
+            to(two, place.spots().get(0).at());
+            to(three, place.spots().get(9).at());
+            HideGame.of(one).endsIn(3);
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.SEEK, "it counts on")).thenExecuteAfter(2, () -> {
+            helper.assertTrue(one.getAttributeValue(Attributes.MOVEMENT_SPEED) > two.getAttributeValue(Attributes.MOVEMENT_SPEED) && one.getActiveEffects().isEmpty(), "it does not seek: " + one.getActiveEffects());
+            two.attack(one);
+            helper.assertTrue(HideGame.of(one).hidden() == 2, "one that hides finds the seeker");
+            to(one, two.position().add(1.0, 0.0, 0.0));
+            one.attack(two);
+            HideGame game = HideGame.of(one);
+            helper.assertTrue(game.hidden() == 1 && game.role(two) == Role.HELPER && two.getHealth() == two.getMaxHealth() && two.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FESTIVAL_MASKS.get(FestivalMask.FOX).get()), "it is not found");
+            // To run into one is enough.
+            to(two, three.position());
+        }).thenExecuteAfter(2, () -> {
+            HideGame game = HideGame.of(one);
+            helper.assertTrue(game.hidden() == 0 && game.part() == Part.OVER && HideGame.refusal(one) == null, "the last is not found: " + game.part());
+            helper.assertTrue(HideGame.again(three) && HideGame.again(one) && HideGame.of(one) == HideGame.of(three) && HideGame.of(one) != game && HideGame.of(two) == game && three.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
+                    && HideGame.again(two) && HideGame.go(one), "they don't play once more");
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts again")).thenExecute(() -> {
+            // Who was found first has the next turn.
+            helper.assertTrue(HideGame.of(one).role(two) == Role.SEEKER && HideGame.of(one).role(one) == Role.HIDER && one.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0.09, "whose turn it is");
+            // One that leaves as it counts: another does.
+            helper.assertTrue(two.hasEffect(ModEffects.SENSELESS) && XcutionGame.leave(two) && !Duel.isGuest(two) && two.getInventory().countItem(Items.APPLE) == 7 && SoulLogic.get(two).state() == SoulState.HOLLOW
+                    && two.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && two.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0.09 && !two.hasEffect(ModEffects.SENSELESS), "it is not as it was: " + two.getActiveEffects()
+                    + ", speed " + two.getAttributeValue(Attributes.MOVEMENT_SPEED) + ", " + two.getItemBySlot(EquipmentSlot.HEAD) + ", " + SoulLogic.get(two).state());
+            helper.assertTrue(HideGame.of(one).hidden() == 1 && HideGame.of(one).part() == Part.HIDE, "nobody seeks now");
+            XcutionGame.leave(three);
+            helper.assertTrue(HideGame.of(one).part() == Part.OVER && XcutionGame.leave(one) && HideGame.of(one) == null && !Duel.isGuest(one) && one.level() == helper.getLevel(), "it plays on alone");
+        }).thenSucceed();
+    }
+
+    /** How far off one is felt: who holds its power in is not, until it is out of breath; and who is still hidden at the end has won. */
+    @GameTest(template = "field", timeoutTicks = 1200)
+    public static void powerHeldInIsHardlyFelt(GameTestHelper helper) {
+        ServerPlayer one = soul(helper, 1.5, SoulState.HUMAN), two = soul(helper, 3.5, SoulState.SHINIGAMI);
+        FriendsTests.team(helper, one, two);
+        HidePlace place = HidePlace.GARDEN;
+        Vec3 away = place.den().add(0.0, 0.0, 12.0);
+        helper.startSequence().thenExecute(() -> {
+            helper.assertTrue(HidePage.start(one, place, HideWish.HIDE, true) == null && HidePage.join(two, one) == null && HideGame.go(one), "no game");
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts")).thenExecute(() -> {
+            helper.assertTrue(HideGame.of(one).role(two) == Role.SEEKER, "who wants to hide seeks");
+            Sensing.onKey(two, true);
+            HideGame.of(one).endsIn(1);
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.SEEK, "it counts on")).thenExecute(() -> to(one, away)).thenExecuteAfter(1, () -> {
+            helper.assertTrue(HideGame.of(one).reach(one) > 40.0, "who is that fast is not felt: " + HideGame.of(one).reach(one));
+        }).thenExecuteAfter(30, () -> {
+            helper.assertTrue(HideGame.of(one).reach(one) == HideGame.STILL, "at rest it is felt from " + HideGame.of(one).reach(one));
+            one.setShiftKeyDown(true);
+            float health = two.getHealth();
+            Sensing.onKey(two, true);
+            helper.assertTrue(two.getHealth() == health && HideGame.of(one).hidden() == 1, "what the key does");
+        }).thenExecuteAfter(HideGame.GATHER_TICKS + 1, () -> {
+            double reach = HideGame.of(one).reach(one);
+            helper.assertTrue(reach >= HideGame.HELD && reach < HideGame.HELD + 2.0 && HideGame.of(one).breath(one) < 0.9 && HideGame.of(one).breath(one) > 0.5, "held in it is felt from " + reach + ", with " + HideGame.of(one).breath(one) + " breath left");
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).reach(one) == HideGame.LOUD, "it never breathes")).thenExecute(() -> {
+            one.setShiftKeyDown(false);
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).breath(one) == 1.0 && HideGame.of(one).reach(one) == HideGame.STILL, "it gets no breath back")).thenExecute(() -> {
+            // It feels for who seeks it, which takes breath and is heard.
+            Sensing.onKey(one, true);
+            helper.assertTrue(HideGame.of(one).breath(one) == 0.75 && HideGame.of(one).reach(one) == HideGame.LOUD, "it feels for the other for nothing");
+            Sensing.onKey(one, true);
+            helper.assertTrue(HideGame.of(one).breath(one) == 0.75, "and again at once");
+            // Out of the playground: back to its start.
+            to(one, place.den().add(0.0, -20.0, 0.0));
+        }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(place.holds(one.position()) && one.getY() >= place.den().y, "it lies at " + one.position());
+            to(one, away);
+            HideGame.of(one).endsIn(2);
+        }).thenExecuteAfter(4, () -> {
+            helper.assertTrue(HideGame.of(one).part() == Part.OVER && HideGame.of(one).hidden() == 1 && Race.isThere(one), "its time is not up");
+            HideGame.of(one).endsIn(1);
+        }).thenExecuteAfter(4, () -> helper.assertTrue(HideGame.of(one) == null && HideGame.of(two) == null && !Duel.isGuest(one) && !Duel.isGuest(two) && one.level() == helper.getLevel(), "they are not home")).thenSucceed();
+    }
+}

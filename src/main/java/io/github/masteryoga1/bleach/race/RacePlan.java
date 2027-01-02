@@ -24,18 +24,18 @@ public final class RacePlan {
     private final BlockPos middle;
     private final Long2ObjectMap<Long2ObjectMap<BlockState>> chunks = new Long2ObjectLinkedOpenHashMap<>();
 
-    RacePlan(BlockPos middle) {
+    public RacePlan(BlockPos middle) {
         this.middle = middle;
     }
 
-    void set(int x, int y, int z, BlockState state) {
+    public void set(int x, int y, int z, BlockState state) {
         int atX = middle.getX() + x, atZ = middle.getZ() + z;
         chunks.computeIfAbsent(ChunkPos.asLong(atX >> 4, atZ >> 4), key -> new Long2ObjectOpenHashMap<>())
                 .put(BlockPos.asLong(atX, middle.getY() + y, atZ), state);
     }
 
     /** All of this box, both its corners too. */
-    void fill(int fromX, int fromY, int fromZ, int toX, int toY, int toZ, BlockState state) {
+    public void fill(int fromX, int fromY, int fromZ, int toX, int toY, int toZ, BlockState state) {
         for (int x = fromX; x <= toX; x++) {
             for (int y = fromY; y <= toY; y++) {
                 for (int z = fromZ; z <= toZ; z++) {

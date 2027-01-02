@@ -637,6 +637,7 @@ public final class Duel {
             lost(soul, true);
             WaveArena.leaves(soul);
             Race.leaves(soul);
+            HideGame.leaves(soul);
             Tournament.leaves(soul);
             putBack(soul);
         }
@@ -746,6 +747,7 @@ public final class Duel {
             lost(soul, false);
             WaveArena.fell(soul);
             Race.leaves(soul);
+            HideGame.leaves(soul);
         }
     }
 
@@ -755,6 +757,7 @@ public final class Duel {
             lost(soul, true);
             WaveArena.leaves(soul);
             Race.leaves(soul);
+            HideGame.leaves(soul);
             Tournament.leaves(soul);
         }
     }

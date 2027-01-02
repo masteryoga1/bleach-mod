@@ -166,6 +166,7 @@ public final class BleachClient {
         // Friends of one world are none of the next.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HideHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> TournamentHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
@@ -183,6 +184,8 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener(DanceCamera::onAngles);
         NeoForge.EVENT_BUS.addListener(DanceCamera::onDistance);
         NeoForge.EVENT_BUS.addListener(RaceHud::onFov);
+        NeoForge.EVENT_BUS.addListener(HideHud::onFov);
+        NeoForge.EVENT_BUS.addListener(HideHud::onNameTag);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderStage);
         NeoForge.EVENT_BUS.addListener(RaceRings::onRenderPlayer);
         NeoForge.EVENT_BUS.addListener(MenosPlayerRenderer::onRenderPlayer);
@@ -213,9 +216,11 @@ public final class BleachClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, ReiryokuHud.ID, ReiryokuHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, MatesHud.ID, MatesHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, RaceHud.ID, RaceHud::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, HideHud.ID, HideHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, TournamentHud.ID, TournamentHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, HuntHud.ID, HuntHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, DanceParty.ID, DanceParty::render);
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, HideHud.EYES, HideHud::renderEyes);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, JinzenOverlay.ID, JinzenOverlay::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, QuincyClient.POISON_LAYER_ID, QuincyClient::renderPoison);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, YearsOverlay.ID, YearsOverlay::render);
