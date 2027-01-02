@@ -5,22 +5,32 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
+import io.github.masteryoga1.bleach.pet.Pet;
+import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.Pets;
+import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.story.BadDream;
 import io.github.masteryoga1.bleach.story.Chapter;
+import io.github.masteryoga1.bleach.story.DreamJar;
 import io.github.masteryoga1.bleach.story.Nemurazu;
 import io.github.masteryoga1.bleach.story.Scene;
 import io.github.masteryoga1.bleach.story.Stories;
 import io.github.masteryoga1.bleach.story.StoryFace;
 import io.github.masteryoga1.bleach.story.StoryFigure;
+import io.github.masteryoga1.bleach.story.StoryPage;
 import io.github.masteryoga1.bleach.story.StoryRecord;
 import io.github.masteryoga1.bleach.story.StoryRun;
 import io.github.masteryoga1.bleach.story.StoryThing;
+import io.github.masteryoga1.bleach.trophy.Trophies;
+import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
+import io.netty.buffer.Unpooled;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -35,22 +45,28 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** The story adventure: what is said in it, how a chapter goes, alone and with friends, and that nobody comes to harm in it. */
 @GameTestHolder(BleachMod.MODID)
@@ -74,6 +90,10 @@ public final class StoryTests {
 
     private static boolean has(String key) {
         return Language.getInstance().has(key);
+    }
+
+    private static boolean worded(Component words) {
+        return words.getContents() instanceof TranslatableContents said && has(said.getKey());
     }
 
     /** The first chapter with all it needs in the test's own field. */
@@ -341,7 +361,11 @@ public final class StoryTests {
         sequence = talked(sequence, helper, run, player, StoryFace.ASAHI, 2);
         sequence = talked(sequence, helper, run, player, StoryFace.ITO, 3);
         talked(sequence, helper, run, player, StoryFace.NAO, 4).thenWaitUntil(() -> helper.assertTrue(Stories.of(player) == null, "it is not over")).thenExecute(() ->
-                helper.assertTrue(Stories.record(player).has(Chapter.OWL) && Chapter.OWL.after() == null && stranger.getHealth() == stranger.getMaxHealth(), "it is not noted down, or a stranger was hurt")).thenSucceed();
+                helper.assertTrue(Stories.record(player).has(Chapter.OWL) && Chapter.OWL.after() == null && stranger.getHealth() == stranger.getMaxHealth(), "it is not noted down, or a stranger was hurt")).thenExecute(() -> {
+            Pet mugi = Pets.record(player).pet(PetKind.BAKU);
+            helper.assertTrue(mugi != null && "Mugi".equals(mugi.name()) && mugi.hearts() == Pets.HELPS && Pets.record(player).company() == PetKind.BAKU && Pets.record(stranger).kinds().isEmpty(), "Mugi goes with the wrong ones: " + mugi);
+            helper.assertTrue(Trophies.isWon(player, Trophy.STORY_OWL) && player.getInventory().countItem(ModItems.DREAM_JARS.get(DreamJar.VIOLET).get()) == 1, "it has no trophy, or no jar");
+        }).thenSucceed();
     }
 
     /** What falls out of his wings hits who stays under it, and nobody who steps out of the red light. */
@@ -449,7 +473,67 @@ public final class StoryTests {
             }
             helper.assertTrue(Stories.record(first).has(Chapter.TOWN) && Stories.record(second).has(Chapter.TOWN) && !Stories.record(third).has(Chapter.TOWN), "the wrong ones have been through it");
             helper.assertTrue(second.getInventory().countItem(Items.EMERALD) == 0 && first.getInventory().countItem(Items.EMERALD) > 0, "a Hollow was paid in emeralds, or a Shinigami was not");
+            Item jar = ModItems.DREAM_JARS.get(DreamJar.PINK).get();
+            helper.assertTrue(first.getInventory().countItem(jar) == 1 && second.getInventory().countItem(jar) == 1 && third.getInventory().countItem(jar) == 0, "the wrong ones have a jar of dreams");
         }).thenSucceed();
+    }
+
+    /** The page shows each one's own chapters and the friends one may go along with, does what its buttons say, and goes over the wire as it is. */
+    @GameTest(template = "field", skyAccess = true)
+    public static void thePageShowsHowItStands(GameTestHelper helper) {
+        ServerPlayer player = soul(helper, 4.5, 4.5, SoulState.SHINIGAMI), friend = soul(helper, 8.5, 8.5, SoulState.ARRANCAR), stranger = soul(helper, 2.5, 8.5, SoulState.HUMAN);
+        Stories.know(player, List.of(Chapter.TOWN));
+        StoryPage.Board board = same(helper, StoryPage.of(player));
+        helper.assertTrue(board.has(Chapter.TOWN) && !board.has(Chapter.THREAD) && board.opens(Chapter.THREAD) && !board.opens(Chapter.WATCH) && !board.all() && board.now().isEmpty() && !board.home(), "it shows " + board);
+        StoryRun run = town(helper, friend);
+        FriendsTests.team(helper, player, friend);
+        helper.assertTrue(StoryPage.of(stranger).mates().stream().noneMatch(mate -> mate.id().equals(friend.getUUID())), "a stranger may go along with one who has friends");
+        board = same(helper, StoryPage.of(player));
+        // Whoever is at it alone in some other test may be there too, but not before its own friend.
+        helper.assertTrue(!board.mates().isEmpty() && board.mates().getFirst().id().equals(friend.getUUID()) && board.mates().getFirst().chapter() == 0, "it may go along with " + board.mates());
+        StoryPage.act(player, StoryPage.Act.LOOK, 0, friend.getUUID());
+        helper.assertTrue(Stories.of(player) == null, "a mere look took it along");
+        StoryPage.act(player, StoryPage.Act.JOIN, 0, friend.getUUID());
+        board = same(helper, StoryPage.of(player));
+        helper.assertTrue(Stories.of(player) == run && board.mates().isEmpty() && board.now().filter(now -> now.chapter() == 0 && now.names().equals(List.of(friend.getGameProfile().getName())) && worded(now.read())).isPresent(), "it is not with its friend: " + board);
+        StoryPage.act(player, StoryPage.Act.STOP, 0, player.getUUID());
+        helper.assertTrue(Stories.of(player) == null && Stories.of(friend) == run, "it can't stop");
+        // What is asked for that can't be, by whatever client, does nothing.
+        StoryPage.act(player, StoryPage.Act.JOIN, 0, stranger.getUUID());
+        StoryPage.act(player, StoryPage.Act.PLAY, Chapter.values().length + 5, player.getUUID());
+        StoryPage.act(player, StoryPage.Act.PLAY, -3, player.getUUID());
+        StoryPage.act(player, StoryPage.Act.HOME, 0, player.getUUID());
+        helper.assertTrue(Stories.of(player) == null, "it plays " + Stories.of(player));
+        KidoTests.withConfig(BleachConfig.STORY, false, () -> helper.assertTrue("not.off".equals(key(StoryPage.of(player).not().orElseThrow())), "it can be played though it is off"));
+        helper.succeed();
+    }
+
+    private static StoryPage.Board same(GameTestHelper helper, StoryPage.Board board) {
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            StoryPage.Board.STREAM_CODEC.encode(buffer, board);
+            helper.assertTrue(StoryPage.Board.STREAM_CODEC.decode(buffer).equals(board) && buffer.readableBytes() == 0, "the page came over changed");
+        } finally {
+            buffer.release();
+        }
+        return board;
+    }
+
+    /** A jar of dreams for each chapter, with its words, that gives light and drops itself. */
+    @GameTest(template = "field", skyAccess = true)
+    public static void everyChapterHasItsJar(GameTestHelper helper) {
+        helper.assertTrue(DreamJar.values().length == Chapter.values().length, "there are not as many jars as chapters");
+        BlockPos at = new BlockPos(4, 2, 4);
+        for (Chapter chapter : Chapter.values()) {
+            Block jar = ModBlocks.DREAM_JARS.get(chapter.jar()).get();
+            helper.assertTrue(has(jar.getDescriptionId()) && worded(chapter.place()), chapter + " has no words for its jar or its place");
+            helper.setBlock(at, jar);
+            helper.assertTrue(helper.getBlockState(at).getLightEmission(helper.getLevel(), helper.absolutePos(at)) > 9 && !jar.defaultBlockState().isPathfindable(PathComputationType.LAND), jar + " is dark, or walked through");
+            helper.getLevel().destroyBlock(helper.absolutePos(at), true);
+            helper.assertItemEntityPresent(jar.asItem(), at, 2.0);
+        }
+        helper.killAllEntitiesOfClass(ItemEntity.class);
+        helper.succeed();
     }
 
     /** What a bad dream does never kills: whom it would is dizzy, and is let be. And nothing else comes at those who play. */

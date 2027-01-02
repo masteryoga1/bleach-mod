@@ -20,6 +20,7 @@ import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.SnowPagePayload;
 import io.github.masteryoga1.bleach.network.SnowPayload;
+import io.github.masteryoga1.bleach.network.StoryPagePayload;
 import io.github.masteryoga1.bleach.network.SwordOfferPayload;
 import io.github.masteryoga1.bleach.network.OwnDesignAnswerPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
@@ -295,6 +296,13 @@ public final class ClientPayloads {
     /** What there is to do in the story adventure, and what somebody says there, and the end of a chapter. */
     public static void story(StoryPayload payload) {
         StoryHud.set(payload.view().orElse(null));
+    }
+
+    /** Only for the page that asked for it: none is opened by this. */
+    public static void storyPage(StoryPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof StoryScreen screen) {
+            screen.update(payload.board(), payload.answer().orElse(null));
+        }
     }
 
     public static void storyEnd(StoryEndPayload payload) {

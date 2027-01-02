@@ -2,7 +2,7 @@
   "parent": "bleach:root",
   "display": {
     "icon": {
-      "id": "minecraft:feather"
+      "id": "bleach:trophy_story_owl"
     },
     "title": {
       "translate": "advancements.bleach.story_owl.title"
@@ -10,7 +10,7 @@
     "description": {
       "translate": "advancements.bleach.story_owl.description"
     },
-    "frame": "goal"
+    "frame": "challenge"
   },
   "criteria": {
     "story_owl": {

@@ -16,6 +16,9 @@ import net.minecraft.core.GlobalPos;
  * @param home where it stood as the first dream door took it into another world, until it is back there
  */
 public record StoryRecord(List<String> done, Optional<GlobalPos> home) {
+    /** How many chapters there are, and the one that ends the story. */
+    public static final int ALL = Chapter.values().length;
+    public static final Chapter LAST = Chapter.values()[ALL - 1];
     public static final StoryRecord NONE = new StoryRecord(List.of(), Optional.empty());
     public static final Codec<StoryRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.listOf().lenientOptionalFieldOf("done", List.of()).forGetter(StoryRecord::done),
@@ -35,7 +38,7 @@ public record StoryRecord(List<String> done, Optional<GlobalPos> home) {
     }
 
     public boolean all() {
-        return count() == Chapter.values().length;
+        return count() == ALL;
     }
 
     /** The first it has not been through, or null when it knows them all. */

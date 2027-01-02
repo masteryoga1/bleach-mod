@@ -9,7 +9,9 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.story.Stories;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,11 +103,16 @@ public final class Pets {
                 && player.level().dimension() != BleachWorlds.DANGAI && player.level().dimension() != BleachWorlds.DIGITAL_SPACE;
     }
 
+    /** The same for this kind: the one out of the story is busy there while its friend plays it, and there are no two of it. */
+    private static boolean mayBeWith(ServerPlayer player, PetKind kind) {
+        return mayBeWith(player) && (kind.roams() || Stories.of(player) == null);
+    }
+
     /** The one that is with this player now and well fed, for what it does for its friend; null for none. */
     @Nullable
     static PetKind helper(ServerPlayer player) {
         PetKind kind = record(player).company();
-        return kind != null && mayBeWith(player) && !record(player).pet(kind).isHungry(player.level().getGameTime()) ? kind : null;
+        return kind != null && mayBeWith(player, kind) && !record(player).pet(kind).isHungry(player.level().getGameTime()) ? kind : null;
     }
 
     // ---- Making friends ----
@@ -119,7 +126,8 @@ public final class Pets {
         if (record.has(kind)) {
             return false;
         }
-        Pet pet = Pet.fresh(kind.names().get(player.getRandom().nextInt(kind.names().size())), player.level().getGameTime());
+        // One out of a tale has the name it has there.
+        Pet pet = Pet.fresh(kind.roams() ? kind.names().get(player.getRandom().nextInt(kind.names().size())) : kind.names().getFirst(), player.level().getGameTime());
         set(player, record.with(kind, pet).withAlong(kind));
         dismiss(player);
         if (body != null) {
@@ -132,7 +140,7 @@ public final class Pets {
             player.sendSystemMessage(words("first", Component.literal("/pets").withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GRAY));
         }
         Milestones.grant(player, Milestones.PET);
-        if (record(player).kinds().size() == PetKind.values().length) {
+        if (Arrays.stream(PetKind.values()).filter(PetKind::roams).allMatch(record(player)::has)) {
             Milestones.grant(player, Milestones.PET_ALL);
         }
         return true;
@@ -188,8 +196,8 @@ public final class Pets {
         if (pet == null) {
             return words("none", kind.title(), kind.home());
         }
-        if (!mayBeWith(player)) {
-            return words("not_here", called(pet));
+        if (!mayBeWith(player, kind)) {
+            return words(mayBeWith(player) ? "in_story" : "not_here", called(pet));
         }
         set(player, record.withAlong(kind));
         look(player);
@@ -397,7 +405,7 @@ public final class Pets {
                 && player.hasData(SoulAttachments.PETS)) {
             look(player);
             PetKind kind = record(player).company();
-            if (kind != null && mayBeWith(player)) {
+            if (kind != null && mayBeWith(player, kind)) {
                 live(player, kind, player.tickCount / LOOK_TICKS % MINUTE_LOOKS == 0);
             }
         }
@@ -407,7 +415,7 @@ public final class Pets {
     public static void look(ServerPlayer player) {
         PetKind kind = record(player).company();
         SpiritPet body = bodyOf(player);
-        if (kind == null || !mayBeWith(player)) {
+        if (kind == null || !mayBeWith(player, kind)) {
             dismiss(player);
             return;
         }

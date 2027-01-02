@@ -46,6 +46,10 @@ public final class SpiritPetModel extends HierarchicalModel<SpiritPet> {
             case WISP -> wisp(root);
             case SPARROW -> sparrow(root);
             case TOAD -> toad(root);
+            case BAKU -> {
+                MugiModel.baku(root);
+                bow(root.getChild("head"), 1.9F, -3.2F, -3.9F);
+            }
         }
         return LayerDefinition.create(mesh, 64, 32);
     }
@@ -161,6 +165,11 @@ public final class SpiritPetModel extends HierarchicalModel<SpiritPet> {
                 tail.xRot = kind == PetKind.CAT ? 0.9F : 0.5F;
                 tail.yRot = Mth.cos(age * (kind == PetKind.PUP ? 0.9F : 0.25F)) * (kind == PetKind.PUP ? 0.5F : 0.3F);
                 sit(sits, asleep);
+                if (kind == PetKind.BAKU) {
+                    ModelPart trunk = head.getChild("trunk");
+                    trunk.xRot = -0.1F + Mth.sin(age * 0.13F) * 0.14F;
+                    trunk.zRot = Mth.sin(age * 0.09F) * 0.1F;
+                }
             }
             case HOP -> {
                 float breath = Mth.sin(age * 0.12F) * 0.25F;

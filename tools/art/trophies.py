@@ -1161,6 +1161,22 @@ yyy...........
 .tyyyyyyyyyyyy
 .t............
 .t............"""),
+    # The owl, asleep at last.
+    "story_owl": ("deed", "", """
+.vv........vv.
+.vvv......vvv.
+.vvvvvvvvvvvv.
+vvuuuuvvuuuuvv
+vuuuuuuuuuuuuv
+vukuukuukuukuv
+vuukkuuyukkuuv
+vuuuuuyyuuuuuv
+vvuuuvyyvuuuvv
+vvvvvvvvvvvvvv
+.vvlvvlvvlvvv.
+.vvvvvvvvvvvv.
+..vvvvvvvvvv..
+...yy....yy..."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

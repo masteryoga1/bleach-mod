@@ -5,8 +5,9 @@ the pillows of his nest. Bodies are drawn two pixels to the model's one (MugiMod
 import math
 
 from hollows import BACK, BOTTOM, FRONT, LEFT, RIGHT, TOP, corner, cover, fur, noise, sheet
+from ornaments import as_block, box, dump, model
 from paint import Canvas, cloud as cloud_noise, mix, pick, scatter, tones
-from pets import BLACK, BLUSH, SHINE, draw
+from pets import BLACK, BLUSH, SHINE, both, dim, draw, ribbon
 
 NIGHT = tones("2b2450", "3a3168", "4b4184", "5f54a0", "776cba", "948ad0")
 CREAM = tones("b9a78c", "d6c6a8", "ebdfc6", "f7f0de", "fffaf0", "ffffff")
@@ -21,7 +22,7 @@ TRUNK, TRUNK_TIP, EAR, TUSK = (22, 0, 2, 3, 2), (22, 5, 2, 2, 2), (30, 0, 2, 2, 
 LEG, TAIL, TUFT = (26, 11, 2, 3, 2), (26, 16, 1, 1, 3), (26, 20, 2, 2, 2)
 
 
-def mugi():
+def mugi(shut=False):
     """Night blue before and behind, cream about the middle as a tapir is, stars on its back, and round pink cheeks."""
     night, cream = fur(NIGHT, 61, 0.22), fur(CREAM, 62, 0.14)
     c = sheet(64, 32)
@@ -50,12 +51,28 @@ def mugi():
     cover(c, TAIL, night)
     cover(c, TUFT, lambda s: pick(PUFF, s.light + 0.3))
     # Two great eyes, a star on its brow, and cheeks.
-    for row, text in enumerate(["kkk", "wkk", "kkk", "vvv"]):
-        draw(c, HEAD, FRONT, [".%s....%s." % (text, text)], {"k": BLACK, "w": SHINE, "v": NIGHT[5]}, 3 + row)
+    for row, text in enumerate(["...", "...", "l.l", ".l."] if shut else ["kkk", "wkk", "kkk", "vvv"]):
+        draw(c, HEAD, FRONT, [".%s....%s." % (text, text)], {"k": BLACK, "w": SHINE, "v": NIGHT[5], "l": BLACK}, 3 + row)
     draw(c, HEAD, FRONT, ["bb........bb", "b..........b"], {"b": BLUSH}, 7)
     draw(c, HEAD, FRONT, [".....ss.....", "....ssss....", ".....ss....."], {"s": STAR}, 0)
     draw(c, HEAD, TOP, ["..s.........", "............", ".........s..", "............", "....s......."], {"s": STAR}, 2)
     draw(c, BODY, TOP, ["..s.........", "............", ".........s.."], {"s": STAR}, 10)
+    return c
+
+
+def mugi_pet(shut):
+    """The same as a pet, with a ribbon for the game to tint."""
+    c = mugi(shut)
+    ribbon(c)
+    return c
+
+
+def mugi_glow():
+    """Its stars, a little alight."""
+    c, star = sheet(64, 32), dim(STAR, 0.55)
+    draw(c, HEAD, FRONT, [".....ss.....", "....ssss....", ".....ss....."], {"s": star}, 0)
+    draw(c, HEAD, TOP, ["..s.........", "............", ".........s..", "............", "....s......."], {"s": star}, 2)
+    draw(c, BODY, TOP, ["..s.........", "............", ".........s.."], {"s": star}, 10)
     return c
 
 
@@ -493,7 +510,106 @@ def feather():
     return c
 
 
+JARS = ("pink", "green", "blue", "gold", "violet")
+RIBBONS = {"pink": tones("b8467e", "d4629a", "ec84b6", "fbaed0"), "green": tones("3c8a3e", "56a856", "7cc878", "a8e4a0"), "blue": tones("2f6cae", "4488cc", "68a8e6", "9cccf8"),
+           "gold": tones("b07a18", "d09a2c", "ecbc4c", "fbdc88"), "violet": tones("6a42b0", "855cca", "a47ee2", "c8a8f6")}
+MARBLES = {"pink": tones("ff7ab4", "ff9ecb", "ffc4e0", "ffe6f2"), "green": tones("66d868", "92ec90", "bcfab4", "e4ffe0"), "blue": tones("58aaff", "84c6ff", "b2e0ff", "e0f4ff"),
+           "gold": tones("ffb838", "ffd060", "ffe694", "fff6d0"), "violet": tones("a876ff", "c29cff", "dcc4ff", "f2e8ff")}
+MARBLE = 4
+
+
+def jar_glass():
+    """Glass is its edges, a thicker foot and two streaks of light. The jar's side takes the upper left of it, ten by ten; the shoulder the rest of its width."""
+    c, edge, soft, light = Canvas(16, 16), (190, 222, 240, 255), (222, 240, 250, 255), (255, 255, 255, 255)
+    for i in range(10):
+        for x, y, what in ((0, i, edge), (9, i, edge), (i, 0, soft), (i, 9, edge)):
+            c.put(x, y, what)
+    for x, y in ((2, 2), (2, 3), (2, 4), (2, 5), (3, 2), (7, 7), (7, 6)):
+        c.put(x, y, light)
+    for y in range(10, 16):
+        for x in range(16):
+            c.put(x, y, pick((edge, soft, light), 0.45 + 0.5 * (scatter(x, y, 91) - 0.5)))
+    return c
+
+
+def jar_cork():
+    c = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            c.put(x, y, pick(tones("8a6238", "a67a4a", "c0945e", "d6ae78"), 0.55 + 0.5 * (cloud_noise(x, y, 4, 92) - 0.5) + 0.3 * (scatter(x, y, 93) - 0.5)))
+    return c
+
+
+def jar_ribbons():
+    """Three rows of satin for each jar, its upper edge in the light."""
+    c = Canvas(16, 16)
+    for i, name in enumerate(JARS):
+        for v in range(3):
+            for x in range(16):
+                c.put(x, 3 * i + v, pick(RIBBONS[name], (0.9, 0.55, 0.3)[v] + 0.16 * (scatter(x, v, 94 + i) - 0.5)))
+    return c
+
+
+def jar_marbles():
+    """A marble of each colour, four by four, with the light upon it."""
+    c = Canvas(32, 32)
+    for i, name in enumerate(JARS):
+        x0, y0 = i % 4 * 8, i // 4 * 8
+        for y in range(8):
+            for x in range(8):
+                far = math.hypot(x - 2.2, y - 2.2) / 7.5
+                c.put(x0 + x, y0 + y, SHINE if (x, y) in ((1, 1), (2, 1), (1, 2)) else pick(MARBLES[name], 0.86 - 1.0 * far + 0.12 * math.sin(x * 1.1 + y * 0.9)))
+    return c
+
+
+def marble(x, y, z, size, name, turn=0):
+    u, v = JARS.index(name) % 4 * MARBLE, JARS.index(name) // 4 * MARBLE
+    out = box(x, y, z, x + size, y + size, z + size, "marbles", ((x + size / 2, y + size / 2, z + size / 2), "y", turn) if turn else None, bright=True)
+    for face in out["faces"].values():
+        face["uv"] = [u, v, u + MARBLE, v + MARBLE]
+    return out
+
+
+def jar(name):
+    """Glass with marbles of every colour in it, the biggest in its own, a ribbon in that colour about its neck and a cork on top."""
+    others = [each for each in JARS if each != name]
+    glass = {"from": [3, 0, 3], "to": [13, 10, 13], "faces": {side: {"uv": [0, 0, 10, 10], "texture": "#glass"} for side in ("north", "south", "east", "west")}}
+    glass["faces"]["down"] = {"uv": [0, 11, 10, 16], "texture": "#glass"}
+    row = 3 * JARS.index(name)
+
+    def satin(x0, y0, z0, x1, y1, z1, turn=None):
+        out = box(x0, y0, z0, x1, y1, z1, "ribbon", turn)
+        for side, face in out["faces"].items():
+            wide = (x1 - x0) if side in ("north", "south", "up", "down") else (z1 - z0)
+            face["uv"] = [0, row, wide, row + min(3, y1 - y0 if side not in ("up", "down") else 1)]
+        return out
+    # The shoulder lies as four strips about the neck, so that one looks down into the glass beside none of it.
+    shoulder = [box(*each, "shoulder", without=("down",)) for each in ((3, 9.5, 3, 13, 10, 5), (3, 9.5, 11, 13, 10, 13), (3, 9.5, 5, 5, 10, 11), (11, 9.5, 5, 13, 10, 11))]
+    for each in shoulder:
+        for side, face in each["faces"].items():
+            x0, x1 = (each["from"][0], each["to"][0]) if side in ("north", "south", "up") else (each["from"][2], each["to"][2])
+            face["uv"] = [x0, 11, x1, 13 if side == "up" else 11.5]
+    parts = [glass] + shoulder + [satin(4.4, 10, 4.4, 11.6, 12.6, 11.6), box(5, 12.6, 5, 11, 14.2, 11, "cork")]
+    for front, back in ((3.5, 4.4), (11.6, 12.5)):
+        # A bow before and one behind: two loops, a knot, and its two ends on the glass.
+        parts += [satin(4.8, 10.2, front, 7.4, 12.6, back, ((7.4, 11.4, front), "z", -22.5)), satin(8.6, 10.2, front, 11.2, 12.6, back, ((8.6, 11.4, front), "z", 22.5)), satin(7.2, 10.6, front - 0.1, 8.8, 12.2, back + 0.1)]
+    parts += [marble(3.8, 0.5, 4.0, 4.8, name), marble(8.9, 0.5, 3.9, 3.5, others[0], 22.5), marble(8.6, 0.5, 8.4, 4.0, name), marble(4.3, 0.5, 9.2, 3.2, others[1], 22.5),
+              marble(6.4, 5.0, 6.8, 3.6, name), marble(9.6, 4.4, 4.6, 2.7, others[2], 22.5), marble(4.1, 5.5, 8.7, 2.6, others[3], 22.5), marble(4.2, 5.6, 4.4, 2.3, name, 22.5), marble(9.9, 4.9, 9.4, 2.4, others[1], 22.5)]
+    return model({"particle": "bleach:block/dream_jar_glass", "glass": "bleach:block/dream_jar_glass", "shoulder": "bleach:block/dream_jar_glass", "cork": "bleach:block/dream_jar_cork", "ribbon": "bleach:block/dream_jar_ribbons", "marbles": "bleach:block/dream_jar_marbles"}, parts)
+
+
+FILES = {}
+for _name in JARS:
+    FILES["models/block/%s_dream_jar.json" % _name] = lambda name=_name: jar(name)
+    FILES["models/item/%s_dream_jar.json" % _name] = lambda name=_name: as_block(name + "_dream_jar")
+    FILES["blockstates/%s_dream_jar.json" % _name] = lambda name=_name: dump({"variants": {"": {"model": "bleach:block/%s_dream_jar" % name}}})
+
 TEXTURES = {
+    **both("baku", mugi_pet), "entity/pet/baku_glow.png": mugi_glow,
+    "block/dream_jar_glass.png": jar_glass,
+    "block/dream_jar_cork.png": jar_cork,
+    "block/dream_jar_ribbons.png": jar_ribbons,
+    "block/dream_jar_marbles.png": jar_marbles,
     "entity/story/nemurazu.png": nemurazu,
     "entity/story/nemurazu_eyes.png": nemurazu_eyes,
     "entity/story/pillow.png": pillow,

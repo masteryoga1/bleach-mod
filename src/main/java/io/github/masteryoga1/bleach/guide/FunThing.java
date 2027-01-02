@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
+import io.github.masteryoga1.bleach.story.DreamJar;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.netty.buffer.ByteBuf;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.ItemLike;
  * has a page of its own, one in the client's FunScreen.
  */
 public enum FunThing {
+    STORY("story", true, () -> ModItems.DREAM_JARS.get(DreamJar.PINK)),
     MISSION("missions", true, () -> Items.WRITABLE_BOOK),
     RACE("race", true, () -> Items.LEATHER_BOOTS),
     HIDE("hide", true, () -> ModItems.FESTIVAL_MASKS.get(FestivalMask.FOX)),

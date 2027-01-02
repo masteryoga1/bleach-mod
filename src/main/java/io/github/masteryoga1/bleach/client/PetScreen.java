@@ -37,7 +37,9 @@ import org.joml.Quaternionf;
  */
 public final class PetScreen extends Screen {
     private static final int MAX_PANEL = 420, LEAST_LIST = 132, MOST_LIST = 180;
-    private static final int TITLE_Y = 8, TOP = 26, ROW = 28, LINE = 10;
+    private static final int TITLE_Y = 8, TOP = 26, LINE = 10;
+    /** How high a kind's row stands, where there is room, and at the least. */
+    private static final int ROW = 28, LOW_ROW = 24;
     /** How far above the bottom the Back button's top edge is, as the other pages'. */
     private static final int BACK_TOP = 28, BUTTON = 20;
     /** The picture's height, and the box of the name under it. */
@@ -148,9 +150,13 @@ public final class PetScreen extends Screen {
         return left() + panelWidth() - detailsLeft();
     }
 
+    private int rowHeight() {
+        return Mth.clamp((bottom() - TOP) / PetKind.values().length, LOW_ROW, ROW);
+    }
+
     @Nullable
     private PetKind at(double x, double y) {
-        int index = (int) Math.floor((y - TOP) / ROW);
+        int index = (int) Math.floor((y - TOP) / rowHeight());
         return board == null || x < left() || x >= left() + listWidth() || index < 0 || index >= board.cards().size() ? null : board.cards().get(index).kind();
     }
 
@@ -293,33 +299,33 @@ public final class PetScreen extends Screen {
         }
         PetKind hovered = at(mouseX, mouseY);
         for (PetPage.Card card : board.cards()) {
-            row(graphics, card, TOP + card.kind().ordinal() * ROW, card.kind() == hovered, partialTick);
+            row(graphics, card, TOP + card.kind().ordinal() * rowHeight(), card.kind() == hovered, partialTick);
         }
         details(graphics, card(chosen), mouseX, mouseY, partialTick);
     }
 
     private void row(GuiGraphics graphics, PetPage.Card card, int y, boolean hovered, float partialTick) {
-        int left = left(), wide = listWidth();
+        int left = left(), wide = listWidth(), high = rowHeight(), up = (ROW - high) / 2;
         boolean along = board.along().filter(card.kind()::equals).isPresent();
-        graphics.fill(left, y, left + wide, y + ROW - 2, along ? ALONG_FILL : ROW_FILL);
+        graphics.fill(left, y, left + wide, y + high - 2, along ? ALONG_FILL : ROW_FILL);
         if (hovered) {
-            graphics.fill(left, y, left + wide, y + ROW - 2, HOVER_FILL);
+            graphics.fill(left, y, left + wide, y + high - 2, HOVER_FILL);
         }
-        picture(graphics, card, left + 14, y + ROW - 5, 20, 25.0F, 0.0F, partialTick);
+        picture(graphics, card, left + 14, y + high - 4, 20, 25.0F, 0.0F, partialTick);
         int x = left + 29, room = wide - 33;
         if (card.pet().isPresent()) {
             Pet pet = card.pet().get();
-            PageLook.fitted(graphics, font, Component.literal(pet.name()), x, y + 4, room, along ? GOLD : WHITE);
-            hearts(graphics, pet.hearts(), x, y + 16);
+            PageLook.fitted(graphics, font, Component.literal(pet.name()), x, y + 4 - up, room, along ? GOLD : WHITE);
+            hearts(graphics, pet.hearts(), x, y + 16 - up);
             if (card.fullness() <= 0.0F) {
-                graphics.renderItem(new ItemStack(card.kind().snack()), left + wide - 19, y + 5);
+                graphics.renderItem(new ItemStack(card.kind().snack()), left + wide - 19, y + 5 - up);
             }
         } else {
-            PageLook.fitted(graphics, font, card.kind().title(), x, y + 4, room, GREY);
-            PageLook.fitted(graphics, font, Component.translatable("screen.bleach.pets.not_met"), x, y + 15, room, GREY);
+            PageLook.fitted(graphics, font, card.kind().title(), x, y + 4 - up, room, GREY);
+            PageLook.fitted(graphics, font, Component.translatable("screen.bleach.pets.not_met"), x, y + 15 - up, room, GREY);
         }
         if (card.kind() == chosen) {
-            graphics.renderOutline(left, y, wide, ROW - 2, CHOSEN_EDGE);
+            graphics.renderOutline(left, y, wide, high - 2, CHOSEN_EDGE);
         }
     }
 
@@ -355,7 +361,7 @@ public final class PetScreen extends Screen {
             graphics.drawString(font, card.kind().title(), x, y, PageLook.TITLE);
             y += LINE + 3;
             lines.addAll(font.split(Component.translatable("screen.bleach.pets.home", card.kind().home()), wide));
-            lines.addAll(font.split(Component.translatable("screen.bleach.pets.loves", card.kind().snack().getDescription()).withColor(GOLD), wide));
+            lines.addAll(font.split((card.kind().roams() ? Component.translatable("screen.bleach.pets.loves", card.kind().snack().getDescription()) : Component.translatable("screen.bleach.pets.tale")).withColor(GOLD), wide));
         }
         if (said != null) {
             lines.addAll(0, font.split(said.copy().withColor(NOT), wide));
