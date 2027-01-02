@@ -541,7 +541,8 @@ public final class Tournament implements Duel.Match {
         if (winner != null) {
             wins(winner, match);
         }
-        if (loser != null) {
+        // One that is gone reads nothing more of it.
+        if (loser != null && !gone) {
             if (!last) {
                 XcutionGame.title(loser, words("out").withStyle(ChatFormatting.GOLD), words("out.under", name), AFTER_TICKS - SECOND_TICKS);
             }

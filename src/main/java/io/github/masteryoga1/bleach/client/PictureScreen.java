@@ -42,6 +42,8 @@ public final class PictureScreen extends Screen {
     /** What was sent to be kept, or null. */
     @Nullable
     private byte[] sent;
+    /** Whether its player went away from it, or the picture is in the album. */
+    private boolean closed;
 
     public PictureScreen(Picture taken) {
         super(Component.translatable("screen.bleach.picture"));
@@ -99,22 +101,34 @@ public final class PictureScreen extends Screen {
         if (sent != null) {
             PictureBook.have(id, sent);
         }
+        closed = true;
     }
 
     void refused(Component why) {
         refused = why;
+        sent = null;
         keep.active = true;
     }
 
     /** Back to the camera. */
     @Override
     public void onClose() {
+        closed = true;
         minecraft.setScreen(new CameraScreen());
     }
 
+    /** One that the game took away, and not its player, as its match began or it went to another world: the picture is kept as it is now, or it would be lost. */
     @Override
     public void removed() {
         minecraft.getTextureManager().release(TEXTURE);
+        if (closed || minecraft.getConnection() == null) {
+            return;
+        }
+        if (sent != null) {
+            CameraView.awaitLeft(sent);
+        } else {
+            CameraView.keepLeft(PictureCode.write(shown), Photo.clean(name.getValue()));
+        }
     }
 
     @Override

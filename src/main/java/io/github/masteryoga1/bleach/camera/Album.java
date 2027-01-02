@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -44,6 +45,8 @@ public final class Album {
     /** What a player has asked for lately. Never saved. */
     public static final class Asked {
         private int picture = -PICTURE_REST, sound = -SOUND_REST, album = -ALBUM_REST;
+        /** Whether its camera has clicked and it has not sent the picture yet: that one it may still keep, dead or with no camera in its hand any more. */
+        private boolean clicked;
         private final Deque<UUID> wanted = new ArrayDeque<>();
         /** What waits to be told with its album, or null. */
         @Nullable
@@ -59,6 +62,14 @@ public final class Album {
 
     public static void register(IEventBus bus) {
         bus.addListener(Album::onTick);
+        bus.addListener(Album::onClone);
+    }
+
+    /** One that died at once is another by the time its new picture comes. */
+    private static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal().hasData(SoulAttachments.PICTURES_ASKED)) {
+            event.getEntity().setData(SoulAttachments.PICTURES_ASKED, event.getOriginal().getData(SoulAttachments.PICTURES_ASKED));
+        }
     }
 
     private static Component words(String key, Object... more) {
@@ -100,7 +111,11 @@ public final class Album {
     public static void sound(ServerPlayer player, int count) {
         Asked asked = player.getData(SoulAttachments.PICTURES_ASKED);
         int now = player.server.getTickCount();
-        if (asked.sound + SOUND_REST > now || refusal(player) != null || !holdsCamera(player)) {
+        if (refusal(player) != null || !holdsCamera(player)) {
+            return;
+        }
+        asked.clicked |= count <= 0;
+        if (asked.sound + SOUND_REST > now) {
             return;
         }
         asked.sound = now;
@@ -122,9 +137,10 @@ public final class Album {
         Asked asked = player.getData(SoulAttachments.PICTURES_ASKED);
         PictureStore store = store(player);
         int now = player.server.getTickCount();
-        Component not = refusal(player);
+        // Whatever has befallen it since its camera clicked, the picture is there.
+        Component not = !asked.clicked ? refusal(player) : !BleachConfig.get(BleachConfig.CAMERA) ? words("off") : null;
         if (not == null) {
-            not = !holdsCamera(player) ? words("no_camera") : asked.picture + PICTURE_REST > now ? words("too_soon")
+            not = !asked.clicked && !holdsCamera(player) ? words("no_camera") : asked.picture + PICTURE_REST > now ? words("too_soon")
                     : store.count(player.getUUID()) >= most() ? words("full", most()) : store.count() >= BleachConfig.get(BleachConfig.WORLD_PICTURES) ? words("world_full")
                     : !PictureCode.isPicture(bytes) ? words("broken") : null;
         }
@@ -136,6 +152,7 @@ public final class Album {
         }
         Photo photo = new Photo(UUID.randomUUID(), name, player.getGameProfile().getName(), player.server.overworld().getDayTime() / 24_000L + 1L, PictureCode.isTall(bytes));
         store.add(photo, player.getUUID(), bytes);
+        asked.clicked = false;
         Milestones.grant(player, Milestones.PICTURE);
         if (player.serverLevel().players().stream().anyMatch(other -> other != player && !other.isSpectator() && other.distanceToSqr(player) <= WITH * WITH && Emotes.sees(player, other))) {
             Milestones.grant(player, Milestones.PICTURE_FRIENDS);
