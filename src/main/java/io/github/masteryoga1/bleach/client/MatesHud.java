@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
+import io.github.masteryoga1.bleach.squad.Squad;
+import io.github.masteryoga1.bleach.squad.SquadFlag;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
@@ -20,15 +22,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * How this player's friends are, in the top left corner: each one's face and name, its health over its reiryoku, and which way
+ * How this player's friends are, in the top left corner: their squad's flag and name, if they have one, and each one's face and name, its health over its reiryoku, and which way
  * and how far off it is, or in which world. The server tells it twice a second; one who is in sight is read as it stands.
  */
 public final class MatesHud {
     public static final ResourceLocation ID = BleachMod.id("mates");
 
-    private static final int LEFT = 4, TOP = 4, ROW = 20, FACE = 8, BAR = 56, NAMED = 100;
+    private static final int LEFT = 4, TOP = 4, ROW = 20, FACE = 8, BAR = 56, NAMED = 100, FLAG_WIDE = 16, FLAG_HIGH = 10;
     private static final int HEALTH = 0xFFD8403A, HURT = 0xFFFF8A3A, REIRYOKU = 0xFF8FD8FF;
-    private static final int NAME = 0xFFFFFF, FALLEN = 0xA05050, WAY = 0xC8C8C8;
+    private static final int NAME = 0xFFFFFF, FALLEN = 0xA05050, WAY = 0xC8C8C8, SQUAD = 0xFFD27F;
     /** Under this share of its health a friend's bar and name warn. */
     private static final float LOW = 0.35F;
     /** The arrow as it points ahead: how far each of its rows reaches to both sides, from its tip down. */
@@ -55,6 +57,13 @@ public final class MatesHud {
             return;
         }
         int y = TOP;
+        Squad squad = SquadBook.flies(player.getUUID());
+        if (squad != null) {
+            graphics.fill(LEFT - 1, y - 1, LEFT + FLAG_WIDE + 1, y + FLAG_HIGH + 1, 0xC0000000);
+            graphics.blit(FlagTextures.of(squad.look().flag()), LEFT, y, FLAG_WIDE, FLAG_HIGH, 0.0F, 0.0F, SquadFlag.WIDE, SquadFlag.HIGH, SquadFlag.WIDE, SquadFlag.HIGH);
+            graphics.drawString(minecraft.font, squad.look().name(), LEFT + FLAG_WIDE + 4, y + 1, SQUAD);
+            y += FLAG_HIGH + 4;
+        }
         for (FriendsPage.Mate mate : mates) {
             if (y + ROW > graphics.guiHeight() / 2) {
                 return;

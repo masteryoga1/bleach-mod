@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.block.SquadFlagBlockEntity;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.friends.Friends;
@@ -10,6 +11,8 @@ import io.github.masteryoga1.bleach.network.SquadPagePayload;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.squad.FlagCanvas;
 import io.github.masteryoga1.bleach.squad.FlagPattern;
 import io.github.masteryoga1.bleach.squad.FlagStamp;
@@ -23,6 +26,7 @@ import io.github.masteryoga1.bleach.squad.SquadPage;
 import io.github.masteryoga1.bleach.squad.Squads;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -202,6 +206,25 @@ public final class SquadTests {
         level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(floor)).inflate(8.0)).forEach(ItemEntity::discard);
         Squads.get(one.server).remove(one.getUUID());
         Squads.get(one.server).remove(two.getUUID());
+        helper.succeed();
+    }
+
+    /** Badges are of the squad a player goes with now, where the player chose, and every change is told once. */
+    @GameTest(template = "empty")
+    public static void badgesGoWithTheSquad(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5), two = FriendsTests.soul(helper, 6.5, 4.5);
+        helper.assertTrue(!Badges.of(one).on(Badges.CHEST) && Badges.of(one).squad().isEmpty(), "a badge of no squad");
+        SquadPage.make(one, look("Pins", 8));
+        Badges.Worn first = Badges.of(one);
+        helper.assertTrue(first.on(Badges.CHEST) && first.on(Badges.NAME) && !first.on(Badges.BACK) && first.squad().orElseThrow().equals(one.getUUID()), "who made a squad wears " + first);
+        FriendsTests.team(helper, one, two);
+        Badges.wear(two, Badges.BACK | Badges.ARM | 1 << 20);
+        helper.assertTrue(Badges.of(two).equals(new Badges.Worn(Optional.of(one.getUUID()), Badges.BACK | Badges.ARM)) && two.getData(SoulAttachments.SQUAD_WORN).equals(Badges.of(two)), "a friend wears " + Badges.of(two));
+        Friends.get(two.server).leave(two.getUUID());
+        Badges.look(two);
+        helper.assertTrue(two.getData(SoulAttachments.SQUAD_WORN).squad().isEmpty() && two.getData(SoulAttachments.SQUAD_WORN).where() == (Badges.BACK | Badges.ARM), "who left wears " + two.getData(SoulAttachments.SQUAD_WORN));
+        KidoTests.withConfig(BleachConfig.SQUADS, false, () -> helper.assertTrue(Badges.of(one).squad().isEmpty(), "badges while squads are off"));
+        Squads.get(one.server).remove(one.getUUID());
         helper.succeed();
     }
 

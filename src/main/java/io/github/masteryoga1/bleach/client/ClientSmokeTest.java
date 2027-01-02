@@ -1595,7 +1595,12 @@ public final class ClientSmokeTest {
                 command(minecraft, "item replace entity @s weapon.mainhand with air");
                 command(minecraft, "fill ~-1 ~ ~3 ~1 ~2 ~3 air");
             }
-            case 510 -> minecraft.setScreen(new SoulStatsScreen());
+            case 510 -> minecraft.setScreen(new BadgeScreen(null));
+            case 512 -> {
+                expect(minecraft, BadgeLayer.drawnFrames() > 0, "nobody was seen with a badge of its squad");
+                shot(minecraft, "badges");
+                minecraft.setScreen(new SoulStatsScreen());
+            }
             // A screenshot shows the last frame drawn, so it waits a moment for the screen to be drawn.
             case 515 -> shot(minecraft, "stats");
             case 520 -> expect(minecraft, minecraft.screen instanceof SoulStatsScreen stats && stats.kidoButton() != null,

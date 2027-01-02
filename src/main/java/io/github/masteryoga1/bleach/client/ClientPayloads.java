@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.RidePagePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
+import io.github.masteryoga1.bleach.network.SquadWornPayload;
 import io.github.masteryoga1.bleach.network.TournamentPagePayload;
 import io.github.masteryoga1.bleach.network.TournamentPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
@@ -207,6 +208,11 @@ public final class ClientPayloads {
         } else if (payload.opens()) {
             Minecraft.getInstance().setScreen(new SquadScreen(null, payload.board()));
         }
+    }
+
+    /** What badges a player wears. */
+    public static void squadWorn(SquadWornPayload payload) {
+        SquadBook.wears(payload.player(), payload.worn());
     }
 
     /** How a squad looks whose flag is seen here. */

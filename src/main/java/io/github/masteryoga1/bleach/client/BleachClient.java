@@ -680,6 +680,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new GoteiLayer<>(playerRenderer, event.getEntityModels(),
                         player -> ClientSouls.appearance(player).goteiLook()));
                 playerRenderer.addLayer(new ExtrasLayer<>(playerRenderer, event.getEntityModels()));
+                playerRenderer.addLayer(new BadgeLayer(playerRenderer, skin == PlayerSkin.Model.SLIM));
                 playerRenderer.addLayer(new BlutLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new ShunkoLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SanreiGloveLayer(playerRenderer, event.getEntityModels()));

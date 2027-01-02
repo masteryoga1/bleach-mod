@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.pet.PetRecord;
 import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.ride.RideRecord;
+import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
 import java.util.List;
 import java.util.function.Supplier;
@@ -240,6 +241,13 @@ public final class SoulAttachments {
 
     /** Server side only: when the player last had its squad cheer, in the server's own ticks. Never saved. */
     public static final Supplier<AttachmentType<Integer>> SQUAD_CHEERED = ATTACHMENT_TYPES.register("squad_cheered", () -> AttachmentType.builder(() -> -1000).build());
+
+    /** Where the player wears its squad's badges, as the bits of {@link Badges}. */
+    public static final Supplier<AttachmentType<Integer>> SQUAD_BADGES = ATTACHMENT_TYPES.register("squad_badges",
+            () -> AttachmentType.builder(() -> Badges.FIRST).serialize(Codec.INT, where -> where != Badges.FIRST).copyOnDeath().build());
+
+    /** Server side only: what all clients were last told of the badges the player wears. Never saved. */
+    public static final Supplier<AttachmentType<Badges.Worn>> SQUAD_WORN = ATTACHMENT_TYPES.register("squad_worn", () -> AttachmentType.builder(() -> Badges.Worn.NONE).build());
 
     /** Server side only: when the player's mates were last told of a new name or flag, in the server's own ticks. Never saved. */
     public static final Supplier<AttachmentType<Integer>> SQUAD_TOLD = ATTACHMENT_TYPES.register("squad_told", () -> AttachmentType.builder(() -> -1000).build());
