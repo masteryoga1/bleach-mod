@@ -10,32 +10,35 @@ import io.github.masteryoga1.bleach.fish.FishPage;
 import io.github.masteryoga1.bleach.fish.SpiritFish;
 import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
+import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import io.github.masteryoga1.bleach.guide.FunBook;
 import io.github.masteryoga1.bleach.guide.GuideRow;
-import io.github.masteryoga1.bleach.pet.PetKind;
-import io.github.masteryoga1.bleach.pet.PetPage;
-import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
-import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
-import io.github.masteryoga1.bleach.quincy.BowDesign;
-import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.hunt.Curio;
 import io.github.masteryoga1.bleach.hunt.HuntPage;
 import io.github.masteryoga1.bleach.hunt.HuntView;
+import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.PetPage;
+import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
+import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.RidePage;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
-import io.github.masteryoga1.bleach.soul.RacePage;
+import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.HollowKey;
 import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.MissionPage;
 import io.github.masteryoga1.bleach.soul.Pesquisa;
+import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.TournamentPage;
+import io.github.masteryoga1.bleach.soul.TournamentView;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
@@ -134,7 +137,7 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      */
-    private static final String VERSION = "97";
+    private static final String VERSION = "98";
 
     private BleachNetwork() {
     }
@@ -200,6 +203,9 @@ public final class BleachNetwork {
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
                 .playToServer(RaceActPayload.TYPE, RaceActPayload.STREAM_CODEC, RaceActPayload::handle)
                 .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle)
+                .playToClient(TournamentPayload.TYPE, TournamentPayload.STREAM_CODEC, TournamentPayload::handle)
+                .playToServer(TournamentActPayload.TYPE, TournamentActPayload.STREAM_CODEC, TournamentActPayload::handle)
+                .playToClient(TournamentPagePayload.TYPE, TournamentPagePayload.STREAM_CODEC, TournamentPagePayload::handle)
                 .playToClient(HuntPayload.TYPE, HuntPayload.STREAM_CODEC, HuntPayload::handle)
                 .playToServer(HuntActPayload.TYPE, HuntActPayload.STREAM_CODEC, HuntActPayload::handle)
                 .playToClient(HuntPagePayload.TYPE, HuntPagePayload.STREAM_CODEC, HuntPagePayload::handle)
@@ -326,6 +332,21 @@ public final class BleachNetwork {
     /** Tells a player how the race it is in stands, or with null that it is in none. */
     public static void sendRace(ServerPlayer player, @Nullable RaceView view) {
         PacketDistributor.sendToPlayer(player, new RacePayload(Optional.ofNullable(view)));
+    }
+
+    /** Sends a player the tournaments' page as it stands for it, to open or to put right, and why what it last asked for was not done. */
+    public static void sendTournamentPage(ServerPlayer player, TournamentPage.Board board, boolean open, @Nullable Component answer) {
+        PacketDistributor.sendToPlayer(player, new TournamentPagePayload(board, open, Optional.ofNullable(answer)));
+    }
+
+    /** Tells the server what was pressed on the tournaments' page, with the cup to play for or the friend to join. */
+    public static void requestTournamentAct(TournamentPage.Act act, Cup cup, UUID friend) {
+        PacketDistributor.sendToServer(new TournamentActPayload(act, cup, friend));
+    }
+
+    /** Tells a player how the tournament it is in stands, or with null that it is in none. */
+    public static void sendTournament(ServerPlayer player, @Nullable TournamentView view) {
+        PacketDistributor.sendToPlayer(player, new TournamentPayload(Optional.ofNullable(view)));
     }
 
     /** Tells a player how the treasure hunt it is in stands, or with null that it is in none, and which little treasure it has just dug up, if any. */

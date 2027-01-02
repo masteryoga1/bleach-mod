@@ -51,7 +51,7 @@ public final class MatesHud {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (mates.isEmpty() || player == null || minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen()
-                || !BleachClientConfig.matesShown()) {
+                || !BleachClientConfig.matesShown() || TournamentHud.shows()) {
             return;
         }
         int y = TOP;

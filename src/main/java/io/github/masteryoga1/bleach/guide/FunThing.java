@@ -28,6 +28,7 @@ import net.minecraft.world.level.ItemLike;
 public enum FunThing {
     MISSION("missions", true, () -> Items.WRITABLE_BOOK),
     ARENA("arena", true, ModItems.ARCADE_MACHINE, "arcade_machine"),
+    TOURNAMENT("tournament", true, () -> ModItems.TROPHIES.get(Trophy.TOURNAMENT_GOLD)),
     RACE("race", true, () -> Items.LEATHER_BOOTS),
     HUNT("treasure", true, ModItems.TREASURE_MAP, "treasure_map"),
     PET("pets", true, ModItems.TEMARI, "temari"),

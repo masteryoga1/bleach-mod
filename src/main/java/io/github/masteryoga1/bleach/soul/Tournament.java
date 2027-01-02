@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.CupFighter;
 import io.github.masteryoga1.bleach.festival.Firework;
 import io.github.masteryoga1.bleach.festival.Fireworks;
 import io.github.masteryoga1.bleach.friends.Friends;
+import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
@@ -22,6 +23,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -31,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,6 +116,8 @@ public final class Tournament implements Duel.Match {
     private final ServerLevel level;
     private final GameStage stage;
     private final Cup cup;
+    /** Whether all who are online were called, as whoever has no team calls them. */
+    private boolean everybody;
     private final Map<UUID, Guest> guests = new LinkedHashMap<>();
     /** Those who were called and have not come, and those who have come, whether or not they are still there. */
     private final Set<UUID> awaited = new HashSet<>(), came = new HashSet<>();
@@ -122,6 +127,9 @@ public final class Tournament implements Duel.Match {
     private long until;
     @Nullable
     private Bracket bracket;
+    /** The eight as they are shown, and what each who is there was last told. */
+    private List<Bracket.Entry> shown = List.of();
+    private final Map<UUID, TournamentView> told = new HashMap<>();
     /** The match that is fought, and the two who fight it, as they stand there; the first is always a player. */
     private int match = -1, onePlace = -1, twoPlace = -1;
     @Nullable
@@ -168,6 +176,18 @@ public final class Tournament implements Duel.Match {
 
     public GameStage stage() {
         return stage;
+    }
+
+    /** Whether who comes now still gets to fight. */
+    public boolean hasPlace() {
+        return phase == Phase.CALL && names().size() < Bracket.SIZE;
+    }
+
+    /** One of those who are there: the first that this is so of, or the first of all where everybody was called; null if nobody is to come. */
+    @Nullable
+    ServerPlayer host(Predicate<ServerPlayer> is) {
+        List<ServerPlayer> all = guests.keySet().stream().map(this::player).filter(Objects::nonNull).toList();
+        return all.stream().filter(is).findFirst().orElse(all.isEmpty() || !everybody ? null : all.getFirst());
     }
 
     /** The names of those who fight or are to. */
@@ -218,6 +238,7 @@ public final class Tournament implements Duel.Match {
     /** Tells its friends, or everybody where it has none, that there is to be one. */
     private void call(ServerPlayer soul) {
         List<ServerPlayer> friends = Friends.mates(soul);
+        everybody = friends.isEmpty();
         List<ServerPlayer> all = (friends.isEmpty() ? level.getServer().getPlayerList().getPlayers() : friends).stream().filter(each -> each != soul && of(each) != this).toList();
         int ticks = level.getServer().getTickCount();
         for (ServerPlayer each : all) {
@@ -289,7 +310,7 @@ public final class Tournament implements Duel.Match {
         if (seat < 0 || !Duel.takeIn(level, soul, place(soul, seat), facing(seat))) {
             return false;
         }
-        Guest guest = new Guest(soul.getGameProfile().getName(), seat, phase == Phase.CALL && names().size() < Bracket.SIZE);
+        Guest guest = new Guest(soul.getGameProfile().getName(), seat, hasPlace());
         guests.put(soul.getUUID(), guest);
         tell(soul, ChatFormatting.GRAY, guest.fights ? "begun" : "looks_on", cup.title());
         return true;
@@ -340,6 +361,8 @@ public final class Tournament implements Duel.Match {
         guests.forEach((id, guest) -> {
             ServerPlayer soul = player(id);
             if (!floor.contains(id) && stage.inRing(soul.position())) {
+                // Who is out sits there whole again.
+                Duel.anew(soul);
                 set(soul, place(soul, guest.seat), facing(guest.seat), 20.0F);
             }
         });
@@ -358,6 +381,21 @@ public final class Tournament implements Duel.Match {
                 default -> end();
             }
         }
+        if (bracket != null) {
+            show();
+        }
+    }
+
+    /** Tells each who is there how it stands, as that changes. */
+    private void show() {
+        List<Integer> winners = bracket.winners();
+        all(soul -> {
+            UUID id = soul.getUUID();
+            TournamentView view = new TournamentView(cup, shown, winners, match, guests.get(id).fights ? bracket.place(id) : -1, phase == Phase.FIGHT && (id.equals(one) || id.equals(two)));
+            if (!view.equals(told.put(id, view))) {
+                BleachNetwork.sendTournament(soul, view);
+            }
+        });
     }
 
     /** Whether this one is still on the stage, and itself. */
@@ -379,6 +417,7 @@ public final class Tournament implements Duel.Match {
             }
         });
         bracket = Bracket.draw(souls, cup.contenders(), level.getRandom());
+        shown = bracket.entries().stream().map(each -> new Bracket.Entry(null, each.contender(), each.name())).toList();
         for (Bracket.Entry each : souls) {
             ServerPlayer soul = player(each.soul());
             soul.setData(SoulAttachments.TOURNAMENTS, record(soul).withEntered());
@@ -386,14 +425,6 @@ public final class Tournament implements Duel.Match {
             prize.putInt(CUP, cup.ordinal());
             prize.putBoolean(TOGETHER, souls.size() > 1);
         }
-        all(soul -> {
-            tell(soul, ChatFormatting.GOLD, "drawn", cup.title());
-            for (int at = 0; at < Bracket.SIZE / 2; at++) {
-                Bracket.Entry first = bracket.entry(bracket.side(at, true)), second = bracket.entry(bracket.side(at, false));
-                boolean own = soul.getUUID().equals(first.soul()) || soul.getUUID().equals(second.soul());
-                tell(soul, own ? ChatFormatting.WHITE : ChatFormatting.GRAY, "meet", first.title(), second.title());
-            }
-        });
         show(words("drawn.title").withStyle(ChatFormatting.GOLD), words("drawn.under"), DRAWN_TICKS - SECOND_TICKS, SoundEvents.NOTE_BLOCK_BELL.value(), 1.0F);
         pause(now, DRAWN_TICKS);
     }
@@ -548,6 +579,7 @@ public final class Tournament implements Duel.Match {
             soul.setHealth(soul.getMaxHealth());
             set(soul, middle, 180.0F, 0.0F);
             soul.setData(SoulAttachments.TOURNAMENTS, record(soul).withCup(cup));
+            TournamentChampions.get(level.getServer()).won(cup, soul.getUUID(), soul.getGameProfile().getName(), record(soul).won(cup));
             Duel.prize(soul).putBoolean(CHAMPION, true);
         } else if (champion.contender() != null) {
             fighter(champion.contender(), middle);
@@ -572,7 +604,10 @@ public final class Tournament implements Duel.Match {
         sweep();
         List<ServerPlayer> all = guests.keySet().stream().map(this::player).filter(Objects::nonNull).toList();
         guests.clear();
-        all.forEach(XcutionGame::leave);
+        all.forEach(soul -> {
+            BleachNetwork.sendTournament(soul, null);
+            XcutionGame.leave(soul);
+        });
     }
 
     /** Clears away all on the stage that is no player. */
@@ -592,6 +627,13 @@ public final class Tournament implements Duel.Match {
         Guest guest = guests.remove(each);
         awaited.remove(each);
         floor.remove(each);
+        told.remove(each);
+        ServerPlayer leaver = player(each);
+        if (leaver != null) {
+            BleachNetwork.sendTournament(leaver, null);
+            // Big words of the next match do not go home with it.
+            leaver.connection.send(new ClientboundClearTitlesPacket(true));
+        }
         if (guest != null && guest.fights && phase != Phase.CHEER) {
             all(soul -> tell(soul, ChatFormatting.GRAY, "left", guest.name));
         }
@@ -701,7 +743,7 @@ public final class Tournament implements Duel.Match {
     }
 
     /** Words to click, which do as if this were typed after the tournament's command. */
-    static MutableComponent click(String words, String typed) {
+    private static MutableComponent click(String words, String typed) {
         String command = "/" + TournamentCommand.NAME + " " + typed;
         return ComponentUtils.wrapInSquareBrackets(words(words)).withStyle(style -> style.withColor(ChatFormatting.GREEN).withBold(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))

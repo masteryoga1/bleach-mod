@@ -2,12 +2,15 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Contender;
+import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -20,6 +23,7 @@ public enum Cup {
     SILVER(1.0, 1.0, 3, 1, Contender.BEST, 0xC8D0DC, ChatFormatting.WHITE),
     GOLD(1.3, 1.3, 3, 2, Contender.BEST, 0xFFD24A, ChatFormatting.YELLOW);
 
+    public static final StreamCodec<ByteBuf, Cup> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(Cup::of, Cup::ordinal);
     /** How much harder its fighters are in each round after the first, and for each rank they are over the lowest. */
     private static final double ROUND = 0.08, RANK = 0.05;
 

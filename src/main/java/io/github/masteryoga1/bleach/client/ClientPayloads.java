@@ -25,6 +25,8 @@ import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.RidePagePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
+import io.github.masteryoga1.bleach.network.TournamentPagePayload;
+import io.github.masteryoga1.bleach.network.TournamentPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import net.minecraft.client.Minecraft;
@@ -202,6 +204,20 @@ public final class ClientPayloads {
     /** Tells the clock and the rings how the race stands this player is in, if it is in one. */
     public static void race(RacePayload payload) {
         RaceHud.set(payload.view().orElse(null));
+    }
+
+    /** Opens the tournaments' page, or gives it how it stands, if it is still open. */
+    public static void tournamentPage(TournamentPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof TournamentScreen screen) {
+            screen.update(payload.board(), payload.answer().orElse(null));
+        } else if (payload.open()) {
+            Minecraft.getInstance().setScreen(new TournamentScreen(payload.board()));
+        }
+    }
+
+    /** Tells the bracket how the tournament stands this player is in, if it is in one. */
+    public static void tournament(TournamentPayload payload) {
+        TournamentHud.set(payload.view().orElse(null));
     }
 
     /** Tells the map how the hunt stands this player is in, if it is in one, and holds up what it has dug up. */

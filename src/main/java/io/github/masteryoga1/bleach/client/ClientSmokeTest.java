@@ -16,6 +16,7 @@ import io.github.masteryoga1.bleach.entity.BlackSun;
 import io.github.masteryoga1.bleach.entity.BluePillar;
 import io.github.masteryoga1.bleach.entity.CajaNegacion;
 import io.github.masteryoga1.bleach.entity.CeroBeam;
+import io.github.masteryoga1.bleach.entity.Contender;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.DeathTroupe;
 import io.github.masteryoga1.bleach.entity.DivisionOfficer;
@@ -121,6 +122,8 @@ import io.github.masteryoga1.bleach.soul.ArrancarRoster;
 import io.github.masteryoga1.bleach.soul.BankaiForms;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.BossLedger;
+import io.github.masteryoga1.bleach.soul.Bracket;
+import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.DangaiLogic;
 import io.github.masteryoga1.bleach.soul.Division;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
@@ -146,6 +149,7 @@ import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
+import io.github.masteryoga1.bleach.soul.TournamentView;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
 import io.github.masteryoga1.bleach.soul.VisoredMask;
@@ -1461,6 +1465,27 @@ public final class ClientSmokeTest {
             // Pressing jump again while falling, through the real key, asks for footing.
             case 386 -> minecraft.options.keyJump.setDown(true);
             case 388 -> minecraft.options.keyJump.setDown(false);
+            case 470 -> {
+                // One of the tournament's masked fighters before the player, and the page of the cups. The world is still peaceful, so it says that none can begin.
+                command(minecraft, "execute rotated ~ 0 run summon bleach:cup_fighter ^ ^ ^4 {NoAI:1b,Rotation:[180f,0f],Contender:" + Contender.VESPER.ordinal() + "}");
+                command(minecraft, "tournament");
+            }
+            case 490 -> {
+                expect(minecraft, minecraft.screen instanceof TournamentScreen page && page.board().lanes().size() == Cup.values().length && page.board().lane(Cup.BRONZE).open()
+                        && page.aloneButton(Cup.BRONZE).active == page.board().not().isEmpty() && !page.aloneButton(Cup.GOLD).active, "the tournament's page never came");
+                shot(minecraft, "tournament");
+                minecraft.setScreen(null);
+                Bracket bracket = Bracket.draw(List.of(new Bracket.Entry(null, null, player.getGameProfile().getName())), Cup.SILVER.contenders(), player.getRandom());
+                bracket.settle(0, player.getRandom());
+                TournamentHud.set(new TournamentView(Cup.SILVER, bracket.entries(), bracket.winners(), 1, 0, false));
+            }
+            case 500 -> {
+                expect(minecraft, TournamentHud.drawnFrames() > 0, "the bracket is not on the screen");
+                expect(minecraft, CupFighterRenderer.drawn().contains(Contender.VESPER), "the tournament's fighter was never drawn");
+                shot(minecraft, "bracket");
+                TournamentHud.set(null);
+                command(minecraft, "kill @e[type=bleach:cup_fighter]");
+            }
             case 510 -> minecraft.setScreen(new SoulStatsScreen());
             // A screenshot shows the last frame drawn, so it waits a moment for the screen to be drawn.
             case 515 -> shot(minecraft, "stats");

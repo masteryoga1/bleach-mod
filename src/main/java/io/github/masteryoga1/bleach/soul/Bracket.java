@@ -47,6 +47,14 @@ public final class Bracket {
         Arrays.fill(winners, NOBODY);
     }
 
+    /** As it stands with these winners, by the numbers of the matches. */
+    Bracket(List<Entry> entries, List<Integer> winners) {
+        this(entries);
+        for (int match = 0; match < Math.min(MATCHES, winners.size()); match++) {
+            this.winners[match] = Mth.clamp(winners.get(match), NOBODY, SIZE - 1);
+        }
+    }
+
     /** These players, no more than there is room for, drawn into places far from each other, and contenders out of these in all others. */
     public static Bracket draw(List<Entry> souls, List<Contender> from, RandomSource random) {
         List<Entry> players = shuffled(souls, random), row = new ArrayList<>(Collections.nCopies(SIZE, (Entry) null));
@@ -104,6 +112,21 @@ public final class Bracket {
     /** The place of who has won this match, or -1. */
     public int winner(int match) {
         return winners[match];
+    }
+
+    /** The same of every match. */
+    public List<Integer> winners() {
+        return Arrays.stream(winners).boxed().toList();
+    }
+
+    /** Whether the one of this place has lost a match. */
+    public boolean out(int place) {
+        for (int match = 0; match < MATCHES; match++) {
+            if (winners[match] != NOBODY && winners[match] != place && (side(match, true) == place || side(match, false) == place)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The first match that nobody has won yet, or -1 if the last is over. */

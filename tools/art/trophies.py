@@ -704,6 +704,52 @@ yygrgyb
 ..yvvvv
 ..yvvdd
 .yyyyyy"""),
+    # Three cups, each finer than the last: a plain one, one with a star on it, and one with a crown.
+    "tournament_bronze": ("match", "", """|
+aaaaaaa
+a.aaaaa
+a.aaaaa
+a.aaaaa
+.aaaaaa
+..taaaa
+...taaa
+....taa
+.....ta
+......a
+......a
+.....aa
+...tttt
+..ttttt"""),
+    "tournament_silver": ("match", "", """|
+sssssss
+s.ssssb
+s.sssbb
+s.sbbbb
+.sssbbb
+..gsbbs
+...gbss
+....gss
+.....gs
+......s
+.....ss
+......s
+...dddd
+..ddddd"""),
+    "tournament_gold": ("match", "", """|
+..y...y
+..yy.yy
+yyyyyyy
+y.ryyrb
+y.yyyyy
+y.yyyyr
+.yyyyrr
+..ayyyr
+...ayyy
+.....ay
+......y
+.....yy
+...xxxx
+..xxxxx"""),
     "bankai": ("deed", "", """|
 ......r
 .....rk
