@@ -112,13 +112,16 @@ public final class FriendsScreen extends Screen {
             }
         }
         boolean team = onTeam();
-        int wide = team ? 98 : 200;
+        int wide = team ? 88 : 134, x = (width - (team ? 3 : 2) * (wide + GAP) + GAP) / 2;
         if (team) {
             addRenderableWidget(Button.builder(Component.translatable("screen.bleach.friends.leave"), button -> act(Act.LEAVE, Util.NIL_UUID))
-                    .bounds(width / 2 - 100, height - BACK_TOP, wide, 20).build(PageLook.Plate::new));
+                    .bounds(x, height - BACK_TOP, wide, 20).build(PageLook.Plate::new));
+            x += wide + GAP;
         }
+        addRenderableWidget(Button.builder(Component.translatable("screen.bleach.friends.squad"), button -> squad())
+                .bounds(x, height - BACK_TOP, wide, 20).build(PageLook.Plate::new)).setFGColor(GOLD);
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> onClose())
-                .bounds(width / 2 + 100 - wide, height - BACK_TOP, wide, 20).build(PageLook.Plate::new));
+                .bounds(x + wide + GAP, height - BACK_TOP, wide, 20).build(PageLook.Plate::new));
         if (!come) {
             act(Act.LOOK, Util.NIL_UUID);
         }
@@ -149,6 +152,15 @@ public final class FriendsScreen extends Screen {
             rebuildWidgets();
         }
         return true;
+    }
+
+    /** To the page of the squad, which this one may have been opened from. */
+    private void squad() {
+        if (parent instanceof SquadScreen) {
+            onClose();
+        } else {
+            minecraft.setScreen(new SquadScreen(this));
+        }
     }
 
     /** Back to the soul screen, by the button or Escape. */

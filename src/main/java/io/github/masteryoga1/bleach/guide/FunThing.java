@@ -49,7 +49,8 @@ public enum FunThing {
     HOUSE("", false, ModItems.SHOJI_DOOR, "tatami", "shoji", "shoji_door", "sliding_door", "paper_lantern", "low_table", "cushion",
             "sword_rack", "white_plaster", "black_plaster", "roof_tiles"),
     TROPHY("", true, () -> ModItems.TROPHIES.get(Trophy.BANKAI), "trophy_shelf"),
-    FRIENDS("friends", true, () -> Items.CAKE);
+    FRIENDS("friends", true, () -> Items.CAKE),
+    SQUAD("squad", true, () -> Items.WHITE_BANNER);
 
     public static final StreamCodec<ByteBuf, FunThing> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], FunThing::ordinal);
 

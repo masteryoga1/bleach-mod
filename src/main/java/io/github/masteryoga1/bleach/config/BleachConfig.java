@@ -15,6 +15,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue GUIDE_CHAT;
     public static final ModConfigSpec.IntValue FRIENDS_MOST;
+    public static final ModConfigSpec.BooleanValue SQUADS;
     public static final ModConfigSpec.BooleanValue DUELS;
     public static final ModConfigSpec.IntValue DUEL_SECONDS;
     public static final ModConfigSpec.DoubleValue DUEL_BODY;
@@ -1370,6 +1371,13 @@ public final class BleachConfig {
                         + " not only the one who struck last: whoever struck or bound it, and their friends who stood in its blows or"
                         + " healed them. The Espada and Yhwach credit all who struck them either way.")
                 .define("shared_deeds", true);
+        builder.pop();
+
+        builder.push("squad");
+        SQUADS = builder
+                .comment("Whether players may make a squad (/squad): a name and a flag for themselves and their team of friends. Off,"
+                        + " those there are stay, and nothing of them is seen or changed.")
+                .define("enabled", true);
         builder.pop();
 
         builder.push("duel");

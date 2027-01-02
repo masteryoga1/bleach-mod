@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.network.SwordOfferPayload;
 import io.github.masteryoga1.bleach.network.OwnDesignAnswerPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
 import io.github.masteryoga1.bleach.network.PicturePayload;
+import io.github.masteryoga1.bleach.network.SquadPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
 import io.github.masteryoga1.bleach.network.NewFishPayload;
@@ -195,6 +196,15 @@ public final class ClientPayloads {
             screen.update(payload.board());
         } else if (payload.open() && !payload.board().cards().isEmpty()) {
             Minecraft.getInstance().setScreen(new KitchenScreen(payload.board()));
+        }
+    }
+
+    /** Opens the page of the player's squad, or gives it how it stands, if it is still open, or its flag is being painted. */
+    public static void squadPage(SquadPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof SquadScreen screen) {
+            screen.update(payload.board());
+        } else if (payload.opens()) {
+            Minecraft.getInstance().setScreen(new SquadScreen(null, payload.board()));
         }
     }
 
