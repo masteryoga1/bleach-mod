@@ -96,6 +96,7 @@ public final class Stories extends SavedData {
     /** How long, and how far about, nothing comes at one who is done at a place. */
     private static final int REST_TICKS = 180 * SECOND_TICKS;
     private static final double RESTS = 40.0;
+    private static final int COMPANY_TICKS = 600 * SECOND_TICKS;
     /** From how near one needs no door home. */
     private static final double AT_HOME = 128.0;
     /** What a chapter is worth the first time. */
@@ -113,6 +114,12 @@ public final class Stories extends SavedData {
     }
 
     private final Map<UUID, Rest> rests = new HashMap<>();
+
+    /** Those who have been through a chapter together have the same one: till when they are taken to go on together. */
+    private record Company(long till) {
+    }
+
+    private final Map<UUID, Company> company = new HashMap<>();
 
     public static Stories get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Stories::new, Stories::load, null), NAME);
@@ -136,6 +143,12 @@ public final class Stories extends SavedData {
         return runs.stream().filter(run -> run.has(soul)).findFirst().orElse(null);
     }
 
+    /** Whether these two souls play it together and are both where it is going on: no blow of the one that goes wide harms the other there. */
+    public static boolean together(MinecraftServer server, UUID one, UUID other) {
+        StoryRun run = enabled() ? get(server).run(one) : null;
+        return run != null && !run.quiet && run.has(other) && run.isThere(server.getPlayerList().getPlayer(one)) && run.isThere(server.getPlayerList().getPlayer(other));
+    }
+
     public static StoryRecord record(Player player) {
         return player.getData(SoulAttachments.STORY);
     }
@@ -150,10 +163,16 @@ public final class Stories extends SavedData {
             return false;
         }
         StoryRun run = of(player);
-        BlockPos at = run == null || !run.calm() ? null : run.place(player.serverLevel());
         Rest rest = get(player.server).rests.get(player.getUUID());
-        return at != null && at.distSqr(player.blockPosition()) < Mth.square(run.chapter().calm())
+        return run != null && run.calm() && run.isThere(player)
                 || rest != null && rest.level == player.level().dimension() && rest.till > player.server.overworld().getGameTime() && rest.at.distSqr(player.blockPosition()) < RESTS * RESTS;
+    }
+
+    /** Whether Mugi goes about with this player in its adventure now. */
+    public static boolean isWithMugi(ServerPlayer player) {
+        StoryRun run = enabled() ? of(player) : null;
+        Mugi mugi = run == null ? null : run.mugi();
+        return mugi != null && mugi.level() == player.level() && mugi.distanceToSqr(player) < WITH * WITH;
     }
 
     /** What this one had to do here is done: nothing comes at it for a while, so that it can look about, and take the door. */
@@ -187,6 +206,11 @@ public final class Stories extends SavedData {
         if (not != null) {
             return words("not." + not);
         }
+        StoryRun theirs = all.theirs(player, chapter);
+        if (theirs != null) {
+            all.joins(player, theirs, Component.literal(theirs.members.values().iterator().next()));
+            return null;
+        }
         if (run == null || run.chapter() != chapter) {
             if (run != null) {
                 all.end(run);
@@ -197,6 +221,14 @@ public final class Stories extends SavedData {
         }
         all.loud(run, player);
         return null;
+    }
+
+    /** This chapter as one of those has begun it who were with this player in the one just before, or null: they stay together. */
+    @Nullable
+    private StoryRun theirs(ServerPlayer player, Chapter chapter) {
+        Company with = company.get(player.getUUID());
+        return with == null || player.server.getTickCount() > with.till ? null : runs.stream()
+                .filter(run -> !run.quiet && run.chapter() == chapter && run.open() && run.members.keySet().stream().anyMatch(soul -> company.get(soul) == with)).findFirst().orElse(null);
     }
 
     /** Why this player, who is in none, can begin no chapter now, in words, or null when it can. Public for the page of fun things. */
@@ -335,11 +367,15 @@ public final class Stories extends SavedData {
         if (not != null) {
             return words("not." + not, friend.getDisplayName());
         }
-        run.each(player.server, each -> each.sendSystemMessage(words("joined", player.getDisplayName()).withStyle(ChatFormatting.AQUA)));
-        get(player.server).come(player, run);
-        player.sendSystemMessage(words("you_joined", friend.getDisplayName()).withStyle(ChatFormatting.AQUA));
-        opens(run, player);
+        get(player.server).joins(player, run, friend.getDisplayName());
         return null;
+    }
+
+    private void joins(ServerPlayer player, StoryRun run, Component friend) {
+        run.each(player.server, each -> each.sendSystemMessage(words("joined", player.getDisplayName()).withStyle(ChatFormatting.AQUA)));
+        come(player, run);
+        player.sendSystemMessage(words("you_joined", friend).withStyle(ChatFormatting.AQUA));
+        opens(run, player);
     }
 
     /** Takes this player out of its adventure; why not, or null. */
@@ -361,6 +397,7 @@ public final class Stories extends SavedData {
         } else {
             run.each(player.server, each -> each.sendSystemMessage(words("left", player.getDisplayName()).withStyle(ChatFormatting.GRAY)));
         }
+        all.company.remove(player.getUUID());
         // Nao does not call the one who has just gone.
         all.called.add(player.getUUID());
         player.sendSystemMessage(words("stopped").withStyle(ChatFormatting.GRAY));
@@ -534,7 +571,9 @@ public final class Stories extends SavedData {
     static void finish(MinecraftServer server, StoryRun run) {
         Stories all = get(server);
         Chapter chapter = run.chapter();
-        for (UUID soul : List.copyOf(run.members.keySet())) {
+        Company company = new Company(server.getTickCount() + COMPANY_TICKS);
+        for (UUID soul : run.members.keySet()) {
+            all.company.put(soul, company);
             ServerPlayer player = server.getPlayerList().getPlayer(soul);
             // What is given to the dead, or to who plays in a bag that is not its own, would be lost.
             boolean there = player != null && StoryRun.free(player);
@@ -580,13 +619,8 @@ public final class Stories extends SavedData {
         ItemHandlerHelper.giveItemToPlayer(player, jar);
         gifts.addFirst(words("paid", named));
         player.sendSystemMessage(words("paid", named).withStyle(ChatFormatting.GREEN));
-        if (chapter == StoryRecord.LAST && Pets.enabled() && Pets.befriend(player, PetKind.BAKU, null)) {
-            // They know each other well by now.
-            Pets.setHearts(player, PetKind.BAKU, Pets.HELPS);
+        if (stays(player)) {
             gifts.add(words("mugi"));
-            if (!SoulLogic.seesSpirits(player)) {
-                player.sendSystemMessage(words("mugi.later").withStyle(ChatFormatting.GRAY));
-            }
         }
         Milestones.grant(player, Milestones.story(chapter));
         Component next = record(player).next() == null ? words("more") : words("next", click("click.next", "start"));
@@ -595,6 +629,19 @@ public final class Stories extends SavedData {
         if (record(player).home().isPresent()) {
             player.sendSystemMessage(words("home", click("click.home", "home")).withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    /** Mugi goes with whoever has been through all of the story, if it does not yet; false where it does, or there are no such friends. */
+    private static boolean stays(ServerPlayer player) {
+        if (!record(player).has(StoryRecord.LAST) || !Pets.enabled() || !Pets.befriend(player, PetKind.BAKU, null)) {
+            return false;
+        }
+        // They know each other well by now.
+        Pets.setHearts(player, PetKind.BAKU, Pets.HELPS);
+        if (!SoulLogic.seesSpirits(player)) {
+            player.sendSystemMessage(words("mugi.later").withStyle(ChatFormatting.GRAY));
+        }
+        return true;
     }
 
     /** For operators: this player knows these chapters, and is in none. */
@@ -756,6 +803,10 @@ public final class Stories extends SavedData {
             all.runs.forEach(run -> run.told.remove(player.getUUID()));
             all.called.remove(player.getUUID());
             all.pays(player);
+            if (StoryRun.free(player)) {
+                // Where there were no such friends as the story ended.
+                stays(player);
+            }
         }
     }
 

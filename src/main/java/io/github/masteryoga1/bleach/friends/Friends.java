@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.friends;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.Duel;
+import io.github.masteryoga1.bleach.story.Stories;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -59,7 +60,7 @@ public final class Friends extends SavedData {
     }
 
     /**
-     * Whether these two are on one team, each itself or as a friend's companion. Not for two of one soul, who have rules of their
+     * Whether these two are on one team or play the story together, each itself or as a friend's companion. Not for two of one soul, who have rules of their
      * own, nor while the two duel. Server side: a client knows of no teams, and says no.
      */
     public static boolean spares(@Nullable Entity one, @Nullable Entity other) {
@@ -68,7 +69,7 @@ public final class Friends extends SavedData {
         }
         UUID first = soulOf(one), second = first == null ? null : soulOf(other);
         MinecraftServer server = second == null || first.equals(second) ? null : one.getServer();
-        return server != null && get(server).together(first, second) && !Duel.opposed(one, other);
+        return server != null && (get(server).together(first, second) || Stories.together(server, first, second)) && !Duel.opposed(one, other);
     }
 
     /** Whether these two souls are on one team, here or away. */

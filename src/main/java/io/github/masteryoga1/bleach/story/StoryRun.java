@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.story;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.Hunts;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -24,6 +25,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +33,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -59,6 +63,8 @@ public final class StoryRun {
     private static final int ARRIVES = 6;
     /** For how long at most nothing harms whoever reads, in ticks; and for how long at one scene nothing comes at them, in looks. */
     private static final int SHELTER_TICKS = 45 * 20, CALM_LOOKS = 10 * 60 * 4;
+    /** How far about a place they fight at no wild Hollow takes part. */
+    private static final double SHOOS = 28.0;
 
     /** One who is in it, by id and by the name it had. */
     private record Member(UUID soul, String name) {
@@ -198,7 +204,8 @@ public final class StoryRun {
             }
             ResourceKey<Level> before = scene().world();
             lead(at + 1);
-            if (scene().world() != before) {
+            if (scene().world() != before || !scene().calm()) {
+                // What comes now has no place of its own, or is far off.
                 here(level).forEach(Stories.get(level.getServer())::rests);
             }
             Stories.changed(level.getServer());
@@ -526,9 +533,11 @@ public final class StoryRun {
         level.getChunk(goal.getX() >> 4, goal.getZ() >> 4);
         goal = goal(level);
         Vec3 spot = null;
+        // Friends come out each on a side of its own.
+        int first = Math.max(0, List.copyOf(members.keySet()).indexOf(player.getUUID()));
         for (int side = 0; side < 5 && spot == null; side++) {
             // A few steps off, so that one sees who waits there; or else right there.
-            BlockPos wanted = side == 4 ? goal : goal.relative(Direction.from2DDataValue(side), ARRIVES);
+            BlockPos wanted = side == 4 ? goal : goal.relative(Direction.from2DDataValue(first + side), ARRIVES);
             level.getChunk(wanted.getX() >> 4, wanted.getZ() >> 4);
             BlockPos at = Hunts.settle(level, side == 4 ? goal : wanted.atY(ground(level, wanted)));
             if (side == 4 || clear(level, player, at, goal)) {
@@ -680,6 +689,9 @@ public final class StoryRun {
         BlockPos place = scene().where(this, level);
         if (place != null && here.stream().anyMatch(each -> each.blockPosition().distSqr(place) < Mth.square(chapter.calm()))) {
             lasts++;
+            if (scene().fights() && calm() && lasts % 4 == 1) {
+                shoos(level, place);
+            }
         }
         for (Entity each : cast) {
             if (each.level() != level || here.stream().noneMatch(one -> one.distanceToSqr(each) < Scene.GONE * Scene.GONE)) {
@@ -712,6 +724,19 @@ public final class StoryRun {
         scene().tick(this, level, here);
     }
 
+    /** A wild Hollow that a blow went wide at while they fight runs off, or it would fall on them in the middle of it. */
+    private void shoos(ServerLevel level, BlockPos place) {
+        for (Hollow each : level.getEntitiesOfClass(Hollow.class, new AABB(place).inflate(SHOOS), Hollow::isAlive)) {
+            LivingEntity foe = each.getTarget() != null ? each.getTarget() : each.getLastHurtByMob();
+            // Those that are somebody's, and the great ones that never go by themselves, stay.
+            if (each.isStray() && !each.isPersistenceRequired() && !each.hasCustomName() && !each.isPurifying() && !each.isDeparting()
+                    && foe instanceof Player soul && has(soul.getUUID())) {
+                level.sendParticles(ParticleTypes.POOF, each.getX(), each.getY(0.5), each.getZ(), 16, 0.5, 0.5, 0.5, 0.03);
+                each.discard();
+            }
+        }
+    }
+
     /** What this player is to read on its screen now, or null for nothing. */
     @Nullable
     StoryView view(ServerPlayer player) {
@@ -740,6 +765,12 @@ public final class StoryRun {
     /** Whether nothing else comes at those who play this scene. */
     boolean calm() {
         return lasts < CALM_LOOKS && scene().calm();
+    }
+
+    /** Whether this player is about where the scene is now. */
+    boolean isThere(@Nullable ServerPlayer player) {
+        BlockPos at = player == null ? null : place(player.serverLevel());
+        return at != null && at.distSqr(player.blockPosition()) < Mth.square(chapter.calm());
     }
 
     /** Where the scene is now, or null. */

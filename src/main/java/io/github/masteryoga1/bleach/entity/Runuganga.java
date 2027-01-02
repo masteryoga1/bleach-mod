@@ -594,7 +594,7 @@ public class Runuganga extends Hollow implements BossFloor.Floored {
 
     /** He goes when his chunk unloads, never because players are far. */
     @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+    public boolean isStray() {
         return false;
     }
 

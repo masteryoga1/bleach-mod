@@ -278,7 +278,7 @@ public abstract class Menos extends Hollow implements CeroBeam.Caster {
 
     /** A Menos goes when its lifetime ends, not when players are far. */
     @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+    public boolean isStray() {
         return false;
     }
 
