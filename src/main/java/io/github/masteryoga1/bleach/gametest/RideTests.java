@@ -355,37 +355,42 @@ public final class RideTests {
         helper.succeed();
     }
 
-    /** Wild ones come only to who has none of a kind that lives there, to the unaware too, and none with the config or the game rule off. */
-    @GameTest(template = "field", batch = "wildRides")
+    /**
+     * Wild ones come only to who has none of a kind that lives there, to the unaware too, and none with the config or the game rule off.
+     * They show themselves 12 to 24 blocks off, which is beyond the field: where its corner is a chunk's too, none of the ground there ticks by itself.
+     */
+    @GameTest(template = "field", batch = "wildRides", timeoutTicks = 600)
     public static void wildRidesComeToWhoHasNone(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(7.5, 2.0, 7.5)), near = FriendsTests.soul(helper, 12.5, 12.5), has = FriendsTests.soul(helper, 3.5, 12.5);
-        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 5.0F));
-        helper.assertTrue(WildRides.strangers(player).equals(List.of(RideKind.BOAR)), "here live " + WildRides.strangers(player));
-        double lonely = WildRides.chance(player);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE));
-        helper.assertTrue(WildRides.chance(player) > lonely * 2.0, "an apple lures none");
-        Rides.befriend(has, RideKind.BOAR, null);
-        GameRules.BooleanValue spawning = helper.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
-        boolean before = spawning.get();
-        try {
-            spawning.set(false, helper.getLevel().getServer());
-            helper.assertTrue(WildRides.come(player) == null, "one came though nothing spawns");
-            spawning.set(true, helper.getLevel().getServer());
-            KidoTests.withConfig(BleachConfig.RIDES, false, () -> helper.assertTrue(WildRides.come(player) == null && Rides.call(has, RideKind.BOAR) != null, "one came though there are none"));
-            KidoTests.withConfig(BleachConfig.RIDE_MINUTES, 0.0, () -> helper.assertTrue(WildRides.chance(player) == 0.0, "they come though the config says never"));
-            RideBeast wild = null;
-            for (int i = 0; i < 20 && wild == null; i++) {
-                wild = WildRides.come(player);
+        HollowBaitTests.forceAround(helper.getLevel(), player.position(), 24.0);
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, HollowBaitTests.allTicking(helper.getLevel(), player.position(), 24.0), "the ground about the field never ticks")).thenExecute(() -> {
+            player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 5.0F));
+            helper.assertTrue(WildRides.strangers(player).equals(List.of(RideKind.BOAR)), "here live " + WildRides.strangers(player));
+            double lonely = WildRides.chance(player);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE));
+            helper.assertTrue(WildRides.chance(player) > lonely * 2.0, "an apple lures none");
+            Rides.befriend(has, RideKind.BOAR, null);
+            GameRules.BooleanValue spawning = helper.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+            boolean before = spawning.get();
+            try {
+                spawning.set(false, helper.getLevel().getServer());
+                helper.assertTrue(WildRides.come(player) == null, "one came though nothing spawns");
+                spawning.set(true, helper.getLevel().getServer());
+                KidoTests.withConfig(BleachConfig.RIDES, false, () -> helper.assertTrue(WildRides.come(player) == null && Rides.call(has, RideKind.BOAR) != null, "one came though there are none"));
+                KidoTests.withConfig(BleachConfig.RIDE_MINUTES, 0.0, () -> helper.assertTrue(WildRides.chance(player) == 0.0, "they come though the config says never"));
+                RideBeast wild = null;
+                for (int i = 0; i < 20 && wild == null; i++) {
+                    wild = WildRides.come(player);
+                }
+                helper.assertTrue(wild != null && wild.isWild() && wild.kind() == RideKind.BOAR && told(player, "near") && told(near, "near") && !told(has, "near"), "none came, or the wrong ones were told: " + wild);
+                helper.assertTrue(WildRides.come(player) == null, "a second came");
+                wild.discard();
+                Rides.befriend(player, RideKind.BOAR, null);
+                helper.assertTrue(WildRides.strangers(player).isEmpty() && WildRides.come(player) == null && WildRides.chance(player) < lonely * 5.0, "more come though it has one");
+            } finally {
+                spawning.set(before, helper.getLevel().getServer());
             }
-            helper.assertTrue(wild != null && wild.isWild() && wild.kind() == RideKind.BOAR && told(player, "near") && told(near, "near") && !told(has, "near"), "none came, or the wrong ones were told: " + wild);
-            helper.assertTrue(WildRides.come(player) == null, "a second came");
-            wild.discard();
-            Rides.befriend(player, RideKind.BOAR, null);
-            helper.assertTrue(WildRides.strangers(player).isEmpty() && WildRides.come(player) == null && WildRides.chance(player) < lonely * 5.0, "more come though it has one");
-        } finally {
-            spawning.set(before, helper.getLevel().getServer());
-        }
-        helper.succeed();
+        }).thenSucceed();
     }
 
     /** Who rides into a duel is let down first and has its beast back after, where it was left; and it is with no onlooker. */
