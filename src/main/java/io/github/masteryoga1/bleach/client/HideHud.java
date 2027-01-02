@@ -57,6 +57,10 @@ public final class HideHud {
     static void set(@Nullable HideView now) {
         if (view != null && view.counts() && now != null && !now.counts() && Minecraft.getInstance().level != null) {
             opensAt = Minecraft.getInstance().level.getGameTime();
+            StageStart.shutPage();
+        }
+        if (now != null && now.part() == Part.HIDE && view != null && view.part() != Part.HIDE) {
+            StageStart.shutPage();
         }
         view = now;
     }

@@ -3,8 +3,12 @@ package io.github.masteryoga1.bleach.squad;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.friends.Friends;
+import io.github.masteryoga1.bleach.hide.HideView;
+import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HideGame;
+import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.WaveArena;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -38,7 +42,9 @@ public final class SquadCheer {
         Squad squad = Squads.flownBy(player);
         int now = player.server.getTickCount(), rest = player.getData(SoulAttachments.SQUAD_CHEERED) + REST - now;
         // Bits over every friend would show a seeker where each of them hides.
-        boolean held = !player.isAlive() || player.isSpectator() || HideGame.of(player) != null;
+        HideGame hide = HideGame.of(player);
+        boolean hides = hide != null && (hide.part() == HideView.Part.HIDE || hide.part() == HideView.Part.SEEK);
+        boolean held = !player.isAlive() || player.isSpectator() || hides;
         if (!SquadPage.enabled() || squad == null || held || rest > 0) {
             return !SquadPage.enabled() ? SquadPage.words("off") : squad == null ? SquadPage.words("none") : held ? SquadPage.words("held") : SquadPage.words("rest", Mth.positiveCeilDiv(rest, 20));
         }
@@ -61,7 +67,7 @@ public final class SquadCheer {
                     bits(viewer, each, colours);
                 }
             }
-            if (own.contains(viewer)) {
+            if (own.contains(viewer) && !busy(viewer)) {
                 viewer.connection.send(new ClientboundSetTitlesAnimationPacket(4, 30, 12));
                 viewer.connection.send(new ClientboundSetSubtitleTextPacket(own.size() > 1 ? SquadPage.words("together") : Component.empty()));
                 viewer.connection.send(new ClientboundSetTitleTextPacket(name));
@@ -70,6 +76,13 @@ public final class SquadCheer {
             }
         }
         return null;
+    }
+
+    /** Whether it fights on a stage, races or is about to: nothing may lie over the middle of its screen then. */
+    private static boolean busy(ServerPlayer soul) {
+        Race race = Race.of(soul);
+        WaveArena arena = WaveArena.of(soul);
+        return Duel.of(soul) != null || race != null && race.needsEyes(soul) || arena != null && arena.fights() && !arena.isDown(soul);
     }
 
     private static void bits(ServerPlayer viewer, ServerPlayer over, int[] colours) {

@@ -26,6 +26,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
+import io.github.masteryoga1.bleach.squad.SquadCheer;
 import io.github.masteryoga1.bleach.squad.SquadLook;
 import io.github.masteryoga1.bleach.squad.SquadPage;
 import io.github.masteryoga1.bleach.squad.Squads;
@@ -36,6 +37,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -54,6 +56,8 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import javax.annotation.Nullable;
 
 /** Tests for hide-and-seek ({@link HideGame}): that one gets to every place to hide at, that power held in is hardly felt, that who is found helps, and that it costs nothing. */
 @GameTestHolder(BleachMod.MODID)
@@ -184,6 +188,13 @@ public final class HideTests {
 
     // ---- The game ----
 
+    /** Why a squad may not cheer now, or null. */
+    @Nullable
+    private static Component held(ServerPlayer soul) {
+        soul.setData(SoulAttachments.SQUAD_CHEERED, -1000);
+        return SquadCheer.cheer(soul);
+    }
+
     /** Three play: one counts and is held, the others hide; the nearer hand finds one, who helps to find the other; then all go home as they came. */
     @GameTest(template = "field", timeoutTicks = 1200)
     public static void aGameWithFriends(GameTestHelper helper) {
@@ -192,18 +203,21 @@ public final class HideTests {
         two.getInventory().clearContent();
         two.getInventory().add(new ItemStack(Items.APPLE, 7));
         HidePlace place = HidePlace.STREET;
+        SquadPage.make(one, SquadLook.surprise(one.getRandom()));
         helper.startSequence().thenExecute(() -> {
             helper.assertTrue(!HideGame.go(one) && !HideGame.again(one) && HideGame.of(one) == null && HidePage.join(two, one) != null, "it is in none yet");
             helper.assertTrue(HidePage.start(one, place, HideWish.SEEK, true) == null && HidePage.join(two, one) == null && HidePage.join(three, one) == null, "no game: " + HideGame.refusal(one));
             helper.assertTrue(HidePage.start(other, place, HideWish.SEEK, false) != null && !Duel.isGuest(other) && HidePage.start(one, HidePlace.STORE, HideWish.HIDE, false) != null, "two games on one playground");
             helper.assertTrue(two.level().dimension() == BleachWorlds.DIGITAL_SPACE && two.getInventory().countItem(Items.APPLE) == 0 && SoulLogic.get(two).state() == SoulState.HUMAN && HideGame.of(two).names().size() == 3, "they are " + HideGame.of(two).names());
             HideGame.of(one).sets(1, 0);
+            helper.assertTrue(held(one) == null, "no squad cheers while it waits");
             helper.assertTrue(HideGame.go(two), "it does not begin");
         }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts")).thenExecute(() -> {
             HideGame game = HideGame.of(one);
             helper.assertTrue(game.role(one) == Role.SEEKER && game.role(two) == Role.HIDER && game.hidden() == 2 && one.position().distanceTo(place.den()) < 0.1, "who seeks: " + game.role(one));
             helper.assertTrue(one.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0 && two.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0.09 && one.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FESTIVAL_MASKS.get(FestivalMask.FOX).get())
                     && two.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "it is not held, or all are");
+            helper.assertTrue(held(one) != null && held(two) != null, "a cheer shows where they hide");
             // It may not go before it has counted, nor find anybody.
             to(one, two.position());
             one.attack(two);
@@ -238,6 +252,7 @@ public final class HideTests {
             helper.assertTrue(HideGame.of(one).hidden() == 1 && HideGame.of(one).part() == Part.HIDE, "nobody seeks now");
             XcutionGame.leave(three);
             helper.assertTrue(HideGame.of(one).part() == Part.OVER && XcutionGame.leave(one) && HideGame.of(one) == null && !Duel.isGuest(one) && one.level() == helper.getLevel(), "it plays on alone");
+            Squads.get(one.server).remove(one.getUUID());
         }).thenSucceed();
     }
 

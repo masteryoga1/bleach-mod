@@ -736,6 +736,7 @@ public final class BleachClient {
         CameraView.tick(minecraft);
         PictureBook.tick(minecraft);
         SquadBook.tick(minecraft);
+        RaceHud.tick(minecraft);
 
         ZanpakutoKeys.tick(minecraft);
         QuincyClient.tick(minecraft);
