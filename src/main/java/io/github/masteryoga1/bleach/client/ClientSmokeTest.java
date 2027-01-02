@@ -1558,9 +1558,6 @@ public final class ClientSmokeTest {
                 expect(minecraft, minecraft.screen instanceof TournamentScreen page && page.board().lanes().size() == Cup.values().length && page.board().lane(Cup.BRONZE).open()
                         && page.aloneButton(Cup.BRONZE).active == page.board().not().isEmpty() && !page.aloneButton(Cup.GOLD).active, "the tournament's page never came");
                 shot(minecraft, "tournament");
-                expect(minecraft, SquadBook.look(player.getUUID()) != null && SquadBook.look(player.getUUID()).look().flag().equals(painted), "the flag in the hand does not show what was painted");
-                command(minecraft, "item replace entity @s weapon.offhand with air");
-                command(minecraft, "setblock ~ ~ ~3 air");
                 minecraft.setScreen(null);
                 Bracket bracket = Bracket.draw(List.of(new Bracket.Entry(null, null, player.getGameProfile().getName())), Cup.SILVER.contenders(), player.getRandom());
                 bracket.settle(0, player.getRandom());
@@ -1572,6 +1569,8 @@ public final class ClientSmokeTest {
                 shot(minecraft, "bracket");
                 TournamentHud.set(null);
                 command(minecraft, "kill @e[type=bleach:cup_fighter]");
+                command(minecraft, "item replace entity @s weapon.offhand with air");
+                command(minecraft, "setblock ~ ~ ~3 air");
             }
             // The picture on a wall before the player, and its page.
             case 501 -> command(minecraft, "fill ~-1 ~ ~3 ~1 ~2 ~3 stone");
@@ -1589,6 +1588,8 @@ public final class ClientSmokeTest {
             }
             case 509 -> {
                 expect(minecraft, minecraft.screen instanceof PrintScreen page && !page.board().held() && page.board().kept(), "the page of the picture on the wall never came");
+                // It was asked for as the flags were drawn, and the answer, or news of what was painted since, takes a moment.
+                expect(minecraft, SquadBook.look(player.getUUID()) != null && SquadBook.look(player.getUUID()).look().flag().equals(painted), "the flags in the hand and on the pole do not show what was painted");
                 shot(minecraft, "wall_picture");
                 command(minecraft, "kill @e[type=bleach:wall_picture]");
                 command(minecraft, "item replace entity @s weapon.mainhand with air");
