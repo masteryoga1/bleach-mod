@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.command.HideCommand;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Contender;
@@ -8,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.HidePal;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hide.HidePlace;
+import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.hide.HideView;
 import io.github.masteryoga1.bleach.hide.HideView.Heat;
 import io.github.masteryoga1.bleach.hide.HideView.Loud;
@@ -26,6 +28,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -95,11 +98,15 @@ public final class HideGame {
     private static final int SECOND_TICKS = 20;
     /** How long it is waited for others, before one alone begins, and for one that came last to look about. */
     private static final int CALL_TICKS = 25 * SECOND_TICKS, ALONE_TICKS = 6 * SECOND_TICKS, LATEST_TICKS = 5 * SECOND_TICKS, LAST_SECONDS = 3;
-    /** How long they may hide, and how long all are left there to read how it went. */
-    private static final int HIDE_TICKS = 25 * SECOND_TICKS, AFTER_TICKS = 20 * SECOND_TICKS;
+    /** How long they may hide, while the seeker counts. */
+    public static final int HIDE_TICKS = 25 * SECOND_TICKS;
+    /** How long all are left there to read how it went. */
+    private static final int AFTER_TICKS = 20 * SECOND_TICKS;
     private static final int HOLD_TICKS = 100, LAID_A_TICK = 6, CALL_AGAIN_TICKS = 15 * SECOND_TICKS;
     /** What a seeker's feeling takes before it reaches anybody, which those who hide are warned by; how soon it may again, and one that only helps. */
     public static final int GATHER_TICKS = 26, WAIT_TICKS = 10 * SECOND_TICKS, HELPER_WAIT_TICKS = 14 * SECOND_TICKS;
+    /** How long after the count nobody may feel for anybody. */
+    public static final int START_TICKS = 3 * SECOND_TICKS;
     /** How long those felt are seen through walls, and how long a seeker is told how near it is. */
     private static final int SHOWN_TICKS = 3 * SECOND_TICKS, HEAT_TICKS = 5 * SECOND_TICKS;
     /** How far off one is felt, in blocks: power held in, and how much further at the end of the game; at rest; as it walks; as it runs. */
@@ -124,6 +131,10 @@ public final class HideGame {
     private static final double TOUCH = 0.06;
     /** How many hide at the least: where there are not so many, the computer plays the others. */
     public static final int HIDERS = 5;
+    /** In what is noted down of a player: how many games it has played to the end, and whether others were with it in one. */
+    private static final String DONE = "hides", TOGETHER = "hides_together";
+    /** Experience for the first star; the second is worth twice and the third three times as much. */
+    private static final int STAR_POINTS = 10;
     /** Who seeks is a little faster than who runs from it. */
     private static final ResourceLocation SWIFT = BleachMod.id("hide_seeker");
     private static final double SWIFTER = 0.12;
@@ -203,8 +214,8 @@ public final class HideGame {
     @Nullable
     private HideGame next;
     private int starts;
-    /** How good those are that the computer plays, from 1 to 3. */
-    private int wits = 1, least = HIDERS;
+    /** How good those are that the computer plays, from 1 to 3, or 0 to have it follow from the stars of who began the game; and how many hide at the least. */
+    private int wits, least = HIDERS;
 
     private HideGame(ServerLevel level, HidePlace place, HideWish wish, boolean called) {
         this.level = level;
@@ -222,6 +233,11 @@ public final class HideGame {
     @Nullable
     public static HideGame of(@Nullable Entity body) {
         return body == null || GAMES.isEmpty() || body.level().isClientSide ? null : GAMES.stream().filter(game -> game.members.containsKey(body.getUUID())).findFirst().orElse(null);
+    }
+
+    /** What this player has won so far. */
+    public static HideRecord record(Entity soul) {
+        return soul.getData(SoulAttachments.HIDES);
     }
 
     /** The games others may still come to, on any playground. */
@@ -590,7 +606,7 @@ public final class HideGame {
 
     /** Who seeks is told, and the others hide. */
     private void deal(long now) {
-        Member pal = fill(), seeker = pal != null ? pal : drawn();
+        Member seeker = fill();
         begins(Part.HIDE, now, HIDE_TICKS);
         hiders = members.size() - 1;
         turn = null;
@@ -622,14 +638,14 @@ public final class HideGame {
         }
     }
 
-    /** Brings as many as are wanting of those the computer plays; the one of them that is to seek, or null if a player does. */
-    @Nullable
+    /** Brings as many as are wanting of those the computer plays, as good at it as the next star is hard to win; who is to seek, one of them or a player. */
     private Member fill() {
         int players = members.size();
         boolean seeks = wish == HideWish.HIDE || wish == HideWish.LOTS && players == 1 && !members.containsKey(turn) && level.random.nextBoolean();
+        Member host = members.values().iterator().next(), seeker = seeks ? null : drawn();
+        int good = wits > 0 ? wits : Math.min(HideWits.BEST, 1 + record(body(host)).stars(place, host == seeker));
         int more = Math.min(HidePlace.MOST - players, (seeks ? 1 : 0) + Math.max(0, least - players + (seeks ? 0 : 1)));
         List<Contender> who = Util.shuffledCopy(Contender.values(), level.random);
-        Member seeker = null;
         for (int i = 0; i < more; i++) {
             HidePal pal = Objects.requireNonNull(ModEntities.HIDE_PAL.get().create(level));
             int start = starts++ % HidePlace.MOST;
@@ -637,13 +653,13 @@ public final class HideGame {
             pal.moveTo(place.start(start).x, place.start(start).y, place.start(start).z, place.startYaw(start), 0.0F);
             level.addFreshEntity(pal);
             Member member = new Member(pal.getUUID(), who.get(i).called(), kind(who.get(i)), start, pal.position());
-            member.wits = new HideWits(this, member, pal, wits);
+            member.wits = new HideWits(this, member, pal, good);
             members.put(member.id, member);
-            if (seeks && seeker == null) {
+            if (seeker == null) {
                 seeker = member;
             }
         }
-        return seeker;
+        return seeker == null ? drawn() : seeker;
     }
 
     /** What one that the computer plays feels like, by what it fights with in the tournament. */
@@ -693,6 +709,8 @@ public final class HideGame {
         if (to <= 0) {
             begins(Part.SEEK, now, BleachConfig.get(BleachConfig.HIDE_SEEK_SECONDS) * SECOND_TICKS);
             for (Member each : members.values()) {
+                // Nobody is felt before the words on the screen are gone.
+                each.readyAt = now + START_TICKS;
                 if (body(each) instanceof ServerPlayer soul) {
                     Race.modify(soul, false);
                     soul.removeEffect(ModEffects.SENSELESS);
@@ -950,6 +968,8 @@ public final class HideGame {
     private void over(long now) {
         List<Member> won = members.values().stream().filter(Member::hides).toList();
         begins(Part.OVER, now, AFTER_TICKS);
+        // Who seeks has won nothing where all have but left.
+        boolean together = players() > 1, any = members.values().stream().anyMatch(each -> each.found > 0);
         for (Member each : members.values()) {
             each.pulseAt = 0L;
         }
@@ -959,7 +979,7 @@ public final class HideGame {
             }
             Race.modify(soul, false);
             soul.removeEffect(ModEffects.SENSELESS);
-            boolean wins = won.isEmpty() ? each.role == Role.SEEKER : each.hides();
+            boolean wins = won.isEmpty() ? any && each.role == Role.SEEKER : each.hides();
             XcutionGame.title(soul, words(wins ? "won" : won.isEmpty() ? "all_found" : "time_up").withStyle(wins ? ChatFormatting.GREEN : ChatFormatting.GOLD),
                     wins ? words(each.hides() ? "won.hider" : "won.seeker") : words(won.isEmpty() ? "all_found.under" : "time_up.under", won.size()), 3 * SECOND_TICKS);
             soul.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, wins ? 1.0F : 0.7F);
@@ -976,8 +996,74 @@ public final class HideGame {
                     tell(soul, colour, "result.seeker", one.name, one.found);
                 }
             }
+            notes(soul, each, wins, together);
             soul.sendSystemMessage(click("click.again", "again").append(" ").append(click("click.home", "stop")));
         }
+    }
+
+    /** What this game was to one who played it to the end: a star if it has won, and what it has for it at home. */
+    private void notes(ServerPlayer soul, Member member, boolean wins, boolean together) {
+        HideRecord before = record(soul), record = before.played();
+        boolean seeks = member.role == Role.SEEKER;
+        if (wins) {
+            record = record.won(place, seeks);
+            int stars = record.stars(place, seeks);
+            if (stars > before.stars(place, seeks)) {
+                tell(soul, ChatFormatting.YELLOW, seeks ? "star.seek" : "star.hide", stars, HideRecord.MOST, place.title());
+                if (stars < HideRecord.MOST) {
+                    tell(soul, ChatFormatting.GRAY, "star.next");
+                }
+            }
+        }
+        soul.setData(SoulAttachments.HIDES, record);
+        CompoundTag prize = Duel.prize(soul);
+        prize.putInt(DONE, prize.getInt(DONE) + 1);
+        if (together) {
+            prize.putBoolean(TOGETHER, true);
+        }
+    }
+
+    /** Gives a player who is home again what it has learnt and won, and tells it all of that: what it felt and held in, and once for each star the prize of that. */
+    static void pay(ServerPlayer soul, SoulData data, CompoundTag prize) {
+        int done = prize.getInt(DONE);
+        if (done <= 0) {
+            return;
+        }
+        List<Component> gifts = new ArrayList<>();
+        int lesson = done * BleachConfig.get(BleachConfig.HIDE_LESSON_XP);
+        if (lesson > 0) {
+            gifts.add(Missions.reward("xp", lesson, Stat.REIATSU_CONTROL.displayName()));
+            SoulLogic.addStatXp(soul, data, Stat.REIATSU_CONTROL, lesson);
+        }
+        HideRecord record = record(soul);
+        int worth = record.due(), emeralds = worth * BleachConfig.get(BleachConfig.HIDE_PAY);
+        soul.setData(SoulAttachments.HIDES, record.settled());
+        // A Hollow has no use for emeralds.
+        if (worth > 0 && data.state() == SoulState.HOLLOW) {
+            gifts.addAll(Missions.gifts(data, Mission.Side.HOLLOW, worth));
+            Missions.gift(soul, data, Mission.Side.HOLLOW, worth);
+        } else if (emeralds > 0) {
+            gifts.add(Missions.reward("pay", emeralds));
+            TownFavours.pay(soul, emeralds);
+        }
+        soul.giveExperiencePoints(worth * STAR_POINTS);
+        if (!gifts.isEmpty()) {
+            tell(soul, ChatFormatting.AQUA, "gifts", ComponentUtils.formatList(gifts, Component.literal(", ")));
+        }
+        Milestones.grant(soul, Milestones.HIDE);
+        if (prize.getBoolean(TOGETHER)) {
+            Milestones.grant(soul, Milestones.HIDE_FRIENDS);
+        }
+        if (record.stars(false) > 0) {
+            Milestones.grant(soul, Milestones.HIDE_UNSEEN);
+        }
+        if (record.stars(true) > 0) {
+            Milestones.grant(soul, Milestones.HIDE_FOUND);
+        }
+        if (record.stars(false) + record.stars(true) == HideRecord.ALL) {
+            Milestones.grant(soul, Milestones.HIDE_STARS);
+        }
+        SoulEvents.refresh(soul);
     }
 
     /** This one leaves the game it is in, if it is in one, and has what it is lent taken off. */

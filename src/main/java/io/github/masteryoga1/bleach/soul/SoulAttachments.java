@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.garden.GardenRecord;
 import io.github.masteryoga1.bleach.guide.GuideRecord;
 import io.github.masteryoga1.bleach.hunt.HuntRecord;
 import io.github.masteryoga1.bleach.pet.PetRecord;
+import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.ride.RideRecord;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
@@ -171,6 +172,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<TournamentRecord>> TOURNAMENTS = ATTACHMENT_TYPES.register("tournaments",
             () -> AttachmentType.builder(() -> TournamentRecord.NONE)
                     .serialize(TournamentRecord.CODEC, record -> !record.equals(TournamentRecord.NONE)).copyOnDeath().build());
+
+    /** What a player has won in hide-and-seek ({@link HideGame}). Kept through death. */
+    public static final Supplier<AttachmentType<HideRecord>> HIDES = ATTACHMENT_TYPES.register("hides",
+            () -> AttachmentType.builder(() -> HideRecord.NONE)
+                    .serialize(HideRecord.CODEC, record -> !record.equals(HideRecord.NONE)).copyOnDeath().build());
 
     /** How fast a player has been through the rings of each race track ({@link Race}). Kept through death. */
     public static final Supplier<AttachmentType<RaceRecord>> RACES = ATTACHMENT_TYPES.register("races",

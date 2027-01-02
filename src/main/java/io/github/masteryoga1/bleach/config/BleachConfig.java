@@ -27,7 +27,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
     /** Hide-and-seek ({@link io.github.masteryoga1.bleach.soul.HideGame}). */
     public static final ModConfigSpec.BooleanValue HIDE;
-    public static final ModConfigSpec.IntValue HIDE_SEEK_SECONDS;
+    public static final ModConfigSpec.IntValue HIDE_SEEK_SECONDS, HIDE_LESSON_XP, HIDE_PAY;
     public static final ModConfigSpec.BooleanValue TOURNAMENT;
     public static final ModConfigSpec.IntValue TOURNAMENT_SECONDS, TOURNAMENT_PAY;
     public static final ModConfigSpec.DoubleValue TOURNAMENT_BLOW, TOURNAMENT_BODY, TOURNAMENT_GROWTH;
@@ -1475,6 +1475,12 @@ public final class BleachConfig {
         HIDE_SEEK_SECONDS = builder
                 .comment("How long the others are sought. Who is still hidden then has won.")
                 .defineInRange("seek_seconds", 180, 30, 1200);
+        HIDE_LESSON_XP = builder
+                .comment("Reiatsu Control xp for each game played to its end: it is all about holding one's power in, and feeling that of others.")
+                .defineInRange("lesson_xp", 60, 0, 10_000);
+        HIDE_PAY = builder
+                .comment("Emeralds for a first star; a second one is worth twice and a third one three times as many. Each is paid once. A Hollow gets souls instead.")
+                .defineInRange("emeralds", 2, 0, 64);
         builder.pop();
 
         builder.push("treasure");

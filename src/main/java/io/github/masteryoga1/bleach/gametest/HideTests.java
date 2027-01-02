@@ -1,9 +1,13 @@
 package io.github.masteryoga1.bleach.gametest;
 
+import com.mojang.serialization.JsonOps;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.HidePal;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.hide.HidePlace;
+import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.hide.HideView;
 import io.github.masteryoga1.bleach.hide.HideView.Part;
 import io.github.masteryoga1.bleach.hide.HideView.Role;
@@ -20,6 +24,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.netty.buffer.ByteBuf;
@@ -250,7 +255,7 @@ public final class HideTests {
             HideGame.of(one).endsIn(1);
         }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.SEEK, "it counts on")).thenExecute(() -> to(one, away)).thenExecuteAfter(1, () -> {
             helper.assertTrue(HideGame.of(one).reach(one) > 40.0, "who is that fast is not felt: " + HideGame.of(one).reach(one));
-        }).thenExecuteAfter(30, () -> {
+        }).thenExecuteAfter(HideGame.START_TICKS, () -> {
             helper.assertTrue(HideGame.of(one).reach(one) == HideGame.STILL, "at rest it is felt from " + HideGame.of(one).reach(one));
             one.setShiftKeyDown(true);
             float health = two.getHealth();
@@ -276,7 +281,17 @@ public final class HideTests {
         }).thenExecuteAfter(4, () -> {
             helper.assertTrue(HideGame.of(one).part() == Part.OVER && HideGame.of(one).hidden() == 1 && Race.isThere(one), "its time is not up");
             HideGame.of(one).endsIn(1);
-        }).thenExecuteAfter(4, () -> helper.assertTrue(HideGame.of(one) == null && HideGame.of(two) == null && !Duel.isGuest(one) && !Duel.isGuest(two) && one.level() == helper.getLevel(), "they are not home")).thenSucceed();
+        }).thenExecuteAfter(4, () -> helper.assertTrue(HideGame.of(one) == null && HideGame.of(two) == null && !Duel.isGuest(one) && !Duel.isGuest(two) && one.level() == helper.getLevel(), "they are not home")).thenExecute(() -> {
+            // Who was not found has a star, and the prize of it once; who sought has none.
+            HideRecord won = HideGame.record(one), lost = HideGame.record(two);
+            helper.assertTrue(won.stars(place, false) == 1 && won.stars(true) == 0 && won.games() == 1 && won.due() == 0 && lost.stars(false) + lost.stars(true) == 0 && lost.games() == 1, "their stars: " + won + ", " + lost);
+            helper.assertTrue(one.getInventory().countItem(Items.EMERALD) == BleachConfig.get(BleachConfig.HIDE_PAY) && two.getInventory().countItem(Items.EMERALD) == 0 && one.totalExperience > 0, "its prize is " + one.getInventory().countItem(Items.EMERALD));
+            helper.assertTrue(SoulLogic.get(two).xp(Stat.REIATSU_CONTROL) + SoulLogic.get(two).level(Stat.REIATSU_CONTROL) > 0, "it learnt nothing");
+            helper.assertTrue(DangaiTests.earned(one, Milestones.HIDE) && DangaiTests.earned(one, Milestones.HIDE_FRIENDS) && DangaiTests.earned(one, Milestones.HIDE_UNSEEN) && !DangaiTests.earned(one, Milestones.HIDE_FOUND)
+                    && DangaiTests.earned(two, Milestones.HIDE) && !DangaiTests.earned(two, Milestones.HIDE_UNSEEN), "what they have for it");
+            HidePage.Board page = HidePage.of(one);
+            helper.assertTrue(page.ground(place).hides() == 1 && page.ground(place).seeks() == 0 && page.ground(HidePlace.STORE).hides() == 0 && !page.playing(), "its page says " + page);
+        }).thenSucceed();
     }
 
     // ---- With those the computer plays ----
@@ -344,8 +359,7 @@ public final class HideTests {
             for (HidePal pal : pals) {
                 helper.assertTrue(place.spots().stream().anyMatch(spot -> spot.at().distanceTo(pal.position()) < 0.1) && !game.inSight(one, pal), pal.who() + " stands at " + pal.position().subtract(place.den()));
             }
-            Sensing.onKey(one, true);
-        }).thenWaitUntil(() -> helper.assertTrue(pals(HideGame.of(one)).stream().anyMatch(pal -> pal.isCrouching() && pal.getBbHeight() < 1.65F && HideGame.of(one).reach(pal) < HideGame.STILL), "none of them holds its power in")).thenExecute(() -> {
+        }).thenExecuteAfter(HideGame.START_TICKS, () -> Sensing.onKey(one, true)).thenWaitUntil(() -> helper.assertTrue(pals(HideGame.of(one)).stream().anyMatch(pal -> pal.isCrouching() && pal.getBbHeight() < 1.65F && HideGame.of(one).reach(pal) < HideGame.STILL), "none of them holds its power in")).thenExecute(() -> {
             HideGame game = HideGame.of(one);
             HidePal first = pals(game).getFirst();
             first.hurt(one.damageSources().playerAttack(one), 5.0F);
@@ -358,6 +372,26 @@ public final class HideTests {
             helper.assertTrue(game.hidden() == 3 && game.part() == Part.SEEK, "one that is gone still plays: " + game.hidden());
             pals(game).forEach(one::attack);
             helper.assertTrue(game.part() == Part.OVER && game.hidden() == 0 && XcutionGame.leave(one), "they are not all found");
+            HideRecord won = HideGame.record(one);
+            helper.assertTrue(won.stars(place, true) == 1 && won.stars(false) == 0 && won.due() == 0 && one.getInventory().countItem(Items.EMERALD) == 0 && DangaiTests.earned(one, Milestones.HIDE_FOUND) && !DangaiTests.earned(one, Milestones.HIDE_FRIENDS), "it has " + won);
         }).thenSucceed();
+    }
+
+    /** Three stars for each, and no more; the second is worth twice and the third three times the first, and each is paid once. */
+    @GameTest(template = "empty")
+    public static void starsArePaidOnce(GameTestHelper helper) {
+        HideRecord record = HideRecord.NONE.won(HidePlace.STORE, true);
+        helper.assertTrue(record.due() == 1 && record.settled().due() == 0 && record.stars(HidePlace.STORE, false) == 0 && record.stars(HidePlace.STREET, true) == 0, "one star: " + record);
+        record = record.settled().won(HidePlace.STORE, true).won(HidePlace.STORE, true).won(HidePlace.STORE, true);
+        helper.assertTrue(record.stars(HidePlace.STORE, true) == HideRecord.MOST && record.due() == 5 && record.played().games() == 1 && record.played().due() == 5, "four games won: " + record);
+        for (HidePlace place : HidePlace.values()) {
+            for (int star = 0; star < HideRecord.MOST; star++) {
+                record = record.won(place, true).won(place, false);
+            }
+        }
+        helper.assertTrue(record.stars(true) + record.stars(false) == HideRecord.ALL && HideRecord.ALL == 18, "all of them: " + record);
+        HideRecord read = HideRecord.CODEC.parse(JsonOps.INSTANCE, HideRecord.CODEC.encodeStart(JsonOps.INSTANCE, record).getOrThrow()).getOrThrow();
+        helper.assertTrue(read.equals(record), "it is not kept: " + read);
+        helper.succeed();
     }
 }

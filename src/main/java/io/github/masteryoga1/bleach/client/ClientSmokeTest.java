@@ -106,6 +106,8 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.hide.HidePlace;
+import io.github.masteryoga1.bleach.hide.HideWish;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
@@ -1508,6 +1510,11 @@ public final class ClientSmokeTest {
             case 470 -> {
                 // One of the tournament's masked fighters before the player, and the page of the cups. The world is still peaceful, so it says that none can begin.
                 command(minecraft, "execute rotated ~ 0 run summon bleach:cup_fighter ^ ^ ^4 {NoAI:1b,Rotation:[180f,0f],Contender:" + Contender.VESPER.ordinal() + "}");
+                command(minecraft, "hide");
+            }
+            case 480 -> {
+                expect(minecraft, minecraft.screen instanceof HideScreen page && page.board().grounds().size() == HidePlace.values().length && page.playButton(HidePlace.STORE, HideWish.SEEK).active == page.board().not().isEmpty(), "the page of hide-and-seek never came");
+                shot(minecraft, "hide");
                 command(minecraft, "tournament");
             }
             case 490 -> {

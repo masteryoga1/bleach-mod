@@ -23,7 +23,9 @@ import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
+import io.github.masteryoga1.bleach.hide.HidePlace;
 import io.github.masteryoga1.bleach.hide.HideView;
+import io.github.masteryoga1.bleach.hide.HideWish;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.ride.RideKind;
@@ -36,6 +38,7 @@ import io.github.masteryoga1.bleach.soul.JinzenLogic;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.MissionPage;
 import io.github.masteryoga1.bleach.soul.Pesquisa;
+import io.github.masteryoga1.bleach.soul.HidePage;
 import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -140,8 +143,9 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      * 101: how a game of hide-and-seek stands.
+     * 102: the page of hide-and-seek, one more trophy and one more fun thing.
      */
-    private static final String VERSION = "101";
+    private static final String VERSION = "102";
 
     private BleachNetwork() {
     }
@@ -205,6 +209,8 @@ public final class BleachNetwork {
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle)
                 .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle)
                 .playToClient(HidePayload.TYPE, HidePayload.STREAM_CODEC, HidePayload::handle)
+                .playToServer(HideActPayload.TYPE, HideActPayload.STREAM_CODEC, HideActPayload::handle)
+                .playToClient(HidePagePayload.TYPE, HidePagePayload.STREAM_CODEC, HidePagePayload::handle)
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
                 .playToServer(RaceActPayload.TYPE, RaceActPayload.STREAM_CODEC, RaceActPayload::handle)
                 .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle)
@@ -346,6 +352,16 @@ public final class BleachNetwork {
     /** Tells a player how the race it is in stands, or with null that it is in none. */
     public static void sendRace(ServerPlayer player, @Nullable RaceView view) {
         PacketDistributor.sendToPlayer(player, new RacePayload(Optional.ofNullable(view)));
+    }
+
+    /** Sends a player the page of hide-and-seek as it stands for it, to open or to put right, and why what it last asked for was not done. */
+    public static void sendHidePage(ServerPlayer player, HidePage.Board board, boolean open, @Nullable Component answer) {
+        PacketDistributor.sendToPlayer(player, new HidePagePayload(board, open, Optional.ofNullable(answer)));
+    }
+
+    /** Tells the server what was pressed on the page of hide-and-seek, with the playground and what one wants to be there, or the friend to join. */
+    public static void requestHideAct(HidePage.Act act, HidePlace place, HideWish wish, UUID friend) {
+        PacketDistributor.sendToServer(new HideActPayload(act, place, wish, friend));
     }
 
     /** Tells a player how the game of hide-and-seek it is in stands, or with null that it is in none. */
