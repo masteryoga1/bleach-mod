@@ -49,6 +49,10 @@ public final class KarakuraEvents {
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.bleach.karakura")));
         if (!Milestones.has(player, Milestones.KARAKURA)) {
             player.sendSystemMessage(Component.translatable("message.bleach.karakura.welcome").withStyle(ChatFormatting.AQUA));
+            if (!SoulLogic.isSpirit(player)) {
+                // Most of the people look right through a spirit.
+                player.sendSystemMessage(Component.translatable("message.bleach.karakura.welcome.people").withStyle(ChatFormatting.AQUA));
+            }
             Milestones.grant(player, Milestones.KARAKURA);
         }
     }

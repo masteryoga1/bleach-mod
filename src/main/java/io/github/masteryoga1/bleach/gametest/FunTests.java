@@ -56,6 +56,7 @@ public final class FunTests {
             int all = FunThing.values().length - (soul.state() == SoulState.HOLLOW ? 1 : 0) - (QuincyLogic.isAwakened(soul) || QuincyLogic.isLatent(soul) ? 0 : 1)
                     - (FullbringLogic.isBorn(soul) ? 0 : 1);
             helper.assertTrue(rows.size() == all, who + " has " + rows.size() + " fun things, not " + all);
+            helper.assertTrue(rows.getFirst().may() && rows.stream().dropWhile(FunBook.Row::may).noneMatch(FunBook.Row::may), who + " is not shown first what it can do now");
             for (FunBook.Row row : rows) {
                 List<Component> words = new ArrayList<>(row.notes());
                 words.add(row.thing().title());

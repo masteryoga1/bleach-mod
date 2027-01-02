@@ -48,6 +48,7 @@ import io.github.masteryoga1.bleach.trophy.Trophies;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -87,10 +88,11 @@ public final class FunBook {
     private FunBook() {
     }
 
-    /** The whole page for this player, without what its world has turned off. */
+    /** The whole page for this player, without what its world has turned off: first what it can do now, then what has to wait. */
     public static List<Row> page(ServerPlayer player) {
         GuideView view = GuideView.of(player);
-        return Arrays.stream(FunThing.values()).map(thing -> row(view, thing)).filter(Objects::nonNull).toList();
+        return Arrays.stream(FunThing.values()).map(thing -> row(view, thing)).filter(Objects::nonNull)
+                .sorted(Comparator.comparing(row -> !row.may())).toList();
     }
 
     @Nullable
