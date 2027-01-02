@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.gametest;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
@@ -10,6 +11,7 @@ import io.github.masteryoga1.bleach.pet.Pet;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulKind;
@@ -559,8 +561,14 @@ public final class StoryTests {
         ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.PLUS), stranger = soul(helper, 8.5, 2.5, SoulState.HUMAN);
         StoryRun run = town(helper, player);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
+        Hollow wild = ModEntities.HEXAPODUS.get().create(helper.getLevel()), kept = helper.spawnWithNoFreeWill(ModEntities.HEXAPODUS.get(), new BlockPos(9, 2, 9));
+        wild.moveTo(helper.absoluteVec(new Vec3(1.5, 2.0, 9.5)));
+        wild.setNoAi(true);
+        helper.getLevel().addFreshEntity(wild);
         run.lead(3);
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, !run.foes().isEmpty(), "no bad dream comes")).thenIdle(FriendsTests.HURTS_FROM).thenExecute(() -> {
+            wild.setLastHurtByMob(player);
+            kept.setLastHurtByMob(player);
             zombie.setTarget(player);
             helper.assertTrue(Stories.near(player) && zombie.getTarget() == null, "a zombie comes at it in the middle of the story");
             // It may be burning in the sun just now, and then a blow as small as that does nothing.
@@ -584,6 +592,8 @@ public final class StoryTests {
             left = player.getHealth();
             Stories.strike(foe, player, 0.1F);
             helper.assertTrue(player.getHealth() == left, "it is not let be though it is dizzy");
+        }).thenIdle(25).thenExecute(() -> {
+            helper.assertTrue(wild.isRemoved() && !kept.isRemoved(), "a wild Hollow that was hit by mistake stays, or one that is somebody's is gone");
             run.skip(helper.getLevel());
             helper.assertTrue(run.at() == 4 && Stories.near(player), "something may come at it as soon as the fight is done");
         }).thenSucceed();
