@@ -23,6 +23,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ArmorStandItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoatItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.HangingEntityItem;
@@ -50,6 +52,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -414,13 +417,25 @@ public final class XcutionGame {
         }
     }
 
-    /** Nor does anybody put up there what would not come home with it. */
+    /**
+     * Nor does anybody put up there what would not come home with it. A block is refused before it is tried, and not only by
+     * {@link #onPlace}: a client takes it off the stack as it puts it down and is not told when it is given back, so it looked lost.
+     */
     @SubscribeEvent
     static void onHang(PlayerInteractEvent.RightClickBlock event) {
         Item item = event.getItemStack().getItem();
-        if ((item instanceof PictureItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem) && fixed(event.getLevel(), event.getEntity())) {
+        boolean block = item instanceof BlockItem;
+        if (!block && !(item instanceof PictureItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem) || !fixed(event.getLevel(), event.getEntity())) {
+            return;
+        }
+        if (block) {
+            event.setUseItem(TriState.FALSE);
+        } else {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
+        }
+        // A carrot is a block as well, and is eaten there.
+        if (!block || !event.getItemStack().has(DataComponents.FOOD)) {
             notHere(event.getEntity());
         }
     }

@@ -241,9 +241,16 @@ public final class PetScreen extends Screen {
     /** Back to the page it came from, by the button or Escape. */
     @Override
     public void onClose() {
-        saveName();
         if (minecraft != null) {
             minecraft.setScreen(parent);
+        }
+    }
+
+    /** A name that was typed is kept, however the page was left: a game that begins shuts it as well. */
+    @Override
+    public void removed() {
+        if (minecraft != null && minecraft.getConnection() != null) {
+            saveName();
         }
     }
 

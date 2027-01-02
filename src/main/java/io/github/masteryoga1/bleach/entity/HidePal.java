@@ -28,7 +28,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 public final class HidePal extends PathfinderMob implements TownLook.Wearer {
     private static final EntityDataAccessor<Byte> WHO = SynchedEntityData.defineId(HidePal.class, EntityDataSerializers.BYTE);
     /** As tall as one may be that goes where players go. */
-    private static final double TALLEST = 1.08;
+    public static final double TALLEST = 1.08;
     /** As a player that sneaks. */
     private static final EntityDimensions CROUCHED = EntityDimensions.scalable(0.6F, 1.5F).withEyeHeight(1.27F);
     /** What a body keeps of its speed from one tick to the next, on the ground. */

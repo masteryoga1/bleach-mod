@@ -197,6 +197,12 @@ public final class Race {
         return overAt > 0;
     }
 
+    /** Whether this one must see what is before it: it races, or the last seconds are counted. */
+    public boolean needsEyes(ServerPlayer soul) {
+        Racer racer = racers.get(soul.getUUID());
+        return racer != null && racer.races() && (running || goesAt - level.getGameTime() <= 2 * LAST_SECONDS * SECOND_TICKS);
+    }
+
     /** How many rings this one has been through. */
     public int passed(ServerPlayer soul) {
         Racer racer = racers.get(soul.getUUID());

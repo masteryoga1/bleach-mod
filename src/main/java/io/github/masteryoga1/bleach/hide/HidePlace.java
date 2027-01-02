@@ -490,6 +490,12 @@ public enum HidePlace {
                     }
                 }
             }
+            // What it stands on, without which a head under it was seen from the den.
+            for (int x = 10; x <= 14; x += 4) {
+                for (int z = 6; z <= 8; z += 2) {
+                    scene.fill(x, -1, z, x, 0, z, Blocks.MANGROVE_LOG);
+                }
+            }
             scene.spot(12, -1, 7, Direction.EAST);
             for (int[] at : new int[][] {{5, 3}, {19, 2}, {20, 12}}) {
                 scene.set(at[0], 0, at[1], ModBlocks.STONE_LANTERN.get());

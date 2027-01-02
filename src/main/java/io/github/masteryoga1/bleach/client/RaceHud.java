@@ -38,8 +38,13 @@ public final class RaceHud {
     /** The arrow as it points ahead: how far each of its rows reaches to both sides, from its tip down. */
     private static final int[] ARROW = {0, 1, 2, 3, 4, 5, 2, 2, 2, 2};
 
+    /** How long before the start the numbers come up, in ticks. */
+    private static final int COUNTED = 60;
+
     @Nullable
     private static RaceView view;
+    /** Whether the last seconds before this start are counted already. The start itself may be put off while the track is laid. */
+    private static boolean counted;
 
     private RaceHud() {
     }
@@ -56,6 +61,16 @@ public final class RaceHud {
         ClientLevel level = Minecraft.getInstance().level;
         if (now != null && before != null && level != null && now.goesAt() == before.goesAt() && now.passed() == before.passed() + 1) {
             burst(level, now.track().next(before.passed()));
+        }
+    }
+
+    /** A page opened while it waited is shut as the last seconds are counted. */
+    static void tick(Minecraft minecraft) {
+        if (view == null || view.going()) {
+            counted = false;
+        } else if (!counted && minecraft.level != null && view.goesAt() - minecraft.level.getGameTime() <= COUNTED) {
+            counted = true;
+            StageStart.shutPage();
         }
     }
 

@@ -8,14 +8,18 @@ import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.SquadPagePayload;
+import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.Missions;
+import io.github.masteryoga1.bleach.soul.Race;
+import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.squad.FlagCanvas;
 import io.github.masteryoga1.bleach.squad.FlagPattern;
@@ -39,16 +43,19 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -335,6 +342,43 @@ public final class SquadTests {
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(one.onGround(), "it never stood")).thenExecute(() -> {
             helper.assertTrue(SquadCheer.cheer(one) == null && Emotes.of(one) instanceof Emotes.Doing doing && doing.emote() == Emote.VICTORY, "no cheer");
             helper.assertTrue(SquadCheer.cheer(one) != null, "it cheers without end");
+            Squads.get(one.server).remove(one.getUUID());
+        }).thenSucceed();
+    }
+
+    /** Cheers anew at once, and tells whether the friend reads of it in a line, as a big name would lie over what it looks at. */
+    private static boolean inALine(ServerPlayer one, ServerPlayer friend) {
+        int before = TestPlayers.actionBar(friend).size();
+        one.setData(SoulAttachments.SQUAD_CHEERED, -1000);
+        Component why = SquadCheer.cheer(one);
+        if (why != null) {
+            throw new GameTestAssertException("no cheer: " + why.getString());
+        }
+        return TestPlayers.actionBar(friend).stream().skip(before).anyMatch(line -> line.getString().contains("Racers"));
+    }
+
+    /** A cheer covers no race, nor its last seconds; and nothing that is not put up there is lost, or opens a page. */
+    @GameTest(template = "field", timeoutTicks = 900)
+    public static void aCheerHidesNoRace(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 2.5, 4.5), two = FriendsTests.soul(helper, 4.5, 4.5), late = FriendsTests.soul(helper, 6.5, 4.5);
+        // As long as one has not come, the count is a long one.
+        FriendsTests.team(helper, one, two, late);
+        SquadPage.make(one, look("Racers", 1));
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(one.onGround() && two.onGround(), "they never stood")).thenExecute(() -> {
+            helper.assertTrue(!inALine(one, two), "the big name is not shown at home");
+            helper.assertTrue(RacePage.start(one, RaceTrack.TOWERS, true) == null && RacePage.join(two, one) == null, "no race: " + Race.refusal(one));
+            helper.assertTrue(!inALine(one, two), "the big name is not shown while they wait");
+            ItemStack flag = new ItemStack(ModItems.SQUAD_FLAG.get(), 2);
+            two.setItemInHand(InteractionHand.MAIN_HAND, flag);
+            BlockPos under = two.blockPosition().below();
+            InteractionResult put = two.gameMode.useItemOn(two, two.level(), flag, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(under).add(0.0, 0.5, 0.0), Direction.UP, under, false));
+            // Anything else would have the client take one off the stack.
+            helper.assertTrue(put == InteractionResult.PASS && flag.getCount() == 2 && !TestPlayers.actionBar(two).isEmpty(), "the flag is put up on a stage: " + put + ", " + flag);
+            helper.assertTrue(Race.go(one), "it does not begin");
+        }).thenExecuteAfter(2, () -> helper.assertTrue(!Race.of(one).running() && inALine(one, two), "the big name covers the count"))
+        .thenWaitUntil(() -> helper.assertTrue(Race.of(one).running(), "it does not begin")).thenExecute(() -> {
+            helper.assertTrue(inALine(one, two), "the big name covers the race");
+            helper.assertTrue(XcutionGame.leave(one) && XcutionGame.leave(two), "they do not go home");
             Squads.get(one.server).remove(one.getUUID());
         }).thenSucceed();
     }
