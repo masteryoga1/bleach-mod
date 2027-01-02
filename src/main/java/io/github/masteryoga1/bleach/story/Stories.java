@@ -90,6 +90,8 @@ public final class Stories extends SavedData {
     /** How long, and how far about, nothing comes at one who is done at a place. */
     private static final int REST_TICKS = 180 * SECOND_TICKS;
     private static final double RESTS = 40.0;
+    /** From how near one needs no door home. */
+    private static final double AT_HOME = 128.0;
     /** What a chapter is worth the first time. */
     private static final int EMERALDS = 6, POINTS = 40, STARS = 1;
 
@@ -265,6 +267,7 @@ public final class Stories extends SavedData {
 
     private void end(StoryRun run) {
         run.over = true;
+        run.shuts(null);
         run.clear();
         runs.remove(run);
         setDirty();
@@ -388,7 +391,10 @@ public final class Stories extends SavedData {
                 player.setData(SoulAttachments.STORY, record(player).withHome(Optional.empty()));
             }
         } else if (door.run() != null && door.run().takes(player)) {
-            player.setData(SoulAttachments.STORY, record(player).withHome(record.home().isEmpty() || left.dimension() == Level.OVERWORLD ? Optional.of(left) : record.home()));
+            GlobalPos from = record.home().isEmpty() || left.dimension() == Level.OVERWORLD ? left : record.home().get();
+            // Whoever is brought back to its own world is at home there, unless its home is far off in it.
+            boolean back = from.dimension() == player.level().dimension() && from.pos().distSqr(player.blockPosition()) < AT_HOME * AT_HOME;
+            player.setData(SoulAttachments.STORY, record(player).withHome(back ? Optional.empty() : Optional.of(from)));
         }
         door.burst();
         sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F);
@@ -517,6 +523,7 @@ public final class Stories extends SavedData {
         }
         // They wave a little while, and are gone.
         run.over = true;
+        run.shuts(null);
         all.runs.remove(run);
         all.setDirty();
     }

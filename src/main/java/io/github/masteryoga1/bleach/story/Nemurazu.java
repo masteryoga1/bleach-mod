@@ -113,8 +113,8 @@ public final class Nemurazu extends PathfinderMob implements StoryFoe {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20.0).add(Attributes.ATTACK_DAMAGE, 2.0).add(Attributes.FOLLOW_RANGE, 64.0);
     }
 
-    /** One on this nest, who was tired out so often already; who sleeps if that is often enough. */
-    public static Nemurazu of(ServerLevel level, StoryRun run, BlockPos nest, int times, @Nullable Entity towards) {
+    /** One on this nest, who was tired out so often already, and hides from that now; or who sleeps if it is often enough. */
+    public static Nemurazu of(ServerLevel level, StoryRun run, BlockPos nest, int times, boolean hides, @Nullable Entity towards) {
         Nemurazu owl = new Nemurazu(ModEntities.NEMURAZU.get(), level);
         owl.run = run;
         owl.nest = nest.getBottomCenter().add(0.0, 0.55, 0.0);
@@ -123,7 +123,7 @@ public final class Nemurazu extends PathfinderMob implements StoryFoe {
         if (towards != null) {
             owl.turnTo(towards.position(), 360.0F);
         }
-        owl.does(times >= TIMES ? Doing.SLEEPS : Doing.SITS);
+        owl.does(times >= TIMES ? Doing.SLEEPS : hides ? Doing.HIDES : Doing.SITS);
         return owl;
     }
 
@@ -575,6 +575,7 @@ public final class Nemurazu extends PathfinderMob implements StoryFoe {
     private void tired() {
         times++;
         blows = 0;
+        OwlScene.tired(run, (ServerLevel) level());
         if (times >= TIMES) {
             does(Doing.DROOPS);
             playSound(ModSounds.OWL_HOOT.get(), 2.0F, 1.3F);

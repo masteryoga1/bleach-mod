@@ -4332,7 +4332,7 @@
   "message.bleach.story.paid": "You get %s.",
   "message.bleach.story.again": "You played this chapter before, so there is no new prize.",
   "message.bleach.story.next": "Go on with the story: %s",
-  "message.bleach.story.more": "You know the whole story so far! Play it again with /story.",
+  "message.bleach.story.more": "You know the whole story! Play it again with /story.",
   "message.bleach.story.click.next": "Next chapter",
   "message.bleach.story.click.join": "Come along",
   "message.bleach.story.calls": "%s plays the story \"%s\". You can come too!",

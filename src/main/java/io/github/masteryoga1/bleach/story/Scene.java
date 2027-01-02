@@ -51,6 +51,11 @@ public abstract class Scene {
         return world == null ? chapter.world() : world;
     }
 
+    /** Whether this one is there in it for as long as it lasts. */
+    boolean needs(StoryFace who) {
+        return false;
+    }
+
     /** Whether they fight in it, and Mugi keeps out of the way. */
     boolean fights() {
         return false;

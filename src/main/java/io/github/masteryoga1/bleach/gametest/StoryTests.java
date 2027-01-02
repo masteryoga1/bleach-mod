@@ -323,6 +323,9 @@ public final class StoryTests {
             if (time == Nemurazu.TIMES) {
                 break;
             }
+            // As when the world is left and entered again: he is anew, and hides still.
+            sequence = sequence.thenExecute(() -> run.owl().discard()).thenWaitUntil(() -> GateTests.patiently(helper, run.owl() != null, "he does not come again")).thenExecute(() ->
+                    helper.assertTrue(run.owl().times() == now && run.owl().isHiding(), "it is forgotten that he was tired out: " + run.owl().times()));
             sequence = sequence.thenWaitUntil(() -> GateTests.patiently(helper, run.owl().waits() && dream(run) != null && run.scene().of(run) == 3, "no dreams come down")).thenExecute(() -> {
                 helper.assertTrue("bleach.owl.owl.hides".equals(key(run.scene().tells(run))) && !run.owl().hurt(player.damageSources().playerAttack(player), 50.0F), "he can be hit in his feathers, or it is not told: " + key(run.scene().tells(run)));
                 for (int caught = 1; caught <= 3; caught++) {
@@ -350,7 +353,7 @@ public final class StoryTests {
         // Nao would speak to them, and nothing hurts who reads.
         run.lead(1);
         float[] least = {stays.getMaxHealth()};
-        Nemurazu owl = Nemurazu.of(helper.getLevel(), run, helper.absolutePos(new BlockPos(5, 2, 9)), 0, null);
+        Nemurazu owl = Nemurazu.of(helper.getLevel(), run, helper.absolutePos(new BlockPos(5, 2, 9)), 0, false, null);
         run.enter(helper.getLevel(), owl);
         helper.startSequence().thenIdle(FriendsTests.HURTS_FROM).thenExecute(() -> {
             helper.assertTrue(run.has(steps.getUUID()) && !run.has(stranger.getUUID()), "they do not play together");

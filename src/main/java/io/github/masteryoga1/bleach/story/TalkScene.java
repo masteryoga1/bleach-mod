@@ -142,6 +142,11 @@ final class TalkScene extends Scene {
     }
 
     @Override
+    boolean needs(StoryFace one) {
+        return one == who || others.contains(one);
+    }
+
+    @Override
     void touched(StoryRun run, ServerPlayer by, Entity what) {
         if (what instanceof StoryFigure figure && figure.face() == who) {
             figure.talks();

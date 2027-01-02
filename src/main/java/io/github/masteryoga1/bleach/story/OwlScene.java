@@ -24,6 +24,8 @@ final class OwlScene extends Scene {
     private static final double FAR = 9.0;
     /** From how near one has caught a dream, without a hand on it. */
     private static final double WALKS_INTO = 0.4;
+    /** What is kept of it beside that: that he is tired out now, and hides. */
+    private static final int HIDES = 1 << 8;
 
     private final Spot nest;
 
@@ -56,15 +58,22 @@ final class OwlScene extends Scene {
         Nemurazu owl = run.owl();
         if (owl == null) {
             int fight = IntStream.range(0, run.chapter().scenes().size()).filter(scene -> run.chapter().scenes().get(scene) instanceof OwlScene).findFirst().orElse(0);
-            owl = Nemurazu.of(level, run, at, run.at() < fight ? 0 : run.at() > fight ? Nemurazu.TIMES : run.bits() / (DREAMS + 1), here.getFirst());
+            boolean hides = run.at() == fight && (run.bits() & HIDES) != 0;
+            owl = Nemurazu.of(level, run, at, run.at() < fight ? 0 : run.at() > fight ? Nemurazu.TIMES : (run.bits() & ~HIDES) / (DREAMS + 1) + (hides ? 1 : 0), hides, here.getFirst());
             run.enter(level, owl);
         }
         return owl;
     }
 
+    /** He is tired out once more. */
+    static void tired(StoryRun run, ServerLevel level) {
+        run.bits(run.bits() | HIDES);
+        Stories.changed(level.getServer());
+    }
+
     /** How often he was brought out of his feathers, and how many dreams are caught for the next time, as one number. */
     private static int caught(StoryRun run) {
-        return run.bits() % (DREAMS + 1);
+        return (run.bits() & ~HIDES) % (DREAMS + 1);
     }
 
     @Override
@@ -94,7 +103,7 @@ final class OwlScene extends Scene {
             return;
         }
         for (int missing = (int) (DREAMS - caught(run) - dreams(run).count()); missing > 0; missing--) {
-            comesDown(run, level, owl, run.bits() + (int) dreams(run).count());
+            comesDown(run, level, owl, caught(run) + (int) dreams(run).count());
         }
         // Bad dreams come along with the good ones.
         ServerPlayer prey = here.stream().filter(each -> !run.rests(each)).min(Comparator.comparingLong(each -> run.foes().stream().filter(foe -> foe.prey() == each).count())).orElse(null);
@@ -127,12 +136,12 @@ final class OwlScene extends Scene {
         run.bits(run.bits() + 1);
         boolean all = caught(run) == DREAMS;
         run.each(each -> {
-            Stories.sound(each, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F + 0.2F * (run.bits() % (DREAMS + 1)));
+            Stories.sound(each, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F + 0.2F * caught(run));
             Stories.sound(each, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F);
         });
         if (all) {
             // Off to him with them: he has them, and the next time begins anew.
-            run.bits(run.bits() + 1);
+            run.bits((run.bits() & ~HIDES) + 1);
             run.foes().forEach(BadDream::fade);
             owl.nods();
             run.each(each -> each.sendSystemMessage(words(".nods").withStyle(ChatFormatting.LIGHT_PURPLE)));

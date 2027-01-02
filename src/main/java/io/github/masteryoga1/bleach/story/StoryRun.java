@@ -684,7 +684,7 @@ public final class StoryRun {
         for (Entity each : cast) {
             if (each.level() != level || here.stream().noneMatch(one -> one.distanceToSqr(each) < Scene.GONE * Scene.GONE)) {
                 each.discard();
-            } else if (each instanceof StoryFolk folk && scene().aim(this, here.getFirst()) != folk && here.stream().noneMatch(one -> one.distanceToSqr(each) < Scene.NEAR * Scene.NEAR / 4.0)) {
+            } else if (each instanceof StoryFolk folk && !scene().needs(folk.face()) && scene().aim(this, here.getFirst()) != folk && here.stream().noneMatch(one -> one.distanceToSqr(each) < Scene.NEAR * Scene.NEAR / 4.0)) {
                 // It has said what it had to say, and nobody looks.
                 each.discard();
             }
