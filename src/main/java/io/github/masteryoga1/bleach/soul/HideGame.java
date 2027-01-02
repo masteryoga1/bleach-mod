@@ -3,6 +3,8 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.command.HideCommand;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Contender;
+import io.github.masteryoga1.bleach.entity.HidePal;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hide.HidePlace;
@@ -16,6 +18,7 @@ import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.registry.ModEffects;
+import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
@@ -46,8 +49,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -103,16 +109,21 @@ public final class HideGame {
     /** How fast one goes, in blocks a tick, that is not at rest any more, and that runs. */
     private static final double MOVES = 0.03, GOES = 0.1, RUNS = 0.24;
     /** Breath: all there is, what a tick of holding it takes and a tick without gives back, and how long one is out of it. */
-    private static final int BREATH = 800, HOLDS = 5, BREATHES = 8, PUFF_TICKS = 2 * SECOND_TICKS;
+    static final int BREATH = 800;
+    private static final int HOLDS = 5, BREATHES = 8, PUFF_TICKS = 2 * SECOND_TICKS;
     /** What it takes one that hides to feel for the seekers, for how long it is loud by it, how soon it may again and how long it sees them. */
     private static final int PEEK = 200, PEEK_LOUD = SECOND_TICKS, PEEK_WAIT = 8 * SECOND_TICKS, PEEK_TICKS = 2 * SECOND_TICKS;
     /** How near the nearest is where it is hot, and where it is warm. */
     private static final double HOT = 7.0, WARM = 15.0;
     /** How near a seeker is when one that hides hears its own heart, and how often it beats. */
-    private static final double HEART = 9.0;
+    static final double HEART = 9.0;
     private static final int BEAT_TICKS = 18;
+    /** How near one is that is seen in spite of leaves and grass, squared. */
+    private static final double NEAR_SQR = 2.4 * 2.4;
     /** How near two bodies are that touch. */
     private static final double TOUCH = 0.06;
+    /** How many hide at the least: where there are not so many, the computer plays the others. */
+    public static final int HIDERS = 5;
     /** Who seeks is a little faster than who runs from it. */
     private static final ResourceLocation SWIFT = BleachMod.id("hide_seeker");
     private static final double SWIFTER = 0.12;
@@ -125,30 +136,33 @@ public final class HideGame {
     private record Call(UUID by, UUID whom) {
     }
 
-    /** One who plays. */
-    private static final class Member {
+    /** One who plays: a player, or one that the computer plays. */
+    static final class Member {
         private final UUID id;
-        private final String name;
+        private final Component name;
         private final SoulKind kind;
-        private final int start;
-        private Role role = Role.HIDER;
+        final int start;
+        Role role = Role.HIDER;
         /** Where it was last looked at, and how fast it goes. */
-        private Vec3 at;
-        private double speed;
-        private int breath = BREATH;
+        Vec3 at;
+        double speed;
+        int breath = BREATH;
         /** Until when its power is loud whatever it does, and when it may feel for the others again. */
-        private long loudUntil, readyAt;
+        long loudUntil, readyAt;
         /** When what it feels for reaches them, or 0. */
-        private long pulseAt;
+        long pulseAt;
+        /** What the computer plays it with, or null for a player. */
+        @Nullable
+        HideWits wits;
         private Heat heat = Heat.NONE;
         private long heatUntil;
         /** When it was found, in ticks since it was sought, or -1, and by whom; and how many it found itself. */
         private int foundAt = -1, found;
-        private String by = "";
+        private Component by = Component.empty();
         @Nullable
         private HideView told;
 
-        private Member(UUID id, String name, SoulKind kind, int start, Vec3 at) {
+        private Member(UUID id, Component name, SoulKind kind, int start, Vec3 at) {
             this.id = id;
             this.name = name;
             this.kind = kind;
@@ -156,8 +170,17 @@ public final class HideGame {
             this.at = at;
         }
 
-        private boolean hides() {
+        boolean hides() {
             return !role.seeks();
+        }
+
+        /** Whether it is out of the game: only players who were found help. */
+        boolean rests() {
+            return wits != null && role == Role.HELPER;
+        }
+
+        boolean seeks() {
+            return role.seeks() && !rests();
         }
     }
 
@@ -180,6 +203,8 @@ public final class HideGame {
     @Nullable
     private HideGame next;
     private int starts;
+    /** How good those are that the computer plays, from 1 to 3. */
+    private int wits = 1, least = HIDERS;
 
     private HideGame(ServerLevel level, HidePlace place, HideWish wish, boolean called) {
         this.level = level;
@@ -234,7 +259,7 @@ public final class HideGame {
 
     /** The names of those in it. */
     public List<String> names() {
-        return members.values().stream().map(member -> member.name).toList();
+        return members.values().stream().map(member -> member.name.getString()).toList();
     }
 
     /** One of those who wait for it to begin: the first that this is so of, or the first of all; null if nobody is there. */
@@ -356,7 +381,9 @@ public final class HideGame {
         HideGame next = new HideGame(last.level, last.place, last.wish, last.players() > 1);
         // Who is still there may come along; nobody else is called.
         next.ends = last.level.getGameTime() + (last.players() > 1 ? 2 : 1) * ALONE_TICKS;
-        next.turn = last.turn;
+        next.turn = last.wish == HideWish.HIDE ? null : last.turn;
+        next.wits = last.wits;
+        next.least = last.least;
         next.hold();
         GAMES.add(next);
         last.next = next;
@@ -380,10 +407,10 @@ public final class HideGame {
         ends = Math.max(ends, at);
     }
 
-    /** As a portal does, for a while: all of the playground stays loaded. */
+    /** As a portal does, for a while: all of the playground stays loaded, and who the computer plays goes about in it wherever the players are. */
     private void hold() {
         for (ChunkPos each : place.plan().chunks()) {
-            level.getChunkSource().addRegionTicket(TicketType.PORTAL, each, 1, each.getWorldPosition());
+            level.getChunkSource().addRegionTicket(TicketType.PORTAL, each, 2, each.getWorldPosition());
         }
     }
 
@@ -392,7 +419,7 @@ public final class HideGame {
         HideGame before = of(soul);
         int start = starts++ % HidePlace.MOST;
         Vec3 spot = place.start(start);
-        String name = soul.getGameProfile().getName();
+        Component name = Component.literal(soul.getGameProfile().getName());
         if (before != null) {
             Member was = before.members.remove(soul.getUUID());
             members.put(soul.getUUID(), new Member(soul.getUUID(), name, was.kind, start, spot));
@@ -449,14 +476,14 @@ public final class HideGame {
     }
 
     private void tick() {
-        for (UUID each : List.copyOf(members.keySet())) {
-            ServerPlayer soul = player(each);
-            if (soul == null || !XcutionGame.plays(soul) || soul.level() != level || !HidePlace.isFar(soul.getZ())) {
-                gone(each);
+        for (Member each : List.copyOf(members.values())) {
+            ServerPlayer soul = player(each.id);
+            if (each.wits != null ? each.wits.pal.isRemoved() : soul == null || !XcutionGame.plays(soul) || soul.level() != level || !HidePlace.isFar(soul.getZ())) {
+                gone(each.id);
             }
         }
-        if (members.isEmpty()) {
-            GAMES.remove(this);
+        if (players() == 0) {
+            close();
             return;
         }
         long now = level.getGameTime();
@@ -469,6 +496,11 @@ public final class HideGame {
         lay();
         for (Member each : members.values()) {
             moves(each, body(each));
+        }
+        for (Member each : List.copyOf(members.values())) {
+            if (each.wits != null) {
+                each.wits.tick(part, now);
+            }
         }
         switch (part) {
             case WAIT -> waits(now);
@@ -516,14 +548,30 @@ public final class HideGame {
         member.at = to;
         // Its steps come two at once and then none, when the way to the server is bad.
         member.speed = Mth.lerp(0.3, member.speed, Math.max(way.horizontalDistance(), Math.abs(way.y) * 0.5));
-        if (!place.holds(to) && body instanceof ServerPlayer soul) {
-            put(member, soul, place.start(member.start), place.startYaw(member.start));
+        if (!place.holds(to)) {
+            put(member, place.start(member.start), place.startYaw(member.start));
         }
     }
 
-    private void put(Member member, ServerPlayer soul, Vec3 spot, float yaw) {
-        Race.set(soul, spot, yaw);
+    private void put(Member member, Vec3 spot, float yaw) {
+        if (body(member) instanceof ServerPlayer soul) {
+            Race.set(soul, spot, yaw);
+        } else if (member.wits != null) {
+            member.wits.pal.moveTo(spot.x, spot.y, spot.z, yaw, 0.0F);
+            member.wits.pal.faces(yaw);
+        }
         member.at = spot;
+    }
+
+    /** Nobody is left but those the computer plays, if any: they go with their game. */
+    private void close() {
+        GAMES.remove(this);
+        for (Member each : members.values()) {
+            if (each.wits != null) {
+                each.wits.pal.discard();
+            }
+        }
+        members.clear();
     }
 
     private void waits(long now) {
@@ -537,19 +585,12 @@ public final class HideGame {
             }
             return;
         }
-        if (members.size() < 2) {
-            all(soul -> {
-                tell(soul, ChatFormatting.GOLD, "too_few");
-                XcutionGame.leave(soul);
-            });
-            return;
-        }
         deal(now);
     }
 
     /** Who seeks is told, and the others hide. */
     private void deal(long now) {
-        Member seeker = drawn();
+        Member pal = fill(), seeker = pal != null ? pal : drawn();
         begins(Part.HIDE, now, HIDE_TICKS);
         hiders = members.size() - 1;
         turn = null;
@@ -558,12 +599,12 @@ public final class HideGame {
             each.breath = BREATH;
             if (each == seeker) {
                 becomes(each, Role.SEEKER);
-                if (body instanceof ServerPlayer soul) {
-                    put(each, soul, place.den(), 0.0F);
-                    shuts(soul, now);
-                }
-            } else if (body instanceof ServerPlayer soul) {
-                put(each, soul, place.start(each.start), place.startYaw(each.start));
+                put(each, place.den(), 0.0F);
+                shuts(each, now);
+                continue;
+            }
+            put(each, place.start(each.start), place.startYaw(each.start));
+            if (body instanceof ServerPlayer soul) {
                 XcutionGame.title(soul, words("hide").withStyle(ChatFormatting.GREEN), words("hide.under", seeker.name), 2 * SECOND_TICKS);
                 soul.sendSystemMessage(words("how.hide", Component.keybind("key.sneak").withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GRAY));
             }
@@ -572,27 +613,56 @@ public final class HideGame {
     }
 
     /** One that is to seek stands at the den until it has counted, and neither sees nor hears where the others go. */
-    private void shuts(ServerPlayer soul, long now) {
-        int left = (int) (ends - now);
-        Race.modify(soul, true);
-        soul.addEffect(new MobEffectInstance(ModEffects.SENSELESS, left + SECOND_TICKS, 0, false, false, false));
-        XcutionGame.title(soul, words("count").withStyle(ChatFormatting.GOLD), words("count.under", left / SECOND_TICKS), 2 * SECOND_TICKS);
+    private void shuts(Member member, long now) {
+        if (body(member) instanceof ServerPlayer soul) {
+            int left = (int) (ends - now);
+            Race.modify(soul, true);
+            soul.addEffect(new MobEffectInstance(ModEffects.SENSELESS, left + SECOND_TICKS, 0, false, false, false));
+            XcutionGame.title(soul, words("count").withStyle(ChatFormatting.GOLD), words("count.under", left / SECOND_TICKS), 2 * SECOND_TICKS);
+        }
     }
 
-    /** Who is to seek: whose turn it is after the last game, and else what the one who began it wished. */
+    /** Brings as many as are wanting of those the computer plays; the one of them that is to seek, or null if a player does. */
+    @Nullable
+    private Member fill() {
+        int players = members.size();
+        boolean seeks = wish == HideWish.HIDE || wish == HideWish.LOTS && players == 1 && !members.containsKey(turn) && level.random.nextBoolean();
+        int more = Math.min(HidePlace.MOST - players, (seeks ? 1 : 0) + Math.max(0, least - players + (seeks ? 0 : 1)));
+        List<Contender> who = Util.shuffledCopy(Contender.values(), level.random);
+        Member seeker = null;
+        for (int i = 0; i < more; i++) {
+            HidePal pal = Objects.requireNonNull(ModEntities.HIDE_PAL.get().create(level));
+            int start = starts++ % HidePlace.MOST;
+            pal.setWho(who.get(i));
+            pal.moveTo(place.start(start).x, place.start(start).y, place.start(start).z, place.startYaw(start), 0.0F);
+            level.addFreshEntity(pal);
+            Member member = new Member(pal.getUUID(), who.get(i).called(), kind(who.get(i)), start, pal.position());
+            member.wits = new HideWits(this, member, pal, wits);
+            members.put(member.id, member);
+            if (seeks && seeker == null) {
+                seeker = member;
+            }
+        }
+        return seeker;
+    }
+
+    /** What one that the computer plays feels like, by what it fights with in the tournament. */
+    private static SoulKind kind(Contender who) {
+        return switch (who.gear()) {
+            case Contender.Gear.Sword sword -> SoulKind.SHINIGAMI;
+            case Contender.Gear.Bow bow -> SoulKind.QUINCY;
+            case Contender.Gear.Mask mask -> SoulKind.HOLLOW;
+            case Contender.Gear.Thing thing -> SoulKind.FULLBRINGER;
+        };
+    }
+
+    /** Which player is to seek: whose turn it is after the last game, and else the one who began it, if it wished to, or anyone. */
     private Member drawn() {
         if (turn != null && members.containsKey(turn)) {
             return members.get(turn);
         }
-        List<Member> all = new ArrayList<>(members.values());
-        Member host = all.getFirst();
-        if (wish == HideWish.SEEK) {
-            return host;
-        }
-        if (wish == HideWish.HIDE) {
-            all.remove(host);
-        }
-        return Util.getRandom(all, level.random);
+        List<Member> players = members.values().stream().filter(each -> each.wits == null).toList();
+        return wish == HideWish.SEEK ? players.getFirst() : Util.getRandom(players, level.random);
     }
 
     private void begins(Part next, long now, int ticks) {
@@ -605,15 +675,18 @@ public final class HideGame {
     private void becomes(Member member, Role role) {
         member.role = role;
         LivingEntity body = body(member);
-        swift(body, role.seeks());
-        body.setItemSlot(EquipmentSlot.HEAD, role.seeks() ? new ItemStack(mask()) : ItemStack.EMPTY);
+        swift(body, member.seeks() && member.wits == null);
+        if (member.wits != null) {
+            member.wits.pal.crouches(false);
+        }
+        body.setItemSlot(EquipmentSlot.HEAD, member.seeks() ? new ItemStack(mask()) : ItemStack.EMPTY);
     }
 
     /** One counts at the den, and sees nothing. */
     private void counts(long now) {
         for (Member each : members.values()) {
-            if (each.role.seeks() && body(each) instanceof ServerPlayer soul && soul.position().distanceToSqr(place.den()) > 1.0) {
-                put(each, soul, place.den(), soul.getYRot());
+            if (each.role.seeks() && body(each).position().distanceToSqr(place.den()) > 1.0) {
+                put(each, place.den(), body(each).getYRot());
             }
         }
         long to = ends - now;
@@ -639,7 +712,7 @@ public final class HideGame {
     }
 
     private void seeks(long now) {
-        List<Member> hiding = members.values().stream().filter(Member::hides).toList(), seeking = members.values().stream().filter(each -> !each.hides()).toList();
+        List<Member> hiding = members.values().stream().filter(Member::hides).toList(), seeking = members.values().stream().filter(Member::seeks).toList();
         for (Member each : hiding) {
             breathe(each, now);
             if (now % BEAT_TICKS == 0 && body(each) instanceof ServerPlayer soul) {
@@ -709,6 +782,22 @@ public final class HideGame {
         return reach(members.get(body.getUUID()), level.getGameTime());
     }
 
+    /** How good those are that the computer plays, and how many are to hide at the least, for the tests. */
+    public void sets(int wits, int least) {
+        this.wits = wits;
+        this.least = least;
+    }
+
+    /** The bodies of all that play, for the tests. */
+    public List<LivingEntity> bodies() {
+        return members.values().stream().map(this::body).toList();
+    }
+
+    /** Whether this one sees that one, for the tests. */
+    public boolean inSight(LivingEntity one, LivingEntity other) {
+        return sees(one, other);
+    }
+
     /** Ends this part of it so soon, for the tests. */
     public void endsIn(int ticks) {
         ends = level.getGameTime() + ticks;
@@ -726,7 +815,7 @@ public final class HideGame {
         return true;
     }
 
-    private void press(Member member, long now) {
+    void press(Member member, long now) {
         ServerPlayer soul = player(member.id);
         if (now < member.readyAt) {
             if (soul != null) {
@@ -744,6 +833,8 @@ public final class HideGame {
         for (Member each : members.values()) {
             if (body(each) instanceof ServerPlayer one) {
                 one.playNotifySound(each.hides() ? SoundEvents.BELL_RESONATE : ModSounds.SENSE.get(), SoundSource.PLAYERS, each == member || each.hides() ? 1.0F : 0.3F, each.hides() ? 1.4F : 0.8F);
+            } else if (each.wits != null && each.hides()) {
+                each.wits.warned(now, member.pulseAt);
             }
         }
     }
@@ -760,7 +851,7 @@ public final class HideGame {
         member.loudUntil = now + PEEK_LOUD;
         member.readyAt = now + PEEK_WAIT;
         if (soul != null) {
-            BleachNetwork.sendSensed(soul, members.values().stream().filter(each -> !each.hides()).map(each -> new SensedPayload.Mark(body(each).getId(), each.kind)).toList(), PEEK_TICKS);
+            BleachNetwork.sendSensed(soul, members.values().stream().filter(Member::seeks).map(each -> new SensedPayload.Mark(body(each).getId(), each.kind)).toList(), PEEK_TICKS);
             soul.playNotifySound(ModSounds.SENSE.get(), SoundSource.PLAYERS, 0.5F, 1.3F);
             soul.displayClientMessage(words("peek").withStyle(ChatFormatting.AQUA), true);
         }
@@ -769,6 +860,7 @@ public final class HideGame {
     /** What this seeker has felt for reaches them all: whoever is louder than it is far is seen through every wall. */
     private void feels(Member seeker, long now) {
         List<SensedPayload.Mark> marks = new ArrayList<>();
+        List<Member> all = new ArrayList<>();
         double nearest = Double.MAX_VALUE;
         for (Member each : members.values()) {
             if (!each.hides()) {
@@ -779,8 +871,11 @@ public final class HideGame {
             boolean felt = far <= reach(each, now);
             if (felt) {
                 marks.add(new SensedPayload.Mark(body(each).getId(), each.kind));
+                all.add(each);
             }
-            if (body(each) instanceof ServerPlayer soul) {
+            if (each.wits != null) {
+                each.wits.wasFelt(felt, now);
+            } else if (body(each) instanceof ServerPlayer soul) {
                 soul.displayClientMessage(words(felt ? "felt" : "not_felt", seeker.name).withStyle(felt ? ChatFormatting.RED : ChatFormatting.GREEN), true);
                 soul.playNotifySound(felt ? SoundEvents.NOTE_BLOCK_BASS.value() : SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, felt ? 0.6F : 1.4F);
             }
@@ -792,7 +887,9 @@ public final class HideGame {
             double turn = Math.PI * 2.0 * i / 48;
             level.sendParticles(ParticleTypes.SCULK_SOUL, body.getX(), body.getY() + 0.8, body.getZ(), 0, Math.sin(turn), 0.0, Math.cos(turn), 0.45);
         }
-        if (body instanceof ServerPlayer soul) {
+        if (seeker.wits != null) {
+            seeker.wits.feels(all, seeker.heat == Heat.HOT);
+        } else if (body instanceof ServerPlayer soul) {
             BleachNetwork.sendSensed(soul, marks, SHOWN_TICKS);
             soul.displayClientMessage((marks.isEmpty() ? words("feels.none") : words("feels", marks.size())).append(" ").append(words("heat." + seeker.heat.name().toLowerCase(Locale.ROOT)))
                     .withStyle(seeker.heat == Heat.HOT ? ChatFormatting.RED : seeker.heat == Heat.WARM ? ChatFormatting.GOLD : ChatFormatting.AQUA), true);
@@ -817,12 +914,20 @@ public final class HideGame {
         return true;
     }
 
-    private void found(Member hider, Member by) {
+    /** One the computer plays has seen this one, and is after it. */
+    void spotted(Member hider, Member by) {
+        if (body(hider) instanceof ServerPlayer soul) {
+            XcutionGame.title(soul, Component.empty(), words("spotted", by.name).withStyle(ChatFormatting.RED), SECOND_TICKS);
+            soul.playNotifySound(SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 1.0F, 1.8F);
+        }
+    }
+
+    void found(Member hider, Member by) {
         long now = level.getGameTime();
         hider.foundAt = (int) (now - since);
         hider.by = by.name;
         by.found++;
-        if (turn == null) {
+        if (turn == null && hider.wits == null) {
             turn = hider.id;
         }
         LivingEntity body = body(hider);
@@ -891,8 +996,8 @@ public final class HideGame {
             BleachNetwork.sendHide(soul, null);
         }
         awaited.remove(each);
-        if (members.isEmpty()) {
-            GAMES.remove(this);
+        if (players() == 0) {
+            close();
             return;
         }
         if (member == null || part == Part.OVER) {
@@ -902,22 +1007,18 @@ public final class HideGame {
         if (part == Part.WAIT) {
             return;
         }
-        long now = level.getGameTime();
         List<Member> hiding = members.values().stream().filter(Member::hides).toList();
-        if (hiding.isEmpty() || members.size() < 2) {
-            over(now);
-        } else if (hiding.size() == members.size()) {
-            // Nobody seeks any more: one of those who hide does, from the den on.
+        boolean sought = members.values().stream().anyMatch(Member::seeks);
+        if (hiding.isEmpty() || !sought && hiding.size() < 2) {
+            over(level.getGameTime());
+        } else if (!sought) {
+            // One of those who hide does it now, from the den on.
             Member seeker = Util.getRandom(hiding, level.random);
             becomes(seeker, Role.SEEKER);
             hiders--;
-            if (body(seeker) instanceof ServerPlayer one) {
-                put(seeker, one, place.den(), 0.0F);
-                if (part == Part.HIDE) {
-                    shuts(one, now);
-                } else {
-                    Race.modify(one, false);
-                }
+            put(seeker, place.den(), 0.0F);
+            if (part == Part.HIDE) {
+                shuts(seeker, level.getGameTime());
             }
             all(other -> tell(other, ChatFormatting.GOLD, "seeks_now", seeker.name));
         }
@@ -968,8 +1069,28 @@ public final class HideGame {
         return level.getServer().getPlayerList().getPlayer(soul);
     }
 
-    private LivingEntity body(Member member) {
-        return Objects.requireNonNull(player(member.id));
+    LivingEntity body(Member member) {
+        return member.wits != null ? member.wits.pal : Objects.requireNonNull(player(member.id));
+    }
+
+    List<Member> members() {
+        return List.copyOf(members.values());
+    }
+
+    /** Whether this one sees that one, where it looks there: who is in the leaves or the long grass is not seen, but from right before it. */
+    boolean sees(LivingEntity one, LivingEntity other) {
+        Vec3 eye = one.getEyePosition(), middle = other.getBoundingBox().getCenter();
+        ClipContext.Block by = eye.distanceToSqr(middle) < NEAR_SQR ? ClipContext.Block.COLLIDER : ClipContext.Block.OUTLINE;
+        return clear(eye, other.getEyePosition(), by) || clear(eye, middle, by);
+    }
+
+    boolean clear(Vec3 from, Vec3 to) {
+        return clear(from, to, ClipContext.Block.OUTLINE);
+    }
+
+    private boolean clear(Vec3 from, Vec3 to, ClipContext.Block by) {
+        ClipContext look = new ClipContext(from, to, by, ClipContext.Fluid.NONE, CollisionContext.empty());
+        return level.clip(look).getType() == HitResult.Type.MISS;
     }
 
     private void all(Consumer<ServerPlayer> what) {
@@ -981,7 +1102,7 @@ public final class HideGame {
         }
     }
 
-    /** So long a time in the game, in minutes and seconds. */
+    /** So many ticks, in minutes and seconds. */
     private static String time(int ticks) {
         String read = RaceRecord.read(ticks * 50);
         return read.substring(0, read.indexOf('.'));

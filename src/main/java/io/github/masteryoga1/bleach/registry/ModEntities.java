@@ -31,6 +31,7 @@ import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.entity.CupFighter;
+import io.github.masteryoga1.bleach.entity.HidePal;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.DeathTroupe;
@@ -298,6 +299,19 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("cup_fighter").toString()));
+
+    /** One who plays hide-and-seek where no player does. Never saved and never summoned: it comes for a game and is gone after it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<HidePal>> HIDE_PAL =
+            ENTITY_TYPES.register("hide_pal", () -> EntityType.Builder
+                    .<HidePal>of(HidePal::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(BleachMod.id("hide_pal").toString()));
 
     /** One of the seven of Xcution, a living Human: set down in their house by its template, or brought by {@code /summon}. */
     public static final DeferredHolder<EntityType<?>, EntityType<XcutionMember>> XCUTION =
@@ -1910,6 +1924,7 @@ public final class ModEntities {
         event.put(ROYAL_GUARD.get(), RoyalGuard.createAttributes().build());
         event.put(XCUTION.get(), XcutionMember.createAttributes().build());
         event.put(CUP_FIGHTER.get(), CupFighter.createAttributes().build());
+        event.put(HIDE_PAL.get(), HidePal.createAttributes().build());
         event.put(VISORED.get(), VisoredMember.createAttributes().build());
         event.put(INVADER.get(), Invader.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
