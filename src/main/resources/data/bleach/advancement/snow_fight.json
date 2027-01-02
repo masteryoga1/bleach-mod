@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:snowball",
+  "display": {
+    "icon": {
+      "id": "minecraft:snowball"
+    },
+    "title": {
+      "translate": "advancements.bleach.snow_fight.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.snow_fight.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "snow_fight": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "snow_fight"
+      }
+    }
+  }
+}

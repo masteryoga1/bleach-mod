@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.masteryoga1.bleach.entity.SnowBuild;
 import io.github.masteryoga1.bleach.entity.SnowHill;
 import io.github.masteryoga1.bleach.snow.SnowSlope;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -55,26 +56,27 @@ public final class SnowHillRenderer extends EntityRenderer<SnowHill> {
         float time = hill.tickCount + partialTick;
         // Red to the left of whoever comes down, blue to the right.
         for (SnowSlope.Flags two : SnowSlope.FLAGS) {
-            flag(hill, pose, buffer, two.x() - SnowSlope.Flags.HALF, 0.0, two.z(), 1.7F, 0.62F, RED, grown, time);
-            flag(hill, pose, buffer, two.x() + SnowSlope.Flags.HALF, 0.0, two.z(), 1.7F, 0.62F, BLUE, grown, time + 9.0F);
+            flag(hill, pose, buffer, two.x() - SnowSlope.Flags.HALF - MIDDLE, 0.0, two.z() - SnowSlope.TOP, 1.7F, 0.62F, RED, grown, time);
+            flag(hill, pose, buffer, two.x() + SnowSlope.Flags.HALF - MIDDLE, 0.0, two.z() - SnowSlope.TOP, 1.7F, 0.62F, BLUE, grown, time + 9.0F);
         }
-        flag(hill, pose, buffer, SnowSlope.WEST + 0.15, SnowSlope.HIGH, SnowSlope.TOP + 0.1, 1.9F, 0.7F, RED, grown, time + 3.0F);
-        flag(hill, pose, buffer, SnowSlope.EAST - 0.15, SnowSlope.HIGH, SnowSlope.TOP + 0.1, 1.9F, 0.7F, BLUE, grown, time + 14.0F);
+        flag(hill, pose, buffer, SnowSlope.WEST + 0.15 - MIDDLE, SnowSlope.HIGH, 0.1, 1.9F, 0.7F, RED, grown, time + 3.0F);
+        flag(hill, pose, buffer, SnowSlope.EAST - 0.15 - MIDDLE, SnowSlope.HIGH, 0.1, 1.9F, 0.7F, BLUE, grown, time + 14.0F);
         // One on a high pole, to be found by from far off.
-        flag(hill, pose, buffer, 32.4, SnowSlope.HIGH, SnowSlope.TOP + 0.3, 6.5F, 1.9F, GOLD, grown, time + 20.0F);
+        flag(hill, pose, buffer, 32.4 - MIDDLE, SnowSlope.HIGH, 0.3, 6.5F, 1.9F, GOLD, grown, time + 20.0F);
         finish(hill, pose, buffer, grown, time);
         super.render(hill, entityYaw, partialTick, pose, buffer, packedLight);
     }
 
-    private static int light(SnowHill hill, double x, double high, double z) {
-        return LevelRenderer.getLightColor(hill.level(), BlockPos.containing(hill.getX() + x - MIDDLE, hill.getY() + high + 0.6, hill.getZ() + z - SnowSlope.TOP));
+    /** The light at this place, from the build's own. */
+    static int light(SnowBuild build, double x, double high, double z) {
+        return LevelRenderer.getLightColor(build.level(), BlockPos.containing(build.getX() + x, build.getY() + high + 0.6, build.getZ() + z));
     }
 
-    /** A pole with a cloth that moves in the wind, on this height over the grass. */
-    private static void flag(SnowHill hill, PoseStack pose, MultiBufferSource buffer, double x, double high, double z, float tall, float wide, int colour, float grown, float time) {
+    /** A pole with a cloth that moves in the wind, at this place from the build's own. */
+    static void flag(SnowBuild hill, PoseStack pose, MultiBufferSource buffer, double x, double high, double z, float tall, float wide, int colour, float grown, float time) {
         int light = light(hill, x, high, z);
         pose.pushPose();
-        pose.translate(x - MIDDLE, high * grown, z - SnowSlope.TOP);
+        pose.translate(x, high * grown, z);
         float thin = 0.03F + tall * 0.008F, top = tall * grown;
         SnowmanRenderer.box(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(WOOD)), -thin, 0.0F, -thin, thin, top, thin, WHITE, light);
         VertexConsumer cloth = buffer.getBuffer(RenderType.entityCutoutNoCull(CLOTH));
@@ -90,7 +92,7 @@ public final class SnowHillRenderer extends EntityRenderer<SnowHill> {
 
     /** Two poles and between them a cloth in black and white squares. */
     private static void finish(SnowHill hill, PoseStack pose, MultiBufferSource buffer, float grown, float time) {
-        int light = light(hill, 22.0, 2.0, SnowSlope.FINISH);
+        int light = light(hill, 22.0 - MIDDLE, 2.0, SnowSlope.FINISH - SnowSlope.TOP);
         pose.pushPose();
         pose.translate(-MIDDLE, 0.0, SnowSlope.FINISH - SnowSlope.TOP);
         float west = (float) SnowSlope.FINISH_WEST + 0.6F, east = (float) SnowSlope.FINISH_EAST - 0.3F, high = 3.7F * grown, square = (east - west) / 20.0F;
@@ -111,7 +113,7 @@ public final class SnowHillRenderer extends EntityRenderer<SnowHill> {
     private record Mesh(SnowHill hill, PoseStack.Pose at, VertexConsumer vertices, float grown) {
         private void top(double west, double north, double east, double south, int colour) {
             double high = SnowSlope.HIGH;
-            int light = light(hill, (west + east) / 2.0, high, (north + south) / 2.0);
+            int light = light(hill, (west + east) / 2.0 - MIDDLE, high, (north + south) / 2.0 - SnowSlope.TOP);
             corner(west, high, south, west, south, 0.0F, 1.0F, 0.0F, colour, light);
             corner(east, high, south, east, south, 0.0F, 1.0F, 0.0F, colour, light);
             corner(east, high, north, east, north, 0.0F, 1.0F, 0.0F, colour, light);
@@ -125,7 +127,7 @@ public final class SnowHillRenderer extends EntityRenderer<SnowHill> {
             for (int strip = 0; strip < strips; strip++) {
                 double north = Mth.lerp((double) strip / strips, from, to), south = Mth.lerp((strip + 1.0) / strips, from, to);
                 double low = SnowSlope.high(within, north), high = strip == strips - 1 && to == SnowSlope.JUMP_FROM ? 0.0 : SnowSlope.high(within, south);
-                int light = light(hill, MIDDLE, Math.max(low, high), (north + south) / 2.0);
+                int light = light(hill, 0.0, Math.max(low, high), (north + south) / 2.0 - SnowSlope.TOP);
                 Vec3 up = new Vec3(0.0, south - north, (low - high) * grown).normalize();
                 float ny = (float) up.y, nz = (float) up.z;
                 corner(SnowSlope.WEST, high, south, SnowSlope.WEST, south, 0.0F, ny, nz, colour, light);
@@ -139,7 +141,7 @@ public final class SnowHillRenderer extends EntityRenderer<SnowHill> {
 
         /** An upright face from one place to another, so high at each of them. */
         private void wall(double x0, double z0, double x1, double z1, double high0, double high1, int nx, int nz) {
-            int light = light(hill, (x0 + x1) / 2.0 + nx * 0.6, 0.0, (z0 + z1) / 2.0 + nz * 0.6);
+            int light = light(hill, (x0 + x1) / 2.0 + nx * 0.6 - MIDDLE, 0.0, (z0 + z1) / 2.0 + nz * 0.6 - SnowSlope.TOP);
             double u0 = x0 + z0, u1 = x1 + z1;
             corner(x0, 0.0, z0, u0, 0.0, nx, 0.0F, nz, LOW, light);
             corner(x1, 0.0, z1, u1, 0.0, nx, 0.0F, nz, LOW, light);

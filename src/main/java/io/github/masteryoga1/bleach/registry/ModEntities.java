@@ -134,7 +134,9 @@ import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
 import io.github.masteryoga1.bleach.entity.Sled;
+import io.github.masteryoga1.bleach.entity.SnowFort;
 import io.github.masteryoga1.bleach.entity.SnowHill;
+import io.github.masteryoga1.bleach.entity.SnowKid;
 import io.github.masteryoga1.bleach.entity.Snowman;
 import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
@@ -1881,6 +1883,30 @@ public final class ModEntities {
                     .setShouldReceiveVelocityUpdates(false)
                     .build(BleachMod.id("sled").toString()));
 
+    /** The forts of a snowball fight on the town's pitch, while it snows there. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SnowFort>> SNOW_FORT =
+            ENTITY_TYPES.register("snow_fort", () -> EntityType.Builder
+                    .<SnowFort>of(SnowFort::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .updateInterval(20)
+                    .build(BleachMod.id("snow_fort").toString()));
+    /** One of the town's pupils in a snowball fight. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SnowKid>> SNOW_KID =
+            ENTITY_TYPES.register("snow_kid", () -> EntityType.Builder
+                    .<SnowKid>of(SnowKid::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(BleachMod.id("snow_kid").toString()));
+
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());
     }
@@ -1960,6 +1986,7 @@ public final class ModEntities {
         event.put(XCUTION.get(), XcutionMember.createAttributes().build());
         event.put(CUP_FIGHTER.get(), CupFighter.createAttributes().build());
         event.put(HIDE_PAL.get(), HidePal.createAttributes().build());
+        event.put(SNOW_KID.get(), SnowKid.createAttributes().build());
         event.put(VISORED.get(), VisoredMember.createAttributes().build());
         event.put(INVADER.get(), Invader.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());
