@@ -52,6 +52,7 @@ public final class StoryCommand {
                     StoryRun run = Stories.of(player);
                     if (run != null) {
                         run.lead(run.at() + 1);
+                        Stories.changed(player.server);
                     }
                 })))
                 .then(Commands.literal("go").then(Commands.argument(CHAPTER, StringArgumentType.word())
@@ -72,6 +73,7 @@ public final class StoryCommand {
             StoryRun run = Stories.of(player);
             if (run != null) {
                 run.lead(scene - 1);
+                Stories.changed(player.server);
             }
         });
     }

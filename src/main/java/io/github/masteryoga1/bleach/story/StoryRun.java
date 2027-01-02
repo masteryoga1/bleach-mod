@@ -179,6 +179,13 @@ public final class StoryRun {
         at = Mth.clamp(scene, 0, chapter.scenes().size() - 1);
         bits = 0;
         lasts = 0;
+        taken.clear();
+        if (talk != null) {
+            // An operator has it go on in the middle of what somebody says.
+            Talk said = talk;
+            talk = null;
+            each(each -> BleachNetwork.sendStoryTalk(each, said.id, List.of()));
+        }
         for (Entity each : List.copyOf(cast)) {
             // Whoever had something to say stays a while; what there was to find or to beat does not.
             if (each instanceof BadDream foe) {
@@ -230,8 +237,8 @@ public final class StoryRun {
 
     /** Whether this one may come to this member of it: a friend, or anybody where that one has no friends. */
     static boolean asks(ServerPlayer member, ServerPlayer one) {
-        List<ServerPlayer> friends = Friends.mates(member);
-        return friends.isEmpty() || friends.contains(one);
+        Friends friends = Friends.get(member.server);
+        return friends.team(member.getUUID()).isEmpty() || friends.together(member.getUUID(), one.getUUID());
     }
 
     /** Those of it who are in this world now, alive, and not in the middle of something that lets them do nothing else. */
@@ -400,6 +407,10 @@ public final class StoryRun {
         taken.merge(player.getUUID(), harm, Float::sum);
     }
 
+    void heals(UUID soul, float health) {
+        taken.computeIfPresent(soul, (one, harm) -> harm > health ? harm - health : null);
+    }
+
     /** From now on it is dizzy, and has back what the foes have taken from it, and no more: they are nobody's cure. */
     void dizzy(ServerPlayer player, int ticks) {
         dizzy.put(player.getUUID(), player.server.overworld().getGameTime() + ticks);
@@ -429,12 +440,14 @@ public final class StoryRun {
         ServerLevel level = level(server, chapter);
         List<ServerPlayer> here = level == null ? List.of() : here(level);
         cast.removeIf(Entity::isRemoved);
-        lasts++;
         if (here.isEmpty()) {
-            lasts = 0;
             clear();
             talk = null;
             return;
+        }
+        BlockPos place = scene().where(this, level);
+        if (place != null && here.stream().anyMatch(each -> each.blockPosition().distSqr(place) < Stories.CALM * Stories.CALM)) {
+            lasts++;
         }
         for (Entity each : cast) {
             if (each.level() != level || here.stream().noneMatch(one -> one.distanceToSqr(each) < Scene.GONE * Scene.GONE)) {

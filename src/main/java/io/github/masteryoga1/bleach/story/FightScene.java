@@ -39,8 +39,9 @@ final class FightScene extends Scene {
             return;
         }
         // Only those who have come fight, so only for them there is more to do.
-        run.strong = Math.max(1, (int) here.stream().filter(each -> each.blockPosition().distSqr(at) < GONE * GONE).count());
-        if (run.bits() > 0 && run.bits() >= of(run)) {
+        int strong = (int) here.stream().filter(each -> each.blockPosition().distSqr(at) < GONE * GONE).count();
+        run.strong = Math.max(1, strong);
+        if (strong > 0 && run.bits() > 0 && run.bits() >= of(run)) {
             won(run, level);
             return;
         }

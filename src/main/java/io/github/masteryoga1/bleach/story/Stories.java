@@ -59,6 +59,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -78,7 +79,7 @@ public final class Stories extends SavedData {
     /** How near friends are who are taken along at once. */
     private static final double WITH = 40.0;
     /** How far about the place of a scene nothing else comes at those who play it. */
-    private static final double CALM = 56.0;
+    static final double CALM = 56.0;
     /** How long friends are left alone once they have been asked along, and how long one is dizzy. */
     private static final int ASK_AGAIN_TICKS = 15 * SECOND_TICKS, DIZZY_TICKS = 7 * SECOND_TICKS;
     /** What a chapter is worth the first time. */
@@ -95,7 +96,7 @@ public final class Stories extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Stories::new, Stories::load, null), NAME);
     }
 
-    static void changed(MinecraftServer server) {
+    public static void changed(MinecraftServer server) {
         get(server).setDirty();
     }
 
@@ -250,7 +251,7 @@ public final class Stories extends SavedData {
         run.called = true;
         all.setDirty();
         List<ServerPlayer> friends = Friends.mates(player);
-        List<ServerPlayer> others = (friends.isEmpty() ? player.server.getPlayerList().getPlayers() : friends).stream().filter(each -> !run.has(each.getUUID())).toList();
+        List<ServerPlayer> others = (Friends.get(player.server).team(player.getUUID()).isEmpty() ? player.server.getPlayerList().getPlayers() : friends).stream().filter(each -> !run.has(each.getUUID())).toList();
         long now = player.server.getTickCount();
         Long before = all.asked.get(player.getUUID());
         if (before != null && now - before < ASK_AGAIN_TICKS) {
@@ -313,7 +314,8 @@ public final class Stories extends SavedData {
         if (run == null || run.over || !run.has(player.getUUID()) || !StoryRun.free(player)) {
             return;
         }
-        if (run.quiet) {
+        boolean begins = run.quiet;
+        if (begins) {
             // It asks Nao what is the matter: so it begins, and she tells at once.
             Component not = begin(player, run.chapter());
             if (not != null) {
@@ -325,7 +327,7 @@ public final class Stories extends SavedData {
             return;
         }
         Scene scene = run.scene();
-        if (part instanceof StoryFigure figure && scene.aim(run, player) != figure) {
+        if (!begins && part instanceof StoryFigure figure && scene.aim(run, player) != figure) {
             // Whoever has nothing new to say tells once more what there is to do.
             figure.talks();
             run.say(player, List.of(new StoryLine(figure.face(), scene.words(""))), false);
@@ -450,7 +452,7 @@ public final class Stories extends SavedData {
     private void tick(MinecraftServer server) {
         if (!enabled()) {
             // Nothing of it is there, but where each was is kept for when it is turned on again.
-            runs.removeIf(run -> run.quiet);
+            runs.stream().filter(run -> run.quiet).toList().forEach(this::end);
             runs.forEach(run -> {
                 run.clear();
                 run.each(server, each -> {
@@ -537,6 +539,23 @@ public final class Stories extends SavedData {
             dizzy((LivingEntity) foe, player);
         } else if (foe.run() != null) {
             foe.run().takes(player, event.getNewDamage());
+        }
+    }
+
+    /** What has healed since the foes of the story took it needs no giving back. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHealed(LivingHealEvent event) {
+        StoryRun run = event.getEntity() instanceof ServerPlayer player ? of(player) : null;
+        if (run != null) {
+            run.heals(event.getEntity().getUUID(), event.getAmount());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRespawned(PlayerEvent.PlayerRespawnEvent event) {
+        StoryRun run = event.getEntity() instanceof ServerPlayer player ? of(player) : null;
+        if (run != null) {
+            run.heals(event.getEntity().getUUID(), Float.MAX_VALUE);
         }
     }
 
