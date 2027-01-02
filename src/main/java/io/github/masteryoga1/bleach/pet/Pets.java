@@ -103,9 +103,9 @@ public final class Pets {
                 && player.level().dimension() != BleachWorlds.DANGAI && player.level().dimension() != BleachWorlds.DIGITAL_SPACE;
     }
 
-    /** The same for this kind: the one out of the story is busy there while its friend plays it, and there are no two of it. */
+    /** The same for this kind: the one out of the story is there with its friend while that one plays it, and there are no two of it. */
     private static boolean mayBeWith(ServerPlayer player, PetKind kind) {
-        return mayBeWith(player) && (kind.roams() || Stories.of(player) == null);
+        return mayBeWith(player) && (kind.roams() || !Stories.isWithMugi(player));
     }
 
     /** The one that is with this player now and well fed, for what it does for its friend; null for none. */

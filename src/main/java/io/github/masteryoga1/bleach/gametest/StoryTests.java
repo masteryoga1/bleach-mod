@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.TownLook;
+import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
 import io.github.masteryoga1.bleach.pet.Pet;
 import io.github.masteryoga1.bleach.pet.PetKind;
@@ -38,6 +39,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -97,7 +100,7 @@ public final class StoryTests {
     }
 
     /** The first chapter with all it needs in the test's own field. */
-    private static StoryRun town(GameTestHelper helper, ServerPlayer player) {
+    static StoryRun town(GameTestHelper helper, ServerPlayer player) {
         return Stories.begin(player, Chapter.TOWN, Map.of("nao", helper.absolutePos(new BlockPos(5, 2, 7)), "back", helper.absolutePos(new BlockPos(5, 2, 7)),
                 "dreams.0", helper.absolutePos(new BlockPos(2, 2, 9)), "dreams.1", helper.absolutePos(new BlockPos(5, 2, 9)), "dreams.2", helper.absolutePos(new BlockPos(8, 2, 9)),
                 "mugi", helper.absolutePos(new BlockPos(7, 2, 6)), "fight", helper.absolutePos(new BlockPos(5, 2, 5))));
@@ -455,6 +458,8 @@ public final class StoryTests {
         helper.assertTrue(run.names().size() == 3 && Stories.of(second) == run && Stories.of(third) == run && Stories.of(stranger) == null, "in it are " + run.names());
         helper.assertTrue("not.not_friend".equals(key(Stories.join(stranger, first))) && run.names().size() == 3, "a stranger came to friends who had not asked it");
         helper.assertTrue(Stories.leave(second) == null && run.names().size() == 2 && Stories.join(second, third) == null && run.names().size() == 3, "a friend could not go and come");
+        Stream.of(first, second, third).forEach(each -> Friends.get(each.server).leave(each.getUUID()));
+        helper.assertTrue(Friends.spares(first, second) && !Friends.spares(first, stranger), "those who play it together may hurt each other");
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, figure(run, StoryFace.NAO) != null, "Nao is not there")).thenExecute(() -> {
             talk(run, second, StoryFace.NAO);
             helper.assertTrue(figure(run, StoryFace.NAO).broadcastToPlayer(third) && run.reads(first.getUUID()) && run.reads(second.getUUID()) && run.reads(third.getUUID()), "not all hear her");
@@ -475,7 +480,19 @@ public final class StoryTests {
             helper.assertTrue(second.getInventory().countItem(Items.EMERALD) == 0 && first.getInventory().countItem(Items.EMERALD) > 0, "a Hollow was paid in emeralds, or a Shinigami was not");
             Item jar = ModItems.DREAM_JARS.get(DreamJar.PINK).get();
             helper.assertTrue(first.getInventory().countItem(jar) == 1 && second.getInventory().countItem(jar) == 1 && third.getInventory().countItem(jar) == 0, "the wrong ones have a jar of dreams");
+            // They are on no team by now, and go on together all the same.
+            Stories.know(third, List.of(Chapter.TOWN));
+            StoryRun next = begun(first);
+            helper.assertTrue(begun(second) == next && next.names().size() == 2 && begun(third) != next, "who went through the last chapter together is not together in the next");
+            Stories.leave(second);
+            helper.assertTrue(begun(second) != next, "one who had left is taken back");
+            Stream.of(first, second, third).forEach(Stories::leave);
         }).thenSucceed();
+    }
+
+    @Nullable
+    private static StoryRun begun(ServerPlayer player) {
+        return Stories.begin(player, Chapter.THREAD) == null ? Stories.of(player) : null;
     }
 
     /** The page shows each one's own chapters and the friends one may go along with, does what its buttons say, and goes over the wire as it is. */
@@ -567,6 +584,8 @@ public final class StoryTests {
             left = player.getHealth();
             Stories.strike(foe, player, 0.1F);
             helper.assertTrue(player.getHealth() == left, "it is not let be though it is dizzy");
+            run.skip(helper.getLevel());
+            helper.assertTrue(run.at() == 4 && Stories.near(player), "something may come at it as soon as the fight is done");
         }).thenSucceed();
     }
 

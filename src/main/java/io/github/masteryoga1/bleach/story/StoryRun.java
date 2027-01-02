@@ -198,7 +198,8 @@ public final class StoryRun {
             }
             ResourceKey<Level> before = scene().world();
             lead(at + 1);
-            if (scene().world() != before) {
+            if (scene().world() != before || !scene().calm()) {
+                // What comes now has no place of its own, or is far off.
                 here(level).forEach(Stories.get(level.getServer())::rests);
             }
             Stories.changed(level.getServer());

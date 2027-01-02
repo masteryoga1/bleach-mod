@@ -22,12 +22,11 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
-import io.github.masteryoga1.bleach.story.Chapter;
 import io.github.masteryoga1.bleach.story.Stories;
+import io.github.masteryoga1.bleach.story.StoryRun;
 import io.netty.buffer.Unpooled;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -557,13 +556,17 @@ public final class PetTests {
             NeoForge.EVENT_BUS.post(new PlayerWakeUpEvent(player, false, false));
             helper.assertTrue(player.hasEffect(MobEffects.ABSORPTION) == (hearts == Pet.MOST_HEARTS), "with " + hearts + " hearts a night gives " + player.getActiveEffects());
         }
-        Stories.begin(player, Chapter.TOWN, Map.of());
+        StoryRun run = StoryTests.town(helper, player);
         Pets.look(player);
-        helper.assertTrue(Pets.bodyOf(player) == null && Pets.call(player, PetKind.BAKU) != null, "there are two of it in the story");
-        Stories.leave(player);
-        Pets.look(player);
-        helper.assertTrue(Pets.bodyOf(player) != null, "it does not come back from the story");
-        helper.succeed();
+        helper.assertTrue(Pets.bodyOf(player) != null, "it is gone though Mugi is not in the story yet");
+        run.lead(2);
+        helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, Stories.isWithMugi(player), "Mugi is not there")).thenExecute(() -> {
+            Pets.look(player);
+            helper.assertTrue(Pets.bodyOf(player) == null && Pets.call(player, PetKind.BAKU) != null, "there are two of it in the story");
+            Stories.leave(player);
+            Pets.look(player);
+            helper.assertTrue(Pets.bodyOf(player) != null, "it does not come back from the story");
+        }).thenSucceed();
     }
 
     /** It keeps its own time for gifts: none before the third heart or a day is over, and one then, which it lays down. */
