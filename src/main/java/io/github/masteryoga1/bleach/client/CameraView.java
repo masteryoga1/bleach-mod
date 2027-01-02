@@ -38,8 +38,8 @@ public final class CameraView {
     private static final float AIM = 0.62F;
     /** How high most of them are, in blocks: from a greater one it stays as much further off. */
     private static final float PERSON = 1.8F;
-    /** So far short of a wall it stays. */
-    private static final double SHORT = 0.25;
+    /** So far off a wall or the ground it stays. */
+    private static final double SHORT = 0.15;
     /** How far its holder turns as the mouse is drawn by a pixel of the page, in the game's own measure. */
     private static final double QUICK = 4.0;
     /** How steeply it may look at its holder, in degrees. */
@@ -228,10 +228,17 @@ public final class CameraView {
         float turn = seen.getViewYRot(partialTick) + round, down = Mth.clamp(seen.getViewXRot(partialTick) + above, -STEEPEST, STEEPEST);
         Vec3 body = seen.getPosition(partialTick).add(0.0, seen.getBbHeight() * AIM, 0.0), way = Vec3.directionFromRotation(down, turn);
         double wanted = far * Math.max(1.0F, seen.getBbHeight() / PERSON);
-        ClipContext look = new ClipContext(body, body.add(way.scale(wanted + SHORT)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, seen);
-        HitResult wall = seen.level().clip(look);
-        double off = wall.getType() == HitResult.Type.MISS ? wanted : Math.max(0.4, wall.getLocation().distanceTo(body) - SHORT);
-        return new Placed(body.add(way.scale(off)), turn + 180.0F, -down);
+        // Like the game's own view from outside, it asks for each corner of a small box about the eye, not for the eye alone: low along the ground that one would come so near to it that it looked through.
+        double off = wanted;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 from = body.add((corner & 1) == 0 ? SHORT : -SHORT, (corner & 2) == 0 ? SHORT : -SHORT, (corner & 4) == 0 ? SHORT : -SHORT);
+            ClipContext look = new ClipContext(from, from.add(way.scale(wanted)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, seen);
+            HitResult wall = seen.level().clip(look);
+            if (wall.getType() != HitResult.Type.MISS) {
+                off = Math.min(off, wall.getLocation().distanceTo(from));
+            }
+        }
+        return new Placed(body.add(way.scale(Math.max(0.4, off))), turn + 180.0F, -down);
     }
 
     /** Where the eye is, and how it is turned. */
