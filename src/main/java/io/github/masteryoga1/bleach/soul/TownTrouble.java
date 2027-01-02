@@ -8,6 +8,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.snow.SnowDay;
 import io.github.masteryoga1.bleach.world.KarakuraFolk;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -134,7 +135,7 @@ public final class TownTrouble {
     /** Why none can begin for this soul here and now, or null if one can. */
     @Nullable
     public static Component refusal(ServerPlayer soul) {
-        String why = !KarakuraTown.contains(soul.level(), soul.blockPosition()) ? "outside" : Festival.on(soul.serverLevel()) ? "festival"
+        String why = !KarakuraTown.contains(soul.level(), soul.blockPosition()) ? "outside" : Festival.on(soul.serverLevel()) ? "festival" : SnowDay.on(soul.serverLevel()) ? "snow"
                 : soul.level().getDifficulty() == Difficulty.PEACEFUL ? "peaceful" : active() != null ? "already"
                 : PEOPLE - KarakuraFolk.lost(soul.serverLevel()) < FEWEST ? "empty" : null;
         return why == null ? null : Component.translatable("message.bleach.karakura.trouble." + why);

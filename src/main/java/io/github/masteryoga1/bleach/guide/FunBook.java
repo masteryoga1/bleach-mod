@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.Rides;
+import io.github.masteryoga1.bleach.snow.SnowDay;
 import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
@@ -200,6 +201,8 @@ public final class FunBook {
                         view.data().fullbring().design().map(own -> Component.translatable("guide.bleach.fun.fullbring.mine", own.name())).orElse(null));
             }
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
+                    KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());
+            case SNOW -> row(thing, view.has(Milestones.SNOW_DAY), 0, 0, SnowDay.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());
             case COOK -> {
                 CookRecord record = player.getData(SoulAttachments.COOKED);

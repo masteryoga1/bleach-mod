@@ -21,6 +21,7 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -173,9 +174,9 @@ public final class HollowPlayerEvents {
         return target instanceof ShinigamiNpc || target instanceof KisukeUrahara || target instanceof HuntMark || target instanceof FestivalProp;
     }
 
-    /** Whether even a mindless Gillian may use this: a treasure hunt is for everybody. */
+    /** Whether even a mindless Gillian may use this: a treasure hunt and a snowball fight are for everybody. */
     private static boolean mayWorkWith(ItemStack stack) {
-        return stack.is(ModItems.TREASURE_MAP) || stack.is(ModItems.SPIRIT_ROD);
+        return stack.is(ModItems.TREASURE_MAP) || stack.is(ModItems.SPIRIT_ROD) || stack.is(Items.SNOWBALL);
     }
 
     /** A click on a particular part of a creature (an armour stand's slots, for one): as {@link #onEntityInteract}. */

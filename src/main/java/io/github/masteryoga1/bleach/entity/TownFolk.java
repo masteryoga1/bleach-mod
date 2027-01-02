@@ -1,6 +1,5 @@
 package io.github.masteryoga1.bleach.entity;
 
-import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.HollowPlayerLogic;
@@ -11,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.TownFavours;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
+import io.github.masteryoga1.bleach.world.TownPeace;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -190,7 +190,7 @@ public final class TownFolk extends Bystander implements DialogueNpc, TownLook.W
     }
 
     private boolean notices(SoulData visitor) {
-        return person().notices(visitor) || Festival.allAreSeen(level());
+        return person().notices(visitor) || TownPeace.allAreSeen(level());
     }
 
     /** Whoever cannot see a visitor looks through them; a parcel for this one is handed over before a word is said. */

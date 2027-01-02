@@ -154,8 +154,13 @@ public final class Festival {
 
     /** Whether there is a festival on this day's evening: by the days, or because somebody called for it. */
     public static boolean isOn(FestivalMark mark, long day) {
+        return mark.held() != day && (mark.called() == day || byTheDays(day));
+    }
+
+    /** Whether this day is one of those whose evening has one by itself. */
+    public static boolean byTheDays(long day) {
         int every = BleachConfig.get(BleachConfig.FESTIVAL_DAYS);
-        return mark.held() != day && (mark.called() == day || every > 0 && Math.floorMod(day, (long) every) == every / 2);
+        return every > 0 && Math.floorMod(day, (long) every) == every / 2;
     }
 
     /** In how many days the next one is, 0 for this evening, or -1 if none is to come. */

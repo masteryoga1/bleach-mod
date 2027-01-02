@@ -1,6 +1,5 @@
 package io.github.masteryoga1.bleach.entity;
 
-import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.DutyEvents;
 import io.github.masteryoga1.bleach.soul.FieldTrialEvents;
@@ -9,6 +8,7 @@ import io.github.masteryoga1.bleach.soul.Negacion;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.world.TownPeace;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -166,7 +166,7 @@ public final class DutyShinigami extends ShinigamiNpc {
         return soul.isAlive() && !soul.isCreative() && !soul.isSpectator() && !Negacion.held(soul)
                 && !FieldTrialEvents.running(soul) && SoulLogic.get(soul).body().kind() != BodyRecord.Kind.WORN
                 && !DutyEvents.spawnsInOverworld(soul) && HomeWorldRespawn.passedOnHome(SoulLogic.get(soul)) != null
-                && DutyEvents.sendsHome() && !Festival.near(soul);
+                && DutyEvents.sendsHome() && !TownPeace.near(soul);
     }
 
     /** It stays in the world it was sent to. */

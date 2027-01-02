@@ -172,6 +172,13 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DesignScreen.forget());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            SnowCover.forget();
+            SnowSplats.forget();
+        });
+        NeoForge.EVENT_BUS.addListener(SnowCover::onTick);
+        NeoForge.EVENT_BUS.addListener(SnowCover::onSection);
+        NeoForge.EVENT_BUS.addListener(SnowSky::onFog);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onLeave);
         NeoForge.EVENT_BUS.addListener(CameraView::onLeave);
         NeoForge.EVENT_BUS.addListener(CameraView::onFov);
@@ -226,6 +233,7 @@ public final class BleachClient {
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, QuincyClient.POISON_LAYER_ID, QuincyClient::renderPoison);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, YearsOverlay.ID, YearsOverlay::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, FearOverlay.ID, FearOverlay::render);
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, SnowSplats.ID, SnowSplats::render);
         // Registered last, so it goes straight above vanilla's camera overlays, beneath Jinzen, the poison and the years.
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, HollowPlayerClient.MASK_EDGE_LAYER_ID,
                 HollowPlayerClient::renderMaskEdge);

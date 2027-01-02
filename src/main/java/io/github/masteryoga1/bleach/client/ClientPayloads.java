@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenCameraPayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
+import io.github.masteryoga1.bleach.network.SnowPayload;
 import io.github.masteryoga1.bleach.network.SwordOfferPayload;
 import io.github.masteryoga1.bleach.network.OwnDesignAnswerPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
@@ -241,6 +242,16 @@ public final class ClientPayloads {
     /** Tells the clock and the rings how the race stands this player is in, if it is in one. */
     public static void race(RacePayload payload) {
         RaceHud.set(payload.view().orElse(null));
+    }
+
+    /** On which town it snows, and since when. */
+    public static void snow(SnowPayload payload) {
+        SnowCover.set(payload.fall().orElse(null));
+    }
+
+    /** A snowball has hit this player. */
+    public static void splat() {
+        SnowSplats.add();
     }
 
     /** Tells the screen how the game of hide-and-seek stands this player is in, if it is in one. */

@@ -1,13 +1,13 @@
 package io.github.masteryoga1.bleach.emote;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
-import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.soul.HollowBody;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulForm;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.VisoredLogic;
+import io.github.masteryoga1.bleach.world.TownPeace;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -157,7 +157,7 @@ public final class Emotes {
         ServerPlayer nearest = null;
         for (Player each : from.level().players()) {
             if (each instanceof ServerPlayer player && of(player) instanceof Doing doing && doing.emote.isDance() && player.distanceToSqr(from) <= far * far
-                    && (!SoulLogic.isSpirit(player) || SoulLogic.isSpirit(from) || Festival.allAreSeen(from.level())) && !player.isInvisible()
+                    && (!SoulLogic.isSpirit(player) || SoulLogic.isSpirit(from) || TownPeace.allAreSeen(from.level())) && !player.isInvisible()
                     && (nearest == null || player.distanceToSqr(from) < nearest.distanceToSqr(from))) {
                 nearest = player;
             }

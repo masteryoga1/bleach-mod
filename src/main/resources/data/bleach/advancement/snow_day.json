@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:karakura",
+  "display": {
+    "icon": {
+      "id": "bleach:snow_doll"
+    },
+    "title": {
+      "translate": "advancements.bleach.snow_day.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.snow_day.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "snow_day": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "snow_day"
+      }
+    }
+  }
+}

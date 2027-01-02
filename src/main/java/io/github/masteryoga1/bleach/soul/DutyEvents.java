@@ -7,9 +7,9 @@ import io.github.masteryoga1.bleach.entity.DutyShinigami;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.VisoredMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
-import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.TownPeace;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.gametest.framework.GameTestServer;
@@ -144,7 +144,7 @@ public final class DutyEvents {
         long last = player.getData(SoulAttachments.DUTY_VISIT);
         // None comes to send a soul home where there is no Soul Society to send it to, nor from a festival.
         boolean homeward = dueHome(data, player.level().dimension(), spawnsInOverworld(player), last, now)
-                && BleachWorlds.level(player.server, BleachWorlds.SOUL_SOCIETY) != null && !Festival.near(player);
+                && BleachWorlds.level(player.server, BleachWorlds.SOUL_SOCIETY) != null && !TownPeace.near(player);
         if (player.isCreative() || player.isSpectator() || FieldTrialEvents.running(player)
                 || !homeward && !due(data, last, now)
                 || !player.serverLevel().getEntitiesOfClass(ShinigamiNpc.class, player.getBoundingBox()

@@ -2671,6 +2671,24 @@
       "bleach:festival/music2"
     ]
   },
+  "snow.scoop": {
+    "subtitle": "subtitles.bleach.snow.scoop",
+    "sounds": [
+      "minecraft:dig/snow1",
+      "minecraft:dig/snow2",
+      "minecraft:dig/snow3",
+      "minecraft:dig/snow4"
+    ]
+  },
+  "snow.splat": {
+    "subtitle": "subtitles.bleach.snow.splat",
+    "sounds": [
+      "minecraft:dig/snow1",
+      "minecraft:dig/snow2",
+      "minecraft:dig/snow3",
+      "minecraft:dig/snow4"
+    ]
+  },
   "camera.click": {
     "subtitle": "subtitles.bleach.camera.click",
     "sounds": [

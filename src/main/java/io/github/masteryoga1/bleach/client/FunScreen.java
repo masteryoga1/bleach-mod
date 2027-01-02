@@ -116,7 +116,7 @@ public final class FunScreen extends Screen {
             case TROPHY -> new TrophyScreen(this);
             case FRIENDS -> new FriendsScreen(this);
             case SQUAD -> new SquadScreen(this);
-            case SWORD, FESTIVAL, COOK, GARDEN, CLOSET, HOUSE -> null;
+            case SWORD, FESTIVAL, SNOW, COOK, GARDEN, CLOSET, HOUSE -> null;
         };
     }
 
