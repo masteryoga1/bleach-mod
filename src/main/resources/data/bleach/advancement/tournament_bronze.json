@@ -2,7 +2,7 @@
   "parent": "bleach:tournament",
   "display": {
     "icon": {
-      "id": "minecraft:copper_ingot"
+      "id": "bleach:trophy_tournament_bronze"
     },
     "title": {
       "translate": "advancements.bleach.tournament_bronze.title"

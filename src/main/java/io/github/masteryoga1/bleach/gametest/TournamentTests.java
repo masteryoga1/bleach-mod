@@ -10,20 +10,28 @@ import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Tournament;
+import io.github.masteryoga1.bleach.soul.TournamentChampions;
 import io.github.masteryoga1.bleach.soul.TournamentPage;
 import io.github.masteryoga1.bleach.soul.TournamentRecord;
+import io.github.masteryoga1.bleach.soul.TournamentView;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
+import io.netty.buffer.Unpooled;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -33,6 +41,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** Tests for the tournament ({@link Tournament}): who meets whom, how it goes on until there is a champion, and what all have of it. */
 @GameTestHolder(BleachMod.MODID)
@@ -119,6 +128,42 @@ public final class TournamentTests {
         helper.succeed();
     }
 
+    /** What a screen is told of a tournament comes to it as it was sent, the longest name too, and who has won is kept with the world, but for what nobody can read. */
+    @GameTest(template = "empty")
+    public static void whatIsToldAndKept(GameTestHelper helper) {
+        RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        for (Cup cup : Cup.values()) {
+            Bracket bracket = Bracket.draw(List.of(new Bracket.Entry(null, null, "ANameOfSixteen16")), cup.contenders(), helper.getLevel().getRandom());
+            bracket.settle(0, helper.getLevel().getRandom());
+            bracket.settle(1, helper.getLevel().getRandom());
+            TournamentView view = new TournamentView(cup, bracket.entries(), bracket.winners(), 2, 0, true);
+            TournamentView.STREAM_CODEC.encode(wire, view);
+            TournamentView told = TournamentView.STREAM_CODEC.decode(wire);
+            helper.assertTrue(told.equals(view) && told.bracket().next() == 2 && told.bracket().winner(1) == bracket.winner(1), "what is told of the " + cup + ": " + told);
+        }
+        ServerPlayer soul = FriendsTests.soul(helper, 0.5, 0.5);
+        TournamentPage.Board board = TournamentPage.of(soul);
+        helper.assertTrue(board.lanes().size() == Cup.values().length && board.lane(Cup.BRONZE).open() && !board.lane(Cup.SILVER).open() && board.lane(Cup.BRONZE).won() == 0 && !board.playing(), "its page: " + board);
+        TournamentPage.Board full = new TournamentPage.Board(board.lanes(), List.of(new TournamentPage.Mate(soul.getUUID(), "friend", Cup.GOLD, true)), true, Optional.of(Component.literal("no")));
+        TournamentPage.Board.STREAM_CODEC.encode(wire, full);
+        helper.assertTrue(TournamentPage.Board.STREAM_CODEC.decode(wire).equals(full) && wire.readableBytes() == 0, "the page is not as it was sent");
+
+        TournamentChampions champions = new TournamentChampions();
+        UUID often = UUID.randomUUID(), once = UUID.randomUUID();
+        champions.won(Cup.SILVER, once, "once", 1);
+        champions.won(Cup.SILVER, often, "often", 1);
+        champions.won(Cup.SILVER, often, "renamed", 2);
+        CompoundTag kept = champions.save(new CompoundTag(), helper.getLevel().registryAccess());
+        CompoundTag nobody = new CompoundTag();
+        nobody.putString("soul", "nobody");
+        nobody.putString("name", "nobody");
+        nobody.putInt("wins", 9);
+        kept.getList(Cup.SILVER.key(), Tag.TAG_COMPOUND).add(nobody);
+        List<TournamentChampions.Champion> again = TournamentChampions.load(kept, helper.getLevel().registryAccess()).of(Cup.SILVER);
+        helper.assertTrue(again.equals(champions.of(Cup.SILVER)) && again.size() == 2 && again.getFirst().name().equals("renamed") && again.getFirst().wins() == 2 && champions.of(Cup.GOLD).isEmpty(), "who has won: " + again);
+        helper.succeed();
+    }
+
     /** Strikes down whoever this soul fights just now, if the count is over. */
     private static void strike(ServerPlayer soul) {
         Duel duel = Duel.of(soul);
@@ -167,6 +212,9 @@ public final class TournamentTests {
             Tournament game = Tournament.of(soul);
             helper.assertTrue(rounds[0] == 3 && game.bracket().next() < 0 && soul.getUUID().equals(game.bracket().champion().soul()) && Tournament.record(soul).won(Cup.BRONZE) == 1 && Tournament.record(soul).wins() == 3,
                     "it won " + rounds[0] + " rounds: " + Tournament.record(soul));
+            TournamentPage.Board page = TournamentPage.of(soul);
+            helper.assertTrue(page.playing() && page.lane(Cup.BRONZE).won() == 1 && page.lane(Cup.SILVER).open() && page.lane(Cup.SILVER).champions().stream().noneMatch(TournamentPage.Line::own)
+                    && TournamentChampions.get(soul.server).of(Cup.BRONZE).stream().anyMatch(each -> each.soul().equals(soul.getUUID()) && each.wins() == 1), "what its page says: " + page);
         }).thenWaitUntil(() -> helper.assertTrue(Tournament.of(soul) == null, "it is not let go")).thenExecute(() -> {
             helper.assertTrue(!Duel.isGuest(soul) && soul.level() == helper.getLevel() && soul.position().distanceTo(from) < 2.0 && soul.getInventory().countItem(Items.APPLE) == 7, "it is not as it was");
             helper.assertTrue(soul.getInventory().countItem(Items.EMERALD) == BleachConfig.get(BleachConfig.TOURNAMENT_PAY) && soul.getInventory().countItem(Items.GOLDEN_APPLE) == 3 && SoulLogic.get(soul).maxReiryoku() > most && soul.totalExperience > 0,
@@ -187,6 +235,8 @@ public final class TournamentTests {
             helper.assertTrue(TournamentPage.join(two, one) != null && TournamentPage.go(two) == null && TournamentPage.go(late) != null, "who begins it");
         }).thenWaitUntil(() -> helper.assertTrue(Tournament.of(one).phase() == Tournament.Phase.FIGHT, "no fight")).thenExecute(() -> {
             Tournament game = Tournament.of(one);
+            List<TournamentPage.Mate> mates = TournamentPage.of(late).mates();
+            helper.assertTrue(mates.size() == 1 && mates.getFirst().cup() == Cup.BRONZE && !mates.getFirst().fights() && List.of(one.getUUID(), two.getUUID()).contains(mates.getFirst().id()), "whom its page shows: " + mates);
             helper.assertTrue(TournamentPage.join(late, one) == null && Tournament.of(late) == game && game.names().size() == 2 && !game.stage().inRing(late.position()), "who is late does not look on");
             helper.assertTrue(game.match() == 0 && (Duel.of(one) == null) != (Duel.of(two) == null), "two fight at once");
             ServerPlayer sits = Duel.of(one) == null ? one : two;

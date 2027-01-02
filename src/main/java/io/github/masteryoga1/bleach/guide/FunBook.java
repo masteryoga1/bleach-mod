@@ -21,6 +21,7 @@ import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.Rides;
 import io.github.masteryoga1.bleach.soul.ArenaRecord;
+import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.MenosBody;
 import io.github.masteryoga1.bleach.soul.Missions;
@@ -34,6 +35,8 @@ import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.Tournament;
+import io.github.masteryoga1.bleach.soul.TournamentRecord;
 import io.github.masteryoga1.bleach.soul.WaveArena;
 import io.github.masteryoga1.bleach.trophy.Trophies;
 import io.github.masteryoga1.bleach.trophy.Trophy;
@@ -108,6 +111,16 @@ public final class FunBook {
                 // What only stands in the way for a moment, such as a fall, its own page says.
                 yield "blind".equals(not) || "peaceful".equals(not) ? not(thing, view.has(Milestones.ARENA), "arena.not." + not)
                         : row(thing, view.has(Milestones.ARENA), 0, 0, record.best() > 0 ? Component.translatable("guide.bleach.fun.arena.best", record.best()) : null);
+            }
+            case TOURNAMENT -> {
+                String not = Tournament.refusal(player);
+                if ("off".equals(not)) {
+                    yield null;
+                }
+                TournamentRecord record = Tournament.record(player);
+                int cups = (int) Arrays.stream(Cup.values()).filter(cup -> record.won(cup) > 0).count();
+                yield "blind".equals(not) || "peaceful".equals(not) ? not(thing, view.has(Milestones.TOURNAMENT), "tournament.not." + not)
+                        : row(thing, view.has(Milestones.TOURNAMENT), cups, Cup.values().length, Component.translatable("guide.bleach.fun.tournament.cups"));
             }
             case RACE -> {
                 if ("off".equals(Race.refusal(player))) {

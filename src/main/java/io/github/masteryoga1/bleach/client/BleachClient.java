@@ -164,6 +164,7 @@ public final class BleachClient {
         // Friends of one world are none of the next.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MatesHud.set(List.of()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> TournamentHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DesignScreen.forget());
@@ -205,6 +206,7 @@ public final class BleachClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, ReiryokuHud.ID, ReiryokuHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, MatesHud.ID, MatesHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, RaceHud.ID, RaceHud::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, TournamentHud.ID, TournamentHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, HuntHud.ID, HuntHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, DanceParty.ID, DanceParty::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, JinzenOverlay.ID, JinzenOverlay::render);

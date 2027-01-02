@@ -5,6 +5,9 @@ import io.github.masteryoga1.bleach.entity.Contender;
 import io.github.masteryoga1.bleach.entity.CupFighter;
 import io.github.masteryoga1.bleach.soul.HollowDesign;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -16,9 +19,16 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 
 /** One of the tournament's {@link Contender}s: a body like one of the town's people, and a Hollow's with the hide and the mask that players make up. */
 public final class CupFighterRenderer extends TownRenderer<CupFighter> {
+    /** Those that have been drawn since the game started, for the client smoke test. */
+    private static final Set<Contender> DRAWN = EnumSet.noneOf(Contender.class);
+
     public CupFighterRenderer(EntityRendererProvider.Context context) {
         super(context);
         addLayer(new Hide(this, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false)));
+    }
+
+    static Set<Contender> drawn() {
+        return Collections.unmodifiableSet(DRAWN);
     }
 
     /** As with a Quincy of the Wandenreich, nobody else tells the model that a bow is drawn. */
@@ -26,6 +36,7 @@ public final class CupFighterRenderer extends TownRenderer<CupFighter> {
     public void render(CupFighter fighter, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         TownModel<CupFighter> model = getModel();
         model.rightArmPose = fighter.isUsingItem() ? HumanoidModel.ArmPose.BOW_AND_ARROW : fighter.getMainHandItem().isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
+        DRAWN.add(fighter.contender());
         super.render(fighter, yaw, partialTick, pose, buffers, light);
     }
 

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bleach:block/trophy/tournament_bronze"
+    },
+    "facing=east": {
+      "model": "bleach:block/trophy/tournament_bronze",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bleach:block/trophy/tournament_bronze",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bleach:block/trophy/tournament_bronze",
+      "y": 270
+    }
+  }
+}
