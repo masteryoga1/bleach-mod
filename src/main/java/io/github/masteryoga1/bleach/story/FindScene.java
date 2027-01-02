@@ -18,11 +18,23 @@ final class FindScene extends Scene {
 
     private final StoryThing.Kind kind;
     private final List<Spot> spots;
+    /** Whether the next one is there only when the one before it is found: a trail. */
+    private boolean trail;
 
     FindScene(String key, StoryThing.Kind kind, Spot... spots) {
         super(key);
         this.kind = kind;
         this.spots = List.of(spots);
+    }
+
+    FindScene trail() {
+        trail = true;
+        return this;
+    }
+
+    /** Whether it is time for this one. */
+    private boolean turn(StoryRun run, int thing) {
+        return !trail || Integer.bitCount(run.bits()) == thing;
     }
 
     private boolean found(StoryRun run, int thing) {
@@ -38,7 +50,7 @@ final class FindScene extends Scene {
     @Override
     BlockPos where(StoryRun run, ServerLevel level) {
         List<ServerPlayer> here = run.here(level);
-        return IntStream.range(0, spots.size()).filter(thing -> !found(run, thing)).mapToObj(thing -> at(run, level, thing)).filter(at -> at != null)
+        return IntStream.range(0, spots.size()).filter(thing -> !found(run, thing) && turn(run, thing)).mapToObj(thing -> at(run, level, thing)).filter(at -> at != null)
                 .min(Comparator.comparingDouble(at -> here.stream().mapToDouble(each -> each.blockPosition().distSqr(at)).min().orElse(0.0))).orElse(null);
     }
 
@@ -67,7 +79,7 @@ final class FindScene extends Scene {
                     touched(run, finder, there);
                     return;
                 }
-            } else if (at != null && run.stands(level, at, here)) {
+            } else if (at != null && turn(run, thing) && run.stands(level, at, here)) {
                 run.enter(level, StoryThing.of(level, run, kind, thing, run.settle(level, key() + "." + thing, at)));
             }
         }
@@ -84,7 +96,7 @@ final class FindScene extends Scene {
     @Nullable
     @Override
     BlockPos where(StoryRun run, ServerPlayer player) {
-        return IntStream.range(0, spots.size()).filter(thing -> !found(run, thing)).mapToObj(thing -> at(run, player.serverLevel(), thing)).filter(at -> at != null)
+        return IntStream.range(0, spots.size()).filter(thing -> !found(run, thing) && turn(run, thing)).mapToObj(thing -> at(run, player.serverLevel(), thing)).filter(at -> at != null)
                 .min(Comparator.comparingDouble(at -> player.blockPosition().distSqr(at))).orElse(null);
     }
 

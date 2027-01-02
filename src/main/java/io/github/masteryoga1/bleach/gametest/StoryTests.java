@@ -10,6 +10,7 @@ import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.story.BadDream;
 import io.github.masteryoga1.bleach.story.Chapter;
+import io.github.masteryoga1.bleach.story.Nemurazu;
 import io.github.masteryoga1.bleach.story.Scene;
 import io.github.masteryoga1.bleach.story.Stories;
 import io.github.masteryoga1.bleach.story.StoryFace;
@@ -267,6 +268,107 @@ public final class StoryTests {
         sequence = fought(sequence, helper, run, player, 4);
         talked(sequence, helper, run, player, StoryFace.MUGI, 5).thenWaitUntil(() -> helper.assertTrue(Stories.of(player) == null, "it is not over")).thenExecute(() ->
                 helper.assertTrue(Stories.record(player).has(Chapter.WATCH) && player.getInventory().countItem(Items.EMERALD) == 0, "it is not noted down, or a Hollow has emeralds: " + Stories.record(player))).thenSucceed();
+    }
+
+    /** The lost dreams lie one after the other on the sand, and the grey boy gets his name back. */
+    @GameTest(template = "field", batch = HuntTests.SANDS_HERE, skyAccess = true, timeoutTicks = 1200)
+    public static void theFourthChapterIsPlayed(GameTestHelper helper) {
+        BleachWorlds.standIn(BleachWorlds.HUECO_MUNDO, helper.getLevel().dimension());
+        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.PLUS);
+        BlockPos boy = helper.absolutePos(new BlockPos(5, 2, 7));
+        StoryRun run = Stories.begin(player, Chapter.SAND, Map.of("land", helper.absolutePos(new BlockPos(7, 2, 5)), "boy", boy, "fight", boy, "name", boy,
+                "trail.0", helper.absolutePos(new BlockPos(2, 2, 9)), "trail.1", helper.absolutePos(new BlockPos(4, 2, 9)), "trail.2", helper.absolutePos(new BlockPos(6, 2, 9)), "trail.3", helper.absolutePos(new BlockPos(8, 2, 9))));
+        GameTestSequence sequence = talked(wide(helper, player.position()), helper, run, player, StoryFace.MUGI, 0);
+        for (int dream = 0; dream < 4; dream++) {
+            int index = dream;
+            sequence = sequence.thenWaitUntil(() -> GateTests.patiently(helper, thing(run, StoryThing.Kind.DREAM, index) != null, "dream " + index + " is not there")).thenExecute(() -> {
+                helper.assertTrue(IntStream.range(index + 1, 4).allMatch(later -> thing(run, StoryThing.Kind.DREAM, later) == null), "a dream lies there before its turn");
+                helper.assertTrue(Integer.bitCount(run.bits()) == index, "it has found " + run.bits());
+                player.moveTo(thing(run, StoryThing.Kind.DREAM, index).position());
+            });
+        }
+        sequence = talked(sequence, helper, run, player, StoryFace.BOY, 2);
+        sequence = fought(sequence, helper, run, player, 3);
+        talked(sequence, helper, run, player, StoryFace.ASAHI, 4).thenWaitUntil(() -> helper.assertTrue(Stories.of(player) == null, "it is not over")).thenExecute(() -> helper.assertTrue(Stories.record(player).has(Chapter.SAND), "it is not noted down")).thenSucceed();
+    }
+
+    private static StoryThing dream(StoryRun run) {
+        return run.cast().stream().filter(one -> one instanceof StoryThing thing && thing.kind() == StoryThing.Kind.DREAM && !thing.isBurst() && !one.isRemoved()).map(StoryThing.class::cast).findFirst().orElse(null);
+    }
+
+    /** The owl is tired out three times, and comes out of his feathers only for dreams; then he sleeps, and all go home. */
+    @GameTest(template = "field", batch = HuntTests.SANDS_HERE, skyAccess = true, timeoutTicks = 1600)
+    public static void theFifthChapterIsPlayed(GameTestHelper helper) {
+        BleachWorlds.standIn(BleachWorlds.HUECO_MUNDO, helper.getLevel().dimension());
+        BleachWorlds.standIn(BleachWorlds.SOUL_SOCIETY, helper.getLevel().dimension());
+        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.ARRANCAR), stranger = soul(helper, 8.5, 2.5, SoulState.SHINIGAMI);
+        BlockPos there = helper.absolutePos(new BlockPos(5, 2, 7)), aside = helper.absolutePos(new BlockPos(2, 2, 5));
+        StoryRun run = Stories.begin(player, Chapter.OWL, Map.of("plan", aside, "nest", there, "asleep", aside, "soup", aside, "party", aside));
+        GameTestSequence sequence = talked(wide(helper, player.position()).thenWaitUntil(() -> GateTests.patiently(helper, run.owl() != null && thing(run, StoryThing.Kind.NEST, 0) != null, "there is no owl on his nest")).thenExecute(() -> {
+            helper.assertTrue(run.owl().doing() == Nemurazu.Doing.SITS && !run.owl().hurt(player.damageSources().playerAttack(player), 5.0F), "he can be hit before the plan is told");
+            helper.assertTrue(run.owl().broadcastToPlayer(player) && !run.owl().broadcastToPlayer(stranger), "the owl is there for strangers");
+        }), helper, run, player, StoryFace.MUGI, 0);
+        for (int time = 1; time <= Nemurazu.TIMES; time++) {
+            int now = time;
+            sequence = sequence.thenWaitUntil(() -> {
+                Nemurazu owl = run.owl();
+                GateTests.patiently(helper, owl != null && run.at() == 1, "the owl is gone in scene " + run.at());
+                player.setHealth(player.getMaxHealth());
+                helper.assertFalse(owl.hurt(stranger.damageSources().playerAttack(stranger), 50.0F), "a stranger hits him");
+                if (owl.times() < now) {
+                    owl.hurt(player.damageSources().playerAttack(player), 12.0F);
+                }
+                helper.assertTrue(owl.times() == now, "he is never tired out for the " + now + ". time");
+            });
+            if (time == Nemurazu.TIMES) {
+                break;
+            }
+            // As when the world is left and entered again: he is anew, and hides still.
+            sequence = sequence.thenExecute(() -> run.owl().discard()).thenWaitUntil(() -> GateTests.patiently(helper, run.owl() != null, "he does not come again")).thenExecute(() ->
+                    helper.assertTrue(run.owl().times() == now && run.owl().isHiding(), "it is forgotten that he was tired out: " + run.owl().times()));
+            sequence = sequence.thenWaitUntil(() -> GateTests.patiently(helper, run.owl().waits() && dream(run) != null && run.scene().of(run) == 3, "no dreams come down")).thenExecute(() -> {
+                helper.assertTrue("bleach.owl.owl.hides".equals(key(run.scene().tells(run))) && !run.owl().hurt(player.damageSources().playerAttack(player), 50.0F), "he can be hit in his feathers, or it is not told: " + key(run.scene().tells(run)));
+                for (int caught = 1; caught <= 3; caught++) {
+                    StoryThing dream = dream(run);
+                    helper.assertTrue(dream != null, "there are not 3 dreams");
+                    dream.interact(player, InteractionHand.MAIN_HAND);
+                    helper.assertTrue(dream.isBurst() && run.owl().isHiding() == (caught < 3), "after dream " + caught + " he does " + run.owl().doing());
+                }
+                helper.assertTrue(run.owl().doing() == Nemurazu.Doing.NODS, "the dreams do nothing to him");
+            });
+        }
+        sequence = sequence.thenWaitUntil(() -> GateTests.patiently(helper, run.at() == 2 && run.owl() != null && run.owl().isAsleep(), "he does not fall asleep"));
+        sequence = talked(sequence, helper, run, player, StoryFace.ASAHI, 2);
+        sequence = talked(sequence, helper, run, player, StoryFace.ITO, 3);
+        talked(sequence, helper, run, player, StoryFace.NAO, 4).thenWaitUntil(() -> helper.assertTrue(Stories.of(player) == null, "it is not over")).thenExecute(() ->
+                helper.assertTrue(Stories.record(player).has(Chapter.OWL) && Chapter.OWL.after() == null && stranger.getHealth() == stranger.getMaxHealth(), "it is not noted down, or a stranger was hurt")).thenSucceed();
+    }
+
+    /** What falls out of his wings hits who stays under it, and nobody who steps out of the red light. */
+    @GameTest(template = "field", skyAccess = true, timeoutTicks = 200)
+    public static void feathersHitWhoStaysUnderThem(GameTestHelper helper) {
+        ServerPlayer stays = soul(helper, 3.5, 4.5, SoulState.PLUS), steps = soul(helper, 8.5, 4.5, SoulState.PLUS), stranger = soul(helper, 3.5, 4.0, SoulState.HUMAN);
+        FriendsTests.team(helper, stays, steps);
+        StoryRun run = town(helper, stays);
+        // Nao would speak to them, and nothing hurts who reads.
+        run.lead(1);
+        float[] least = {stays.getMaxHealth()};
+        Nemurazu owl = Nemurazu.of(helper.getLevel(), run, helper.absolutePos(new BlockPos(5, 2, 9)), 0, false, null);
+        run.enter(helper.getLevel(), owl);
+        helper.startSequence().thenIdle(FriendsTests.HURTS_FROM).thenExecute(() -> {
+            helper.assertTrue(run.has(steps.getUUID()) && !run.has(stranger.getUUID()), "they do not play together");
+            for (ServerPlayer each : List.of(stays, steps, stranger)) {
+                each.setHealth(each.getMaxHealth());
+                run.enter(helper.getLevel(), StoryThing.feather(helper.getLevel(), run, each.position(), owl));
+            }
+        }).thenIdle(StoryThing.FALLS / 2).thenExecute(() -> {
+            helper.assertTrue(stays.getHealth() == stays.getMaxHealth(), "it hits before it is down");
+            steps.moveTo(steps.position().add(0.0, 0.0, StoryThing.WIDE + 1.0));
+        }).thenExecuteFor(StoryThing.FALLS, () -> least[0] = Math.min(least[0], stays.getHealth())).thenExecute(() -> {
+            // Who has eaten well is soon whole again.
+            helper.assertTrue(least[0] < stays.getMaxHealth() && least[0] > stays.getMaxHealth() * 0.7F, "who stayed had " + least[0]);
+            helper.assertTrue(steps.getHealth() == steps.getMaxHealth() && stranger.getHealth() == stranger.getMaxHealth(), "it hits who stepped aside, or a stranger");
+        }).thenSucceed();
     }
 
     private static StoryThing door(GameTestHelper helper, ServerPlayer player, boolean home) {

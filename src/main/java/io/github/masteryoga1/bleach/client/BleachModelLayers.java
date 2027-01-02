@@ -47,9 +47,9 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation HELL_BUTTERFLY = layer("hell_butterfly");
     public static final ModelLayerLocation KOI = layer("koi");
     /** Of the story adventure: little Mugi, its cloud, and a bad dream. */
-    public static final ModelLayerLocation MUGI = layer("mugi"), MUGI_CLOUD = layer("mugi_cloud"), BAD_DREAM = layer("bad_dream");
+    public static final ModelLayerLocation MUGI = layer("mugi"), MUGI_CLOUD = layer("mugi_cloud"), BAD_DREAM = layer("bad_dream"), NEMURAZU = layer("nemurazu");
     /** And what stands and lies about there. */
-    public static final ModelLayerLocation STORY_YARN = layer("story_yarn"), STORY_LAMP = layer("story_lamp"), STORY_WHEEL = layer("story_wheel"), STORY_DOOR = layer("story_door");
+    public static final ModelLayerLocation STORY_YARN = layer("story_yarn"), STORY_LAMP = layer("story_lamp"), STORY_WHEEL = layer("story_wheel"), STORY_DOOR = layer("story_door"), STORY_PILLOW = layer("story_pillow"), STORY_FEATHER = layer("story_feather");
     /** The little spirits, by kind (see {@link SpiritPetModel}). */
     public static final Map<PetKind, ModelLayerLocation> SPIRIT_PETS = Stream.of(PetKind.values())
             .collect(Collectors.toUnmodifiableMap(Function.identity(), kind -> layer("spirit_pet_" + kind.getSerializedName())));
@@ -240,6 +240,9 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(MUGI, MugiModel::createLayer);
         event.registerLayerDefinition(MUGI_CLOUD, MugiModel::createCloud);
         event.registerLayerDefinition(BAD_DREAM, BadDreamModel::createLayer);
+        event.registerLayerDefinition(NEMURAZU, NemurazuModel::createLayer);
+        event.registerLayerDefinition(STORY_PILLOW, StoryThingModels::pillow);
+        event.registerLayerDefinition(STORY_FEATHER, StoryThingModels::feather);
         event.registerLayerDefinition(STORY_YARN, StoryThingModels::yarn);
         event.registerLayerDefinition(STORY_LAMP, StoryThingModels::lamp);
         event.registerLayerDefinition(STORY_WHEEL, StoryThingModels::wheel);

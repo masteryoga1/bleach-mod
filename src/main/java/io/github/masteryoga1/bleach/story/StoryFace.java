@@ -24,7 +24,11 @@ public enum StoryFace {
     /** A Shinigami of the night watch, who is very tired. */
     TOMA(TownLook.TOMA, 0.7F),
     /** Somebody small in a grey scarf, half his face behind a mask. */
-    BOY(TownLook.GREY_BOY, 1.45F);
+    BOY(TownLook.GREY_BOY, 1.45F),
+    /** The same, once he knows his name again. */
+    ASAHI(TownLook.GREY_BOY, 1.5F),
+    /** Nemurazu, who has not slept for a hundred years. He has a model of his own. */
+    NEMURAZU(null, 0.45F);
 
     public static final StreamCodec<ByteBuf, StoryFace> STREAM_CODEC = ByteBufCodecs.idMapper(StoryFace::of, StoryFace::ordinal);
 

@@ -1,9 +1,11 @@
 package io.github.masteryoga1.bleach.story;
 
+import static io.github.masteryoga1.bleach.story.StoryFace.ASAHI;
 import static io.github.masteryoga1.bleach.story.StoryFace.BOY;
 import static io.github.masteryoga1.bleach.story.StoryFace.ITO;
 import static io.github.masteryoga1.bleach.story.StoryFace.MUGI;
 import static io.github.masteryoga1.bleach.story.StoryFace.NAO;
+import static io.github.masteryoga1.bleach.story.StoryFace.NEMURAZU;
 import static io.github.masteryoga1.bleach.story.StoryFace.TOMA;
 
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
@@ -46,11 +48,25 @@ public enum Chapter {
             new ChaseScene("chase", BOY, Spot.street(-436, 0), Spot.street(-422, -26), Places.CAUGHT),
             new TalkScene("boy", BOY, Places.CAUGHT, BOY, MUGI, BOY, BOY),
             new FightScene("fight", Places.CAUGHT, 6),
-            new TalkScene("gone", MUGI, null, MUGI, MUGI, MUGI).leaves(BOY));
+            new TalkScene("gone", MUGI, null, MUGI, MUGI, MUGI).leaves(BOY)),
+    /** Out on the sand of Hueco Mundo, along the dreams that fell out of his sack, to a boy who has forgotten his name. */
+    SAND(BleachWorlds.HUECO_MUNDO,
+            new TalkScene("land", MUGI, Spot.sand(0, 0), MUGI, MUGI, MUGI),
+            new FindScene("trail", StoryThing.Kind.DREAM, Spot.sand(26, 0), Spot.sand(52, 10), Spot.sand(78, -4), Spot.sand(102, 8)).trail(),
+            new TalkScene("boy", BOY, Places.DUNE, BOY, MUGI, BOY, MUGI, BOY),
+            new FightScene("fight", Places.DUNE, 8),
+            new TalkScene("name", ASAHI, Places.DUNE, ASAHI, MUGI, ASAHI, ASAHI)),
+    /** The owl who can't sleep; and then home, to a soup that is still warm and a town that dreams again. */
+    OWL(BleachWorlds.HUECO_MUNDO,
+            new TalkScene("plan", MUGI, Spot.sand(0, 0), MUGI, ASAHI, ASAHI, ASAHI, MUGI).and(ASAHI).nest(Places.NEST),
+            new OwlScene("owl", Places.NEST),
+            new TalkScene("asleep", ASAHI, Spot.sand(20, 3), NEMURAZU, ASAHI, MUGI, ASAHI).nest(Places.NEST),
+            new TalkScene("soup", ITO, Places.ITO, ASAHI, ITO, ASAHI, ITO, MUGI).and(ASAHI).in(BleachWorlds.SOUL_SOCIETY),
+            new TalkScene("party", NAO, Spot.of(HuntPlace.SWINGS), NAO, ASAHI, NAO, MUGI, NAO, MUGI).and(ASAHI, ITO).in(Level.OVERWORLD));
 
     /** Places more than one scene is played at. */
     private static final class Places {
-        private static final Spot ITO = Spot.on(-552, 20), CAUGHT = Spot.street(-422, 28);
+        private static final Spot ITO = Spot.on(-552, 20), CAUGHT = Spot.street(-422, 28), DUNE = Spot.sand(114, 6), NEST = Spot.sand(30, 0);
     }
 
     /** About how far off a scene in the town nothing comes at those who play, and how far in the other worlds, where more lives that would. */
@@ -79,9 +95,10 @@ public enum Chapter {
         return scenes;
     }
 
-    /** Who speaks in it, in the order they come. */
+    /** Who speaks in it, in the order they come. Who gets his name back in it is there but once. */
     public List<StoryFace> faces() {
-        return scenes.stream().flatMap(scene -> scene.faces().stream()).distinct().toList();
+        List<StoryFace> all = scenes.stream().flatMap(scene -> scene.faces().stream()).distinct().toList();
+        return all.contains(ASAHI) ? all.stream().filter(who -> who != BOY).toList() : all;
     }
 
     /** Which one it is, from 1. */

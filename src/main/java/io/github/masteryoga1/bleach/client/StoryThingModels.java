@@ -51,6 +51,20 @@ final class StoryThingModels {
         return LayerDefinition.create(mesh, 64, 40);
     }
 
+    /** A soft one, thicker in the middle. */
+    static LayerDefinition pillow() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("pillow", CubeListBuilder.create().texOffs(0, 0).addBox(-7.0F, -3.0F, -5.0F, 14.0F, 3.0F, 10.0F).texOffs(0, 14).addBox(-5.5F, -4.0F, -3.5F, 11.0F, 5.0F, 7.0F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 32);
+    }
+
+    /** As long as a man is high, its point down. */
+    static LayerDefinition feather() {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("feather", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -26.0F, 0.0F, 8.0F, 26.0F, 0.0F).texOffs(18, 0).addBox(-0.5F, -25.0F, -0.5F, 1.0F, 27.0F, 1.0F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 32, 32);
+    }
+
     /** The frame alone: what one sees in it is drawn by {@link StoryThingRenderer}. */
     static LayerDefinition door() {
         MeshDefinition mesh = new MeshDefinition();

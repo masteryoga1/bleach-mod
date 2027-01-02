@@ -87,6 +87,11 @@ final class FightScene extends Scene {
     }
 
     @Override
+    boolean fights() {
+        return true;
+    }
+
+    @Override
     public int done(StoryRun run) {
         return run.bits();
     }
