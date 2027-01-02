@@ -44,8 +44,15 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -150,8 +157,13 @@ public final class HideTests {
                 } else if (!spot.roomy() && upright.contains(at)) {
                     wrong.append("\none stands upright at ").append(at.subtract(middle));
                 }
-                if (sees(plan, place.den().add(0.0, 1.6, 0.0), spot.at().add(0.0, 1.0, 0.0))) {
-                    wrong.append("\none sees from the den who is at ").append(at.subtract(middle));
+                // The eyes and the middle of any body, small, tall or crouched, from any eye at the den.
+                for (double eye : new double[] {1.1, 1.27, 1.62, 1.62 * HidePal.TALLEST}) {
+                    for (double high = 0.5; high < (spot.roomy() ? 1.8 : 1.3); high += 0.125) {
+                        if (sees(plan, place.den().add(0.0, eye, 0.0), spot.at().add(0.0, high, 0.0))) {
+                            wrong.append("\none sees from ").append(eye).append(" over the den who is at ").append(at.subtract(middle)).append(", ").append(high).append(" up");
+                        }
+                    }
                 }
             }
             if (wrong.length() == before) {
@@ -162,18 +174,35 @@ public final class HideTests {
         helper.succeed();
     }
 
-    /** Whether nothing one can't look through is between these two places. */
+    /** Whether nothing one can't look through is between these two places, as the game itself looks ({@link HideGame#inSight}). */
     private static boolean sees(RacePlan plan, Vec3 from, Vec3 to) {
-        int steps = (int) (from.distanceTo(to) * 8.0);
-        for (int i = 1; i < steps; i++) {
-            Vec3 at = from.lerp(to, i / (double) steps);
-            BlockPos block = BlockPos.containing(at);
-            VoxelShape shape = plan.at(block).getShape(EmptyBlockGetter.INSTANCE, block);
-            if (shape.toAabbs().stream().anyMatch(box -> box.move(block).contains(at))) {
-                return false;
+        BlockGetter there = new BlockGetter() {
+            @Override
+            public BlockEntity getBlockEntity(BlockPos at) {
+                return null;
             }
-        }
-        return true;
+
+            @Override
+            public BlockState getBlockState(BlockPos at) {
+                return plan.at(at);
+            }
+
+            @Override
+            public FluidState getFluidState(BlockPos at) {
+                return plan.at(at).getFluidState();
+            }
+
+            @Override
+            public int getHeight() {
+                return 384;
+            }
+
+            @Override
+            public int getMinBuildHeight() {
+                return -64;
+            }
+        };
+        return there.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }
 
     /** What the screen is told comes over whole. */
@@ -375,7 +404,8 @@ public final class HideTests {
             List<HidePal> pals = pals(game);
             helper.assertTrue(pals.size() == 5 && game.hidden() == 5 && game.role(one) == Role.SEEKER, "they are " + game.names());
             for (HidePal pal : pals) {
-                helper.assertTrue(place.spots().stream().anyMatch(spot -> spot.at().distanceTo(pal.position()) < 0.1) && !game.inSight(one, pal), pal.who() + " stands at " + pal.position().subtract(place.den()));
+                helper.assertTrue(place.spots().stream().anyMatch(spot -> spot.at().distanceTo(pal.position()) < 0.1), pal.who() + " stands at " + pal.position().subtract(place.den()));
+                helper.assertTrue(!game.inSight(one, pal), pal.who() + " is seen at " + pal.position().subtract(place.den()));
             }
         }).thenExecuteAfter(HideGame.START_TICKS, () -> Sensing.onKey(one, true)).thenWaitUntil(() -> helper.assertTrue(pals(HideGame.of(one)).stream().anyMatch(pal -> pal.isCrouching() && pal.getBbHeight() < 1.65F && HideGame.of(one).reach(pal) < HideGame.STILL), "none of them holds its power in")).thenExecute(() -> {
             HideGame game = HideGame.of(one);
