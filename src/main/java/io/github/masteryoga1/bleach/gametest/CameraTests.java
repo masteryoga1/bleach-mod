@@ -205,7 +205,9 @@ public final class CameraTests {
             Album.take(other, view(1), "No camera");
             helper.assertTrue(store.count(other.getUUID()) == 0, "a picture was taken without a camera");
             Album.take(taker, new byte[500], "Nonsense");
-            helper.assertTrue(store.count(taker.getUUID()) == 0, "nonsense was taken for a picture");
+            Album.take(taker, view(1), "Right after nonsense");
+            helper.assertTrue(store.count(taker.getUUID()) == 0, "nonsense was taken for a picture, or may be sent as often as one likes");
+            rested(taker);
             Album.take(taker, view(1), " Us two ");
             List<Photo> album = store.album(taker.getUUID());
             helper.assertTrue(album.size() == 1 && album.getFirst().name().equals("Us two") && album.getFirst().by().equals(taker.getGameProfile().getName()) && !album.getFirst().tall() && album.getFirst().day() > 0,
@@ -218,11 +220,14 @@ public final class CameraTests {
             helper.assertTrue(store.count(taker.getUUID()) == 2 && store.album(taker.getUUID()).getFirst().name().isEmpty(), "the newest is not the first");
             rested(taker);
             KidoTests.withConfig(BleachConfig.ALBUM_PICTURES, 2, () -> Album.take(taker, view(3), ""));
+            rested(taker);
             KidoTests.withConfig(BleachConfig.WORLD_PICTURES, store.count(), () -> Album.take(taker, view(3), ""));
+            rested(taker);
             KidoTests.withConfig(BleachConfig.CAMERA, false, () -> Album.take(taker, view(3), ""));
             helper.assertTrue(store.count(taker.getUUID()) == 2, "a full album, a full world or one without cameras took a picture");
+            rested(taker);
             Album.take(taker, view(3), "");
-            helper.assertTrue(store.count(taker.getUUID()) == 3, "being turned down takes the camera's rest");
+            helper.assertTrue(store.count(taker.getUUID()) == 3, "with room again it takes none");
         } finally {
             clear(store, taker, other);
         }
@@ -311,7 +316,7 @@ public final class CameraTests {
         PictureStore store = PictureStore.load(tag, helper.getLevel().registryAccess());
         helper.assertTrue(store.count() == 2 && store.album(holder).stream().map(Photo::name).toList().equals(List.of("Nr. 2", "Nr. 0")), "it has " + store.album(holder));
         CompoundTag again = store.save(new CompoundTag(), helper.getLevel().registryAccess());
-        helper.assertTrue(again.getList("pictures", Tag.TAG_COMPOUND).size() == 2 && PictureStore.load(again, helper.getLevel().registryAccess()).album(holder).equals(store.album(holder)), "it came back otherwise");
+        helper.assertTrue(again.getList("pictures", Tag.TAG_COMPOUND).size() == 3 && again.getList("pictures", Tag.TAG_COMPOUND).contains(nonsense) && PictureStore.load(again, helper.getLevel().registryAccess()).album(holder).equals(store.album(holder)), "it came back otherwise, or what could not be read was forgotten");
         helper.succeed();
     }
 }

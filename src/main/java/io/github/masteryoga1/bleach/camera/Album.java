@@ -33,6 +33,8 @@ public final class Album {
     private static final int PICTURE_REST = 30, SOUND_REST = 8;
     /** How many pictures a player may wait for at once, and how often it gets one, in ticks. */
     private static final int MOST_WANTED = 16, EACH = 2;
+    /** How long after its album was sent to a player it may be sent again, in ticks: it is long, and a few bytes ask for it. */
+    private static final int ALBUM_REST = 4;
     /** How near friends are told that they are in a picture soon, and are taken for being in it, in blocks. */
     private static final double TOLD = 16.0, WITH = 8.0;
     /** The most a camera counts down from. */
@@ -40,8 +42,15 @@ public final class Album {
 
     /** What a player has asked for lately. Never saved. */
     public static final class Asked {
-        private int picture = -PICTURE_REST, sound = -SOUND_REST;
+        private int picture = -PICTURE_REST, sound = -SOUND_REST, album = -ALBUM_REST;
         private final Deque<UUID> wanted = new ArrayDeque<>();
+        /** What waits to be told with its album, or null. */
+        @Nullable
+        private Answer answer;
+    }
+
+    /** What is told with an album: see {@link AlbumPage.Board}, and whether it opens by itself. */
+    private record Answer(@Nullable UUID shown, @Nullable Component said, boolean opens) {
     }
 
     private Album() {
@@ -118,29 +127,39 @@ public final class Album {
                     : store.count(player.getUUID()) >= most() ? words("full", most()) : store.count() >= BleachConfig.get(BleachConfig.WORLD_PICTURES) ? words("world_full")
                     : !PictureCode.isPicture(bytes) ? words("broken") : null;
         }
+        // To look whether it is a picture takes some work, so that one that is none counts as well.
+        asked.picture = asked.picture + PICTURE_REST > now ? asked.picture : now;
         if (not != null) {
-            BleachNetwork.sendAlbum(player, board(player, null, not), false);
+            answer(player, new Answer(null, not, false));
             return;
         }
-        asked.picture = now;
         Photo photo = new Photo(UUID.randomUUID(), name, player.getGameProfile().getName(), player.server.overworld().getDayTime() / 24_000L + 1L, PictureCode.isTall(bytes));
         store.add(photo, player.getUUID(), bytes);
         Milestones.grant(player, Milestones.PICTURE);
         if (player.serverLevel().players().stream().anyMatch(other -> other != player && !other.isSpectator() && other.distanceToSqr(player) <= WITH * WITH && Emotes.sees(player, other))) {
             Milestones.grant(player, Milestones.PICTURE_FRIENDS);
         }
-        BleachNetwork.sendAlbum(player, board(player, photo.id(), null), true);
+        answer(player, new Answer(photo.id(), null, true));
     }
 
     // ---- The album ----
 
-    private static AlbumPage.Board board(ServerPlayer player, @Nullable UUID shown, @Nullable Component said) {
-        return new AlbumPage.Board(store(player).album(player.getUUID()), most(), Optional.ofNullable(shown), Optional.ofNullable(said));
+    /** Sends this player its album as it is now, or if it was sent just before, in a moment. */
+    private static void answer(ServerPlayer player, Answer answer) {
+        Asked asked = player.getData(SoulAttachments.PICTURES_ASKED);
+        int now = player.server.getTickCount();
+        if (asked.album + ALBUM_REST > now) {
+            asked.answer = answer;
+            return;
+        }
+        asked.album = now;
+        asked.answer = null;
+        BleachNetwork.sendAlbum(player, new AlbumPage.Board(store(player).album(player.getUUID()), most(), Optional.ofNullable(answer.shown), Optional.ofNullable(answer.said)), answer.opens);
     }
 
     /** Opens its album for this player. */
     public static void open(ServerPlayer player) {
-        BleachNetwork.sendAlbum(player, board(player, null, null), true);
+        answer(player, new Answer(null, null, true));
     }
 
     /** Does what a player's album asks for, and sends it back as it is then. */
@@ -149,7 +168,7 @@ public final class Album {
             case LOOK -> null;
             case FORGET -> store(player).forget(player.getUUID(), id) ? words("thrown_away") : words("gone");
         };
-        BleachNetwork.sendAlbum(player, board(player, null, said), false);
+        answer(player, new Answer(null, said, false));
     }
 
     // ---- Looking at pictures ----
@@ -164,9 +183,16 @@ public final class Album {
 
     private static void onTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && player.tickCount % EACH == 0) {
-            UUID next = player.getExistingData(SoulAttachments.PICTURES_ASKED).map(asked -> asked.wanted.poll()).orElse(null);
+            Asked asked = player.getExistingData(SoulAttachments.PICTURES_ASKED).orElse(null);
+            if (asked == null) {
+                return;
+            }
+            UUID next = asked.wanted.poll();
             if (next != null) {
                 store(player).read(player.server, next, bytes -> BleachNetwork.sendPicture(player, next, bytes));
+            }
+            if (asked.answer != null) {
+                answer(player, asked.answer);
             }
         }
     }

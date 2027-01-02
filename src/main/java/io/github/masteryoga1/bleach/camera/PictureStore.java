@@ -22,6 +22,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
@@ -57,8 +58,8 @@ public final class PictureStore extends SavedData {
     };
     /** Those nobody has any more, whose files go once this is saved without them. */
     private final List<UUID> gone = new ArrayList<>();
-    /** Whether all that was saved could be read: else a file that nothing here names may still be somebody's. */
-    private boolean whole = true;
+    /** What was saved and could not be read, which is kept as it is. While there is any, a file that nothing here names may still be somebody's. */
+    private final List<Tag> unread = new ArrayList<>();
     @Nullable
     private Path folder;
 
@@ -216,7 +217,7 @@ public final class PictureStore extends SavedData {
 
     /** Deletes the files nothing here tells of, as the game leaves one that stops before it has saved. */
     private void sweep() {
-        if (!whole || pictures.isEmpty()) {
+        if (!unread.isEmpty() || pictures.isEmpty()) {
             return;
         }
         Path all = folder;
@@ -243,7 +244,7 @@ public final class PictureStore extends SavedData {
         PictureStore store = new PictureStore();
         for (Tag each : tag.getList(PICTURES, Tag.TAG_COMPOUND)) {
             Kept.CODEC.parse(NbtOps.INSTANCE, each).resultOrPartial(why -> {
-                store.whole = false;
+                store.unread.add(each);
                 BleachMod.LOGGER.warn("Left out a picture: {}", why);
             }).filter(kept -> !kept.holders.isEmpty()).ifPresent(kept -> store.pictures.put(kept.photo.id(), kept));
         }
@@ -252,7 +253,10 @@ public final class PictureStore extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.put(PICTURES, Kept.CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(pictures.values())).getOrThrow());
+        ListTag all = new ListTag();
+        pictures.values().forEach(kept -> all.add(Kept.CODEC.encodeStart(NbtOps.INSTANCE, kept).getOrThrow()));
+        all.addAll(unread);
+        tag.put(PICTURES, all);
         return tag;
     }
 }

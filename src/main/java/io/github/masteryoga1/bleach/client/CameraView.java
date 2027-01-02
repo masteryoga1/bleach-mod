@@ -86,7 +86,8 @@ public final class CameraView {
         }
         up = true;
         hidBefore = minecraft.options.hideGui;
-        typeBefore = minecraft.options.getCameraType();
+        // A pose or dance may have put the view outside already, and forgets that once it is over.
+        typeBefore = ClientEmotes.isOutside() ? CameraType.FIRST_PERSON : minecraft.options.getCameraType();
         round = above = 0.0F;
         zoom = 1.0F;
         said = null;
