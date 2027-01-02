@@ -26,6 +26,7 @@
   ],
   "client": [
     "client.CameraMixin",
+    "client.ClientLevelMixin",
     "client.ElytraLayerMixin",
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin",

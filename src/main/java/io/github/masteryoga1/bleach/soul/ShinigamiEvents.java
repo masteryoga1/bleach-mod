@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.snow.SnowDay;
 import io.github.masteryoga1.bleach.world.AcademySite;
 import io.github.masteryoga1.bleach.world.BarracksSite;
 import io.github.masteryoga1.bleach.world.BystanderKeeper;
@@ -147,6 +148,7 @@ public final class ShinigamiEvents {
         TownStories.register(bus);
         KarakuraEvents.register(bus);
         Festival.register(bus);
+        SnowDay.register(bus);
         // The training room under it once it stands, unless the room would leave the world or its land, or players have
         // built where it would go.
         bus.addListener(UraharaRoom::onChunkLoad);

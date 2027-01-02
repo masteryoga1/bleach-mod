@@ -140,10 +140,10 @@ public final class KarakuraFolkTests {
         }
         for (String line : List.of("isshin.did", "isshin.well", "yuzu.did", "tatsuki.did", "ryuken.did", "ochi.did", "karin.hollow", "karin.plus",
                 "karin.quiet", "ikumi.parcel", "trained", "brought", "unseen", "zennosuke.did", "nagi.did",
-                "trouble.begins", "trouble.won", "trouble.lost", "trouble.thanks", "trouble.outside", "trouble.peaceful", "trouble.already", "trouble.empty", "trouble.festival")) {
+                "trouble.begins", "trouble.won", "trouble.lost", "trouble.thanks", "trouble.outside", "trouble.peaceful", "trouble.already", "trouble.empty", "trouble.festival", "trouble.snow")) {
             keys.add("message.bleach.karakura." + line);
         }
-        for (String kind : List.of("grown", "child", "pupil", "late", "thanks", "rain", "festival")) {
+        for (String kind : List.of("grown", "child", "pupil", "late", "thanks", "rain", "festival", "snow", "pelted")) {
             IntStream.rangeClosed(1, Citizen.lines(kind))
                     .forEach(line -> keys.add("message.bleach.karakura.passer." + kind + "." + line));
         }

@@ -30,6 +30,7 @@ import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.RidePage;
+import io.github.masteryoga1.bleach.snow.SnowGround;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.HollowDesign;
@@ -151,8 +152,9 @@ public final class BleachNetwork {
      * 101: how a game of hide-and-seek stands.
      * 102: the page of hide-and-seek, one more trophy and one more fun thing.
      * 103: the page of a player's squad, and one more fun thing.
+     * 107: on which town it snows, a snowball in the face, and one more fun thing.
      */
-    private static final String VERSION = "106";
+    private static final String VERSION = "107";
 
     private BleachNetwork() {
     }
@@ -224,6 +226,8 @@ public final class BleachNetwork {
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle)
                 .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle)
                 .playToClient(HidePayload.TYPE, HidePayload.STREAM_CODEC, HidePayload::handle)
+                .playToClient(SnowPayload.TYPE, SnowPayload.STREAM_CODEC, SnowPayload::handle)
+                .playToClient(SplatPayload.TYPE, SplatPayload.STREAM_CODEC, SplatPayload::handle)
                 .playToServer(HideActPayload.TYPE, HideActPayload.STREAM_CODEC, HideActPayload::handle)
                 .playToClient(HidePagePayload.TYPE, HidePagePayload.STREAM_CODEC, HidePagePayload::handle)
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
@@ -426,6 +430,16 @@ public final class BleachNetwork {
     /** Tells a player how the game of hide-and-seek it is in stands, or with null that it is in none. */
     public static void sendHide(ServerPlayer player, @Nullable HideView view) {
         PacketDistributor.sendToPlayer(player, new HidePayload(Optional.ofNullable(view)));
+    }
+
+    /** Tells a player on which town it snows, and since when, or with null that it snows on none. */
+    public static void sendSnow(ServerPlayer player, @Nullable SnowGround.Fall fall) {
+        PacketDistributor.sendToPlayer(player, new SnowPayload(Optional.ofNullable(fall)));
+    }
+
+    /** Puts snow in the face of a player a snowball has hit. */
+    public static void sendSplat(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new SplatPayload());
     }
 
     /** Sends a player the tournaments' page as it stands for it, to open or to put right, and why what it last asked for was not done. */

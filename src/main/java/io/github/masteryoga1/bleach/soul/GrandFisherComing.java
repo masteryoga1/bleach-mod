@@ -3,9 +3,9 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.GrandFisher;
 import io.github.masteryoga1.bleach.entity.GrandFisherLure;
-import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.LasNochesResidents;
+import io.github.masteryoga1.bleach.world.TownPeace;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -117,7 +117,7 @@ public final class GrandFisherComing implements Boss {
         if (!worldAllows(level)) {
             return null;
         }
-        List<ServerPlayer> prey = level.players().stream().filter(soul -> hunts(soul) && !Festival.near(soul)).toList();
+        List<ServerPlayer> prey = level.players().stream().filter(soul -> hunts(soul) && !TownPeace.near(soul)).toList();
         if (prey.isEmpty() || !BOSS.mayCome(server, BossLedger.now(server))) {
             return null;
         }

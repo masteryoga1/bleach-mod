@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:snow_day",
+  "display": {
+    "icon": {
+      "id": "minecraft:snowball"
+    },
+    "title": {
+      "translate": "advancements.bleach.snowball.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.snowball.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "snowball": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "snowball"
+      }
+    }
+  }
+}

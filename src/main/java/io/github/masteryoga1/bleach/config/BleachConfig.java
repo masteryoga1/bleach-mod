@@ -45,7 +45,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue TOWN_TROUBLE_MINUTES;
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_REST;
     public static final ModConfigSpec.IntValue TOWN_TROUBLE_PAY;
-    public static final ModConfigSpec.IntValue FESTIVAL_DAYS;
+    public static final ModConfigSpec.IntValue FESTIVAL_DAYS, SNOW_DAYS;
     public static final ModConfigSpec.BooleanValue MISSIONS, MISSION_GIFTS;
     public static final ModConfigSpec.IntValue MISSIONS_A_DAY, MISSION_XP, MISSION_PAY, MISSION_TEAR_SECONDS, MISSION_NEXT_SECONDS;
     public static final ModConfigSpec.DoubleValue MISSION_GROWTH_SHARE, MISSION_GROWTH_LEAST;
@@ -6324,6 +6324,13 @@ public final class BleachConfig {
                 .comment("Every so many days there is a festival by Karakura Town's river in the evening, with stalls and fireworks."
                         + " 0 for none by itself; a festival poster still calls for one.")
                 .defineInRange("every_days", 4, 0, 1000);
+        builder.pop();
+
+        builder.push("snow");
+        SNOW_DAYS = builder
+                .comment("On one morning of every so many days it begins to snow on Karakura Town, and the snow melts again by the evening."
+                        + " 0 for never by itself; a snow doll still calls for it.")
+                .defineInRange("every_days", 5, 0, 1000);
         builder.pop();
 
         builder.push("missions");

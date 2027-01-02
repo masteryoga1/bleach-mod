@@ -12,11 +12,11 @@ import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.entity.Menos;
 import io.github.masteryoga1.bleach.entity.PlusSpirit;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
-import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.world.TownPeace;
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -149,7 +149,7 @@ public final class GargantaEvents {
         if (!player.isAlive() || !player.gameMode.isSurvival() || !SoulLogic.hasSoul(player)
                 || !SoulLogic.isAware(data) || SoulForm.hidden(data) || data.state() == SoulState.ARRANCAR
                 || now < data.arrivalGraceUntil
-                || FieldTrialEvents.running(player) || TownStories.playing(player) != null || Festival.near(player)) {
+                || FieldTrialEvents.running(player) || TownStories.playing(player) != null || TownPeace.near(player)) {
             return false;
         }
         return !shelteredByInstructor(player);
