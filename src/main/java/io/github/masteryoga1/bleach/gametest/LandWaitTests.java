@@ -97,7 +97,7 @@ public final class LandWaitTests {
         helper.assertFalse(made(digital, at), "that land was made already");
         TravelEvents.makeAhead(digital, out);
         helper.assertFalse(made(digital, at), "the server waited for that land");
-        helper.succeedWhen(() -> helper.assertTrue(made(digital, at) && made(digital, at.offset(32, 0, -32)),
+        helper.succeedWhen(() -> GateTests.patiently(helper, made(digital, at) && made(digital, at.offset(32, 0, -32)),
                 "the land ahead is not made yet"));
     }
 
@@ -113,13 +113,13 @@ public final class LandWaitTests {
         TournamentPage.act(soul, TournamentPage.Act.LOOK, Cup.BRONZE, Util.NIL_UUID);
         helper.succeedWhen(() -> {
             for (RaceTrack track : RaceTrack.values()) {
-                helper.assertTrue(near(digital, BlockPos.containing(track.start(0))), "the start of " + track + " is not made yet");
+                GateTests.patiently(helper, near(digital, BlockPos.containing(track.start(0))), "the start of " + track + " is not made yet");
             }
             for (HidePlace place : HidePlace.values()) {
-                helper.assertTrue(near(digital, place.middle()), place + " is not made yet");
+                GateTests.patiently(helper, near(digital, place.middle()), place + " is not made yet");
             }
-            helper.assertTrue(GameStage.ARENAS.stream().anyMatch(stage -> near(digital, stage.middle())), "no arena is made yet");
-            helper.assertTrue(GameStage.CUPS.stream().anyMatch(stage -> near(digital, stage.middle())), "no stage of the tournament is made yet");
+            GateTests.patiently(helper, GameStage.ARENAS.stream().anyMatch(stage -> near(digital, stage.middle())), "no arena is made yet");
+            GateTests.patiently(helper, GameStage.CUPS.stream().anyMatch(stage -> near(digital, stage.middle())), "no stage of the tournament is made yet");
         });
     }
 
