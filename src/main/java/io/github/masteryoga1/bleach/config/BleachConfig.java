@@ -289,8 +289,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue PACK_GREAT_SHARE;
     public static final ModConfigSpec.IntValue CROWN_HOLLOWS, CROWN_VASTO_LORDES, CROWN_PACK, ASTADO_GATHER_TICKS, ASTADO_REST_SECONDS;
     public static final ModConfigSpec.BooleanValue OWN_HOLLOWS, OWN_BOWS, OWN_FULLBRINGS;
-    public static final ModConfigSpec.IntValue OWN_HOLLOW_WAIT_MINUTES, OWN_BOW_WAIT_MINUTES;
-    public static final ModConfigSpec.DoubleValue OWN_HOLLOW_STRENGTH, OWN_BOW_STRENGTH;
+    public static final ModConfigSpec.IntValue OWN_HOLLOW_WAIT_MINUTES, OWN_BOW_WAIT_MINUTES, OWN_FULLBRING_WAIT_MINUTES;
+    public static final ModConfigSpec.DoubleValue OWN_HOLLOW_STRENGTH, OWN_BOW_STRENGTH, OWN_FULLBRING_STRENGTH;
     public static final ModConfigSpec.BooleanValue CROWN_BARAGGAN;
     public static final ModConfigSpec.DoubleValue CROWN_CLAWS, CROWN_HEALTH, CROWN_GIFTS, CROWN_REST, CROWN_REGROWTH_SHARE, ASTADO_DAMAGE, ASTADO_COST;
     public static final ModConfigSpec.IntValue GIFT_MEALS;
@@ -3895,6 +3895,10 @@ public final class BleachConfig {
         builder.comment("The Fullbrings that Fullbringers make up themselves.").push("own");
         OWN_FULLBRINGS = builder.comment("Whether a Fullbringer may make one. Those made already stay as they are.")
                 .define("enabled", true);
+        OWN_FULLBRING_WAIT_MINUTES = builder.comment("Minutes until one may be given other powers again. Its name and its looks may change at any time.")
+                .defineInRange("wait_minutes", 10, 0, 100_000);
+        OWN_FULLBRING_STRENGTH = builder.comment("What its move and its element do is multiplied by this.")
+                .defineInRange("strength", 1.0, 0.0, 100.0);
         builder.pop();
         builder.pop();
 

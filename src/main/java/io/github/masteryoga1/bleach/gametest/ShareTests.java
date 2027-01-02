@@ -66,7 +66,7 @@ public final class ShareTests {
         return player;
     }
 
-    private static void beats(ServerPlayer soul, Person... persons) {
+    static void beats(ServerPlayer soul, Person... persons) {
         for (Person person : persons) {
             soul.setData(SoulAttachments.XCUTION, soul.getData(SoulAttachments.XCUTION).withBeaten(person, true));
         }

@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import io.github.masteryoga1.bleach.soul.OwnFullbrings;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -26,11 +27,12 @@ public record OwnFullbringPayload(Optional<FullbringDesign> design) implements C
 
     static void handle(OwnFullbringPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && player.isAlive()) {
-            String no = OwnFullbrings.make(player, player.getData(SoulAttachments.SOUL), payload.design);
+            SoulData data = player.getData(SoulAttachments.SOUL);
+            String no = OwnFullbrings.make(player, data, payload.design);
             if (no == null && payload.design.isPresent()) {
                 Milestones.grant(player, Milestones.OWN_FULLBRING);
             }
-            BleachNetwork.answerOwnDesign(player, OwnDesignAnswerPayload.FULLBRING, Optional.ofNullable(no).map(OwnFullbrings::told), payload.design.isPresent());
+            BleachNetwork.answerOwnDesign(player, OwnDesignAnswerPayload.FULLBRING, Optional.ofNullable(no).map(why -> OwnFullbrings.told(why, data, player.level().getGameTime())), payload.design.isPresent());
         }
     }
 }

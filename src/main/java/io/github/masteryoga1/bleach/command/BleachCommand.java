@@ -2749,9 +2749,11 @@ public final class BleachCommand {
         for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
             SoulData data = SoulLogic.get(player);
             Optional<FullbringDesign> next = how.apply(data.fullbring().design().orElse(FullbringDesign.PLAIN));
+            OwnFullbrings.rested(data); // Nobody has to wait for an operator.
             String no = OwnFullbrings.make(player, data, next);
             if (no != null) {
-                context.getSource().sendFailure(Component.translatable("commands.bleach.fullbring.own.not", player.getDisplayName(), OwnFullbrings.told(no)));
+                context.getSource().sendFailure(Component.translatable("commands.bleach.fullbring.own.not", player.getDisplayName(),
+                        OwnFullbrings.told(no, data, player.level().getGameTime())));
                 continue;
             }
             done++;

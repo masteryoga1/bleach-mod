@@ -138,6 +138,7 @@ import io.github.masteryoga1.bleach.soul.PowerPath;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.QuincyRansotengai;
+import io.github.masteryoga1.bleach.soul.ShareLogic;
 import io.github.masteryoga1.bleach.soul.ShikaiEvents;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
@@ -3162,7 +3163,9 @@ public final class ClientSmokeTest {
             }
             case FULLBRING_AT + 2 -> BleachNetwork.requestOwnFullbring(Optional.of(OWN_FULLBRING));
             case FULLBRING_AT + 4 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
+            case FULLBRING_AT + 13 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
             case FULLBRING_AT + 18 -> {
+                expect(minecraft, ShareLogic.record(soul).readyAt() > minecraft.level.getGameTime(), "the move of its own Fullbring was not done: " + recentActionBar());
                 expect(minecraft, soul.fullbring().design().equals(Optional.of(OWN_FULLBRING)) && OwnFullbringArt.drew(OWN_FULLBRING.look()),
                         "the sword drawn out does not look as its bearer made it up: " + soul.fullbring().design());
                 shot(minecraft, "complete_fullbring");

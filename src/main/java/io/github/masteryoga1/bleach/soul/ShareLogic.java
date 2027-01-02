@@ -41,11 +41,14 @@ public final class ShareLogic {
         return record(data).mastered(share) / (float) ShareRecord.FULL;
     }
 
+    /** What a share of 1.0 does, for a soul of this much reiryoku. */
+    static double strength(SoulData data) {
+        return BleachConfig.get(BleachConfig.SHARE_POWER) + BleachConfig.get(BleachConfig.SHARE_POWER_PER_ROOT) * Math.sqrt(Math.max(0.0F, data.maxReiryoku()));
+    }
+
     /** What this share does: more with more reiryoku, with its mastery, and with an object at hand such as its owner's. */
     public static float harm(Player bearer, SoulData data, FullbringShare share, boolean full) {
-        double strength = BleachConfig.get(BleachConfig.SHARE_POWER) + BleachConfig.get(BleachConfig.SHARE_POWER_PER_ROOT)
-                * Math.sqrt(Math.max(0.0F, data.maxReiryoku()));
-        return (float) (strength * share.share(full) * (1.0F + MASTERY_ADDS * mastered(data, share))
+        return (float) (strength(data) * share.share(full) * (1.0F + MASTERY_ADDS * mastered(data, share))
                 * (matches(bearer, data, share) ? BleachConfig.get(BleachConfig.SHARE_MATCH) : 1.0));
     }
 

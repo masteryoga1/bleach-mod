@@ -14,10 +14,11 @@ import net.minecraft.util.RandomSource;
 
 /** The page a Fullbringer makes up its own Fullbring on ({@link OwnFullbrings}): on the left what the object it cherishes turns into. */
 public final class OwnFullbringScreen extends DesignScreen<FullbringDesign> {
-    private static final String FORM = "form", BOOTS = "boots";
+    private static final String FORM = "form", BOOTS = "boots", POWER = "power";
+    private static final int SECOND_ROWS_Y = FIRST_Y + 11 + 2 * (BUTTON + GAP) + 2;
 
     public OwnFullbringScreen(Screen parent) {
-        super(OwnDesignAnswerPayload.FULLBRING, parent, List.of(NAME, FORM, BOOTS, COLOUR), List.of("main", "trim", "light"));
+        super(OwnDesignAnswerPayload.FULLBRING, parent, List.of(NAME, FORM, BOOTS, COLOUR, POWER), List.of("main", "trim", "light"));
     }
 
     @Override
@@ -33,6 +34,16 @@ public final class OwnFullbringScreen extends DesignScreen<FullbringDesign> {
     @Override
     FullbringDesign any(RandomSource random) {
         return FullbringDesign.random(random);
+    }
+
+    @Override
+    long rests(SoulData soul, long now) {
+        return OwnFullbrings.rests(soul, now);
+    }
+
+    @Override
+    FullbringDesign doingAsOwn(FullbringDesign other, SoulData soul) {
+        return soul.fullbring().craft().arts().map(other::doing).orElse(other);
     }
 
     @Override
@@ -79,12 +90,24 @@ public final class OwnFullbringScreen extends DesignScreen<FullbringDesign> {
 
     @Override
     void place() {
+        row(POWER, SwordDesign.Element.values(), 4, FIRST_Y + 11, true);
+        row(POWER, FullbringDesign.Move.values(), 3, SECOND_ROWS_Y + 11, true);
     }
 
     @Override
     int headings(GuiGraphics graphics, String tab) {
+        if (tab.equals(POWER)) {
+            heading(graphics, "element", FIRST_Y);
+            heading(graphics, "move", SECOND_ROWS_Y);
+            return SECOND_ROWS_Y + 11 + 2 * (BUTTON + GAP) + 2;
+        }
         heading(graphics, tab.equals(BOOTS) ? "boots" : "form", FIRST_Y);
         return belowPictures() - 5;
+    }
+
+    @Override
+    List<SwordDesign.Part> told(FullbringDesign design, String tab) {
+        return tab.equals(POWER) ? List.of(design.arts().element(), design.arts().move()) : List.of();
     }
 
     @Override

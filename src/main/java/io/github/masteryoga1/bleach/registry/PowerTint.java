@@ -68,6 +68,14 @@ public record PowerTint(int colour, int core) {
         return of(ModParticles.BOLT.get(), width, life);
     }
 
+    public PowerParticle fist(float size, int life) {
+        return of(ModParticles.FIST.get(), size, life);
+    }
+
+    public PowerParticle star(float size, int life) {
+        return of(ModParticles.STAR.get(), size, life);
+    }
+
     /** A bone of this colour, so tall: its light side is the core's. */
     public static PowerParticle spike(int bone, float tall, int life) {
         return new PowerTint(bone, FastColor.ARGB32.lerp(CORE_LIGHT, bone | 0xFF000000, 0xFFFFFFFF)).of(ModParticles.SPIKE.get(), tall / 2.0F, life);

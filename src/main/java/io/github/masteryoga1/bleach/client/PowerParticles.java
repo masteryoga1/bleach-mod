@@ -87,6 +87,10 @@ public final class PowerParticles {
                 new Bolt(level, x, y, z, dx, dy, dz, look, set));
         event.registerSpriteSet(ModParticles.SPIKE.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
                 new Spike(level, x, y, z, dx, dy, dz, look, set));
+        event.registerSpriteSet(ModParticles.FIST.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
+                new Thrown(level, x, y, z, dx, dy, dz, look, set, 0.0F));
+        event.registerSpriteSet(ModParticles.STAR.get(), set -> (look, level, x, y, z, dx, dy, dz) ->
+                new Thrown(level, x, y, z, dx, dy, dz, look, set, 0.35F));
         FallingLeaf.register(event);
         event.registerSpecial(ModParticles.RELEASE.get(), PowerBursts.Release::new);
         event.registerSpecial(ModParticles.AURA.get(), PowerBursts.Aura::new);
@@ -375,6 +379,26 @@ public final class PowerParticles {
             float now = age + partialTick, out = Mth.clamp(Math.min(now / COMES, (lifetime - now) / GOES), 0.0F, 1.0F);
             Vector3f up = new Vector3f(way).mul(look.size() * out), at = seen(camera, partialTick).add(up);
             piece(buffer, at, across(way, at).mul(look.size() * 0.5F), up, 0, clear(at, look.size() * 0.5F), mirrored, false);
+        }
+    }
+
+    /** A picture that flies as it was thrown, its face to the eye: it turns so far in a tick, comes up at once, and goes out at the end. */
+    private static final class Thrown extends Lit {
+        private final float turns;
+
+        Thrown(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, PowerParticle look, SpriteSet set, float turns) {
+            super(level, x, y, z, dx, dy, dz, look, set, 1);
+            this.turns = turns;
+            friction = 1.0F;
+        }
+
+        @Override
+        public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+            float now = age + partialTick, size = look.size() * Mth.clamp(0.5F + now * 0.25F, 0.0F, 1.0F);
+            Vector3f at = seen(camera, partialTick), right = new Vector3f(camera.getLeftVector()).mul(-1.0F), up = new Vector3f(camera.getUpVector());
+            float across = Mth.cos(now * turns) * size, over = Mth.sin(now * turns) * size;
+            piece(buffer, at, new Vector3f(right).mul(across).add(new Vector3f(up).mul(over)), up.mul(across).sub(right.mul(over)), 0,
+                    clear(at, look.size()) * Mth.clamp((lifetime - now) / 2.0F, 0.0F, 1.0F), false, false);
         }
     }
 

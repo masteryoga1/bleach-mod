@@ -3,7 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 
-/** A move that takes a while, of something a soul made up itself and holds: its bow. It ends as that is let go of. */
+/** A move that takes a while, of something a soul made up itself and holds: its bow or its Fullbring. It ends as that is let go of. */
 public interface OwnMove extends AspectArt.Going {
     /** Whether what does it is at hand still, and does as its bearer wants. */
     boolean holds(Player bearer, SoulData data);

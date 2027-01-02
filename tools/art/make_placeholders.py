@@ -10496,6 +10496,54 @@ def fx_spike(core):
     return c
 
 
+def fx_fist(core):
+    """A closed hand that comes at whoever looks: four fingers over a thumb, dark round each; and the light on them."""
+    def finger(x, y, i):
+        top, left = (6.4, 5.0, 5.4, 7.2)[i], 3.6 + 6.3 * i
+        dx, dy = abs(x - left - 3.1) - 1.3, max(top + 1.8 - y, y - 16.2, 0.0)
+        return 1.8 - math.hypot(max(dx, 0.0), dy)
+
+    def thumb(x, y):
+        along = min(1.0, max(0.0, (x - 6.5) / 13.0))
+        return 3.3 - math.hypot(x - 6.5 - 13.0 * along, y - 21.6 + 1.2 * along)
+
+    def palm(x, y):
+        return 3.0 - math.hypot(max(abs(x - 16.0) - 8.6, 0.0), max(13.0 - y, y - 24.6, 0.0))
+
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            at = x + 0.5, y + 0.5
+            fingers = max(range(4), key=lambda i: finger(*at, i))
+            deep, lit = next(((d, l) for d, l in ((thumb(*at), 1.0), (finger(*at, fingers), 1.0), (palm(*at), 0.8)) if d > 0.0), (0.0, 0.0))
+            if deep <= 0.0:
+                continue
+            shade = 84 if deep < 1.0 else int((168 if deep < 1.7 else 214) * lit)
+            if not core:
+                c.put(x, y, (shade, shade, shade, 255))
+            elif deep >= 1.5 and (finger(*at, fingers) == deep and at[1] < 11.0 or thumb(*at) == deep and at[1] < 21.0):
+                c.put(x, y, (255, 255, 255, 215))
+    return c
+
+
+def fx_star(core):
+    """A star of five points, and a smaller one of light in it."""
+    c = Canvas(32, 32)
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - 15.5, y - 16.5
+            turn = abs((math.atan2(dx, -dy) * 5.0 / (2.0 * math.pi)) % 1.0 - 0.5) * 2.0
+            # From a point (1) to the notch between two (0) its edge is a straight line.
+            points, notches = (9.6, 4.4) if core else (15.6, 7.2)
+            a, b = math.pi / 5.0 * (1.0 - turn), math.pi / 5.0
+            edge = points * notches * math.sin(b) / (points * math.sin(a) + notches * math.sin(b - a))
+            left = edge - math.hypot(dx, dy)
+            if left > 0.0:
+                shade = 255 if core else 176 if left < 1.3 else 236
+                c.put(x, y, (shade, shade, shade, 230 if core else 255))
+    return c
+
+
 # ---- The people of Karakura Town ----
 
 TOWN_LIGHT, TOWN_TAN = rgb(244, 212, 186), rgb(222, 180, 144)
@@ -11576,7 +11624,7 @@ for fx_part in ("outer", "core"):
         for fx_frame in range(fx_frames):
             TEXTURES["particle/%s_%s_%d.png" % (fx_name, fx_part, fx_frame)] = (
                 lambda draw=fx_draw, frame=fx_frame, core=fx_part == "core": draw(frame, core))
-    for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt), ("spike", fx_spike)):
+    for fx_name, fx_draw in (("glow", fx_glow), ("spark", fx_spark), ("bolt", fx_bolt), ("spike", fx_spike), ("fist", fx_fist), ("star", fx_star)):
         TEXTURES["particle/%s_%s.png" % (fx_name, fx_part)] = lambda draw=fx_draw, core=fx_part == "core": draw(core)
 
 # What the closet may dye on the clothes: cloth, edges (the brightest colour first) and folds. A kosode's hems and a hakama's ties are of the

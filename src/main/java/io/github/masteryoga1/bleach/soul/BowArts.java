@@ -259,9 +259,10 @@ public final class BowArts {
         float harm = full(data) * move.share;
         PowerTint tint = PowerTint.of(own.look().light());
         OwnArt.sound(bearer, own.arts().element(), 0.7F);
+        long next = now + 1L; // The key comes between two ticks, and the first one a move is asked in is the next.
         data.going = switch (move) {
-            case VOLLEY -> new Volley(own, now, harm / VOLLEY);
-            case RAIN -> new Rain(own, rainsOn(bearer), now, harm / RAIN);
+            case VOLLEY -> new Volley(own, next, harm / VOLLEY);
+            case RAIN -> new Rain(own, rainsOn(bearer), next, harm / RAIN);
             case CAGE -> {
                 cage(level, bearer, data, own, harm, now);
                 yield null;

@@ -44,6 +44,8 @@ public final class ModParticles {
 
     /** A bone that comes up out of the ground the way it is sent, and goes back. */
     public static final DeferredHolder<ParticleType<?>, PowerParticle.Kind> SPIKE = kind("spike");
+    /** A closed hand, and a star: each flies the way it is thrown, upright. */
+    public static final DeferredHolder<ParticleType<?>, PowerParticle.Kind> FIST = kind("fist"), STAR = kind("star");
 
     /** Leaves on their way down from the garden's trees. */
     public static final Map<GardenTree, DeferredHolder<ParticleType<?>, SimpleParticleType>> FALLING = new EnumMap<>(GardenTree.class);

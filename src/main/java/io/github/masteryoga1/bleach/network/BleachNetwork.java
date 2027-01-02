@@ -134,7 +134,7 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      */
-    private static final String VERSION = "96";
+    private static final String VERSION = "97";
 
     private BleachNetwork() {
     }

@@ -253,6 +253,7 @@ public final class KeyBook {
         add("fullbring", RELEASE, Press.ONCE, awake);
         if (awake) {
             add("fullbring_seal", SEAL, Press.ONCE, true);
+            add("own_fullbring", TECHNIQUE, Press.ONCE, data.fullbring().design().isPresent());
             if (!ShinigamiLogic.canFlashStep(data, now) && !QuincyLogic.knowsHirenkyaku(data)) {
                 add("bringer_light", STEP, Press.ONCE, true);
             }

@@ -140,7 +140,7 @@ public final class PowerLooksTests {
     @GameTest(template = "empty")
     public static void everyPictureOfAPowerIsThere(GameTestHelper helper) {
         for (var kind : List.of(ModParticles.WISP, ModParticles.GLOW, ModParticles.SPARK, ModParticles.RING, ModParticles.SLASH,
-                ModParticles.BOLT, ModParticles.SPIKE)) {
+                ModParticles.BOLT, ModParticles.SPIKE, ModParticles.FIST, ModParticles.STAR)) {
             String file = "/assets/bleach/particles/" + kind.getId().getPath() + ".json";
             try (InputStream in = BleachMod.class.getResourceAsStream(file)) {
                 helper.assertTrue(in != null, file + " is not there");

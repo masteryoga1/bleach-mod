@@ -13,14 +13,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * The Fullbring somebody made up itself: its name, what its bearer calls as it draws it out, and what the cherished object turns into
- * then. {@code OwnFullbrings} says who may make one. Its words are cleaned as they are made ({@link SwordNames}), wherever they come
+ * The Fullbring somebody made up itself: its name, what its bearer calls as it draws it out, what the cherished object turns into
+ * then, and what that does. {@code OwnFullbrings} says who may make one, and {@code FullbringArts} does what it does. Its words are cleaned as they are made ({@link SwordNames}), wherever they come
  * from, so any design may be shown.
  */
-public record FullbringDesign(String name, String call, Look look) {
+public record FullbringDesign(String name, String call, Look look, Arts arts) {
     private static final String NAME = "My Treasure", CALL = "Wake up";
     /** What a new one begins as, and what stands in for a part that cannot be read. */
-    public static final FullbringDesign PLAIN = new FullbringDesign(NAME, CALL, Look.PLAIN);
+    public static final FullbringDesign PLAIN = new FullbringDesign(NAME, CALL, Look.PLAIN, Arts.PLAIN);
 
     private static final String[] FIRSTS = {"Dirty", "Golden", "Secret", "Silver", "Lucky", "Midnight", "Little", "Wild", "Thunder", "Sunny", "Lonely", "Magic"};
     private static final String[] LASTS = {"Heart", "Hero", "Dream", "Parade", "Moon", "Treasure", "Song", "Giant", "Comet", "Garden", "Promise", "Machine"};
@@ -30,12 +30,18 @@ public record FullbringDesign(String name, String call, Look look) {
     public static final Codec<FullbringDesign> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.lenientOptionalFieldOf("name", NAME).forGetter(FullbringDesign::name),
             Codec.STRING.lenientOptionalFieldOf("call", CALL).forGetter(FullbringDesign::call),
-            Look.CODEC.lenientOptionalFieldOf("look", Look.PLAIN).forGetter(FullbringDesign::look)
+            Look.CODEC.lenientOptionalFieldOf("look", Look.PLAIN).forGetter(FullbringDesign::look),
+            Arts.CODEC.lenientOptionalFieldOf("arts", Arts.PLAIN).forGetter(FullbringDesign::arts)
     ).apply(instance, FullbringDesign::new));
     /** No more of a name is read than a page sends. */
     public static final StreamCodec<ByteBuf, FullbringDesign> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.stringUtf8(SwordNames.LONGEST), FullbringDesign::name, ByteBufCodecs.stringUtf8(SwordNames.LONGEST), FullbringDesign::call,
-            Look.STREAM_CODEC, FullbringDesign::look, FullbringDesign::new);
+            Look.STREAM_CODEC, FullbringDesign::look, Arts.STREAM_CODEC, FullbringDesign::arts, FullbringDesign::new);
+
+    /** One that only looks like this, and does what a new one does. */
+    public FullbringDesign(String name, String call, Look look) {
+        this(name, call, look, Arts.PLAIN);
+    }
 
     public FullbringDesign {
         name = SwordNames.clean(name, NAME);
@@ -44,7 +50,7 @@ public record FullbringDesign(String name, String call, Look look) {
 
     /** One put together by chance, its name too. */
     public static FullbringDesign random(RandomSource random) {
-        return new FullbringDesign(pick(random, FIRSTS) + " " + pick(random, LASTS), pick(random, CALLS), Look.random(random));
+        return new FullbringDesign(pick(random, FIRSTS) + " " + pick(random, LASTS), pick(random, CALLS), Look.random(random), Arts.random(random));
     }
 
     private static <T> T pick(RandomSource random, T[] out) {
@@ -63,22 +69,27 @@ public record FullbringDesign(String name, String call, Look look) {
 
     /** The same by this name, and called by these words. */
     public FullbringDesign called(String name, String call) {
-        return new FullbringDesign(name, call, look);
+        return new FullbringDesign(name, call, look, arts);
     }
 
     /** The same with this part in place of the one of its kind. */
     public FullbringDesign with(SwordDesign.Part part) {
-        return new FullbringDesign(name, call, look.with(part));
+        return new FullbringDesign(name, call, look.with(part), arts.with(part));
     }
 
     /** The same in these colours. */
     public FullbringDesign in(int main, int trim, int light) {
-        return new FullbringDesign(name, call, new Look(main, trim, light, look.form, look.boots));
+        return new FullbringDesign(name, call, new Look(main, trim, light, look.form, look.boots), arts);
+    }
+
+    /** The same but doing this. */
+    public FullbringDesign doing(Arts arts) {
+        return new FullbringDesign(name, call, look, arts);
     }
 
     /** Whether this part is one of its own. */
     public boolean has(SwordDesign.Part part) {
-        return Arrays.asList(look.parts()).contains(part);
+        return Arrays.asList(look.parts()).contains(part) || Arrays.asList(arts.parts()).contains(part);
     }
 
     /**
@@ -135,6 +146,33 @@ public record FullbringDesign(String name, String call, Look look) {
         }
     }
 
+    /** What it does: a move, and what that is made of. No choice is the best one: whatever hits harder rests longer. */
+    public record Arts(SwordDesign.Element element, Move move) {
+        public static final Arts PLAIN = new Arts(SwordDesign.Element.LIGHT, Move.FIST);
+
+        public static final Codec<Arts> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                StringRepresentable.fromEnum(SwordDesign.Element::values).lenientOptionalFieldOf("element", SwordDesign.Element.LIGHT).forGetter(Arts::element),
+                StringRepresentable.fromEnum(Move::values).lenientOptionalFieldOf("move", Move.FIST).forGetter(Arts::move)
+        ).apply(instance, Arts::new));
+        public static final StreamCodec<ByteBuf, Arts> STREAM_CODEC = StreamCodec.of((buffer, arts) -> {
+            for (Enum<?> part : arts.parts()) {
+                buffer.writeByte(part.ordinal());
+            }
+        }, buffer -> new Arts(read(buffer, SwordDesign.Element.values()), read(buffer, Move.values())));
+
+        private static Arts random(RandomSource random) {
+            return new Arts(pick(random, SwordDesign.Element.values()), pick(random, Move.values()));
+        }
+
+        private Enum<?>[] parts() {
+            return new Enum<?>[]{element, move};
+        }
+
+        private Arts with(SwordDesign.Part part) {
+            return new Arts(part instanceof SwordDesign.Element to ? to : element, part instanceof Move to ? to : move);
+        }
+    }
+
     /** One choice of a part: saved and sent as its own name, and told in words by its key. */
     public interface Part extends SwordDesign.Part {
         @Override
@@ -151,5 +189,31 @@ public record FullbringDesign(String name, String call, Look look) {
     /** What cherished boots grow. */
     public enum Boots implements Part {
         GREAVES, WINGED, SKATES, SPRINGS, TALONS, ROCKETS
+    }
+
+    /** What it does on the Technique key ({@code FullbringArts}): the more it does, the longer until the next. */
+    public enum Move implements Part {
+        /** A great fist of light, off and away. */
+        FIST(0.12F, 12, 1.0F),
+        /** Round and round, at all about its bearer. */
+        SPIN(0.10F, 9, 0.9F),
+        /** Five stars, each after a foe. */
+        STARS(0.12F, 12, 1.1F),
+        /** A great jump, and all about its landing are thrown up. */
+        STOMP(0.10F, 10, 0.9F),
+        /** All before its bearer are drawn to it. */
+        MAGNET(0.10F, 12, 0.5F),
+        /** Its bearer and its friends are hurt less, and run faster. */
+        PARTY(0.14F, 25, 0.0F);
+
+        /** What it costs, of its bearer's maximum reiryoku; what it does in all to one foe, beside a share of somebody else's; and the seconds until the next. */
+        public final float cost, share;
+        public final int seconds;
+
+        Move(float cost, int seconds, float share) {
+            this.cost = cost;
+            this.seconds = seconds;
+            this.share = share;
+        }
     }
 }
