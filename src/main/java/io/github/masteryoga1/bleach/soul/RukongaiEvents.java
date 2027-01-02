@@ -138,12 +138,22 @@ public final class RukongaiEvents {
     }
 
     /**
-     * Draws a district and tries up to {@link #LANDING_TRIES} columns of it, each of which may load and make a chunk;
-     * the first that will hold the soul is saved as its home and returned. Null if none will.
+     * Where Konsō would send a soul now: a {@link Rukongai#draw draw} by the server's {@code [soul_society]
+     * konso_inner_bias}, brought in to a district within its {@code konso_max_district}. Public for game tests.
+     */
+    public static Rukongai.Draw landing(RandomSource random) {
+        Rukongai.Draw draw = Rukongai.draw(random, BleachConfig.get(BleachConfig.KONSO_INNER_BIAS));
+        int most = BleachConfig.get(BleachConfig.KONSO_MAX_DISTRICT);
+        return draw.district() <= most ? draw : Rukongai.pointIn(draw.region(), 1 + (draw.district() - 1) % most, random);
+    }
+
+    /**
+     * Draws a {@link #landing} and tries up to {@link #LANDING_TRIES} columns of its district, each of which may load and
+     * make a chunk; the first that will hold the soul is saved as its home and returned. Null if none will.
      */
     @Nullable
     static Vec3 drawHome(ServerPlayer soul, ServerLevel soulSociety, RandomSource random) {
-        Rukongai.Draw draw = Rukongai.draw(random, BleachConfig.get(BleachConfig.KONSO_INNER_BIAS));
+        Rukongai.Draw draw = landing(random);
         for (int i = 0; i < LANDING_TRIES; i++) {
             if (i > 0) {
                 draw = Rukongai.pointIn(draw.region(), draw.district(), random);

@@ -712,12 +712,16 @@ public final class ShinigamiEvents {
                 || !ShinigamiLogic.canMeetWoundedShinigami(data, now) || !level.canSeeSky(player.blockPosition())
                 || player.getRandom().nextDouble() >= BleachConfig.get(BleachConfig.ENCOUNTER_CHANCE_PER_MINUTE)
                 || !level.getEntitiesOfClass(WoundedShinigami.class,
-                        player.getBoundingBox().inflate(ENCOUNTER_EXCLUSION_RANGE)).isEmpty()
-                || spawnWoundedFor(player, data, now) == null) {
+                        player.getBoundingBox().inflate(ENCOUNTER_EXCLUSION_RANGE)).isEmpty()) {
+            return;
+        }
+        WoundedShinigami wounded = spawnWoundedFor(player, data, now);
+        if (wounded == null) {
             return;
         }
         player.sendSystemMessage(Component.translatable("message.bleach.wounded_nearby")
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        tellOf(player, wounded);
         if (HollowLogic.awaitsFirstHollow(data) && GargantaEvents.mayArriveNear(player, data, now)
                 && HollowLogic.firstHollowMayReturn(data.hunt(), now)) {
             GargantaEvents.startFirstHollow(player, data, now, true);
@@ -739,6 +743,13 @@ public final class ShinigamiEvents {
             data.setShinigami(data.shinigami().withWoundedMetAt(now));
         }
         return npc;
+    }
+
+    /** Says in plain words who the wounded Shinigami is that came for this player, where she is and what she can do. */
+    static void tellOf(ServerPlayer player, WoundedShinigami wounded) {
+        player.sendSystemMessage(Component.translatable("message.bleach.wounded.hint", Component.translatable(
+                        ShinigamiLogic.compassKey(wounded.getX() - player.getX(), wounded.getZ() - player.getZ())))
+                .withStyle(ChatFormatting.YELLOW));
     }
 
     /**

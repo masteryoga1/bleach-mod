@@ -1298,6 +1298,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue DANGAI_EXIT_HEIGHT;
 
     public static final ModConfigSpec.DoubleValue KONSO_INNER_BIAS;
+    public static final ModConfigSpec.IntValue KONSO_MAX_DISTRICT;
     public static final ModConfigSpec.BooleanValue HOME_WORLD_RESPAWN;
     public static final ModConfigSpec.BooleanValue DISTRICT_NAMES;
     public static final ModConfigSpec.IntValue HELL_BUTTERFLIES;
@@ -3904,7 +3905,7 @@ public final class BleachConfig {
         FULLBRING_BOND_MINUTES = builder
                 .comment("Minutes a Fullbringer must hold or wear an object it cherishes before the bond is whole,"
                         + " which awakens its Fullbring.")
-                .defineInRange("bond_minutes", 20, 1, 1440);
+                .defineInRange("bond_minutes", 10, 1, 1440);
         FULLBRING_AWAKEN_GROWTH = builder
                 .comment("Maximum reiryoku gained when a Fullbring awakens.")
                 .defineInRange("awaken_growth", 10.0, 0.0, 10_000.0);
@@ -6098,6 +6099,11 @@ public final class BleachConfig {
                         + " 1 + floor(80 u^bias) for an even chance u. 1 gives every district the same chance, as canon"
                         + " has it; at 2, half land in the first 20.")
                 .defineInRange("konso_inner_bias", 2.0, 1.0, 10.0);
+        KONSO_MAX_DISTRICT = builder
+                .comment("The outermost Rukongai district Konsō sends a soul to. It has to walk from there to the Academy:"
+                        + " from District 10 that takes three to five minutes, from District 80 ten or more. 80, as canon"
+                        + " has it, lets a soul wake anywhere.")
+                .defineInRange("konso_max_district", 10, 1, 80);
         HOME_WORLD_RESPAWN = builder
                 .comment("Whether a soul with no spawn of its own can wake in its home world when it dies: in Soul Society,"
                         + " at the place that is home to a soul of its kind, or in Hueco Mundo, outside Las Noches for a"
@@ -6383,8 +6389,9 @@ public final class BleachConfig {
                 .define("enabled", true);
         PET_MINUTES = builder
                 .comment("A wild little spirit shows itself near a soul that sees spirits about once in this many minutes, as long as"
-                        + " it has no friend of a kind that lives there; three times as often for one that has none at all. Not with"
-                        + " mob spawning off. 0 for never.")
+                        + " it has no friend of a kind that lives there; three times as often for one that has none at all, until it"
+                        + " has heard of them twice. Never in a player's first eight minutes of play, nor with mob spawning off."
+                        + " 0 for never.")
                 .defineInRange("wild_minutes", 6.0, 0.0, 100_000.0);
         builder.pop();
 
@@ -6415,8 +6422,9 @@ public final class BleachConfig {
                 .define("enabled", true);
         RIDE_MINUTES = builder
                 .comment("A wild beast to ride comes by a soul about once in this many minutes, as long as it has none of a kind that"
-                        + " lives there; three times as often for one that has none at all, and five times as often for one that holds"
-                        + " what it loves to eat. Not with mob spawning off. 0 for never.")
+                        + " lives there; three times as often for one that has none at all, until it has heard of them twice, and five"
+                        + " times as often for one that holds what it loves to eat. Never in a player's first 22 minutes of play (five"
+                        + " for one that holds such food), nor with mob spawning off. 0 for never.")
                 .defineInRange("wild_minutes", 8.0, 0.0, 100_000.0);
         RIDE_SPEED = builder
                 .comment("How many times as fast as ours all of them are. A boar at full speed runs 12 blocks a second at first, and a"

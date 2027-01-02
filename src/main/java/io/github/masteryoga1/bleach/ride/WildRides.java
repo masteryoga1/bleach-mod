@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.ride;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.RideBeast;
+import io.github.masteryoga1.bleach.guide.FirstSteps;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SpawnSpots;
 import io.github.masteryoga1.bleach.soul.WandenreichComing;
@@ -28,13 +29,16 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class WildRides {
     private static final int LOOK_TICKS = 100;
     private static final double MINUTE = 1200.0;
-    /** How many times as often one comes to a soul that has none yet, and to one that holds what it loves. */
+    /** How many times as often one comes to a soul that has none yet, until it has heard of them at length, and to one that holds what it loves. */
     private static final double FOR_THE_LONELY = 3.0, FOR_A_SNACK = 5.0;
     /** How near the soul one shows itself, how far over or under it, and how long after it came into the game at the least. */
     private static final double NEAREST = 12.0, FURTHEST = 24.0;
     private static final int RISE = 6, TRIES = 20, SETTLED = 400;
     /** How near another wild one keeps the next away, and how near others are told of one. */
     private static final double APART = 64.0, TOLD = 32.0;
+
+    /** What {@link FirstSteps} knows them by. */
+    private static final String HEARD = "ride";
 
     private WildRides() {
     }
@@ -46,7 +50,7 @@ public final class WildRides {
             return;
         }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (player.tickCount >= SETTLED && player.getRandom().nextDouble() < chance(player)) {
+            if (player.tickCount >= SETTLED && FirstSteps.played(player, lures(player) ? FirstSteps.FUN : FirstSteps.RIDES) && player.getRandom().nextDouble() < chance(player)) {
                 come(player);
             }
         }
@@ -55,8 +59,13 @@ public final class WildRides {
     /** The chance that one comes to this soul at one look. */
     public static double chance(ServerPlayer player) {
         double minutes = BleachConfig.get(BleachConfig.RIDE_MINUTES);
-        return minutes <= 0.0 ? 0.0 : Math.min(1.0, LOOK_TICKS / (minutes * MINUTE) * (Rides.record(player).kinds().isEmpty() ? FOR_THE_LONELY : 1.0)
-                * (Arrays.stream(RideKind.values()).anyMatch(kind -> holds(player, kind)) ? FOR_A_SNACK : 1.0));
+        return minutes <= 0.0 ? 0.0 : Math.min(1.0, LOOK_TICKS / (minutes * MINUTE) * (Rides.record(player).kinds().isEmpty() && !FirstSteps.heard(player, HEARD) ? FOR_THE_LONELY : 1.0)
+                * (lures(player) ? FOR_A_SNACK : 1.0));
+    }
+
+    /** Whether this player holds what one of them loves. */
+    private static boolean lures(ServerPlayer player) {
+        return Arrays.stream(RideKind.values()).anyMatch(kind -> holds(player, kind));
     }
 
     private static boolean holds(ServerPlayer player, RideKind kind) {
@@ -94,6 +103,10 @@ public final class WildRides {
 
     private static void tell(ServerPlayer soul, RideKind kind, Vec3 spot) {
         Component where = Component.translatable(ShinigamiLogic.compassKey(spot.x - soul.getX(), spot.z - soul.getZ()));
-        soul.sendSystemMessage(Rides.words("near", kind.title(), where, kind.snack().getDescription()).withStyle(ChatFormatting.GREEN));
+        if (FirstSteps.atLength(soul, HEARD)) {
+            soul.sendSystemMessage(Rides.words("near", kind.title(), where, kind.snack().getDescription()).withStyle(ChatFormatting.GREEN));
+        } else {
+            Rides.say(soul, Rides.words("near.again", kind.title(), where).withStyle(ChatFormatting.GREEN));
+        }
     }
 }

@@ -2,14 +2,17 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.guide.FirstSteps;
 import io.github.masteryoga1.bleach.guide.FunBook;
 import io.github.masteryoga1.bleach.guide.FunThing;
 import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.network.FunPagePayload;
+import io.github.masteryoga1.bleach.quincy.BloodlineMode;
 import io.github.masteryoga1.bleach.soul.MenosBody;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -114,6 +117,21 @@ public final class FunTests {
             helper.assertTrue(told(player) == 1, "one that has played a while was not told of it");
             helper.assertTrue(told(player) == 0, "it was told of it again");
         });
+        helper.succeed();
+    }
+
+    /** What comes only to be played with waits till one has played a while and has said what it was born as, and is told of at length twice. */
+    @GameTest(template = "empty")
+    public static void aNewPlayerIsGivenTime(GameTestHelper helper) {
+        ServerPlayer player = GuideTests.joined(helper);
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HUMAN, 40.0F));
+        player.awardStat(Stats.CUSTOM.get(Stats.PLAY_TIME), FirstSteps.PETS);
+        helper.assertTrue(QuincyLogic.needsBloodlineChoice(SoulLogic.get(player)) && !FirstSteps.played(player, FirstSteps.PETS), "they come to one that has not said what it was born as");
+        KidoTests.withConfig(BleachConfig.QUINCY_BLOODLINE_MODE, BloodlineMode.OFF, () -> helper.assertTrue(FirstSteps.played(player, FirstSteps.PETS), "none comes where nobody is asked"));
+        player.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.SHINIGAMI, 40.0F));
+        helper.assertTrue(FirstSteps.played(player, FirstSteps.PETS) && !FirstSteps.played(player, FirstSteps.RIDES), "little spirits come too late, or beasts to ride too soon");
+        helper.assertTrue(!FirstSteps.heard(player, "test") && FirstSteps.atLength(player, "test") && !FirstSteps.heard(player, "test")
+                && FirstSteps.atLength(player, "test") && FirstSteps.heard(player, "test") && !FirstSteps.atLength(player, "test"), "it is not told of them at length just twice");
         helper.succeed();
     }
 

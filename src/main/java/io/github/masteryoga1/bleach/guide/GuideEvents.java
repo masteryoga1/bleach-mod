@@ -3,7 +3,6 @@ package io.github.masteryoga1.bleach.guide;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.soul.Duel;
-import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import java.util.ArrayList;
@@ -15,7 +14,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -31,9 +29,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class GuideEvents {
     /** How often a player's goals are looked at, and how long it has been in the game before the first look, in ticks. */
     private static final int LOOK_TICKS = 100, SETTLE_TICKS = 200;
-
-    /** How long one has played in this world before it is told of the page of fun things, in ticks: not all at once. */
-    private static final int FUN_TICKS = 6000;
 
     /** A blow of which this share or less gets through is explained, once in this many ticks to each player. */
     private static final float WEAK_SHARE = 0.6F;
@@ -99,7 +94,7 @@ public final class GuideEvents {
      */
     public static List<Component> look(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || Duel.isGuest(player)
-                || !SoulLogic.hasSoul(player) || QuincyLogic.needsBloodlineChoice(SoulLogic.get(player))) {
+                || !SoulLogic.hasSoul(player) || FirstSteps.awaitsBlood(SoulLogic.get(player))) {
             return List.of();
         }
         GuideRecord before = player.getData(SoulAttachments.GUIDE);
@@ -130,7 +125,7 @@ public final class GuideEvents {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
-        if (!view.record().has(GuideRecord.FUN) && player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) >= FUN_TICKS) {
+        if (!view.record().has(GuideRecord.FUN) && FirstSteps.played(player, FirstSteps.FUN)) {
             mark(player, GuideRecord.FUN);
             said.add(Component.translatable("guide.bleach.fun_page", GuideBook.key("soul_screen"),
                     Component.translatable("screen.bleach.fun").withStyle(ChatFormatting.GREEN)).withStyle(ChatFormatting.AQUA));
