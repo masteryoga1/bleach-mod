@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * What hangs behind a Hollow that a player made up, or behind an Arrancar in its released form: a mane, spikes, wings, a tail or a
@@ -57,6 +58,12 @@ final class OwnHollowLayer<M extends EntityModel<AbstractClientPlayer>> extends 
             OwnHollowArt.mask(brush, look, soul);
             pose.popPose();
         }
+        behind(brush, look, body, player, bits, beast, limbSwingAmount, ageInTicks);
+    }
+
+    /** What it bears behind, on a body that is so. */
+    static void behind(OwnHollowArt.Brush brush, HollowDesign.Look look, Frame body, LivingEntity bearer, int bits, boolean beast, float limbSwingAmount, float ageInTicks) {
+        PoseStack pose = brush.pose();
         boolean backGrown = grown(bits, HollowMutation.Place.BACK);
         float sway = Mth.sin(ageInTicks * 0.09F), run = Math.min(1.0F, limbSwingAmount);
         switch (look.back()) {
@@ -77,7 +84,7 @@ final class OwnHollowLayer<M extends EntityModel<AbstractClientPlayer>> extends 
             case WINGS -> {
                 // An Arrancar's second release has wings of its own.
                 if (!backGrown && (bits & HollowPlayerLogic.LOOK_SEGUNDA) == 0) {
-                    float spread = player.onGround() ? 0.0F : Mth.clamp((float) (player.yOld - player.getY()) / 0.1F, 0.0F, 1.0F);
+                    float spread = bearer.onGround() ? 0.0F : Mth.clamp((float) (bearer.yOld - bearer.getY()) / 0.1F, 0.0F, 1.0F);
                     float lift = Mth.lerp(spread, FOLDED + 0.05F * sway, SPREAD + 0.1F * Mth.sin(ageInTicks * 0.35F));
                     float sweep = Mth.lerp(spread, FOLDED_SWEEP, SPREAD);
                     ModelPart wings = OwnHollowArt.behind("wings");

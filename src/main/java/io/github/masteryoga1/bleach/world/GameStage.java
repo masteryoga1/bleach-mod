@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -411,7 +412,7 @@ public enum GameStage {
                 return y > RAIL ? WALL : (gate ? Blocks.BLACK_CONCRETE : narrow == 3 ? Blocks.BONE_BLOCK : y == RAIL ? Blocks.QUARTZ_BRICKS
                         : grain % 6 == 0 ? Blocks.CHISELED_QUARTZ_BLOCK : Blocks.SMOOTH_QUARTZ).defaultBlockState();
             }
-            int step = RAIL + (int) (out - RING - 1.2);
+            int step = step(out);
             return y <= step ? ((step & 1) == 0 ? Blocks.DEEPSLATE_TILES : Blocks.QUARTZ_BRICKS).defaultBlockState()
                     : y == step + 1 && grain == 3 ? Blocks.SOUL_LANTERN.defaultBlockState() : AIR;
         }
@@ -427,18 +428,57 @@ public enum GameStage {
         public BlockState at(int x, int y, int z) {
             return ARENA.at(x, y, z);
         }
+    },
+    /** Two alike for tournaments: as round as an arena and as high, with nothing to get behind, and a star of eight points on its floor, one for each who begins. */
+    CUP(null, GameStage.ARENA_TOP) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            double out = Math.sqrt(x * x + z * z), turn = (Math.toDegrees(Math.atan2(x, -z)) + 360.0) % 360.0;
+            int grain = grain(x, z), narrow = Math.min(Math.abs(x), Math.abs(z));
+            if (y < 0) {
+                return AIR;
+            }
+            if (y == 0 && out < RING) {
+                // From the tip of a point, 15 out, its edge runs in to where it meets the next.
+                double off = Math.abs((turn + 22.5) % 45.0 - 22.5) / 22.5, star = 15.0 - 9.0 * Math.sqrt(off);
+                return (out < 2.5 ? Blocks.GOLD_BLOCK : out < 4.5 ? Blocks.RED_CONCRETE : out < star ? (turn + 360.0) % 45.0 < 22.5 ? Blocks.YELLOW_CONCRETE : Blocks.ORANGE_CONCRETE
+                        : out >= 17.5 && out < 18.6 ? Blocks.RED_CONCRETE : grain % 5 == 0 ? Blocks.SMOOTH_QUARTZ : Blocks.WHITE_CONCRETE).defaultBlockState();
+            }
+            if (out < RING) {
+                return AIR;
+            }
+            if (out < RING + 1.2) {
+                // Stripes all about it, as on a tent, under an edge of gold; four gates, and above it a wall that nobody sees.
+                boolean gate = narrow <= 2 && y <= 4;
+                return y > RAIL ? WALL : (gate ? Blocks.BLACK_CONCRETE : y == RAIL || narrow == 3 ? Blocks.GOLD_BLOCK : (int) (turn / 7.5) % 2 == 0 ? Blocks.RED_CONCRETE
+                        : Blocks.WHITE_CONCRETE).defaultBlockState();
+            }
+            int step = step(out);
+            return y <= step ? ((step & 1) == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.SPRUCE_PLANKS).defaultBlockState()
+                    : y == step + 1 && grain == 3 && IntStream.range(0, STANDS).noneMatch(each -> row(each, true) == x && row(each, false) == z) ? Blocks.LANTERN.defaultBlockState() : AIR;
+        }
+    },
+    CUP_SECOND(null, GameStage.ARENA_TOP) {
+        @Override
+        public BlockState at(int x, int y, int z) {
+            return CUP.at(x, y, z);
+        }
     };
 
     /** Those that players duel on. */
     public static final List<GameStage> DUELS = List.of(DUEL_HALL, DUEL_CAVERN, DUEL_MACHINE, DUEL_BOOK);
     /** Those that Hollows come to in waves. */
     public static final List<GameStage> ARENAS = List.of(ARENA, ARENA_SECOND, ARENA_THIRD);
+    /** Those that tournaments are fought on. */
+    public static final List<GameStage> CUPS = List.of(CUP, CUP_SECOND);
 
     /** From its middle to its edge, the height of what stands on it, and half of Jackie's pool. */
     public static final int HALF = 24, TOP = 14, POOL = 3;
     /** From an arena's middle to its wall, the height of that wall, and that of an arena: a Gillian has room in it. */
     public static final double RING = 21.5;
     private static final int RAIL = 5, ARENA_TOP = 22;
+    /** How many places there are to look on from in the stands of a cup's. */
+    public static final int STANDS = 12;
     /** Over an arena's roof, which nobody sees, those who are down for now look on from here: half as wide as this, and so high. */
     private static final int GALLERY = 6, GALLERY_HIGH = 17;
     /** How far the pillars of the Gotei 13's hall stand from its middle, to the west and to the east. */
@@ -502,9 +542,31 @@ public enum GameStage {
         return new AABB(middle()).inflate(HALF, 0.0, HALF).expandTowards(0.0, top, 0.0);
     }
 
-    /** Whether players alone are on it: they duel, or fight what comes in waves. */
+    /** Whether players alone are on it: they duel, fight what comes in waves, or have a tournament. */
     public boolean isPlayers() {
-        return DUELS.contains(this) || ARENAS.contains(this);
+        return DUELS.contains(this) || ARENAS.contains(this) || CUPS.contains(this);
+    }
+
+    /** How high the stands of a round stage are so far from its middle. */
+    private static int step(double out) {
+        return RAIL + (int) (out - RING - 1.2);
+    }
+
+    /** How far along x, or along z, this place to look on from is: three to each corner, one corner after the other. */
+    private static int row(int stand, boolean x) {
+        int far = stand / 4 % 3 == 0 ? 18 : stand / 4 % 3 == 1 == x ? 21 : 15;
+        return (x ? stand & 1 : stand + 1 >> 1 & 1) == 0 ? far : -far;
+    }
+
+    /** Where one looks on from on a cup's, by its number from 0. */
+    public Vec3 stand(int number) {
+        int x = row(number, true), z = row(number, false);
+        return Vec3.atBottomCenterOf(middle().offset(x, step(Math.sqrt(x * x + z * z)) + 1, z));
+    }
+
+    /** Whether this lies within the wall of a round stage, and not in its stands. */
+    public boolean inRing(Vec3 at) {
+        return at.subtract(Vec3.atBottomCenterOf(middle())).horizontalDistance() < RING + 1.2;
     }
 
     /** What lies over an arena's roof, for those who look on. */

@@ -58,7 +58,12 @@ public abstract class SparringShinigami extends KeptShinigami implements BossFlo
 
     protected SparringShinigami(EntityType<? extends SparringShinigami> type, Level level, String barKey) {
         super(type, level);
-        bar = new BossBar(this, barKey, BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS).onlyFor(viewer -> viewer == foe);
+        bar = new BossBar(this, barKey, BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS).onlyFor(this::barShownTo);
+    }
+
+    /** Whether this one sees his bar: the soul he is set to fight. */
+    protected boolean barShownTo(Player viewer) {
+        return viewer == foe;
     }
 
     /** He can strike too: with no attack damage a mob's blow throws. */

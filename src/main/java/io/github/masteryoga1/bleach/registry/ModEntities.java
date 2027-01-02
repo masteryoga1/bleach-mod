@@ -30,6 +30,7 @@ import io.github.masteryoga1.bleach.entity.ChainedSickle;
 import io.github.masteryoga1.bleach.entity.Charlotte;
 import io.github.masteryoga1.bleach.entity.Cirucci;
 import io.github.masteryoga1.bleach.entity.Citizen;
+import io.github.masteryoga1.bleach.entity.CupFighter;
 import io.github.masteryoga1.bleach.entity.DankuWall;
 import io.github.masteryoga1.bleach.entity.Dart;
 import io.github.masteryoga1.bleach.entity.DeathTroupe;
@@ -286,6 +287,16 @@ public final class ModEntities {
                     .fireImmune()
                     .clientTrackingRange(10)
                     .build(BleachMod.id("visored").toString()));
+
+    /** One who fights in the tournament where no player does: it comes for a match and is gone after it, or is brought by {@code /summon}. */
+    public static final DeferredHolder<EntityType<?>, EntityType<CupFighter>> CUP_FIGHTER =
+            ENTITY_TYPES.register("cup_fighter", () -> EntityType.Builder
+                    .<CupFighter>of(CupFighter::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(BleachMod.id("cup_fighter").toString()));
 
     /** One of the seven of Xcution, a living Human: set down in their house by its template, or brought by {@code /summon}. */
     public static final DeferredHolder<EntityType<?>, EntityType<XcutionMember>> XCUTION =
@@ -1888,6 +1899,7 @@ public final class ModEntities {
         event.put(CAPTAIN.get(), Captain.createAttributes().build());
         event.put(ROYAL_GUARD.get(), RoyalGuard.createAttributes().build());
         event.put(XCUTION.get(), XcutionMember.createAttributes().build());
+        event.put(CUP_FIGHTER.get(), CupFighter.createAttributes().build());
         event.put(VISORED.get(), VisoredMember.createAttributes().build());
         event.put(INVADER.get(), Invader.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());

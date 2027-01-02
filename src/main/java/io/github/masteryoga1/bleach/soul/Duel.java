@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.soul;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.CupFighter;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.mixin.PlayerAccessor;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -72,6 +73,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <p>The way home is {@link XcutionGame}'s, as are the rules of the world. {@link WaveArena} takes its players in and out as this does,
  * and so its rules of who harms whom are asked for here too; {@link Race} does as well, and nothing harms anybody in that.
+ *
+ * <p>A {@link Match} of a tournament is a duel too. There the other may be a {@link CupFighter}, whose blows and bar count by shares
+ * as a player's do; and what comes after it is the tournament's.
  */
 @EventBusSubscriber(modid = BleachMod.MODID)
 public final class Duel {
@@ -90,6 +94,12 @@ public final class Duel {
     private final ServerLevel level;
     private final GameStage stage;
     private final UUID one, two;
+    /** The one of the two that is no player, if there is one, and what this is a match of, if it is. */
+    @Nullable
+    private final CupFighter fighter;
+    @Nullable
+    private final Match match;
+    private final int seconds;
     /** What each reads of the other over its screen. */
     private final ServerBossEvent ofOne, ofTwo;
     /** What either was last struck by, and since when. */
@@ -100,11 +110,23 @@ public final class Duel {
     private record Struck(long since, float harm) {
     }
 
-    private Duel(ServerLevel level, GameStage stage, ServerPlayer one, ServerPlayer two) {
+    /** What a duel is a match of: it is over once one of the two has lost, by a blow, as it is gone, or at the end of its time. */
+    public interface Match {
+        /** This one has lost it. Nobody is let go, and the stage has been swept. */
+        void over(UUID beaten, boolean gone);
+
+        /** Who looks on. */
+        List<ServerPlayer> watchers();
+    }
+
+    private Duel(ServerLevel level, GameStage stage, LivingEntity one, LivingEntity two, int seconds, @Nullable Match match) {
         this.level = level;
         this.stage = stage;
         this.one = one.getUUID();
         this.two = two.getUUID();
+        this.seconds = seconds;
+        this.match = match;
+        fighter = two instanceof CupFighter his ? his : null;
         ofOne = new ServerBossEvent(one.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
         ofTwo = new ServerBossEvent(two.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
         startsAt = level.getGameTime() + COUNT_TICKS;
@@ -118,7 +140,7 @@ public final class Duel {
         if (body == null || body.level().isClientSide() || DUELS.isEmpty()) {
             return null;
         }
-        UUID soul = Friends.soulOf(body);
+        UUID soul = side(body);
         for (Duel duel : DUELS) {
             if (duel.one.equals(soul) || duel.two.equals(soul)) {
                 return duel;
@@ -127,10 +149,16 @@ public final class Duel {
         return null;
     }
 
+    /** Whose side this body is on: its own, or that of the player it belongs to. */
+    @Nullable
+    private static UUID side(Entity body) {
+        return body instanceof CupFighter ? body.getUUID() : Friends.soulOf(body);
+    }
+
     /** Whether these two stand against each other in a duel, whether or not it has begun. */
     public static boolean opposed(@Nullable Entity one, @Nullable Entity other) {
         Duel duel = of(one);
-        return duel != null && duel == of(other) && !Friends.soulOf(one).equals(Friends.soulOf(other));
+        return duel != null && duel == of(other) && !side(one).equals(side(other));
     }
 
     /**
@@ -195,7 +223,7 @@ public final class Duel {
             noteDown(soul);
         }
         // From here on nobody else harms either.
-        Duel duel = new Duel(level, stage, one, two);
+        Duel duel = new Duel(level, stage, one, two, BleachConfig.get(BleachConfig.DUEL_SECONDS), null);
         DUELS.add(duel);
         if (!bring(level, one, first, 180.0F) || !bring(level, two, second, 0.0F)) {
             DUELS.remove(duel);
@@ -209,9 +237,23 @@ public final class Duel {
         duel.ofOne.addPlayer(two);
         for (ServerPlayer soul : List.of(one, two)) {
             Milestones.grant(soul, Milestones.DUEL);
-            tell(soul, ChatFormatting.GRAY, "begun", duel.against(soul).getDisplayName());
+            tell(soul, ChatFormatting.GRAY, "begun", duel.player(duel.other(soul.getUUID())).getDisplayName());
         }
         return true;
+    }
+
+    /**
+     * Has these two, who are on this stage already, whole and rested, fight a match on it: the second may be a fighter, which begins
+     * with the count. The first wins one that ends with both as well off as each other.
+     */
+    public static Duel match(ServerLevel level, GameStage stage, ServerPlayer one, LivingEntity two, int seconds, Match match) {
+        Duel duel = new Duel(level, stage, one, two, seconds, match);
+        DUELS.add(duel);
+        if (duel.fighter != null) {
+            duel.fighter.takeUp(one);
+        }
+        duel.seen();
+        return duel;
     }
 
     /** One of the stages that nobody is on, any of them, or null. */
@@ -226,6 +268,18 @@ public final class Duel {
     public static boolean taken(ServerLevel level, GameStage stage) {
         return DUELS.stream().anyMatch(duel -> duel.stage == stage)
                 || level.players().stream().anyMatch(soul -> !soul.isSpectator() && stage.room().contains(soul.position()));
+    }
+
+    /** Notes this one down and brings it onto a stage of players', whole and rested; whether it came. If not, it is as it was. */
+    public static boolean takeIn(ServerLevel level, ServerPlayer soul, Vec3 spot, float yaw) {
+        soul.closeContainer();
+        noteDown(soul);
+        if (bring(level, soul, spot, yaw)) {
+            return true;
+        }
+        XcutionGame.leave(soul);
+        putBack(soul);
+        return false;
     }
 
     /** Brings this one onto the stage, whole and rested; whether it came. */
@@ -271,12 +325,19 @@ public final class Duel {
     }
 
     private void tick() {
-        ServerPlayer first = player(one), second = player(two);
+        LivingEntity first = body(one), second = body(two);
         if (!stands(first) || !stands(second)) {
             finish(stands(first) ? two : one, true);
             return;
         }
-        long now = level.getGameTime(), endsAt = startsAt + BleachConfig.get(BleachConfig.DUEL_SECONDS) * SECOND_TICKS;
+        if (fighter != null && fighter.beaten()) {
+            finish(fighter.getUUID(), false);
+            return;
+        }
+        long now = level.getGameTime(), endsAt = startsAt + (long) seconds * SECOND_TICKS;
+        if (match != null && now % SECOND_TICKS == 0) {
+            seen();
+        }
         if (now < startsAt) {
             if (!level.isPositionEntityTicking(stage.middle())) {
                 startsAt = now + COUNT_TICKS;
@@ -285,34 +346,72 @@ public final class Duel {
             }
         } else if (!running) {
             running = true;
+            if (fighter != null) {
+                fighter.fight();
+            }
             both(words("fight").withStyle(ChatFormatting.RED), Component.empty(), SoundEvents.NOTE_BLOCK_BELL.value(), 1.4F);
         } else if (now >= endsAt) {
-            finish(null, false);
+            // Somebody has to go on to the next round.
+            finish(match == null ? null : bar(second) > bar(first) ? one : two, false);
             return;
         } else if (endsAt - now <= LAST_SECONDS * SECOND_TICKS && (endsAt - now) % SECOND_TICKS == 0) {
             both(Component.empty(), Component.literal(String.valueOf((endsAt - now) / SECOND_TICKS)).withStyle(ChatFormatting.GOLD), SoundEvents.NOTE_BLOCK_HAT.value(), 1.0F);
         }
-        long left = Mth.clamp((endsAt - now) / SECOND_TICKS, 0L, BleachConfig.get(BleachConfig.DUEL_SECONDS));
+        long left = Mth.clamp((endsAt - now) / SECOND_TICKS, 0L, seconds);
         show(ofOne, first, left);
         show(ofTwo, second, left);
     }
 
-    private static void show(ServerBossEvent bar, ServerPlayer soul, long left) {
-        bar.setProgress(Mth.clamp(soul.getHealth() / soul.getMaxHealth(), 0.0F, 1.0F));
+    private static float bar(LivingEntity body) {
+        return Mth.clamp(body.getHealth() / body.getMaxHealth(), 0.0F, 1.0F);
+    }
+
+    /** Shows each the bar of the other, and both to who looks on, and to nobody else. */
+    private void seen() {
+        List<ServerPlayer> watchers = match == null ? List.of() : match.watchers();
+        seen(ofOne, player(two), watchers);
+        seen(ofTwo, player(one), watchers);
+    }
+
+    private static void seen(ServerBossEvent bar, @Nullable ServerPlayer by, List<ServerPlayer> watchers) {
+        for (ServerPlayer each : List.copyOf(bar.getPlayers())) {
+            if (each != by && !watchers.contains(each)) {
+                bar.removePlayer(each);
+            }
+        }
+        if (by != null) {
+            bar.addPlayer(by);
+        }
+        watchers.forEach(bar::addPlayer);
+    }
+
+    private static void show(ServerBossEvent bar, LivingEntity soul, long left) {
+        bar.setProgress(bar(soul));
         bar.setName(Component.translatable("bossbar.bleach.duel", soul.getDisplayName(), left / 60, String.format(Locale.ROOT, "%02d", left % 60)));
     }
 
     private void both(Component title, Component under, SoundEvent sound, float pitch) {
-        for (ServerPlayer soul : List.of(player(one), player(two))) {
-            XcutionGame.title(soul, title, under, SECOND_TICKS);
-            soul.playNotifySound(sound, SoundSource.PLAYERS, 1.0F, pitch);
+        List<ServerPlayer> souls = new ArrayList<>(match == null ? List.of() : match.watchers());
+        souls.add(player(one));
+        souls.add(player(two));
+        for (ServerPlayer soul : souls) {
+            if (soul != null) {
+                XcutionGame.title(soul, title, under, SECOND_TICKS);
+                soul.playNotifySound(sound, SoundSource.PLAYERS, 1.0F, pitch);
+            }
         }
     }
 
     /** Whether this one is still on the stage, and itself. */
-    private boolean stands(@Nullable ServerPlayer soul) {
-        return soul != null && XcutionGame.plays(soul) && soul.level() == level && stage.room().inflate(1.0).contains(soul.position())
-                && !VisoredLogic.takenOver(SoulLogic.get(soul));
+    private boolean stands(@Nullable LivingEntity body) {
+        return body != null && body.isAlive() && !body.isRemoved() && body.level() == level && stage.room().inflate(1.0).contains(body.position())
+                && !(body instanceof ServerPlayer soul && (!XcutionGame.plays(soul) || VisoredLogic.takenOver(SoulLogic.get(soul))));
+    }
+
+    /** The one of the two of this UUID, or null if it is a player who is gone. */
+    @Nullable
+    private LivingEntity body(UUID side) {
+        return fighter != null && fighter.getUUID().equals(side) ? fighter : player(side);
     }
 
     @Nullable
@@ -320,8 +419,8 @@ public final class Duel {
         return level.getServer().getPlayerList().getPlayer(soul);
     }
 
-    private ServerPlayer against(ServerPlayer soul) {
-        return player(soul.getUUID().equals(one) ? two : one);
+    private UUID other(UUID side) {
+        return side.equals(one) ? two : one;
     }
 
     // ---- Its end ----
@@ -344,6 +443,10 @@ public final class Duel {
         ofTwo.removeAllPlayers();
         // What they threw down and shot is in the notes too, and must not be there twice.
         level.getEntities((Entity) null, stage.room(), entity -> !(entity instanceof Player)).forEach(Entity::discard);
+        if (match != null) {
+            match.over(beaten, gone);
+            return;
+        }
         for (UUID each : List.of(one, two)) {
             ServerPlayer soul = player(each);
             if (soul == null) {
@@ -351,7 +454,7 @@ public final class Duel {
             }
             boolean won = beaten != null && !beaten.equals(each);
             String how = beaten == null ? "drawn" : won ? "won" : "lost";
-            ServerPlayer other = against(soul);
+            ServerPlayer other = player(other(each));
             Component against = other != null ? other.getDisplayName() : (each.equals(one) ? ofTwo : ofOne).getName();
             DuelRecord record = soul.getData(SoulAttachments.DUELS);
             record = beaten == null ? record.withDrawn() : won ? record.withWon() : record.withLost();
@@ -549,16 +652,30 @@ public final class Duel {
      */
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onDamage(LivingDamageEvent.Pre event) {
-        if (event.getEntity() instanceof ServerPlayer struck && opposed(event.getSource().getEntity(), struck)) {
-            event.setNewDamage(struck.getMaxHealth() * of(struck).takes(struck, event.getNewDamage()));
+        LivingEntity struck = event.getEntity();
+        Entity by = event.getSource().getEntity();
+        if (!(struck instanceof ServerPlayer || struck instanceof CupFighter) || !opposed(by, struck)) {
+            return;
         }
+        event.setNewDamage(struck.getMaxHealth() * (by instanceof CupFighter fighter ? dealt(fighter, event.getOriginalDamage(), event.getNewDamage())
+                : of(struck).takes(struck, event.getNewDamage()) / (struck instanceof CupFighter fighter ? (float) fighter.toughness() : 1.0F)));
+    }
+
+    /**
+     * The share of a bar that a fighter's blow of this much takes, of which armour and the like left so much: by how good the fighter
+     * is, whoever it fights, so that it is no easier for an old soul in its armour than for a young one. What one wears turns away
+     * half of it at the most, but what stops all of a blow stops it.
+     */
+    private static float dealt(CupFighter fighter, float blow, float left) {
+        float spared = blow <= 0.0F ? 0.0F : Mth.clamp(left / blow, 0.0F, 1.0F);
+        return spared <= 0.0F ? 0.0F : (float) (BleachConfig.get(BleachConfig.TOURNAMENT_BLOW) * fighter.strength() * blow / CupFighter.BLOW * (1.0F + spared) / 2.0);
     }
 
     /**
      * The share of this one's bar that a blow of this much takes now: what it adds to those of the last half second. So a rain of
      * little arrows or three claws one after the other take no more than one blow as strong as all of them.
      */
-    private float takes(ServerPlayer on, float blow) {
+    private float takes(LivingEntity on, float blow) {
         long now = level.getGameTime();
         Struck before = struck.get(on.getUUID());
         if (before == null || now - before.since >= ONE_BLOW) {

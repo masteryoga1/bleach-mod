@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.Contender;
+import io.github.masteryoga1.bleach.entity.CupFighter;
 import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.soul.FullbringLogic;
@@ -97,6 +99,9 @@ public final class OwnFullbringArt {
     /** What this stack is drawn as instead, for the one that holds it: null for all but a cherished object whose soul is out. */
     @Nullable
     public static BakedModel of(ItemStack stack, @Nullable LivingEntity bearer) {
+        if (bearer instanceof CupFighter fighter) {
+            return fighter.contender().gear() instanceof Contender.Gear.Thing thing && stack == fighter.getMainHandItem() ? model(thing.look()) : null;
+        }
         if (!(bearer instanceof Player player) || !OwnFullbrings.isOut(player, stack) || FullbringKind.of(stack).filter(kind -> kind != FullbringKind.FOOTWEAR).isEmpty()) {
             return null;
         }

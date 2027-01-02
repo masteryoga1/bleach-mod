@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.CupFighter;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.registry.ModItems;
@@ -208,11 +209,12 @@ final class OwnBowArt {
 
     /** The bow of its own making that this creature draws out of this Cross now, for eyes that see it. */
     private static Optional<Drawn> held(ItemStack stack, @Nullable LivingEntity entity) {
-        if (entity == null || !QuincyCrossItem.is(stack) || !QuincyClient.viewerSeesSpirits()) {
+        // All that is of Yukio's game anybody sees.
+        if (entity == null || !QuincyCrossItem.is(stack) || !(entity instanceof CupFighter) && !QuincyClient.viewerSeesSpirits()) {
             return Optional.empty();
         }
         boolean draws = entity.isUsingItem();
-        if (draws ? entity.getUseItem() != stack : entity.getMainHandItem() != stack && entity.getOffhandItem() != stack || !isOut(entity)) {
+        if (draws ? entity.getUseItem() != stack : entity.getMainHandItem() != stack && entity.getOffhandItem() != stack || !(entity instanceof CupFighter) && !isOut(entity)) {
             return Optional.empty();
         }
         int form = QuincyClient.look(entity);

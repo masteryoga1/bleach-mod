@@ -25,6 +25,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue RACES, HUNTS;
     public static final ModConfigSpec.IntValue HUNT_PAY, HUNT_CLEVER_PAY, HUNTS_A_DAY;
     public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
+    public static final ModConfigSpec.DoubleValue TOURNAMENT_BLOW, TOURNAMENT_BODY;
     public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
     public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_REIRYOKU_BACK, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
@@ -1421,6 +1422,16 @@ public final class BleachConfig {
         ARENA_PAY = builder
                 .comment("Emeralds for each wave beaten. A Hollow has none, as it has no use for any.")
                 .defineInRange("emeralds", 0.5, 0.0, 64.0);
+        builder.pop();
+
+        builder.push("tournament");
+        TOURNAMENT_BLOW = builder
+                .comment("The share of a player's bar that a plain blow of one of the tournament's computer fighters takes, in a silver cup's first round;"
+                        + " what they tell beforehand takes up to twice as much. Half of it is the most that armour turns away.")
+                .defineInRange("fighter_damage", 0.05, 0.0, 1.0);
+        TOURNAMENT_BODY = builder
+                .comment("How many times longer than a player's the bar of a computer fighter lasts there.")
+                .defineInRange("fighter_health", 1.5, 0.05, 100.0);
         builder.pop();
 
         builder.push("race");
