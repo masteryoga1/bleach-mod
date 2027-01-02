@@ -177,8 +177,8 @@ public final class ShikaiEvents {
             }
             return;
         }
-        // With a Cross in hand the key is for a bow of its Quincy's own making.
-        if (key == ZanpakutoKey.TECHNIQUE_PRESS && BowArts.onKey(player, data)) {
+        // With a Cross in hand the key is for a bow of its Quincy's own making, and with no zanpakutō there for a Fullbring of its bearer's, drawn out.
+        if (key == ZanpakutoKey.TECHNIQUE_PRESS && (BowArts.onKey(player, data) || FullbringArts.onKey(player, data))) {
             return;
         }
         // A Fullbringer's release comes first, unless its zanpakutō is in hand (see FullbringEvents.onKey).

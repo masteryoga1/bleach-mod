@@ -273,7 +273,7 @@ public final class BowArtsTests {
 
     // ---- Its move ----
 
-    /** Each move does to whoever is before it no more than its page says, and but for the wall something; it costs reishi, and then rests. */
+    /** Each move, asked first in the tick after its key as in a real game, does to whoever is before it no more than its page says, and but for the wall something; it costs reishi, and then rests. */
     @GameTest(template = "field", timeoutTicks = 600)
     public static void eachMoveOfABowDoesItsShare(GameTestHelper helper) {
         GameTestSequence steps = helper.startSequence();
@@ -290,9 +290,9 @@ public final class BowArtsTests {
                 helper.assertTrue(BowArts.press(player[0], data, now(helper)), "no " + move);
                 QuincyTests.assertNear(helper, had - QuincyLogic.reishi(data), move.cost * QuincyLogic.shotCost(1.0F), "what " + move + " costs");
                 helper.assertTrue(!BowArts.press(player[0], data, now(helper)) && data.quincy().craft().readyAt() == now(helper) + 20L * move.seconds, "twice at once: " + move);
-            }).thenExecuteFor(50, () -> OwnMove.tick(player[0], SoulLogic.get(player[0]), now(helper))).thenExecute(() -> {
+            }).thenIdle(1).thenExecuteFor(50, () -> OwnMove.tick(player[0], SoulLogic.get(player[0]), now(helper))).thenExecute(() -> {
                 double did = hurt(foes[0]), full = QuincyLogic.arrowDamage(SoulLogic.get(player[0]), 1.0F);
-                helper.assertTrue(did <= full * move.share * 1.01 && did >= full * move.share * 0.7 - 1.0E-3, move + " did " + did / full + " full draws, not " + move.share);
+                helper.assertTrue(did <= full * move.share * 1.01 && did >= full * move.share * 0.95 - 1.0E-3, move + " did " + did / full + " full draws, not " + move.share);
                 helper.assertTrue(hurt(foes[1]) == 0.0, move + " struck one far beside it");
                 helper.assertTrue(foes[0].hasEffect(ModEffects.BAKUDO_HELD) == (move == BowDesign.Move.CAGE) || move == BowDesign.Move.CAGE, move + " holds it");
                 arrows(helper, player[0]).forEach(HeiligPfeil::discard);
