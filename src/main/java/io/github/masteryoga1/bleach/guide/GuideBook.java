@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.soul.HollowProgress;
 import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.Mission;
+import io.github.masteryoga1.bleach.soul.OwnBows;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -362,6 +363,9 @@ public final class GuideBook {
         List<GuideStep> steps = new ArrayList<>();
         steps.add(tier("awaken", 1));
         steps.add(GuideStep.of("arrow", view -> view.has(Milestones.HEILIG_PFEIL)));
+        if (BleachConfig.get(BleachConfig.OWN_BOWS) && OwnBows.has(soul.data())) {
+            steps.add(GuideStep.of("own_bow", view -> view.has(Milestones.OWN_BOW)).asExtra());
+        }
         steps.add(tier("second", 2));
         steps.add(GuideStep.of("step", view -> view.has(Milestones.HIRENKYAKU), key("flash_step"), key("blut"),
                 Component.keybind("key.jump").withStyle(ChatFormatting.YELLOW)));

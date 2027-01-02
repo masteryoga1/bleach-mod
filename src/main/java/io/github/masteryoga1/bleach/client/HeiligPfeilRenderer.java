@@ -1,15 +1,19 @@
 package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.HeiligPfeil;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 import org.joml.Vector3f;
 
 /**
@@ -17,7 +21,7 @@ import org.joml.Vector3f;
  * in the dark as at noon. A plain Heilig Pfeil is pale and a little bigger the harder it was drawn
  * (a Licht Regen or stream arrow counts as half drawn); a Seele Schneider is a blade of the same
  * size in flight or stuck in the ground; a Letzt Pfeil is two and a half times the size, burning
- * pale gold. The unaware never see any of them, as with every spirit (see
+ * pale gold; and one off a bow of a player's own making has the shape and the colour that were chosen for it. The unaware never see any of them, as with every spirit (see
  * {@code EntityRenderDispatcherMixin}). Behind each runs a streak of light, and {@link PowerTrails} throws its sparks.
  */
 public final class HeiligPfeilRenderer<T extends HeiligPfeil> extends ArrowRenderer<T> {
@@ -70,7 +74,7 @@ public final class HeiligPfeilRenderer<T extends HeiligPfeil> extends ArrowRende
         float scale = baseScale + chargeScale * arrow.charge();
         poseStack.pushPose();
         poseStack.scale(scale, scale, scale);
-        super.render(arrow, entityYaw, partialTick, poseStack, buffer, packedLight);
+        super.render(arrow, entityYaw, partialTick, poseStack, arrow.ownArrow() == null ? buffer : coloured(buffer, arrow.tint().colour()), packedLight);
         poseStack.popPose();
         Vec3 way = arrow.getDeltaMovement();
         double speed = way.length();
@@ -82,7 +86,7 @@ public final class HeiligPfeilRenderer<T extends HeiligPfeil> extends ArrowRende
             }
             Vector3f head = way.scale(0.35 * scale / speed).toVector3f(), tail = way.scale(-behind / speed).toVector3f();
             Vector3f eye = entityRenderDispatcher.camera.getPosition().subtract(arrow.getPosition(partialTick)).toVector3f();
-            PowerTint tint = PowerTint.REISHI;
+            PowerTint tint = arrow.tint();
             PoseStack.Pose pose = poseStack.last();
             PowerLight.streak(buffer.getBuffer(PowerLight.type(PowerLight.STREAK)), pose, head, tail, eye, 0.22F * scale, tint.colour(), 0.9F);
             PowerLight.streak(buffer.getBuffer(PowerLight.type(PowerLight.STREAK_CORE)), pose, head, tail, eye, 0.13F * scale, tint.core(), 1.0F);
@@ -99,6 +103,17 @@ public final class HeiligPfeilRenderer<T extends HeiligPfeil> extends ArrowRende
 
     @Override
     public ResourceLocation getTextureLocation(T arrow) {
-        return texture;
+        BowDesign.Arrow own = arrow.ownArrow();
+        return own == null ? texture : OwnBowArt.flight(own);
+    }
+
+    /** What is drawn into these is of this colour: an arrow of a player's own making is drawn in greys. */
+    private static MultiBufferSource coloured(MultiBufferSource buffer, int colour) {
+        return type -> new VertexConsumerWrapper(buffer.getBuffer(type)) {
+            @Override
+            public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+                return super.setColor(FastColor.ARGB32.red(colour), FastColor.ARGB32.green(colour), FastColor.ARGB32.blue(colour), alpha);
+            }
+        };
     }
 }

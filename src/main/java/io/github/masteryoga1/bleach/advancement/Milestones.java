@@ -256,7 +256,7 @@ public final class Milestones {
     public static final String CLOSET = "closet";
     /** Made up a sword of its own. Granted when it happens. */
     public static final String OWN_SWORD = "own_sword";
-    public static final String OWN_HOLLOW = "own_hollow";
+    public static final String OWN_HOLLOW = "own_hollow", OWN_BOW = "own_bow";
     /** Made friends with a little spirit, had the last heart of one, and has one of every kind. Granted when it happens (Pets). */
     public static final String PET = "pet", PET_BEST = "pet_best", PET_ALL = "pet_all";
     /** Made friends with a beast to ride, has one that runs as fast as it ever will, and has one of every kind. Granted when it happens (Rides). */

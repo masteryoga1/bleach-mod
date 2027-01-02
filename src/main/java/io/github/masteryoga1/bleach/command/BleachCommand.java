@@ -27,6 +27,7 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
@@ -101,6 +102,7 @@ import io.github.masteryoga1.bleach.soul.NelBond;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.Orders;
+import io.github.masteryoga1.bleach.soul.OwnBows;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.PowerPath;
@@ -786,6 +788,16 @@ public final class BleachCommand {
                                         .then(Commands.argument("training",
                                                         IntegerArgumentType.integer(0, MAX_TRAINING))
                                                 .executes(BleachCommand::setTraining)))
+                                .then(Commands.literal("own")
+                                        .then(Commands.literal("make")
+                                                .then(Commands.argument("design", CompoundTagArgument.compoundTag())
+                                                        .executes(context -> ownBow(context, was -> Optional.of(
+                                                                designed(context, BowDesign.CODEC, was))))))
+                                        .then(Commands.literal("random")
+                                                .executes(context -> ownBow(context, was -> Optional.of(
+                                                        BowDesign.random(context.getSource().getLevel().random)))))
+                                        .then(Commands.literal("forget")
+                                                .executes(context -> ownBow(context, was -> Optional.empty()))))
                                 .then(Commands.literal("reishi")
                                         .then(Commands.argument("reishi", FloatArgumentType.floatArg(0.0F))
                                                 .executes(BleachCommand::setReishi)))
@@ -2715,6 +2727,25 @@ public final class BleachCommand {
             context.getSource().sendSuccess(() -> next.isEmpty()
                     ? Component.translatable("commands.bleach.hollow.own.forgot", player.getDisplayName())
                     : Component.translatable("commands.bleach.hollow.own.made", player.getDisplayName(), next.get().name()), true);
+        }
+        return done;
+    }
+
+    /** The same of a Quincy's spirit bow. */
+    private static int ownBow(CommandContext<CommandSourceStack> context, Function<BowDesign, Optional<BowDesign>> how) throws CommandSyntaxException {
+        int done = 0;
+        for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
+            SoulData data = SoulLogic.get(player);
+            Optional<BowDesign> next = how.apply(data.quincy().bow().orElse(BowDesign.PLAIN));
+            String no = OwnBows.make(player, data, next);
+            if (no != null) {
+                context.getSource().sendFailure(Component.translatable("commands.bleach.quincy.own.not", player.getDisplayName(), OwnBows.told(no)));
+                continue;
+            }
+            done++;
+            context.getSource().sendSuccess(() -> next.isEmpty()
+                    ? Component.translatable("commands.bleach.quincy.own.forgot", player.getDisplayName())
+                    : Component.translatable("commands.bleach.quincy.own.made", player.getDisplayName(), next.get().name()), true);
         }
         return done;
     }

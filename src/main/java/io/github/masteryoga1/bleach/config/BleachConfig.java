@@ -288,7 +288,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue PACK_BITE;
     public static final ModConfigSpec.DoubleValue PACK_GREAT_SHARE;
     public static final ModConfigSpec.IntValue CROWN_HOLLOWS, CROWN_VASTO_LORDES, CROWN_PACK, ASTADO_GATHER_TICKS, ASTADO_REST_SECONDS;
-    public static final ModConfigSpec.BooleanValue OWN_HOLLOWS;
+    public static final ModConfigSpec.BooleanValue OWN_HOLLOWS, OWN_BOWS;
     public static final ModConfigSpec.IntValue OWN_HOLLOW_WAIT_MINUTES;
     public static final ModConfigSpec.DoubleValue OWN_HOLLOW_STRENGTH;
     public static final ModConfigSpec.BooleanValue CROWN_BARAGGAN;
@@ -3222,6 +3222,11 @@ public final class BleachConfig {
         QUINCY_SENSE_RANGE = builder
                 .comment("How far, in blocks, a Quincy senses a Garganta open and which way it lies.")
                 .defineInRange("sense_range", 128.0, 0.0, 512.0);
+
+        builder.comment("The spirit bows that Quincy make up themselves.").push("own");
+        OWN_BOWS = builder.comment("Whether a Quincy may make one. Those made already stay as they are.")
+                .define("enabled", true);
+        builder.pop();
 
         builder.push("training");
         QUINCY_TIER_1_TRAINING = builder

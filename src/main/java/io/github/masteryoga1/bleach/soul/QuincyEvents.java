@@ -218,7 +218,7 @@ public final class QuincyEvents {
         SoulData data = SoulLogic.get(player);
         QuincyRansotengai.closeTrial(player, data);
         QuincyArts ended = QuincyArtsLogic.arts(data);
-        data.setQuincy(QuincyProgress.NONE);
+        data.setQuincy(QuincyProgress.NONE.withBow(data.quincy().bow())); // The bow it made up waits for its next one.
         QuincyArtsLogic.keepLandingGrace(ended, data);
         data.setTier(PowerPath.QUINCY, 0);
         data.bloodlineAsked = false;

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "bleach:item/own_bow/moon_light_1"
+  }
+}

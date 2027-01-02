@@ -108,6 +108,7 @@ public final class FunScreen extends Screen {
             case FISH -> new FishScreen(this);
             case EMOTE -> new EmoteScreen(this);
             case HOLLOW -> new OwnHollowScreen(this);
+            case BOW -> new OwnBowScreen(this);
             case TROPHY -> new TrophyScreen(this);
             case FRIENDS -> new FriendsScreen(this);
             case SWORD, FESTIVAL, COOK, GARDEN, CLOSET, HOUSE -> null;

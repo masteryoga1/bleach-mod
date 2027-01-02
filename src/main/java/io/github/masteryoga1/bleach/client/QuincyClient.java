@@ -8,14 +8,18 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.OwnBows;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
+import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -23,6 +27,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,6 +38,7 @@ import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -43,7 +49,7 @@ import org.lwjgl.glfw.GLFW;
  * works out what it means (see {@code QuincyArtsEvents#onFormKey}); only a press that starts Licht
  * Regen is followed here, so the HUD can show the gathering. The bloodline question waits here until
  * nothing else is on screen. While the Quincy Cross is drawn, its model turns into the bow of the
- * Quincy's form (the Heilig Bogen, Letzt Stil's or Ginrei Kojaku) and pulls back like a bow over the
+ * Quincy's form (the Heilig Bogen, Letzt Stil's or Ginrei Kojaku, or one of its own making, {@link OwnBowArt}) and pulls back like a bow over the
  * form's draw time, the view narrows as a bow's does, and the archer walks at half speed rather than
  * vanilla's fifth. While the power is sealed, the Cross held through the rite shows no bow at all.
  * Heavy Hollow poison pulses violet at the edges of the view.
@@ -106,6 +112,15 @@ public final class QuincyClient {
         modEventBus.addListener(QuincyClient::onClientSetup);
         NeoForge.EVENT_BUS.addListener(QuincyClient::onComputeFov);
         NeoForge.EVENT_BUS.addListener(QuincyClient::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(QuincyClient::onTooltip);
+    }
+
+    /** A Cross tells its bearer what its own bow is called: whose Cross it is, the item itself does not know. */
+    private static void onTooltip(ItemTooltipEvent event) {
+        if (event.getEntity() instanceof LocalPlayer self && QuincyCrossItem.is(event.getItemStack())) {
+            self.getData(SoulAttachments.SOUL).quincy().bow().ifPresent(own -> event.getToolTip().add(1, Component.translatable("tooltip.bleach.quincy_cross.own",
+                    Component.literal(own.name()).withColor(own.look().light())).withStyle(ChatFormatting.GRAY)));
+        }
     }
 
     /**
@@ -146,7 +161,7 @@ public final class QuincyClient {
     }
 
     /** Whether the local player sees spirits; nobody does before there is one. */
-    private static boolean viewerSeesSpirits() {
+    static boolean viewerSeesSpirits() {
         LocalPlayer viewer = Minecraft.getInstance().player;
         return viewer != null && SoulLogic.seesSpirits(viewer);
     }
@@ -155,7 +170,7 @@ public final class QuincyClient {
      * The Quincy look bits of a creature: the local player's from its own soul (cheaper than its whole
      * appearance, as the models ask every frame), anyone else's from what the server sent.
      */
-    private static int look(LivingEntity entity) {
+    static int look(LivingEntity entity) {
         LocalPlayer self = Minecraft.getInstance().player;
         if (entity == self) {
             return QuincyArtsLogic.quincyLook(self.getData(SoulAttachments.SOUL));
@@ -163,8 +178,13 @@ public final class QuincyClient {
         return ClientSouls.appearance(entity).quincyLook();
     }
 
+    /** How the bow of its own making looks that a creature draws, if it has one; found out as its look is. */
+    static Optional<BowDesign.Look> ownBow(LivingEntity entity) {
+        return entity instanceof LocalPlayer self ? OwnBows.look(self.getData(SoulAttachments.SOUL)) : ClientSouls.appearance(entity).ownBow();
+    }
+
     /** Ticks to a full draw for whoever holds the Cross: the local player's from its own soul, anyone else's from its look. */
-    private static int drawTicksFor(LivingEntity entity) {
+    static int drawTicksFor(LivingEntity entity) {
         LocalPlayer self = Minecraft.getInstance().player;
         if (entity == self) {
             return QuincyArtsLogic.drawTicks(self.getData(SoulAttachments.SOUL));
