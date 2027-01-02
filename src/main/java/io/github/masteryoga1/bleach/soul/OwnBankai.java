@@ -128,11 +128,12 @@ record OwnBankai(String id, double cost, int waitSeconds) implements BankaiArt {
                 || each == wielder.getLastHurtMob() && wielder.tickCount - wielder.getLastHurtMobTimestamp() < LATELY;
     }
 
-    /** A full blow of his by hand did harm to this body. */
+    /** A full blow of his by hand did harm to this body. One that sweeps on to others counts once, for the first: whom he aimed at. */
     static void struck(ServerLevel level, Player wielder, SoulData data, SwordDesign design, LivingEntity on, long now) {
-        if (!BankaiForms.designed(wielder, data)) {
+        if (!BankaiForms.designed(wielder, data) || OwnArt.out(data).struckAt == now) {
             return;
         }
+        OwnArt.out(data).struckAt = now;
         if (design.might() == SwordDesign.Might.SWARM) {
             OwnArt.out(data).swarm = new Swarm(on, BLADES, now + BLADE_EVERY);
         } else if (design.might() == SwordDesign.Might.GIANT) {

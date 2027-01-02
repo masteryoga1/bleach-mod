@@ -106,17 +106,24 @@ public final class OwnArt implements SpiritArt {
         private long mistUntil = SoulData.NEVER, touchesAt = SoulData.NEVER, healsAt = SoulData.NEVER;
         @Nullable
         private Trap trap;
+        /** He was thrown off an animal. */
+        @Nullable
+        private Off off;
         /** No arrow off its own bow leaves its element before this game time ({@link BowArts}). */
         long brandsAt = SoulData.NEVER;
         private final Map<LivingEntity, Burn> burns = new HashMap<>();
-        /** In Bankai: when a storm strikes next, and the little blades on their way. */
-        long stormsAt = SoulData.NEVER;
+        /** In Bankai: when a storm strikes next, when his last full blow fell, and the little blades on their way. */
+        long stormsAt = SoulData.NEVER, struckAt = SoulData.NEVER;
         @Nullable
         OwnBankai.Swarm swarm;
     }
 
+    /** Which way he was thrown, and at which game time. */
+    private record Off(Vec3 way, long at) {
+    }
+
     /** A seal on the ground here: whole from this game time, and gone at this one. */
-    private record Trap(Vec3 at, long whole, long until) {
+    private record Trap(ServerLevel in, Vec3 at, long whole, long until) {
     }
 
     /** What eats at a body: so many times more, the next at this game time, for so much. */
@@ -221,7 +228,7 @@ public final class OwnArt implements SpiritArt {
             }
             case PILLAR -> data.cast = new Pillar(design, ground(wielder, PILLAR_REACH), now + PILLAR_TICKS);
             case DASH -> {
-                throwSelf(wielder, new Vec3(look.x, Mth.clamp(look.y, -0.3, 0.3) + 0.15, look.z).scale(DASH_PACE));
+                throwSelf(wielder, data, new Vec3(look.x, Mth.clamp(look.y, -0.3, 0.3) + 0.15, look.z).scale(DASH_PACE), now);
                 data.cast = new Dash(design, now + DASH_TICKS, new HashSet<>());
             }
         }
@@ -237,7 +244,7 @@ public final class OwnArt implements SpiritArt {
             }
             case LEAP -> {
                 Vec3 flat = Vec3.directionFromRotation(0.0F, wielder.getYRot());
-                throwSelf(wielder, flat.scale(LEAP_ON).add(0.0, LEAP_UP, 0.0));
+                throwSelf(wielder, data, flat.scale(LEAP_ON).add(0.0, LEAP_UP, 0.0), now);
                 PowerLooks.blast(level, wielder.position(), tint, 1.5F);
                 data.cast = new Leap(design, now);
                 out(data).leapsUntil = now + LEAP_MOST;
@@ -269,7 +276,7 @@ public final class OwnArt implements SpiritArt {
             }
             case MEND -> data.cast = new Mend(design, now);
             case TRAP -> {
-                out(data).trap = new Trap(under(wielder, TRAP_REACH).getLocation(), now + TRAP_WHOLE, now + TRAP_TICKS);
+                out(data).trap = new Trap(level, under(wielder, TRAP_REACH).getLocation(), now + TRAP_WHOLE, now + TRAP_TICKS);
                 SpiritSenses.play(wielder, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 0.6F, false);
             }
         }
@@ -452,6 +459,10 @@ public final class OwnArt implements SpiritArt {
         if (out == null || !level.tickRateManager().runsNormally()) {
             return;
         }
+        if (out.off != null && now > out.off.at) {
+            sendOff(wielder, out.off.way); // As his game hears that he got off, it stands him still beside the animal.
+            out.off = null;
+        }
         if (now < out.leapsUntil) {
             wielder.resetFallDistance(); // He comes down on his own power.
             if (wielder.onGround() && now > out.leapsUntil - LEAP_MOST + LEAP_LEAST) {
@@ -502,7 +513,7 @@ public final class OwnArt implements SpiritArt {
 
     private static void mindTrap(ServerLevel level, Player wielder, SoulData data, SwordDesign design, Out out, long now) {
         Trap trap = out.trap;
-        if (now >= trap.until || wielder.position().distanceTo(trap.at) > TRAP_LEAVES) {
+        if (now >= trap.until || trap.in != level || wielder.position().distanceTo(trap.at) > TRAP_LEAVES) {
             out.trap = null;
             return;
         }
@@ -683,12 +694,22 @@ public final class OwnArt implements SpiritArt {
 
     /** He leaps, and comes down unhurt, whatever is in his hand by then. */
     static void leaps(Player leaper, SoulData data, Vec3 way, long now) {
-        throwSelf(leaper, way);
+        throwSelf(leaper, data, way, now);
         out(data).leapsUntil = now + LEAP_MOST;
     }
 
-    /** Sends him off this way, which his own game is told at once. */
-    static void throwSelf(Player wielder, Vec3 way) {
+    /** Sends him off this way. On an animal he would stay where he is, so he leaves it, however high it flies; but not what holds him fast. */
+    private static void throwSelf(Player wielder, SoulData data, Vec3 way, long now) {
+        if (wielder.isPassenger() && !Negacion.held(wielder)) {
+            wielder.stopRiding();
+            out(data).off = new Off(way, now);
+            out(data).leapsUntil = now + LEAP_MOST;
+        }
+        sendOff(wielder, way);
+    }
+
+    /** His own game is told at once. */
+    private static void sendOff(Player wielder, Vec3 way) {
         wielder.setDeltaMovement(way);
         wielder.hurtMarked = true;
         if (wielder instanceof ServerPlayer player) {

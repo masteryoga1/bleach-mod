@@ -82,6 +82,13 @@ public final class OwnBankaiTests {
         return log;
     }
 
+    private static List<Integer> sweep(Player soul, List<Husk> foes) {
+        soul.setOnGround(true);
+        soul.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024.0);
+        soul.attack(foes.getFirst());
+        return foes.stream().map(WhirlTests::lost).toList();
+    }
+
     private static List<Integer> blow(Player soul, List<Husk> foes) {
         soul.setSprinting(true); // Such a blow does not sweep.
         soul.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024.0);
@@ -129,6 +136,23 @@ public final class OwnBankaiTests {
         helper.assertTrue(swept.equals(List.of(whole + 39, 78, 0)) && after.isEmpty() && struck == whole
                         && blades.equals(List.of("3=[27, 0, 0]", "6=[27, 0, 0]", "9=[27, 0, 0]")),
                 "a blow does " + whole + ", a giant one " + swept + " and " + after + ", one with a swarm " + struck + " and " + blades);
+        helper.succeed();
+    }
+
+    /** A blow that sweeps on to those beside brings it once all the same, and for whom it was meant. Kills: one for each who is swept. */
+    @GameTest(template = "field")
+    public static void aSweepingBlowBringsItOnce(GameTestHelper helper) {
+        List<Husk> foes = List.of(WhirlTests.husk(helper, 6.0, 8.0), WhirlTests.husk(helper, 6.0, 9.0), WhirlTests.husk(helper, 6.0, 7.0));
+        Player giant = wielder(helper, of(SwordDesign.Might.GIANT), 0);
+        List<Integer> swept = sweep(giant, foes);
+        giant.discard();
+        Player swarm = wielder(helper, of(SwordDesign.Might.SWARM), 0);
+        List<Integer> struck = sweep(swarm, foes);
+        List<String> blades = run(helper, swarm, 1, 20, foes);
+        int whole = struck.getFirst(), by = struck.get(1);
+        helper.assertTrue(by > 0 && by < 30 && swept.getFirst() == whole + 39 && Math.abs(swept.get(1) - 78) <= by && swept.get(2).equals(swept.get(1)),
+                "a sweep does " + struck + ", a giant one " + swept);
+        helper.assertTrue(blades.equals(List.of("3=[27, 0, 0]", "6=[27, 0, 0]", "9=[27, 0, 0]")), "the swarm did " + blades);
         helper.succeed();
     }
 

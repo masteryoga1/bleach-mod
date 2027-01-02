@@ -226,6 +226,21 @@ public final class FullbringArtsTests {
         helper.succeed();
     }
 
+    /** This player has a Fullbring, drawn out, whose move is a party. */
+    static void parties(GameTestHelper helper, ServerPlayer player) {
+        cherishes(player, Items.CLOCK, EquipmentSlot.MAINHAND, 1, true);
+        helper.assertTrue(make(player, doing(FullbringDesign.Move.PARTY)) == null, "no such Fullbring");
+    }
+
+    /** It draws it out, if that is sealed, and gives one. */
+    static void party(GameTestHelper helper, ServerPlayer player) {
+        ItemStack object = player.getMainHandItem();
+        FullbringBond bond = object.get(ModComponents.FULLBRING_BOND.get());
+        object.set(ModComponents.FULLBRING_BOND.get(), new FullbringBond(bond.owner(), bond.id(), bond.minutes(), true));
+        SoulLogic.get(player).setReiryoku(SoulLogic.get(player).maxReiryoku());
+        helper.assertTrue(FullbringArts.press(player, SoulLogic.get(player), now(helper)), "no party");
+    }
+
     /**
      * The Technique key is its own while it is drawn out and no zanpakutō is in hand; it does nothing, for nothing, asleep, bound or
      * without reiryoku; it and a share of somebody else's have one rest; and sealed, it ends.

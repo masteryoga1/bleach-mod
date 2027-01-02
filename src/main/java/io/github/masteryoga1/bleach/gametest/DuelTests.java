@@ -136,6 +136,7 @@ public final class DuelTests {
             strike(one, two, 1000.0F);
             helper.assertTrue(two.getHealth() < two.getMaxHealth() && two.getHealth() >= two.getMaxHealth() * (1.0 - BleachConfig.DUEL_MOST.get())
                     && Duel.of(one) != null, "a mighty blow left " + two.getHealth());
+        }).thenExecuteAfter(10, () -> {
             two.setHealth(1.0F);
             strike(one, two, 1000.0F);
             helper.assertTrue(two.isAlive() && Duel.of(one) == null && Duel.isGuest(two), "the last blow");
@@ -159,6 +160,32 @@ public final class DuelTests {
             SoulData taught = SoulLogic.get(one);
             helper.assertTrue(taught.xp(Stat.HAKUDA) + taught.level(Stat.HAKUDA) > 0 && taught.xp(Stat.KIDO) == 0 && taught.level(Stat.KIDO) == 0 && !kept(one).equals(soul[0]), "what it learnt");
             helper.assertTrue(Friends.spares(one, two), "they are friends no more");
+        }).thenSucceed();
+    }
+
+    /**
+     * Many little blows at once take no more of a bar than one as strong as all of them, or whoever has such an art wins; half a
+     * second later the next one counts in full. And a Fullbringer's party is not for a friend it duels.
+     */
+    @GameTest(template = "field", timeoutTicks = 600)
+    public static void aFlurryIsOneBlow(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5), two = FriendsTests.soul(helper, 6.5, 4.5);
+        FriendsTests.team(helper, one, two);
+        FullbringArtsTests.parties(helper, one);
+        helper.startSequence().thenWaitUntil(() -> free(helper)).thenExecute(() -> helper.assertTrue(Duel.begin(one, two), "no duel"))
+                .thenWaitUntil(() -> helper.assertTrue(Duel.of(one) != null && Duel.of(one).running(), "the count goes on")).thenExecute(() -> {
+            two.setHealth(two.getMaxHealth());
+            for (int i = 0; i < 5; i++) {
+                strike(one, two, 8.0F);
+            }
+            QuincyTests.assertNear(helper, two.getHealth(), two.getMaxHealth() * (1.0F - Duel.share(40.0F)), "what five at once leave");
+        }).thenExecuteAfter(10, () -> {
+            two.setHealth(two.getMaxHealth());
+            strike(one, two, 8.0F);
+            QuincyTests.assertNear(helper, two.getHealth(), two.getMaxHealth() * (1.0F - Duel.share(8.0F)), "what the next leaves");
+            FullbringArtsTests.party(helper, one);
+            helper.assertTrue(one.hasEffect(MobEffects.DAMAGE_RESISTANCE) && !two.hasEffect(MobEffects.DAMAGE_RESISTANCE), "its foe is at the party");
+            helper.assertTrue(XcutionGame.leave(one) && XcutionGame.leave(two), "they are kept");
         }).thenSucceed();
     }
 
