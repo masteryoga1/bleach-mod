@@ -41,6 +41,7 @@ import io.github.masteryoga1.bleach.item.SoulCandyItem;
 import io.github.masteryoga1.bleach.item.SparklerItem;
 import io.github.masteryoga1.bleach.item.SpiritFishItem;
 import io.github.masteryoga1.bleach.item.SpiritRodItem;
+import io.github.masteryoga1.bleach.item.SquadFlagItem;
 import io.github.masteryoga1.bleach.item.StarCookieItem;
 import io.github.masteryoga1.bleach.item.StillSilverItem;
 import io.github.masteryoga1.bleach.item.SubstituteBadgeItem;
@@ -224,6 +225,8 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> RED_FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.RED_FESTIVAL_LANTERN), WHITE_FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_FESTIVAL_LANTERN),
             GOLDFISH_BOWL = ITEMS.registerSimpleBlockItem(ModBlocks.GOLDFISH_BOWL);
+    public static final DeferredItem<SquadFlagItem> SQUAD_FLAG = ITEMS.register("squad_flag", () -> new SquadFlagItem(ModBlocks.SQUAD_FLAG.get(), ModBlocks.SQUAD_WALL_FLAG.get(), new Item.Properties().stacksTo(16))),
+            GIANT_SQUAD_FLAG = ITEMS.register("giant_squad_flag", () -> new SquadFlagItem(ModBlocks.GIANT_SQUAD_FLAG.get(), ModBlocks.GIANT_SQUAD_WALL_FLAG.get(), new Item.Properties().stacksTo(16)));
     /** What the garden's plants give, each its own seed. */
     public static final Map<GardenPlant, DeferredItem<GardenCropItem>> GARDEN_CROPS = new EnumMap<>(GardenPlant.class);
 

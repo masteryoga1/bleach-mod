@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.block.DisplayBlockEntity;
 import io.github.masteryoga1.bleach.block.FridgeBlockEntity;
 import io.github.masteryoga1.bleach.block.GoldfishBowlBlockEntity;
 import io.github.masteryoga1.bleach.block.HotPotBlockEntity;
+import io.github.masteryoga1.bleach.block.SquadFlagBlockEntity;
 import io.github.masteryoga1.bleach.block.StoveBlockEntity;
 import io.github.masteryoga1.bleach.block.TrophyBlock;
 import io.github.masteryoga1.bleach.block.TrophyBlockEntity;
@@ -46,6 +47,10 @@ public final class ModBlockEntities {
     /** The tube of a bamboo fountain. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BambooFountainBlockEntity>> BAMBOO_FOUNTAIN = BLOCK_ENTITIES.register("bamboo_fountain",
             () -> BlockEntityType.Builder.of(BambooFountainBlockEntity::new, ModBlocks.BAMBOO_FOUNTAIN.get()).build(null));
+
+    /** Every squad's flag that was put up. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SquadFlagBlockEntity>> SQUAD_FLAG = BLOCK_ENTITIES.register("squad_flag",
+            () -> BlockEntityType.Builder.of(SquadFlagBlockEntity::new, ModBlocks.SQUAD_FLAG.get(), ModBlocks.SQUAD_WALL_FLAG.get(), ModBlocks.GIANT_SQUAD_FLAG.get(), ModBlocks.GIANT_SQUAD_WALL_FLAG.get()).build(null));
 
     private ModBlockEntities() {
     }

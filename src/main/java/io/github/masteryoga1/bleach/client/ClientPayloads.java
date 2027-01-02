@@ -22,6 +22,7 @@ import io.github.masteryoga1.bleach.network.SwordOfferPayload;
 import io.github.masteryoga1.bleach.network.OwnDesignAnswerPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
 import io.github.masteryoga1.bleach.network.PicturePayload;
+import io.github.masteryoga1.bleach.network.SquadLookPayload;
 import io.github.masteryoga1.bleach.network.SquadPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
@@ -206,6 +207,11 @@ public final class ClientPayloads {
         } else if (payload.opens()) {
             Minecraft.getInstance().setScreen(new SquadScreen(null, payload.board()));
         }
+    }
+
+    /** How a squad looks whose flag is seen here. */
+    public static void squadLook(SquadLookPayload payload) {
+        SquadBook.put(payload.owner(), payload.squad());
     }
 
     /** Opens the page of hide-and-seek, or gives it how it stands, if it is still open. */

@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
@@ -30,6 +32,8 @@ public final class Squads extends SavedData {
     private final Map<UUID, Squad> squads = new LinkedHashMap<>();
     /** What was saved and could not be read, which is kept as it is. */
     private final List<Tag> unread = new ArrayList<>();
+    /** Whose squad changed since the clients were told last. */
+    private final Set<UUID> changed = new LinkedHashSet<>();
 
     public static SavedData.Factory<Squads> factory() {
         return new SavedData.Factory<>(Squads::new, Squads::load, null);
@@ -72,6 +76,7 @@ public final class Squads extends SavedData {
         if (fresh.equals(squads.put(owner, fresh))) {
             return false;
         }
+        changed.add(owner);
         setDirty();
         return true;
     }
@@ -80,6 +85,7 @@ public final class Squads extends SavedData {
     public boolean remove(UUID owner) {
         boolean was = squads.remove(owner) != null;
         if (was) {
+            changed.add(owner);
             setDirty();
         }
         return was;
@@ -91,6 +97,13 @@ public final class Squads extends SavedData {
         if (squad != null) {
             put(owner, by, squad.look());
         }
+    }
+
+    /** Whose squad changed since this was asked last. */
+    Set<UUID> news() {
+        Set<UUID> news = Set.copyOf(changed);
+        changed.clear();
+        return news;
     }
 
     // ---- Reading and writing ----

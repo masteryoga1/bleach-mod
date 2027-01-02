@@ -33,6 +33,7 @@ import io.github.masteryoga1.bleach.block.ScreenBlock;
 import io.github.masteryoga1.bleach.block.SlidingDoorBlock;
 import io.github.masteryoga1.bleach.block.SteppingStoneBlock;
 import io.github.masteryoga1.bleach.block.StoneLanternBlock;
+import io.github.masteryoga1.bleach.block.SquadFlagBlock;
 import io.github.masteryoga1.bleach.block.StoveBlock;
 import io.github.masteryoga1.bleach.block.SunGateBlock;
 import io.github.masteryoga1.bleach.block.SwordRackBlock;
@@ -214,6 +215,11 @@ public final class ModBlocks {
     /** Paper lanterns as the festival's are, for a house; and two goldfish won there, in their bowl. */
     public static final DeferredBlock<FestivalLanternBlock> RED_FESTIVAL_LANTERN = BLOCKS.register("red_festival_lantern", () -> lantern(MapColor.COLOR_RED)),
             WHITE_FESTIVAL_LANTERN = BLOCKS.register("white_festival_lantern", () -> lantern(MapColor.SAND));
+    /** A squad's flag on a pole, and the same hung on a wall: small ones, and giant ones. */
+    public static final DeferredBlock<SquadFlagBlock> SQUAD_FLAG = BLOCKS.register("squad_flag", () -> new SquadFlagBlock(SquadFlagBlock.Size.SMALL, flag())),
+            SQUAD_WALL_FLAG = BLOCKS.register("squad_wall_flag", () -> new SquadFlagBlock.Wall(SquadFlagBlock.Size.SMALL, flag())),
+            GIANT_SQUAD_FLAG = BLOCKS.register("giant_squad_flag", () -> new SquadFlagBlock(SquadFlagBlock.Size.GIANT, flag())),
+            GIANT_SQUAD_WALL_FLAG = BLOCKS.register("giant_squad_wall_flag", () -> new SquadFlagBlock.Wall(SquadFlagBlock.Size.GIANT, flag()));
     public static final DeferredBlock<GoldfishBowlBlock> GOLDFISH_BOWL = BLOCKS.register("goldfish_bowl", () -> new GoldfishBowlBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
             .strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY)));
 
@@ -270,6 +276,10 @@ public final class ModBlocks {
             BlockBehaviour.Properties green = BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.DESTROY);
             GARDEN_PLANTS.put(plant, BLOCKS.register(plant.block(), () -> plant == GardenPlant.RICE ? new RicePlantBlock(green) : new GardenCropBlock(plant, green)));
         }
+    }
+
+    private static BlockBehaviour.Properties flag() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noCollission().ignitedByLava().pushReaction(PushReaction.DESTROY);
     }
 
     private static FestivalLanternBlock lantern(MapColor colour) {

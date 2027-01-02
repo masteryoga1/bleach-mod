@@ -144,6 +144,7 @@ public final class BleachClient {
         modEventBus.addListener(BambooFountainRenderer::onModels);
         OwnBowArt.register(modEventBus);
         PictureItemRenderer.register(modEventBus);
+        SquadFlagItemRenderer.register(modEventBus);
         OwnFullbringArt.register(modEventBus);
         modEventBus.addListener(BleachModelLayers::register);
         modEventBus.addListener(HuecoMundoEffects::register);
@@ -327,6 +328,7 @@ public final class BleachClient {
         event.registerBlockEntityRenderer(ModBlockEntities.STOVE.get(), StoveRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GOLDFISH_BOWL.get(), GoldfishBowlRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BAMBOO_FOUNTAIN.get(), BambooFountainRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SQUAD_FLAG.get(), SquadFlagRenderer::new);
         ResourceLocation instructor = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/kai.png");
         ResourceLocation wounded = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/noor.png");
         event.registerEntityRenderer(ModEntities.ACADEMY_INSTRUCTOR.get(),
@@ -732,6 +734,7 @@ public final class BleachClient {
         EmoteScreen.tick(minecraft);
         CameraView.tick(minecraft);
         PictureBook.tick(minecraft);
+        SquadBook.tick(minecraft);
 
         ZanpakutoKeys.tick(minecraft);
         QuincyClient.tick(minecraft);

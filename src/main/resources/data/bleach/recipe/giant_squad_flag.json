@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": {
+      "tag": "minecraft:logs"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "pattern": [
+    "SWW",
+    "SWW",
+    "S  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "bleach:giant_squad_flag"
+  }
+}

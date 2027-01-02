@@ -218,6 +218,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -1547,12 +1548,19 @@ public final class ClientSmokeTest {
             }
             case 492 -> {
                 expect(minecraft, minecraft.screen instanceof SquadScreen page && page.board().own().map(SquadLook::flag).filter(painted::equals).isPresent(), "the painted flag was not kept");
+                // A flag in the hand and one on its pole show it.
+                command(minecraft, "item replace entity @s weapon.offhand with bleach:squad_flag");
+                int[] owner = UUIDUtil.uuidToIntArray(player.getUUID());
+                command(minecraft, String.format(Locale.ROOT, "setblock ~ ~ ~3 bleach:giant_squad_flag[rotation=8]{squad:{owner:[I;%d,%d,%d,%d]}}", owner[0], owner[1], owner[2], owner[3]));
                 command(minecraft, "tournament");
             }
             case 496 -> {
                 expect(minecraft, minecraft.screen instanceof TournamentScreen page && page.board().lanes().size() == Cup.values().length && page.board().lane(Cup.BRONZE).open()
                         && page.aloneButton(Cup.BRONZE).active == page.board().not().isEmpty() && !page.aloneButton(Cup.GOLD).active, "the tournament's page never came");
                 shot(minecraft, "tournament");
+                expect(minecraft, SquadBook.look(player.getUUID()) != null && SquadBook.look(player.getUUID()).look().flag().equals(painted), "the flag in the hand does not show what was painted");
+                command(minecraft, "item replace entity @s weapon.offhand with air");
+                command(minecraft, "setblock ~ ~ ~3 air");
                 minecraft.setScreen(null);
                 Bracket bracket = Bracket.draw(List.of(new Bracket.Entry(null, null, player.getGameProfile().getName())), Cup.SILVER.contenders(), player.getRandom());
                 bracket.settle(0, player.getRandom());

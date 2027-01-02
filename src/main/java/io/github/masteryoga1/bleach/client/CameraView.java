@@ -138,6 +138,7 @@ public final class CameraView {
         most = Integer.MAX_VALUE;
         left = null;
         PictureBook.clear();
+        SquadBook.clear();
     }
 
     // ---- How it is set ----
