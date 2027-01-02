@@ -108,6 +108,7 @@ public final class FunScreen extends Screen {
             case RIDE -> new RideScreen(this);
             case FISH -> new FishScreen(this);
             case EMOTE -> new EmoteScreen(this);
+            case CAMERA -> new AlbumScreen(this);
             case HOLLOW -> new OwnHollowScreen(this);
             case BOW -> new OwnBowScreen(this);
             case FULLBRING -> new OwnFullbringScreen(this);

@@ -81,6 +81,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -169,6 +170,11 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DesignScreen.forget());
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onLeave);
+        NeoForge.EVENT_BUS.addListener(CameraView::onLeave);
+        NeoForge.EVENT_BUS.addListener(CameraView::onFov);
+        // First of all: what others draw over the world must not be in a picture, and is not drawn at all then.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, CameraView::onGui);
+        NeoForge.EVENT_BUS.addListener(CameraView::onSaid);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onNewBody);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onTick);
         NeoForge.EVENT_BUS.addListener(DanceParty::onRenderStage);
@@ -716,6 +722,8 @@ public final class BleachClient {
         advancedArtKeyWasDown = ADVANCED_ART_KEY.isDown();
 
         EmoteScreen.tick(minecraft);
+        CameraView.tick(minecraft);
+        PictureBook.tick(minecraft);
 
         ZanpakutoKeys.tick(minecraft);
         QuincyClient.tick(minecraft);

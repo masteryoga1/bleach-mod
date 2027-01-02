@@ -2671,6 +2671,19 @@
       "bleach:festival/music2"
     ]
   },
+  "camera.click": {
+    "subtitle": "subtitles.bleach.camera.click",
+    "sounds": [
+      "bleach:camera/click1",
+      "bleach:camera/click2"
+    ]
+  },
+  "camera.count": {
+    "subtitle": "subtitles.bleach.camera.count",
+    "sounds": [
+      "bleach:camera/count1"
+    ]
+  },
   "dance.count": {
     "subtitle": "subtitles.bleach.dance",
     "sounds": [

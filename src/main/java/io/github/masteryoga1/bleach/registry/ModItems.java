@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.garden.GardenTree;
 import io.github.masteryoga1.bleach.hunt.Curio;
 import io.github.masteryoga1.bleach.item.AcademyUniformItem;
 import io.github.masteryoga1.bleach.item.ArrancarUniformItem;
+import io.github.masteryoga1.bleach.item.CameraItem;
 import io.github.masteryoga1.bleach.item.ChainOfHellItem;
 import io.github.masteryoga1.bleach.item.CurioItem;
 import io.github.masteryoga1.bleach.item.DenreishinkiItem;
@@ -189,6 +190,9 @@ public final class ModItems {
     public static final DeferredItem<SparklerItem> SPARKLER = ITEMS.register("sparkler", SparklerItem::new);
 
     public static final DeferredItem<FestivalPosterItem> FESTIVAL_POSTER = ITEMS.register("festival_poster", FestivalPosterItem::new);
+    /** Takes pictures, which are kept in an album. */
+    public static final DeferredItem<CameraItem> CAMERA = ITEMS.register("camera", CameraItem::new);
+
     /** The map of a treasure hunt, and the little treasures there are to find. */
     public static final DeferredItem<TreasureMapItem> TREASURE_MAP = ITEMS.register("treasure_map", TreasureMapItem::new);
     public static final Map<Curio, DeferredItem<CurioItem>> CURIOS = new EnumMap<>(Curio.class);

@@ -152,7 +152,7 @@ final class ClientEmotes {
     /** Steps out of the player's eyes to look at it, or back in, if the camera is still where that put it. */
     private static void look(boolean out) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (out && !outside && BleachClientConfig.emoteCamera() && minecraft.options.getCameraType().isFirstPerson()) {
+        if (out && !outside && !CameraView.isUp() && BleachClientConfig.emoteCamera() && minecraft.options.getCameraType().isFirstPerson()) {
             outside = true;
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         } else if (!out && outside) {

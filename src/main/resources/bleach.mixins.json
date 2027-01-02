@@ -25,6 +25,7 @@
     "WardenMixin"
   ],
   "client": [
+    "client.CameraMixin",
     "client.ElytraLayerMixin",
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin",

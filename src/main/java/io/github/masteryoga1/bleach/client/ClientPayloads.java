@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
+import io.github.masteryoga1.bleach.network.AlbumPagePayload;
 import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.ClosetPagePayload;
 import io.github.masteryoga1.bleach.network.BowOutPayload;
@@ -13,11 +14,13 @@ import io.github.masteryoga1.bleach.network.GuidePayload;
 import io.github.masteryoga1.bleach.network.KitchenPagePayload;
 import io.github.masteryoga1.bleach.network.MatesPayload;
 import io.github.masteryoga1.bleach.network.MissionPagePayload;
+import io.github.masteryoga1.bleach.network.OpenCameraPayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.SwordOfferPayload;
 import io.github.masteryoga1.bleach.network.OwnDesignAnswerPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
+import io.github.masteryoga1.bleach.network.PicturePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
 import io.github.masteryoga1.bleach.network.NewFishPayload;
@@ -265,5 +268,29 @@ public final class ClientPayloads {
     /** Opens the page of poses and dances. */
     public static void openEmotes() {
         Minecraft.getInstance().setScreen(new EmoteScreen(null));
+    }
+
+    /** Looks through the camera. */
+    public static void openCamera(OpenCameraPayload payload) {
+        CameraView.know(payload.have(), payload.most());
+        Minecraft.getInstance().setScreen(new CameraScreen());
+    }
+
+    /** What a picture shows that was asked for. */
+    public static void picture(PicturePayload payload) {
+        PictureBook.put(payload.picture(), payload.bytes());
+    }
+
+    /** Opens the player's album, or gives it how it stands, if it is open; the page of a picture just taken is told if it can't be kept. */
+    public static void album(AlbumPagePayload payload) {
+        Minecraft minecraft = Minecraft.getInstance();
+        CameraView.know(payload.board().photos().size(), payload.board().most());
+        if (minecraft.screen instanceof AlbumScreen screen) {
+            screen.update(payload.board());
+        } else if (payload.opens()) {
+            minecraft.setScreen(new AlbumScreen(minecraft.screen instanceof PictureScreen ? new CameraScreen() : null, payload.board()));
+        } else if (minecraft.screen instanceof PictureScreen screen) {
+            payload.board().said().ifPresent(screen::refused);
+        }
     }
 }

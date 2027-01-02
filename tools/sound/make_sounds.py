@@ -1133,6 +1133,21 @@ def dance_rock(b):
     return echoed(b, mix(2.4, *layers, *tune(riff, strings, 0.42), *tune(solo, high, 0.24)), 0.4, 0.12, 3500.0)
 
 
+def camera_click(b):
+    """A camera: its mirror slaps up, a breath of light, and it slaps down again as the film is drawn on."""
+    s = 0.5
+    up = mix(0.12, (0.9, crack(b, 0.05, 3200.0, 0.006)), (0.6, ring(b, 0.1, b.about(1900.0), 0.014)), (0.5, thump(b, 0.08, 320.0, 140.0, 0.012)))
+    down = mix(0.14, (0.8, crack(b, 0.06, 2300.0, 0.009)), (0.5, ring(b, 0.12, b.about(1450.0), 0.018)), (0.7, thump(b, 0.1, 260.0, 110.0, 0.016)))
+    film = even(band(b.noise(0.26), [(0.0, 1500.0), (0.26, 3600.0)], 0.5)) * flutter(0.26, (0.0, 62.0), (0.26, 80.0), deep=0.9) * line(0.26, (0.0, 0.0), (0.03, 1.0), (0.2, 0.7), (0.26, 0.0))
+    return echoed(b, mix(s, (0.9, up), (0.9, down, 0.085), (0.3, film, 0.17)), 0.35, 0.12, 6000.0)
+
+
+def camera_count(b):
+    """A small beep, as it counts."""
+    tone = sine(np.full(int(0.16 * RATE), 1046.5)) + 0.25 * sine(np.full(int(0.16 * RATE), 2093.0))
+    return mix(0.2, (0.8, tone * line(0.16, (0.0, 0.0), (0.006, 1.0), (0.09, 0.8), (0.16, 0.0))))
+
+
 SOUNDS = {
     "zanpakuto/release": (shikai_release, 2, -20.0),
     "zanpakuto/bankai": (bankai_release, 2, -15.0),
@@ -1200,6 +1215,8 @@ SOUNDS = {
     "festival/ka": (festival_ka, 2, -20.0),
     "festival/music": (festival_music, 2, -21.0),
     "ride/whistle": (ride_whistle, 2, -20.0),
+    "camera/click": (camera_click, 2, -21.0),
+    "camera/count": (camera_count, 1, -23.0),
     "dance/disco": (dance_disco, 4, -21.0),
     "dance/bounce": (dance_bounce, 4, -21.0),
     "dance/lantern": (dance_lantern, 4, -21.0),
