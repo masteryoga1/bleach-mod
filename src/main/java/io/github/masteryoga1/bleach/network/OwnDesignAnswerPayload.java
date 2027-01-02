@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record OwnDesignAnswerPayload(String page, Optional<Component> no, boolean made) implements CustomPacketPayload {
     /** The pages that ask. */
-    public static final String HOLLOW = "own_hollow", BOW = "own_bow";
+    public static final String HOLLOW = "own_hollow", BOW = "own_bow", FULLBRING = "own_fullbring";
     public static final Type<OwnDesignAnswerPayload> TYPE = new Type<>(BleachMod.id("own_design_answer"));
     public static final StreamCodec<RegistryFriendlyByteBuf, OwnDesignAnswerPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.stringUtf8(32), OwnDesignAnswerPayload::page, ComponentSerialization.OPTIONAL_STREAM_CODEC, OwnDesignAnswerPayload::no,

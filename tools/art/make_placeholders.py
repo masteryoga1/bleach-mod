@@ -28,6 +28,7 @@ import extras  # noqa: E402
 import finish  # noqa: E402
 import fish  # noqa: E402
 import own_bow  # noqa: E402
+import own_fullbring  # noqa: E402
 import own_hollow  # noqa: E402
 import own_sword  # noqa: E402
 import festival  # noqa: E402
@@ -2020,6 +2021,20 @@ def complete_fullbring():
     fullbring_plate(c, 84, 20, 3, 4, 1)                  # dial's plate, a lit mark on both faces
     for x in (86, 90):
         c.rect(x, 22, x + 1, 24, FULLBRING_SEAM)
+    return c
+
+
+def own_complete_fullbring(lit):
+    """The same armour for who made its Fullbring up itself and chose its colours: the light in white, and the bone dark where that is."""
+    bone, light, c = complete_fullbring(), complete_fullbring_light(), Canvas(128, 64)
+    for y in range(64):
+        for x in range(128):
+            here, over = bone.get(x, y), light.get(x, y)
+            shines = over[3] > 0 and max(over[:3]) > 0
+            if lit and shines:
+                c.put(x, y, (max(over[:3]),) * 3 + (over[3],))
+            elif not lit and here[3]:
+                c.put(x, y, (20, 20, 20, 255) if shines else here)
     return c
 
 
@@ -11331,6 +11346,8 @@ TEXTURES = {
     "entity/hakka_no_togame_robe.png": hakka_no_togame_robe,
     "entity/complete_fullbring.png": complete_fullbring,
     "entity/complete_fullbring_light.png": complete_fullbring_light,
+    "entity/own_complete_fullbring.png": lambda: own_complete_fullbring(False),
+    "entity/own_complete_fullbring_light.png": lambda: own_complete_fullbring(True),
     "entity/lieutenant_badges.png": lieutenant_badges,
     **{"entity/haori_%s.png" % name: captain_haori(name) for name in list(DIVISION_GLYPHS)[:13]},
     "item/sanrei_glove.png": sanrei_glove_icon,
@@ -11652,6 +11669,7 @@ TEXTURES.update(pets.TEXTURES)
 TEXTURES.update(rides.TEXTURES)
 TEXTURES.update(fish.TEXTURES)
 TEXTURES.update(own_bow.TEXTURES)
+TEXTURES.update(own_fullbring.TEXTURES)
 TEXTURES.update(own_hollow.TEXTURES)
 TEXTURES.update(own_sword.TEXTURES)
 TEXTURES.update(tank.TEXTURES)
@@ -11682,13 +11700,13 @@ def main(argv):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(encode(canvas))
             print("wrote", path)
-    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES, **treasure.FILES, **fish.FILES, **tank.FILES, **own_bow.FILES, **own_sword.FILES}.items():
+    for name, write in {**trophies.FILES, **food.FILES, **festival.FILES, **garden.FILES, **pond.FILES, **ornaments.FILES, **treasure.FILES, **fish.FILES, **tank.FILES, **own_bow.FILES, **own_fullbring.FILES, **own_sword.FILES}.items():
         path, text = ASSETS.parent / name, write()
         if not check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8", newline="\n")
         elif not path.is_file() or path.read_text(encoding="utf-8") != text:
-            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py, ornaments.py, treasure.py, fish.py, tank.py, own_bow.py or own_sword.py writes" % path)
+            stale.append("%s: differs from what trophies.py, food.py, festival.py, garden.py, pond.py, ornaments.py, treasure.py, fish.py, tank.py, own_bow.py, own_fullbring.py or own_sword.py writes" % path)
     if stale:
         print("Placeholder textures are out of date. Run python3 tools/art/make_placeholders.py", file=sys.stderr)
         for line in stale:

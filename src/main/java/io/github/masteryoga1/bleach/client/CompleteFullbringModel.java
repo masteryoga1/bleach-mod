@@ -152,4 +152,10 @@ final class CompleteFullbringModel<T extends LivingEntity> extends HumanoidModel
         rightStrip.xRot = STRIPS_HANG - body.xRot + STRIPS_SWING * Math.max(0.0F, rightLeg.xRot);
         leftStrip.xRot = STRIPS_HANG - body.xRot + STRIPS_SWING * Math.max(0.0F, leftLeg.xRot);
     }
+
+    /** Hides what boots add to it. */
+    void noGreaves() {
+        rightLeg.getChild(GREAVE).visible = false;
+        leftLeg.getChild(GREAVE).visible = false;
+    }
 }

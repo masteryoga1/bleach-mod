@@ -142,6 +142,7 @@ public final class BleachClient {
         modEventBus.addListener(BleachClient::registerRenderers);
         modEventBus.addListener(BambooFountainRenderer::onModels);
         OwnBowArt.register(modEventBus);
+        OwnFullbringArt.register(modEventBus);
         modEventBus.addListener(BleachModelLayers::register);
         modEventBus.addListener(HuecoMundoEffects::register);
         modEventBus.addListener(HellEffects::register);
@@ -653,6 +654,7 @@ public final class BleachClient {
                 playerRenderer.addLayer(new SayaLayer<>(playerRenderer,
                         player -> SheathLook.forModel(ClientSouls.appearance(player).sheathModel())));
                 playerRenderer.addLayer(new CompleteFullbringLayer(playerRenderer, event.getEntityModels()));
+                playerRenderer.addLayer(new OwnBootsLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new BankaiCoatLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new IceWingsLayer(playerRenderer));
                 playerRenderer.addLayer(new OwnBankaiLayer(playerRenderer, event.getEntityModels()));

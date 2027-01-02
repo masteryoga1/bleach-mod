@@ -59,6 +59,11 @@ public final class FullbringBondTests {
     }
 
     /** How many minutes this object has been held or worn, or -1 if it has no bond at all. */
+    /** Makes this the object this player cherishes, its bond whole. */
+    static void bond(ItemStack stack, ServerPlayer player, UUID id) {
+        stack.set(ModComponents.FULLBRING_BOND.get(), new FullbringBond(player.getUUID(), id, FullbringLogic.bondMinutes()));
+    }
+
     private static int minutes(ItemStack stack) {
         return FullbringLogic.bond(stack).map(FullbringBond::minutes).orElse(-1);
     }

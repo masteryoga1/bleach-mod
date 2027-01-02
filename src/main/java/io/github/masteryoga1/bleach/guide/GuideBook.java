@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.soul.HollowTier;
 import io.github.masteryoga1.bleach.soul.KidoLessons;
 import io.github.masteryoga1.bleach.soul.Mission;
 import io.github.masteryoga1.bleach.soul.OwnBows;
+import io.github.masteryoga1.bleach.soul.OwnFullbrings;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.QuincyArts;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -425,7 +426,7 @@ public final class GuideBook {
         GuideStep share = GuideStep.of("share", view -> view.has(Milestones.SHARE), key("zanpakuto_release"), key("advanced_art"), does);
         GuideStep master = GuideStep.of("share_master", view -> view.has(Milestones.SHARE_MASTERED), key("advanced_art"))
                 .progress(view -> ShareLogic.borne(view.data()).map(ShareLogic.record(view.data())::mastered).orElse(0), ShareRecord.FULL);
-        return List.of(
+        List<GuideStep> steps = new ArrayList<>(List.of(
                 GuideStep.of("bond", view -> FullbringLogic.isAwakened(view.data()), minutes)
                         .progress(GuideBook::bondMinutes, minutes),
                 GuideStep.of("use", view -> view.data().fullbring().mastery() > 0
@@ -435,7 +436,11 @@ public final class GuideBook {
                 housed ? share : share.asExtra(), housed ? five : five.asExtra(),
                 GuideStep.of("complete", view -> FullbringLogic.isComplete(view.data()))
                         .progress(view -> view.data().fullbring().mastery(), mastery),
-                housed ? friend : friend.asExtra(), housed ? ginjo : ginjo.asExtra(), housed ? master : master.asExtra());
+                housed ? friend : friend.asExtra(), housed ? ginjo : ginjo.asExtra(), housed ? master : master.asExtra()));
+        if (BleachConfig.get(BleachConfig.OWN_FULLBRINGS) && OwnFullbrings.has(soul.data())) {
+            steps.add(GuideStep.of("own_fullbring", view -> view.has(Milestones.OWN_FULLBRING)).asExtra());
+        }
+        return steps;
     }
 
     /** The minutes of the bond it has held longest with anything it holds or wears. */

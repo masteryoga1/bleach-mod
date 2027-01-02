@@ -24,7 +24,9 @@ import io.github.masteryoga1.bleach.soul.ArenaRecord;
 import io.github.masteryoga1.bleach.soul.MissionRecord;
 import io.github.masteryoga1.bleach.soul.MenosBody;
 import io.github.masteryoga1.bleach.soul.Missions;
+import io.github.masteryoga1.bleach.soul.FullbringLogic;
 import io.github.masteryoga1.bleach.soul.OwnBows;
+import io.github.masteryoga1.bleach.soul.OwnFullbrings;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
@@ -160,6 +162,16 @@ public final class FunBook {
                 boolean has = view.has(Milestones.OWN_BOW);
                 yield not != null ? not(thing, has, "own_bow." + not) : row(thing, has, 0, 0,
                         view.data().quincy().bow().map(own -> Component.translatable("guide.bleach.fun.bow.mine", own.name())).orElse(null));
+            }
+            case FULLBRING -> {
+                // Only for who was born with it, as a bow is for who has the blood.
+                String not = OwnFullbrings.refusal(player, view.data());
+                if ("off".equals(not) || !FullbringLogic.isBorn(view.data())) {
+                    yield null;
+                }
+                boolean has = view.has(Milestones.OWN_FULLBRING);
+                yield not != null ? not(thing, has, "own_fullbring." + not) : row(thing, has, 0, 0,
+                        view.data().fullbring().design().map(own -> Component.translatable("guide.bleach.fun.fullbring.mine", own.name())).orElse(null));
             }
             case FESTIVAL -> row(thing, view.has(Milestones.FESTIVAL), 0, 0, Festival.news(player.server.overworld()),
                     KarakuraTown.middle(player.server) == null || KarakuraTown.contains(player.level(), player.blockPosition()) ? null : view.karakura());

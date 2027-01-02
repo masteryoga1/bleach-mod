@@ -92,6 +92,7 @@ import io.github.masteryoga1.bleach.food.Dish;
 import io.github.masteryoga1.bleach.food.Kitchen;
 import io.github.masteryoga1.bleach.friends.FriendsPage;
 import io.github.masteryoga1.bleach.fullbring.FullbringBond;
+import io.github.masteryoga1.bleach.fullbring.FullbringDesign;
 import io.github.masteryoga1.bleach.fullbring.FullbringKind;
 import io.github.masteryoga1.bleach.guide.FunThing;
 import io.github.masteryoga1.bleach.guide.GuideRow;
@@ -421,6 +422,7 @@ public final class ClientSmokeTest {
     private static final double SONIDO_MIN_DISTANCE = 8.0;
     /** What the page of one's own Hollow is given to make. */
     private static final BowDesign OWN_BOW = BowDesign.PLAIN.with(BowDesign.Shape.WING).with(BowDesign.Charm.CROSS).with(BowDesign.Arrow.STAR).in(0xE8EDF4, 0xFF6AB0, 0xFFD24A);
+    private static final FullbringDesign OWN_FULLBRING = FullbringDesign.PLAIN.with(FullbringDesign.Form.GUITAR).with(FullbringDesign.Boots.WINGED).in(0xC8202E, 0xFFD24A, 0x7FE4FF);
     private static final HollowDesign OWN_HOLLOW = HollowDesign.PLAIN.with(HollowDesign.Mask.DRAGON).with(HollowDesign.Horns.DEER).with(HollowDesign.Marks.FLAMES)
             .with(HollowDesign.Hide.SCALES).with(HollowDesign.Back.WINGS);
     /** The masks' time worn that {@code bleach visored @s train 600} gives: ten minutes, the masked Cero's gate. */
@@ -3152,17 +3154,29 @@ public final class ClientSmokeTest {
                 command(minecraft, "item replace entity @s armor.chest with " + chestBefore);
             }
             // The same soul, a Complete Fullbringer now, draws out the sword it cherishes, seen from behind in its armour of
-            // bone, and seals it.
+            // bone, and seals it. It made its Fullbring up itself: the sword turns into a guitar.
             case FULLBRING_AT -> {
                 suitsDrawn = CompleteFullbringLayer.drawnFrames();
                 cherishSword(minecraft);
                 minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
+            case FULLBRING_AT + 2 -> BleachNetwork.requestOwnFullbring(Optional.of(OWN_FULLBRING));
             case FULLBRING_AT + 4 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.RELEASE);
             case FULLBRING_AT + 18 -> {
+                expect(minecraft, soul.fullbring().design().equals(Optional.of(OWN_FULLBRING)) && OwnFullbringArt.drew(OWN_FULLBRING.look()),
+                        "the sword drawn out does not look as its bearer made it up: " + soul.fullbring().design());
                 shot(minecraft, "complete_fullbring");
                 BleachNetwork.requestZanpakutoKey(ZanpakutoKey.SEAL);
+                minecraft.setScreen(new OwnFullbringScreen(null));
             }
+            case FULLBRING_AT + 23 -> {
+                expect(minecraft, minecraft.screen instanceof OwnFullbringScreen page && page.design().equals(OWN_FULLBRING), "the page of one's own Fullbring does not show it");
+                if (minecraft.screen instanceof OwnFullbringScreen page) {
+                    page.open(1);
+                }
+            }
+            case FULLBRING_AT + 25 -> shot(minecraft, "own_fullbring");
+            case FULLBRING_AT + 27 -> minecraft.setScreen(null);
             case FULLBRING_AT + 29 -> minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             // A Shinigami sneaks and flash steps back from where it stood, and looks at the image it left there.
             case ADVANCED_AT -> {

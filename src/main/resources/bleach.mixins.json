@@ -32,6 +32,7 @@
     "client.HumanoidArmorLayerMixin",
     "client.ItemInHandLayerMixin",
     "client.ItemInHandRendererMixin",
+    "client.ItemRendererMixin",
     "client.LevelRendererMixin",
     "client.MinecraftMixin",
     "client.MultiPlayerGameModeMixin",
