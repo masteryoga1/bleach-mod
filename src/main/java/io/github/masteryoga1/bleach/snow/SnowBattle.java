@@ -192,6 +192,9 @@ public final class SnowBattle {
             bar.removePlayer(player);
             player.sendSystemMessage(say(why).withStyle(ChatFormatting.AQUA));
         }
+        if (part == Part.FIGHT && !players().isEmpty()) {
+            fill();
+        }
         show();
     }
 
@@ -294,6 +297,24 @@ public final class SnowBattle {
     private void begin() {
         part = Part.FIGHT;
         left = LASTS;
+        fill();
+        for (ServerPlayer player : players()) {
+            Fighter fighter = fighters.get(player.getUUID());
+            if (player.getMainHandItem().isEmpty()) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SNOWBALL, BALLS));
+            } else if (!player.getInventory().contains(new ItemStack(Items.SNOWBALL))) {
+                player.getInventory().add(new ItemStack(Items.SNOWBALL, BALLS));
+            }
+            title(player, say("go"), say("go.sub", fighter.side.other().title()));
+        }
+        bar.setColor(BossEvent.BossBarColor.WHITE);
+        tally();
+        show();
+        cry(SoundEvents.NOTE_BLOCK_PLING, 1.6F);
+    }
+
+    /** Children of the town come until both sides are as many, and there are enough of them: as it begins, and for a player who leaves. */
+    private void fill() {
         int many = LEAST;
         for (SnowSide side : SnowSide.values()) {
             many = Math.max(many, count(side));
@@ -315,19 +336,6 @@ public final class SnowBattle {
                 SnowPlay.puff(town, child.position().add(0.0, 0.8, 0.0), 20);
             }
         }
-        for (ServerPlayer player : players()) {
-            Fighter fighter = fighters.get(player.getUUID());
-            if (player.getMainHandItem().isEmpty()) {
-                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SNOWBALL, BALLS));
-            } else if (!player.getInventory().contains(new ItemStack(Items.SNOWBALL))) {
-                player.getInventory().add(new ItemStack(Items.SNOWBALL, BALLS));
-            }
-            title(player, say("go"), say("go.sub", fighter.side.other().title()));
-        }
-        bar.setColor(BossEvent.BossBarColor.WHITE);
-        tally();
-        show();
-        cry(SoundEvents.NOTE_BLOCK_PLING, 1.6F);
     }
 
     /** The spots of this half where no other child is or goes, and no player of this side stands; all of them if there is none. */

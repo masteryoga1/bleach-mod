@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.SnowFort;
 import io.github.masteryoga1.bleach.entity.SnowKid;
+import io.github.masteryoga1.bleach.entity.Snowman;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.snow.SnowBattle;
 import io.github.masteryoga1.bleach.snow.SnowCourse;
@@ -11,6 +12,7 @@ import io.github.masteryoga1.bleach.snow.SnowDay;
 import io.github.masteryoga1.bleach.snow.SnowMark;
 import io.github.masteryoga1.bleach.snow.SnowPage;
 import io.github.masteryoga1.bleach.snow.SnowPitch;
+import io.github.masteryoga1.bleach.snow.SnowPlay;
 import io.github.masteryoga1.bleach.snow.SnowSide;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -202,6 +204,9 @@ public final class SnowBattleTests {
                 .thenExecute(() -> {
                     helper.assertTrue(SnowBattle.kids().size() == 2 * SnowBattle.LEAST - 2 && SnowBattle.kids().stream().filter(kid -> kid.side() == SnowSide.RED).count() == SnowBattle.LEAST - 1, "the town sends " + SnowBattle.kids());
                     helper.assertTrue(red.getMainHandItem().is(Items.SNOWBALL), "red has " + red.getMainHandItem());
+                    red.getMainHandItem().setCount(16);
+                    SnowPlay.take(red, red.position());
+                    helper.assertTrue(red.getMainHandItem().getCount() == 16 && level.getEntitiesOfClass(Snowman.class, red.getBoundingBox().inflate(4.0)).isEmpty(), "red rolls a snowman in the middle of a fight");
                     Component not = SnowBattle.join(late, SnowSide.RED);
                     helper.assertTrue(not != null && SnowBattle.side(late) == null, "somebody comes in halfway");
                     System.arraycopy(SnowBattle.points(), 0, before, 0, 2);
@@ -224,6 +229,7 @@ public final class SnowBattleTests {
                     blue.teleportTo(corner.getX() + 22.0, corner.getY() + SnowPitch.GRASS, corner.getZ() - 20.0);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(SnowBattle.side(blue) == null, "who is away stays in it"))
+                .thenExecute(() -> helper.assertTrue(SnowBattle.kids().size() == 2 * SnowBattle.LEAST - 1, "nobody comes for who is gone, but " + SnowBattle.kids()))
                 .thenWaitUntil(() -> helper.assertTrue(!SnowBattle.fights(), "it does not end"))
                 .thenExecute(() -> {
                     SnowMark mark = SnowMark.get(level);

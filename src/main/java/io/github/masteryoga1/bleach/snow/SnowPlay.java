@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.snow;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.Bystander;
 import io.github.masteryoga1.bleach.entity.Citizen;
+import io.github.masteryoga1.bleach.entity.Sled;
 import io.github.masteryoga1.bleach.entity.Snowman;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -23,6 +24,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -38,6 +40,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -77,6 +80,12 @@ public final class SnowPlay {
     }
 
     static void register(IEventBus bus) {
+        // Whoever sits on a sled reaches over its ends, and is in no wall when it bumps into something.
+        bus.addListener((EntityInvulnerabilityCheckEvent event) -> {
+            if (event.getSource().is(DamageTypes.IN_WALL) && event.getEntity().getVehicle() instanceof Sled) {
+                event.setInvulnerable(true);
+            }
+        });
         bus.addListener(EventPriority.LOW, SnowPlay::onUse);
         bus.addListener(SnowPlay::onImpact);
         bus.addListener((EntityJoinLevelEvent event) -> {
@@ -130,9 +139,11 @@ public final class SnowPlay {
     /** Takes a handful of snow; or, with a whole stack of snowballs in the hand, packs them together into a big one to roll ({@link Snowman}). Public for tests. */
     public static void take(ServerPlayer player, Vec3 from) {
         ItemStack held = player.getMainHandItem();
-        if (!held.is(Items.SNOWBALL) || held.getCount() < held.getMaxStackSize()) {
+        // Nobody in a fight rolls a snowman by mistake.
+        boolean fights = SnowBattle.side(player) != null;
+        if (fights || !held.is(Items.SNOWBALL) || held.getCount() < held.getMaxStackSize()) {
             scoop(player, from);
-            if (player.getMainHandItem().getCount() >= player.getMainHandItem().getMaxStackSize()) {
+            if (!fights && player.getMainHandItem().getCount() >= player.getMainHandItem().getMaxStackSize()) {
                 player.displayClientMessage(Component.translatable("message.bleach.snowman.hint").withStyle(ChatFormatting.AQUA), true);
             }
             return;
