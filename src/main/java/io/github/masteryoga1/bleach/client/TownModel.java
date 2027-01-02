@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.entity.TownLook.Part;
 import net.minecraft.client.model.PlayerModel;
@@ -69,6 +70,11 @@ public final class TownModel<T extends Mob & TownLook.Wearer> extends PlayerMode
             }
             default -> {
             }
+        }
+        if (one instanceof SparringShinigami fighter && fighter.telling()) {
+            // An art is on its way: one arm up, the other held out before them.
+            rightArm.xRot = -2.7F + 0.08F * Mth.sin(ageInTicks * 0.9F);
+            leftArm.xRot = -1.2F;
         }
         danced = DanceGuests.pose(this, one, Mth.frac(ageInTicks));
         EmotePose.follow(this);

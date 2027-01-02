@@ -22,6 +22,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -200,8 +201,9 @@ public class HeiligPfeil extends AbstractArrow {
         base.pickup = Pickup.DISALLOWED;
         base.setPos(from);
         base.entityData.set(DATA_CHARGE, Mth.clamp(charge, 0.0F, 1.0F));
-        if (owner instanceof Player && base.isOffTheBow()) {
-            OwnBows.look(SoulLogic.get(owner)).ifPresent(look -> base.entityData.set(DATA_OWN, look.arrow().ordinal() + 1 << 24 | look.light()));
+        if (base.isOffTheBow()) {
+            (owner instanceof Player ? OwnBows.look(SoulLogic.get(owner)) : owner instanceof CupFighter fighter && fighter.contender().gear() instanceof Contender.Gear.Bow bow
+                    ? Optional.of(bow.look()) : Optional.<BowDesign.Look>empty()).ifPresent(look -> base.entityData.set(DATA_OWN, look.arrow().ordinal() + 1 << 24 | look.light()));
         }
         base.damage = damage;
         base.pierceLeft = Math.max(0, pierce);

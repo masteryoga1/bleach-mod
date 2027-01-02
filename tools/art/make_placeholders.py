@@ -11002,6 +11002,216 @@ def town_happi(skin, hair, shine, cloth, dark, trousers, **more):
     return town_smile(c, rgb(190, 106, 96))
 
 
+# ---- Those who fight in the tournament, drawn as the town's people are ----
+
+def dark(colour, by=34):
+    return tuple(max(0, v - by) for v in colour[:3]) + tuple(colour[3:])
+
+
+def cup_robe(c, skin, cloth, trim, belt):
+    """A short robe crossed over the chest, with an edge and a belt."""
+    for y in range(20, 27):
+        c.rect(22 + (y - 20) // 2, y, 26 - (y - 20) // 2, y + 1, skin)
+        c.put(21 + (y - 20) // 2, y, trim)
+        c.put(26 - (y - 20) // 2, y, trim)
+    c.rect(16, 28, 40, 30, belt)
+    c.rect(23, 30, 25, 32, dark(belt))
+    town_coat(c, cloth, trim)
+    return c
+
+
+def cup_boots(c, colour, high=6):
+    for u, v in ((0, 16), (16, 48)):
+        c.rect(u, v + 16 - high, u + 16, v + 16, colour)
+        c.rect(u, v + 16 - high, u + 16, v + 17 - high, tuple(min(255, v + 40) for v in colour[:3]) + tuple(colour[3:]))
+        c.rect(u + 8, v, u + 12, v + 4, colour)
+    return c
+
+
+def cup_band(c, colour):
+    """A band about the head, over the hair."""
+    for face in faces(*TOWN_HAIR)[2:]:
+        c.rect(face[0], face[1] + 2, face[2], face[1] + 4, colour)
+    return c
+
+
+def cup_kaede():
+    """Kaede: red hair tied up, a robe the colour of embers with a light edge, and sparks on it."""
+    skin = TOWN_LIGHT
+    c = townsperson(skin, rgb(186, 62, 34), rgb(238, 120, 58), rgb(196, 90, 30), rgb(150, 34, 36), rgb(52, 40, 48), rgb(38, 28, 36), fringe=(4, 3, 2, 3, 1, 2, 3, 2, 4))
+    mottle(c, 16, 20, 40, 32, rgb(255, 186, 84), 9)
+    cup_robe(c, skin, rgb(150, 34, 36), rgb(255, 186, 84), rgb(255, 214, 120))
+    return town_smile(cup_boots(c, rgb(52, 40, 48), 4), rgb(206, 96, 84))
+
+
+def cup_goro():
+    """Goro: a bald head but for a fringe of grey, a great beard, bare arms and a leather apron."""
+    skin = rgb(204, 150, 112)
+    c = townsperson(skin, rgb(92, 84, 80), rgb(132, 122, 116), VOID, rgb(118, 104, 92), rgb(84, 76, 72), rgb(66, 58, 56), rgb(58, 46, 40), fringe=(1, 0, 0, 0, 0, 0, 0, 0, 1))
+    c.rect(*faces(*TOWN_HAIR)[0], CLEAR)
+    c.rect(8, 0, 16, 8, skin)
+    for face in faces(*TOWN_HAIR)[2:]:
+        c.rect(face[0], face[1], face[2], face[1] + 2, CLEAR)
+    c.rect(8, 13, 16, 16, rgb(92, 84, 80))
+    c.rect(11, 14, 13, 15, rgb(160, 96, 82))
+    c.rect(9, 10, 15, 11, rgb(92, 84, 80))
+    town_sleeves(c, skin, 1)
+    c.rect(20, 22, 28, 32, rgb(122, 78, 48))
+    c.rect(20, 28, 28, 29, rgb(94, 58, 36))
+    c.rect(16, 29, 40, 31, rgb(58, 46, 40))
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 11, u + 16, v + 13, rgb(154, 160, 168))
+    return cup_boots(c, rgb(58, 46, 40))
+
+
+def cup_mizuha():
+    """Mizuha: long hair the blue of deep water, and a robe of pale blue with white drops."""
+    skin = rgb(246, 224, 210)
+    c = townsperson(skin, rgb(46, 74, 128), rgb(92, 134, 196), rgb(64, 132, 196), rgb(170, 212, 238), rgb(222, 234, 244), rgb(190, 208, 226), rgb(64, 92, 148), fringe=(5, 4, 3, 2, 2, 2, 3, 4, 5))
+    mottle(c, 16, 20, 40, 32, HAORI_WHITE, 6)
+    cup_robe(c, skin, rgb(170, 212, 238), HAORI_WHITE, rgb(46, 74, 128))
+    return town_smile(c, rgb(206, 130, 138))
+
+
+def cup_raiko():
+    """Raiko: yellow hair on end, a scar over the nose, a violet robe with bolts on it, a band about the brow."""
+    skin = TOWN_TAN
+    c = townsperson(skin, rgb(222, 178, 52), rgb(255, 234, 130), rgb(122, 84, 190), rgb(86, 56, 132), rgb(48, 40, 62), rgb(36, 30, 48), fringe=(3, 1, 2, 1, 3, 1, 2, 1, 3))
+    cup_band(c, rgb(86, 56, 132))
+    c.rect(10, 13, 14, 14, rgb(184, 128, 104))
+    for x, y in ((34, 23), (35, 23), (34, 24), (33, 25), (34, 25), (35, 25), (34, 26), (33, 27), (18, 23), (17, 24), (18, 25), (17, 26)):
+        c.put(x, y, rgb(255, 224, 74))
+    return cup_boots(cup_robe(c, skin, rgb(86, 56, 132), rgb(255, 224, 74), rgb(48, 40, 62)), rgb(48, 40, 62))
+
+
+def cup_linus():
+    """Linus: brown hair, round glasses, and a long coat of night blue with stars on it."""
+    night = rgb(44, 54, 112)
+    c = townsperson(TOWN_LIGHT, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(70, 104, 150), HAORI_WHITE, rgb(74, 78, 96), rgb(58, 60, 78), fringe=(4, 3, 2, 2, 3, 3, 2, 3, 4))
+    town_tie(c, rgb(216, 176, 70), 5)
+    town_over(c, night, dark(night, 20), 12, 12, 4)
+    town_coat(c, night, dark(night, 20))
+    for rect in ((16, 36, 40, 47), (40, 36, 56, 46), (48, 52, 64, 62), (64, 59, 92, 68)):
+        mottle(c, *rect, rgb(255, 232, 150), 17)
+    return town_smile(town_glasses(c, rgb(216, 176, 70), TOWN_LENS), rgb(200, 128, 112))
+
+
+def cup_greta():
+    """Greta: hair as white as snow, a grey-green coat with fur at its neck, and eyes that look far."""
+    coat = rgb(108, 142, 138)
+    c = townsperson(rgb(244, 218, 204), rgb(226, 230, 236), HAORI_WHITE, rgb(70, 150, 150), rgb(214, 222, 226), rgb(84, 92, 104), rgb(66, 74, 84), fringe=(4, 3, 3, 3, 2, 1, 1, 2, 4))
+    town_over(c, coat, dark(coat), 12, 12, 2)
+    town_coat(c, coat, dark(coat))
+    c.rect(16, 36, 40, 38, FUR)
+    c.rect(20, 32, 28, 36, FUR)
+    for u, v in ((40, 32), (48, 48)):
+        c.rect(u, v + 12, u + 16, v + 14, FUR)
+    c.rect(11, 14, 13, 15, rgb(196, 138, 128))
+    return cup_boots(c, rgb(70, 62, 58), 7)
+
+
+def cup_milo():
+    """Milo: a boy with pale hair on end, a red nose, a blue jumper with a flake of snow on it and a scarf."""
+    c = townsperson(TOWN_LIGHT, rgb(206, 216, 228), HAORI_WHITE, rgb(66, 130, 190), rgb(84, 142, 206), rgb(70, 84, 116), rgb(54, 66, 94), HAORI_WHITE, fringe=(3, 2, 3, 1, 3, 2, 3, 1, 3))
+    c.rect(11, 13, 13, 14, rgb(238, 140, 124))
+    for x, y in ((23, 24), (24, 24), (22, 25), (25, 25), (23, 26), (24, 26), (23, 22), (24, 28), (21, 24), (26, 26), (21, 26), (26, 24)):
+        c.put(x, y, HAORI_WHITE)
+    c.rect(16, 20, 40, 22, rgb(226, 84, 72))
+    c.rect(26, 22, 28, 27, rgb(226, 84, 72))
+    return town_smile(c, rgb(206, 116, 106))
+
+
+def cup_fern():
+    """Fern: dark green hair in a tail with a rose in it, a dress of leaves, and gloves for thorns."""
+    skin, leaf = TOWN_TAN, rgb(84, 128, 62)
+    c = townsperson(skin, rgb(44, 82, 54), rgb(84, 134, 84), rgb(126, 160, 50), leaf, skin, skin, rgb(92, 62, 42), fringe=(4, 4, 3, 2, 2, 2, 3, 3, 4))
+    mottle(c, 16, 20, 40, 32, rgb(126, 170, 84), 5)
+    town_skirt(c, leaf, dark(leaf), skin, 0, rgb(92, 62, 42))
+    for u, v in ((40, 16), (32, 48)):
+        c.rect(u, v + 10, u + 16, v + 16, rgb(92, 62, 42))
+        c.rect(u + 8, v, u + 12, v + 4, rgb(92, 62, 42))
+    x0, y0, _, _ = faces(*TOWN_HAIR)[3]
+    c.rect(x0 + 6, y0, x0 + 9, y0 + 2, rgb(224, 74, 116))
+    c.put(x0 + 7, y0 + 1, rgb(255, 176, 196))
+    c.rect(16, 29, 40, 30, rgb(224, 74, 116))
+    return town_smile(c, rgb(206, 92, 100))
+
+
+def cup_hollow(hide, cloth, edge):
+    """What is under the hide and the mask of a Hollow that fights there: a dark body, and some rags."""
+    c = street_body(hide, hide, VOID, hide, hide, dark(hide, 16), dark(hide, 24))
+    mottle(c, 0, 0, 64, 64, dark(hide, 20), 5)
+    for part in (TOWN_HAIR, TOWN_SPIKES):
+        hair_net(c, part, edge, tuple(min(255, v + 46) for v in edge[:3]) + (255,), 3)
+    c.rect(*faces(*TOWN_SPIKES)[0], CLEAR)
+    town_coat(c, cloth, edge)
+    for face in faces(*TOWN_COAT)[2:]:
+        for x in range(face[0], face[2]):
+            c.rect(x, face[3] - 1 - (x * 5) % 4, x + 1, face[3], CLEAR)
+    c.rect(16, 29, 40, 31, edge)
+    return c
+
+
+def cup_dot():
+    """Dot: pink hair on end, a black jacket with studs, a red skirt and striped stockings."""
+    skin = TOWN_LIGHT
+    c = townsperson(skin, rgb(238, 90, 158), rgb(255, 162, 206), rgb(92, 60, 120), HAORI_WHITE, skin, skin, fringe=(4, 2, 3, 1, 2, 3, 2, 4, 5))
+    town_skirt(c, rgb(206, 44, 62), rgb(160, 28, 44), skin, 0, rgb(34, 30, 40))
+    for u, v in ((0, 16), (16, 48)):
+        for y in range(6, 14):
+            c.rect(u, v + y, u + 16, v + y + 1, rgb(34, 30, 40) if y % 2 else rgb(226, 226, 232))
+    town_over(c, rgb(34, 30, 40), rgb(70, 64, 82), 9, 12, 4)
+    for x, y in ((21, 38), (26, 38), (18, 38), (30, 38), (33, 38), (37, 38)):
+        c.put(x, y, rgb(206, 210, 220))
+    c.rect(9, 13, 10, 14, rgb(238, 90, 158))
+    return town_smile(c, rgb(196, 60, 84))
+
+
+def cup_pip():
+    """Pip: the smallest, in a yellow raincoat with big buttons and red boots."""
+    coat = rgb(246, 204, 66)
+    c = townsperson(TOWN_LIGHT, TOWN_FAIR_HAIR, TOWN_FAIR_SHINE, rgb(104, 72, 46), coat, rgb(88, 110, 150), rgb(70, 90, 126), fringe=(4, 3, 3, 2, 3, 3, 2, 3, 4))
+    c.rect(23, 20, 25, 32, dark(coat))
+    for y in (22, 26, 30):
+        c.rect(23, y, 25, y + 1, rgb(120, 78, 40))
+    c.rect(16, 30, 40, 32, coat)
+    c.rect(16, 31, 40, 32, dark(coat))
+    return town_smile(cup_boots(c, rgb(204, 56, 52)), rgb(214, 112, 112))
+
+
+def cup_bruno():
+    """Bruno: a broad man with a black moustache and a cook's white hat and jacket, flour on his arms."""
+    c = townsperson(TOWN_TAN, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, VOID, HAORI_WHITE, rgb(96, 84, 76), rgb(78, 68, 62), fringe=(2,) * 9)
+    box(c, *TOWN_HAIR, HAORI_WHITE)
+    for face in faces(*TOWN_HAIR)[2:]:
+        c.rect(face[0], face[1] + 2, face[2], face[1] + 3, rgb(206, 208, 214))
+        c.rect(face[0], face[1] + 3, face[2], face[3], CLEAR)
+    c.rect(*faces(*TOWN_HAIR)[1], CLEAR)
+    c.rect(9, 13, 15, 14, TOWN_BLACK_HAIR)
+    c.put(8, 12, TOWN_BLACK_HAIR)
+    c.put(15, 12, TOWN_BLACK_HAIR)
+    c.rect(11, 14, 13, 15, rgb(182, 96, 82))
+    town_sleeves(c, TOWN_TAN, 5)
+    for y in (22, 25, 28):
+        c.put(22, y, rgb(120, 124, 134))
+        c.put(25, y, rgb(120, 124, 134))
+    c.rect(20, 20, 28, 21, rgb(214, 72, 50))
+    c.rect(16, 30, 40, 31, rgb(214, 72, 50))
+    town_coat(c, rgb(226, 222, 212), rgb(196, 192, 182))
+    return c
+
+
+def cup_hattie():
+    """Hattie: brown hair down her back, glasses, a green cardigan over a long skirt, and a look over the top of both."""
+    skin, wool = TOWN_LIGHT, rgb(58, 110, 92)
+    c = townsperson(skin, rgb(112, 62, 44), rgb(164, 104, 72), rgb(66, 112, 92), HAORI_WHITE, skin, skin, rgb(72, 46, 40), fringe=(4, 3, 2, 2, 1, 1, 2, 3, 4))
+    town_skirt(c, rgb(88, 70, 104), rgb(68, 52, 82), skin, 8, rgb(72, 46, 40))
+    town_over(c, wool, dark(wool, 24), 12, 12, 4)
+    c.rect(23, 20, 25, 22, rgb(206, 166, 74))
+    c.rect(11, 14, 13, 15, rgb(190, 116, 108))
+    return town_glasses(c, rgb(206, 166, 74), TOWN_LENS)
+
+
 TOWN_LOOKS = {
     "isshin": town_isshin, "yuzu": town_yuzu, "karin": town_karin, "tatsuki": town_tatsuki, "keigo": town_keigo,
     "mizuiro": town_mizuiro, "ochi": town_ochi, "ikumi": town_ikumi, "ryuken": town_ryuken, "kanonji": town_kanonji,
@@ -11022,6 +11232,12 @@ TOWN_LOOKS = {
     "happi_man": lambda: town_happi(TOWN_TAN, TOWN_BLACK_HAIR, TOWN_BLACK_SHINE, rgb(190, 40, 44), rgb(146, 26, 32), rgb(238, 232, 218)),
     "happi_woman": lambda: town_happi(TOWN_LIGHT, TOWN_BROWN_HAIR, TOWN_BROWN_SHINE, rgb(36, 82, 168), rgb(24, 58, 124), rgb(44, 44, 56)),
     "happi_grandfather": lambda: town_happi(TOWN_LIGHT, TOWN_GREY_HAIR, TOWN_GREY_SHINE, rgb(38, 110, 84), rgb(24, 80, 60), rgb(70, 62, 58), fringe=(2, 1, 0, 0, 0, 0, 0, 1, 2)),
+    "kaede": cup_kaede, "goro": cup_goro, "mizuha": cup_mizuha, "raiko": cup_raiko, "linus": cup_linus, "greta": cup_greta, "milo": cup_milo, "fern": cup_fern,
+    "grumm": lambda: cup_hollow(rgb(70, 54, 44), rgb(122, 50, 34), rgb(74, 34, 28)),
+    "snik": lambda: cup_hollow(rgb(44, 38, 60), rgb(80, 60, 120), rgb(104, 72, 160)),
+    "barnacle": lambda: cup_hollow(rgb(52, 84, 82), rgb(72, 122, 104), rgb(38, 72, 66)),
+    "vesper": lambda: cup_hollow(rgb(84, 38, 34), rgb(44, 40, 48), rgb(196, 82, 36)),
+    "dot": cup_dot, "pip": cup_pip, "bruno": cup_bruno, "hattie": cup_hattie,
 }
 
 

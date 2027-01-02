@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.Contender;
+import io.github.masteryoga1.bleach.entity.CupFighter;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -180,6 +182,9 @@ public final class QuincyClient {
 
     /** How the bow of its own making looks that a creature draws, if it has one; found out as its look is. */
     static Optional<BowDesign.Look> ownBow(LivingEntity entity) {
+        if (entity instanceof CupFighter fighter) {
+            return fighter.contender().gear() instanceof Contender.Gear.Bow bow ? Optional.of(bow.look()) : Optional.empty();
+        }
         return entity instanceof LocalPlayer self ? OwnBows.look(self.getData(SoulAttachments.SOUL)) : ClientSouls.appearance(entity).ownBow();
     }
 

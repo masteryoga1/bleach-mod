@@ -163,7 +163,7 @@ public final class KarakuraFolkTests {
                 "show.after", "show.pupil", "menos.found", "menos.giant", "menos.after")
                 .forEach(line -> keys.add("message.bleach.karakura.story." + line));
         for (TownLook look : TownLook.values()) {
-            keys.add("entity.bleach.karakura." + look.key());
+            keys.add("entity.bleach." + (TownLook.CONTENDERS.contains(look) ? "cup_fighter." : "karakura.") + look.key());
             helper.assertTrue(KarakuraFolkTests.class.getResource("/assets/bleach/textures/entity/town/" + look.key() + ".png") != null,
                     "no skin for " + look);
         }

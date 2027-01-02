@@ -43,7 +43,23 @@ public enum TownLook {
     HAPPI_MAN(1.02, Stance.PLAIN, Part.HAIR),
     HAPPI_WOMAN(0.95, Stance.PLAIN, Part.HAIR, Part.TAIL),
     HAPPI_GRANDFATHER(0.9, Stance.PLAIN, Part.HAIR),
-    NAGI(0.92, Stance.FISHES, Part.HAIR, Part.BRIM);
+    NAGI(0.92, Stance.FISHES, Part.HAIR, Part.BRIM),
+    KAEDE(0.88, Stance.PLAIN, Part.HAIR, Part.TAIL, Part.COAT),
+    GORO(1.16, Stance.PLAIN, Part.HAIR),
+    MIZUHA(0.96, Stance.PLAIN, Part.HAIR, Part.LONG, Part.COAT),
+    RAIKO(1.06, Stance.PLAIN, Part.HAIR, Part.SPIKES, Part.COAT),
+    LINUS(1.0, Stance.PLAIN, Part.HAIR, Part.GLASSES, Part.COAT),
+    GRETA(0.98, Stance.PLAIN, Part.HAIR, Part.LONG, Part.COAT),
+    MILO(0.78, Stance.PLAIN, Part.HAIR, Part.SPIKES),
+    FERN(0.92, Stance.PLAIN, Part.HAIR, Part.TAIL, Part.SKIRT),
+    GRUMM(1.22, Stance.PLAIN, Part.COAT),
+    SNIK(0.82, Stance.PLAIN, Part.SPIKES),
+    BARNACLE(1.1, Stance.PLAIN, Part.COAT),
+    VESPER(1.02, Stance.PLAIN, Part.COAT),
+    DOT(0.93, Stance.PLAIN, Part.HAIR, Part.SPIKES, Part.SKIRT),
+    PIP(0.68, Stance.PLAIN, Part.HAIR),
+    BRUNO(1.14, Stance.PLAIN, Part.HAIR, Part.COAT),
+    HATTIE(0.94, Stance.PLAIN, Part.HAIR, Part.LONG, Part.SKIRT, Part.GLASSES);
 
     /** The parts the model has beyond a player's body, each a child of the head or the body by this name. */
     public enum Part {
@@ -63,6 +79,9 @@ public enum TownLook {
     public static final List<TownLook> PASSERS_BY = Arrays.stream(values()).filter(look -> look.ordinal() >= MAN.ordinal() && look.ordinal() <= CHILD_PINK.ordinal()).toList();
     /** Those of them who have dressed for the festival. */
     public static final List<TownLook> FESTIVE = List.of(YUKATA_MAN, YUKATA_LAD, YUKATA_WOMAN, YUKATA_GIRL, YUKATA_CHILD);
+
+    /** Those who are of no town, but fight in the tournament ({@link Contender}). */
+    public static final List<TownLook> CONTENDERS = Arrays.stream(values()).filter(look -> look.ordinal() >= KAEDE.ordinal()).toList();
 
     private final double size;
     private final Stance stance;
