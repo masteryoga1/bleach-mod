@@ -31,6 +31,7 @@ import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.RidePage;
 import io.github.masteryoga1.bleach.snow.SnowGround;
+import io.github.masteryoga1.bleach.snow.SnowSide;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.HollowDesign;
@@ -58,6 +59,7 @@ import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.github.masteryoga1.bleach.zanpakuto.SwordOffer;
 import io.github.masteryoga1.bleach.zanpakuto.ZanpakutoKey;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -154,7 +156,7 @@ public final class BleachNetwork {
      * 103: the page of a player's squad, and one more fun thing.
      * 107: on which town it snows, a snowball in the face, and one more fun thing.
      */
-    private static final String VERSION = "108";
+    private static final String VERSION = "109";
 
     private BleachNetwork() {
     }
@@ -228,6 +230,7 @@ public final class BleachNetwork {
                 .playToClient(HidePayload.TYPE, HidePayload.STREAM_CODEC, HidePayload::handle)
                 .playToClient(SnowPayload.TYPE, SnowPayload.STREAM_CODEC, SnowPayload::handle)
                 .playToClient(SplatPayload.TYPE, SplatPayload.STREAM_CODEC, SplatPayload::handle)
+                .playToClient(SnowSidesPayload.TYPE, SnowSidesPayload.STREAM_CODEC, SnowSidesPayload::handle)
                 .playToServer(HideActPayload.TYPE, HideActPayload.STREAM_CODEC, HideActPayload::handle)
                 .playToClient(HidePagePayload.TYPE, HidePagePayload.STREAM_CODEC, HidePagePayload::handle)
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
@@ -441,6 +444,11 @@ public final class BleachNetwork {
     /** Tells the server how far this client's player has rolled a big ball of snow. */
     public static void sendRoll(int ball, double x, double z) {
         PacketDistributor.sendToServer(new RollPayload(ball, x, z));
+    }
+
+    /** Tells a player who is on which side of the snowball fight, and whether it has begun. */
+    public static void sendSnowSides(ServerPlayer player, Map<UUID, SnowSide> sides, boolean begun) {
+        PacketDistributor.sendToPlayer(player, new SnowSidesPayload(sides, begun));
     }
 
     /** Puts snow in the face of a player a snowball has hit. */

@@ -284,6 +284,8 @@ public final class Milestones {
     public static final String SNOWMAN = "snowman";
     /** Rode a sled down the town's hill through the finish, and through all its flags as well. Granted as it gets there (Sled). */
     public static final String SLED = "sled", SLED_FLAGS = "sled_flags";
+    /** Won a snowball fight by the town's river, and hit the others ten times in one. Granted as it ends, and at the tenth (SnowBattle). */
+    public static final String SNOW_FIGHT = "snow_fight", SNOW_FIGHT_TEN = "snow_fight_ten";
     /** A mission done, all of a day's, and as many as {@link io.github.masteryoga1.bleach.soul.Missions#MASTERED}. Granted as one is. */
     public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */

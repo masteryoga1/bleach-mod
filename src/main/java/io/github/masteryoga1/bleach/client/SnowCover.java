@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.snow.SnowCourse;
 import io.github.masteryoga1.bleach.snow.SnowGround;
+import io.github.masteryoga1.bleach.snow.SnowSides;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import java.util.ArrayDeque;
@@ -79,6 +80,7 @@ public final class SnowCover {
     /** Left the world. */
     static void forget() {
         SnowGround.tell(null);
+        SnowSides.tell(Map.of(), false);
         WAITING.clear();
         shown = 0;
         town = null;

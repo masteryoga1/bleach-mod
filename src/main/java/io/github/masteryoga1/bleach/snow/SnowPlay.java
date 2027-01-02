@@ -47,10 +47,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * and is pushed back a step, and nobody is hurt. On a snow day the people of the town laugh about it and throw some back.
  */
 public final class SnowPlay {
-    /** How many one reach into the snow brings. */
-    public static final int SCOOP = 4;
+    /** How many one reach into the snow brings, and to whoever is in a fight. */
+    public static final int SCOOP = 4, GRABS = 8;
     /** So that a hand still held down does not throw them at once, in ticks. */
-    private static final int HOLDS = 8;
+    public static final int HOLDS = 8;
     /** How long after its last throw somebody is still at play, in ticks. */
     private static final int PLAYS = 1200;
     private static final double PUSH = 0.28;
@@ -94,7 +94,8 @@ public final class SnowPlay {
     public static boolean plays(Player player) {
         Long threw = THREW.get(player.getUUID());
         long now = player.level().getGameTime();
-        return threw != null && now >= threw && now - threw < PLAYS;
+        // Who is in a fight has enough to do.
+        return threw != null && now >= threw && now - threw < PLAYS && SnowBattle.side(player) == null;
     }
 
     // ---- Out of the snow ----
@@ -146,10 +147,11 @@ public final class SnowPlay {
     /** Puts a handful of snowballs in this hand, which holds some already or nothing. Public for tests. */
     public static void scoop(ServerPlayer player, Vec3 from) {
         ItemStack held = player.getMainHandItem();
+        int many = SnowBattle.side(player) == null ? SCOOP : GRABS;
         if (held.isEmpty()) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SNOWBALL, SCOOP));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SNOWBALL, many));
         } else {
-            held.setCount(Math.min(held.getMaxStackSize(), held.getCount() + SCOOP));
+            held.setCount(Math.min(held.getMaxStackSize(), held.getCount() + many));
         }
         puff(player.serverLevel(), from, 8);
         player.level().playSound(null, from.x, from.y, from.z, ModSounds.SNOW_SCOOP.get(), SoundSource.PLAYERS, 0.8F, 1.1F + player.getRandom().nextFloat() * 0.3F);
@@ -157,12 +159,22 @@ public final class SnowPlay {
 
     // ---- And at somebody ----
 
+    /** Whether this ball does not fly past this one. */
+    public static boolean meets(Snowball ball, Entity one) {
+        return one instanceof LivingEntity && one.canBeHitByProjectile() && one != ball.getOwner() && (ball.getOwner() == null || SnowBattle.side(one) == null || SnowBattle.side(one) != SnowBattle.side(ball.getOwner()));
+    }
+
     private static void onImpact(ProjectileImpactEvent event) {
         if (!(event.getProjectile() instanceof Snowball ball) || !(ball.level() instanceof ServerLevel level) || !(event.getRayTraceResult() instanceof EntityHitResult hit)) {
             return;
         }
         LivingEntity thrower = ball.getOwner() instanceof LivingEntity living ? living : null;
-        if (hit.getEntity() instanceof ServerPlayer victim && victim != thrower && !Duel.isGuest(victim)) {
+        SnowBattle.Strike strike = SnowBattle.strikes(hit.getEntity(), thrower);
+        if (strike == SnowBattle.Strike.PASSES) {
+            event.setCanceled(true);
+        } else if (strike == SnowBattle.Strike.MESS || strike == SnowBattle.Strike.POINT && !(hit.getEntity() instanceof ServerPlayer)) {
+            splash(event, ball, level, hit.getEntity());
+        } else if (hit.getEntity() instanceof ServerPlayer victim && victim != thrower && !Duel.isGuest(victim)) {
             hit(ball, victim, thrower);
             if (thrower instanceof ServerPlayer player) {
                 Milestones.grant(player, Milestones.SNOWBALL);

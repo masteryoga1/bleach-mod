@@ -47,6 +47,7 @@ import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModMenus;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.Rides;
+import io.github.masteryoga1.bleach.snow.SnowSides;
 import io.github.masteryoga1.bleach.soul.AmorEffect;
 import io.github.masteryoga1.bleach.soul.BakudoEffect;
 import io.github.masteryoga1.bleach.zanpakuto.SwordColours;
@@ -491,6 +492,8 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.SNOWMAN.get(), SnowmanRenderer::new);
         event.registerEntityRenderer(ModEntities.SNOW_HILL.get(), SnowHillRenderer::new);
         event.registerEntityRenderer(ModEntities.SLED.get(), SledRenderer::new);
+        event.registerEntityRenderer(ModEntities.SNOW_FORT.get(), SnowFortRenderer::new);
+        event.registerEntityRenderer(ModEntities.SNOW_KID.get(), SnowKidRenderer::new);
         event.registerEntityRenderer(ModEntities.HUNT_MARK.get(), HuntMarkRenderer::new);
         event.registerEntityRenderer(ModEntities.WALL_PICTURE.get(), WallPictureRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);
@@ -694,6 +697,7 @@ public final class BleachClient {
                         player -> ClientSouls.appearance(player).goteiLook()));
                 playerRenderer.addLayer(new ExtrasLayer<>(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new BadgeLayer(playerRenderer, skin == PlayerSkin.Model.SLIM));
+                playerRenderer.addLayer(new SnowScarfLayer<>(playerRenderer, SnowSides::of));
                 playerRenderer.addLayer(new BlutLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new ShunkoLayer(playerRenderer, event.getEntityModels()));
                 playerRenderer.addLayer(new SanreiGloveLayer(playerRenderer, event.getEntityModels()));

@@ -168,10 +168,10 @@ public final class SledTests {
         SnowDay.skipTo(level, SnowCourse.COVERED);
         List<BlockPos> wall = BlockPos.betweenClosedStream(corner.offset(18, -4, 138), corner.offset(20, -2, 138)).map(BlockPos::immutable).toList();
         wall.forEach(at -> level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
-        helper.assertTrue(SnowHill.inTheWay(level, corner).size() == wall.size(), "in its way are " + SnowHill.inTheWay(level, corner));
+        helper.assertTrue(SnowHill.inTheWay(level, corner, SnowSlope.PARTS).size() == wall.size(), "in its way are " + SnowHill.inTheWay(level, corner, SnowSlope.PARTS));
         wall.forEach(at -> level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
         level.setBlockAndUpdate(wall.getFirst(), Blocks.BLUE_CARPET.defaultBlockState());
-        helper.assertTrue(SnowHill.inTheWay(level, corner).isEmpty(), "a carpet is in its way");
+        helper.assertTrue(SnowHill.inTheWay(level, corner, SnowSlope.PARTS).isEmpty(), "a carpet is in its way");
         level.setBlockAndUpdate(wall.getFirst(), Blocks.AIR.defaultBlockState());
 
         Vec3 top = Vec3.atLowerCornerOf(corner).add(19.5, SnowSlope.GRASS + SnowSlope.HIGH, 139.5);

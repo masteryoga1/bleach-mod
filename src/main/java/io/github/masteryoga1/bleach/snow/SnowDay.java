@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.snow;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.entity.SnowFort;
 import io.github.masteryoga1.bleach.entity.SnowHill;
 import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
@@ -61,11 +62,13 @@ public final class SnowDay {
         bus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 BleachNetwork.sendSnow(player, SnowGround.in(player.server.overworld()));
+                SnowBattle.greet();
             }
         });
         bus.addListener((ServerStoppedEvent event) -> {
             CAME.clear();
             SnowPlay.forget();
+            SnowBattle.forget();
         });
         SnowPlay.register(bus);
     }
@@ -154,7 +157,9 @@ public final class SnowDay {
         } else if (now % LOOK_TICKS == 0) {
             overworld.players().forEach(player -> visit(player, corner));
             SnowHill.look(overworld, corner, age(overworld));
+            SnowFort.look(overworld, corner, age(overworld));
         }
+        SnowBattle.tick();
     }
 
     /** It begins to snow on the town of this corner, and everybody in its world is told. Public for the command and for tests. */
@@ -173,6 +178,7 @@ public final class SnowDay {
 
     /** All of it is gone. Public for the command and for tests. */
     public static void end(ServerLevel overworld) {
+        SnowBattle.stop();
         SnowMark.get(overworld).end();
         tell(overworld);
         for (ServerPlayer player : overworld.players()) {

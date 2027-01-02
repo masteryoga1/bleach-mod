@@ -24,7 +24,7 @@ import java.util.UUID;
  * more, until each is back with its owner. A world of an older build has had none.
  */
 public final class SnowMark extends SavedData {
-    private static final String NAME = "bleach_snow", BEGAN = "Began", LAST = "Last", OWED = "Owed", OWNER = "Owner", THINGS = "Things", RIDES = "Rides", NAME_OF = "Name", TOOK = "Took";
+    private static final String NAME = "bleach_snow", BEGAN = "Began", LAST = "Last", OWED = "Owed", OWNER = "Owner", THINGS = "Things", RIDES = "Rides", NAME_OF = "Name", TOOK = "Took", WINS = "Wins", MANY = "Many", DAY = "Day";
     private static final SavedData.Factory<SnowMark> FACTORY = new SavedData.Factory<>(SnowMark::new, SnowMark::load, null);
     /** Never, for a time and for a day. */
     static final long NEVER = Long.MIN_VALUE;
@@ -32,6 +32,12 @@ public final class SnowMark extends SavedData {
     private long began = NEVER, last = NEVER;
     private final Map<UUID, List<ItemStack>> owed = new HashMap<>();
     private final Map<UUID, Ride> rides = new HashMap<>();
+
+    private final Map<UUID, Won> won = new HashMap<>();
+
+    /** How many snowball fights somebody has won, and the snow day on which the last of them was. */
+    private record Won(String name, int many, long day) {
+    }
 
     /** The fastest way down the hill of somebody of this name, in ticks. */
     public record Ride(String name, int took) {
@@ -49,6 +55,10 @@ public final class SnowMark extends SavedData {
         for (Tag each : tag.getList(RIDES, Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) each;
             mark.rides.put(one.getUUID(OWNER), new Ride(one.getString(NAME_OF), one.getInt(TOOK)));
+        }
+        for (Tag each : tag.getList(WINS, Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) each;
+            mark.won.put(one.getUUID(OWNER), new Won(one.getString(NAME_OF), one.getInt(MANY), one.getLong(DAY)));
         }
         for (Tag each : tag.getList(OWED, Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) each;
@@ -77,6 +87,18 @@ public final class SnowMark extends SavedData {
                 all.add(one);
             });
             tag.put(RIDES, all);
+        }
+        if (!won.isEmpty()) {
+            ListTag all = new ListTag();
+            won.forEach((winner, wins) -> {
+                CompoundTag one = new CompoundTag();
+                one.putUUID(OWNER, winner);
+                one.putString(NAME_OF, wins.name());
+                one.putInt(MANY, wins.many());
+                one.putLong(DAY, wins.day());
+                all.add(one);
+            });
+            tag.put(WINS, all);
         }
         if (!owed.isEmpty()) {
             ListTag all = new ListTag();
@@ -135,6 +157,22 @@ public final class SnowMark extends SavedData {
         return rides.values().stream().sorted(Comparator.comparingInt(Ride::took)).toList();
     }
 
+    // ---- Snowball fights ----
+
+    /** This player has won one: whether it is the first on this snow day. */
+    public boolean wins(ServerPlayer winner) {
+        Won before = won.get(winner.getUUID());
+        won.put(winner.getUUID(), new Won(winner.getScoreboardName(), before == null ? 1 : before.many() + 1, last));
+        setDirty();
+        return before == null || before.day() != last;
+    }
+
+    /** How many this player has won. */
+    public int won(ServerPlayer player) {
+        Won wins = won.get(player.getUUID());
+        return wins == null ? 0 : wins.many();
+    }
+
     // ---- What snowmen wore ----
 
     /** This is to go back to that player, as soon as there is a way. */
@@ -168,6 +206,7 @@ public final class SnowMark extends SavedData {
     public void forget() {
         began = last = NEVER;
         rides.clear();
+        won.clear();
         setDirty();
     }
 }

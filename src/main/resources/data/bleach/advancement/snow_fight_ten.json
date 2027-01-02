@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:snow_fight",
+  "display": {
+    "icon": {
+      "id": "minecraft:snow_block"
+    },
+    "title": {
+      "translate": "advancements.bleach.snow_fight_ten.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.snow_fight_ten.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "snow_fight_ten": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "snow_fight_ten"
+      }
+    }
+  }
+}
