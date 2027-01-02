@@ -72,11 +72,32 @@ public final class Squads extends SavedData {
 
     /** Gives this player's squad this look, and makes the squad if there is none yet. Returns whether that changed anything. */
     public boolean put(UUID owner, String by, SquadLook look) {
-        Squad fresh = new Squad(owner, by, look);
-        if (fresh.equals(squads.put(owner, fresh))) {
+        Squad before = squads.get(owner);
+        return keep(before == null ? new Squad(owner, by, look) : new Squad(owner, by, look, before.style(), before.stars()));
+    }
+
+    /** Gives a squad that is there this style, as far as it has the stars for it. */
+    public boolean style(UUID owner, FlagStyle style) {
+        Squad squad = squads.get(owner);
+        return squad != null && keep(squad.styled(style.allowed(squad.stars())));
+    }
+
+    /** Gives a squad so many stars more. Returns how many it has then. */
+    public int earn(UUID owner, int stars) {
+        Squad squad = squads.get(owner);
+        if (squad == null) {
+            return 0;
+        }
+        int now = (int) Math.min(Integer.MAX_VALUE, (long) squad.stars() + stars);
+        keep(new Squad(owner, squad.by(), squad.look(), squad.style(), now));
+        return now;
+    }
+
+    private boolean keep(Squad fresh) {
+        if (fresh.equals(squads.put(fresh.owner(), fresh))) {
             return false;
         }
-        changed.add(owner);
+        changed.add(fresh.owner());
         setDirty();
         return true;
     }

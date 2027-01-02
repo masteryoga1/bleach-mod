@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceScores;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -773,6 +774,7 @@ public final class Race {
             tell(soul, ChatFormatting.AQUA, "won", ComponentUtils.formatList(gifts, Component.literal(", ")));
         }
         Milestones.grant(soul, Milestones.RACE);
+        SquadStars.earn(soul, done);
         if (prize.getBoolean(TOGETHER)) {
             Milestones.grant(soul, Milestones.RACE_FRIENDS);
         }

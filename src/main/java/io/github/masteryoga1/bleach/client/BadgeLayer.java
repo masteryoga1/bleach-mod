@@ -2,12 +2,14 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.soul.BodyRecord;
 import io.github.masteryoga1.bleach.soul.GoteiLook;
 import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.squad.Squad;
 import io.github.masteryoga1.bleach.squad.SquadFlag;
+import io.github.masteryoga1.bleach.squad.SquadPrize;
 import io.github.masteryoga1.bleach.zanpakuto.BankaiLook;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -16,15 +18,19 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 
-/** The badges of its squad on a player ({@link Badges}): a small flag with a gold edge on the chest, a band with a flag round an arm, and a large flag on the back. */
+/** The badges of its squad on a player ({@link Badges}): a small flag with a gold edge on the chest, a band with a flag round an arm, and a large flag on the back; and the cape a squad can win. */
 public final class BadgeLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     /** How far off the body it lies, on bare skin and over clothes or armour, in the model's dots. */
     private static final float SKIN = 0.32F, CLOTHES = 1.36F;
     private static final float CHEST_WIDE = 3.6F, CHEST_X = 0.3F, CHEST_Y = 1.8F, BACK_WIDE = 7.4F, BACK_Y = 1.4F, ARM_WIDE = 4.4F, ARM_Y = 1.0F, EDGE = 0.3F, BAND_MORE = 0.5F;
+    private static final float CAPE_WIDE = 10.4F, CAPE_HIGH = 16.0F, CAPE_FLAG = 8.0F, CAPE_FLAG_Y = 3.0F;
     private static final int GOLD = 0xFFF2C14E;
 
     /** Badges drawn since the game started, one for each in each frame, for the smoke test. */
@@ -47,7 +53,11 @@ public final class BadgeLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         }
         SquadFlag flag = squad.look().flag();
         float off = clothed(player) ? CLOTHES : SKIN;
-        if (worn.on(Badges.CHEST) || worn.on(Badges.BACK)) {
+        boolean caped = worn.on(Badges.CAPE) && SquadPrize.CAPE.isOpen(squad.stars()) && !(Closet.seen(player, EquipmentSlot.CHEST).getItem() instanceof ElytraItem);
+        if (caped) {
+            cape(pose, buffers, light, player, flag, off, partialTick);
+        }
+        if (worn.on(Badges.CHEST) || worn.on(Badges.BACK) && !caped) {
             pose.pushPose();
             getParentModel().body.translateAndRotate(pose);
             if (worn.on(Badges.CHEST)) {
@@ -55,7 +65,7 @@ public final class BadgeLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                 side(pose, buffers, light, SquadFlag.PLAIN, GOLD, CHEST_X - EDGE, CHEST_Y - EDGE, z + 0.04F, CHEST_X + CHEST_WIDE + EDGE, CHEST_Y + high + EDGE, z + 0.04F);
                 side(pose, buffers, light, flag, -1, CHEST_X, CHEST_Y, z, CHEST_X + CHEST_WIDE, CHEST_Y + high, z);
             }
-            if (worn.on(Badges.BACK)) {
+            if (worn.on(Badges.BACK) && !caped) {
                 side(pose, buffers, light, flag, -1, BACK_WIDE / 2.0F, BACK_Y, 2.0F + off, -BACK_WIDE / 2.0F, BACK_Y + high(BACK_WIDE), 2.0F + off);
             }
             pose.popPose();
@@ -77,6 +87,29 @@ public final class BadgeLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
             pose.popPose();
         }
         drawn++;
+    }
+
+    /** A cape in the squad's first colour with a gold hem, its flag across the shoulders: it is blown about as the game's own capes are, and hangs over one. */
+    private void cape(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, SquadFlag flag, float off, float partialTick) {
+        double x = Mth.lerp(partialTick, player.xCloakO, player.xCloak) - Mth.lerp(partialTick, player.xo, player.getX()), y = Mth.lerp(partialTick, player.yCloakO, player.yCloak) - Mth.lerp(partialTick, player.yo, player.getY()),
+                z = Mth.lerp(partialTick, player.zCloakO, player.zCloak) - Mth.lerp(partialTick, player.zo, player.getZ());
+        float turn = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD, ahead = Mth.sin(turn), aside = -Mth.cos(turn);
+        float rises = Mth.clamp((float) y * 10.0F, -6.0F, 32.0F) + Mth.sin(Mth.lerp(partialTick, player.walkDistO, player.walkDist) * 6.0F) * 32.0F * Mth.lerp(partialTick, player.oBob, player.bob);
+        float back = Mth.clamp((float) (x * ahead + z * aside) * 100.0F, 0.0F, 150.0F), side = Mth.clamp((float) (x * aside - z * ahead) * 100.0F, -20.0F, 20.0F);
+        boolean other = player.getSkin().capeTexture() != null && player.isModelPartShown(PlayerModelPart.CAPE);
+        pose.pushPose();
+        getParentModel().body.translateAndRotate(pose);
+        pose.translate(0.0F, 0.0F, (2.0F + off + (other ? 1.1F : 0.0F)) / 16.0F);
+        pose.mulPose(Axis.XP.rotationDegrees(6.0F + back / 2.0F + rises));
+        pose.mulPose(Axis.ZP.rotationDegrees(side / 2.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(-side / 2.0F));
+        float half = CAPE_WIDE / 2.0F, flagHalf = CAPE_FLAG / 2.0F;
+        side(pose, buffers, light, SquadFlag.PLAIN, 0xFF000000 | flag.colours(1)[0], half, 0.0F, 0.0F, -half, CAPE_HIGH, 0.0F);
+        side(pose, buffers, light, SquadFlag.PLAIN, GOLD, half, CAPE_HIGH - 0.8F, 0.03F, -half, CAPE_HIGH, 0.03F);
+        side(pose, buffers, light, SquadFlag.PLAIN, GOLD, half, 0.0F, 0.03F, -half, 0.6F, 0.03F);
+        side(pose, buffers, light, SquadFlag.PLAIN, GOLD, flagHalf + EDGE, CAPE_FLAG_Y - EDGE, 0.05F, -flagHalf - EDGE, CAPE_FLAG_Y + high(CAPE_FLAG) + EDGE, 0.05F);
+        side(pose, buffers, light, flag, -1, flagHalf, CAPE_FLAG_Y, 0.09F, -flagHalf, CAPE_FLAG_Y + high(CAPE_FLAG), 0.09F);
+        pose.popPose();
     }
 
     private static float high(float wide) {

@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.kido.KidoSpell;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.ShinigamiProgress.Gotei.Order;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import java.util.List;
@@ -633,6 +634,9 @@ public final class Orders {
             pay(player, Gotei.record(data).seat());
         }
         SoulLogic.addStatXp(player, data, art, xp);
+        if (player instanceof ServerPlayer member) {
+            SquadStars.earn(member, 1);
+        }
         climb(player, data);
         return true;
     }

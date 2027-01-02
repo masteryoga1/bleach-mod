@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.advancements.AdvancementHolder;
@@ -299,7 +300,7 @@ public final class Milestones {
     /** A picture taken with a camera, and one with another player close by. */
     public static final String PICTURE = "picture", PICTURE_FRIENDS = "picture_friends", PICTURE_WALL = "picture_wall";
     /** Made a squad, and put up a squad's flag. */
-    public static final String SQUAD = "squad", SQUAD_FLAG = "squad_flag";
+    public static final String SQUAD = "squad", SQUAD_FLAG = "squad_flag", SQUAD_STARS = "squad_stars";
     /** Those that are won where a player has all it came with back afterwards, and where it wins no other. A picture stays in its album. */
     public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS, PICTURE, PICTURE_FRIENDS);
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */
@@ -611,6 +612,8 @@ public final class Milestones {
 
     public static void grant(ServerPlayer player, String milestone) {
         BleachTriggers.SOUL_MILESTONE.get().trigger(player, milestone);
+        // Whoever had a part in a boss's fall is granted its milestone each time, and its squad wins stars by it.
+        SquadStars.earn(player, SquadStars.ofBoss(milestone));
     }
 
     /** Whether it has the advancement of this name. */

@@ -13,6 +13,7 @@ import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HuntPay;
 import io.github.masteryoga1.bleach.soul.KidoLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import java.util.ArrayList;
@@ -683,6 +684,7 @@ public final class Hunts extends SavedData {
         }
         HuntRecord now = record(player);
         Milestones.grant(player, Milestones.HUNT);
+        SquadStars.earn(player, 1);
         if (hunt.members.size() > 1) {
             Milestones.grant(player, Milestones.HUNT_FRIENDS);
         }

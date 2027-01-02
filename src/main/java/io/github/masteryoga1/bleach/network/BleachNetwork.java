@@ -42,6 +42,7 @@ import io.github.masteryoga1.bleach.soul.HidePage;
 import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.squad.FlagStyle;
 import io.github.masteryoga1.bleach.squad.Squad;
 import io.github.masteryoga1.bleach.squad.SquadLook;
 import io.github.masteryoga1.bleach.squad.SquadPage;
@@ -151,7 +152,7 @@ public final class BleachNetwork {
      * 102: the page of hide-and-seek, one more trophy and one more fun thing.
      * 103: the page of a player's squad, and one more fun thing.
      */
-    private static final String VERSION = "105";
+    private static final String VERSION = "106";
 
     private BleachNetwork() {
     }
@@ -192,6 +193,7 @@ public final class BleachNetwork {
                 .playToServer(SquadWantPayload.TYPE, SquadWantPayload.STREAM_CODEC, SquadWantPayload::handle)
                 .playToClient(SquadLookPayload.TYPE, SquadLookPayload.STREAM_CODEC, SquadLookPayload::handle)
                 .playToServer(SquadWearPayload.TYPE, SquadWearPayload.STREAM_CODEC, SquadWearPayload::handle)
+                .playToServer(SquadStylePayload.TYPE, SquadStylePayload.STREAM_CODEC, SquadStylePayload::handle)
                 .playToClient(SquadWornPayload.TYPE, SquadWornPayload.STREAM_CODEC, SquadWornPayload::handle)
                 .playToServer(FriendsActPayload.TYPE, FriendsActPayload.STREAM_CODEC, FriendsActPayload::handle)
                 .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
@@ -355,6 +357,10 @@ public final class BleachNetwork {
     /** Tells the server where the player wants to wear its squad's badges. */
     public static void requestSquadWear(int where) {
         PacketDistributor.sendToServer(new SquadWearPayload(where));
+    }
+
+    public static void requestSquadStyle(FlagStyle style) {
+        PacketDistributor.sendToServer(new SquadStylePayload(style));
     }
 
     /** Asks the server how the squads of these players look. */

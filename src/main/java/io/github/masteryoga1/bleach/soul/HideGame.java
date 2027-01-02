@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.registry.ModSounds;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -1051,6 +1052,7 @@ public final class HideGame {
             tell(soul, ChatFormatting.AQUA, "gifts", ComponentUtils.formatList(gifts, Component.literal(", ")));
         }
         Milestones.grant(soul, Milestones.HIDE);
+        SquadStars.earn(soul, done);
         if (prize.getBoolean(TOGETHER)) {
             Milestones.grant(soul, Milestones.HIDE_FRIENDS);
         }

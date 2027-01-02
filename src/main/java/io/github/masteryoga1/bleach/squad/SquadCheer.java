@@ -38,7 +38,7 @@ public final class SquadCheer {
         Squad squad = Squads.flownBy(player);
         int now = player.server.getTickCount(), rest = player.getData(SoulAttachments.SQUAD_CHEERED) + REST - now;
         // Bits over every friend would show a seeker where each of them hides.
-        boolean held = player.isSpectator() || HideGame.of(player) != null;
+        boolean held = !player.isAlive() || player.isSpectator() || HideGame.of(player) != null;
         if (!SquadPage.enabled() || squad == null || held || rest > 0) {
             return !SquadPage.enabled() ? SquadPage.words("off") : squad == null ? SquadPage.words("none") : held ? SquadPage.words("held") : SquadPage.words("rest", Mth.positiveCeilDiv(rest, 20));
         }

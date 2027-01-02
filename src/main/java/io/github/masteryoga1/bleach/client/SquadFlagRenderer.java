@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import io.github.masteryoga1.bleach.block.SquadFlagBlock;
 import io.github.masteryoga1.bleach.block.SquadFlagBlockEntity;
 import io.github.masteryoga1.bleach.squad.Squad;
-import io.github.masteryoga1.bleach.squad.SquadFlag;
 import io.github.masteryoga1.bleach.squad.SquadMark;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -28,10 +27,10 @@ final class SquadFlagRenderer implements BlockEntityRenderer<SquadFlagBlockEntit
     SquadFlagRenderer(BlockEntityRendererProvider.Context context) {
     }
 
-    /** What is painted on the flag of this mark's squad. */
-    static SquadFlag painted(@Nullable SquadMark mark) {
-        Squad squad = mark == null ? null : SquadBook.look(mark.owner());
-        return squad == null ? SquadFlag.PLAIN : squad.look().flag();
+    /** The squad of this mark, or null while it is not known. */
+    @Nullable
+    private static Squad squad(@Nullable SquadMark mark) {
+        return mark == null ? null : SquadBook.look(mark.owner());
     }
 
     @Override
@@ -53,9 +52,9 @@ final class SquadFlagRenderer implements BlockEntityRenderer<SquadFlagBlockEntit
         int lit = hung ? light : lighter(light, LevelRenderer.getLightColor(level, pos.above(Mth.floor(block.size().pole() - block.size().high() / 2.0F))));
         FlagCloth cloth = new FlagCloth(pose.last(), buffers, lit, overlay);
         if (hung) {
-            cloth.hanging(painted(flag.mark()), thick, block.size().wide(), time, giant);
+            cloth.hanging(squad(flag.mark()), thick, block.size().wide(), time, giant);
         } else {
-            cloth.standing(painted(flag.mark()), block.size().pole(), thick, block.size().wide(), time, giant);
+            cloth.standing(squad(flag.mark()), block.size().pole(), thick, block.size().wide(), time, giant);
         }
         pose.popPose();
     }
@@ -92,6 +91,6 @@ final class SquadFlagRenderer implements BlockEntityRenderer<SquadFlagBlockEntit
         }
         SquadFlagBlock.Size size = block.size();
         return block instanceof SquadFlagBlock.Wall ? box.inflate(size.wide() / 2.0F, 0.0, size.wide() / 2.0F).expandTowards(0.0, -size.high(), 0.0)
-                : box.inflate(size.wide(), 0.0, size.wide()).expandTowards(0.0, size.pole(), 0.0);
+                : box.inflate(size.wide(), 0.0, size.wide()).expandTowards(0.0, size.pole() + 1.0, 0.0);
     }
 }

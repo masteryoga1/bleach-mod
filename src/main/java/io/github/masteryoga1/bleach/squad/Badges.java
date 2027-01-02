@@ -15,8 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
  * them is always the flag of the squad it goes with now. Every client is told of every player, so that badges are seen wherever a player is drawn.
  */
 public final class Badges {
-    public static final int CHEST = 1, ARM = 2, BACK = 4, NAME = 8;
-    private static final int ALL = CHEST | ARM | BACK | NAME;
+    public static final int CHEST = 1, ARM = 2, BACK = 4, NAME = 8, CAPE = 16;
+    private static final int ALL = CHEST | ARM | BACK | NAME | CAPE;
     /** What one wears who has not chosen yet. */
     public static final int FIRST = CHEST | NAME;
 
@@ -39,7 +39,9 @@ public final class Badges {
 
     public static Worn of(ServerPlayer player) {
         Squad flies = SquadPage.enabled() ? Squads.flownBy(player) : null;
-        return new Worn(Optional.ofNullable(flies).map(Squad::owner), player.getData(SoulAttachments.SQUAD_BADGES));
+        int where = player.getData(SoulAttachments.SQUAD_BADGES);
+        // A cape is for who goes with a squad that has won it.
+        return new Worn(Optional.ofNullable(flies).map(Squad::owner), flies != null && SquadPrize.CAPE.isOpen(flies.stars()) ? where : where & ~CAPE);
     }
 
     /** Tells everybody what this player wears, if that is not what they were told last. */
@@ -53,7 +55,9 @@ public final class Badges {
 
     /** The player chose where to wear them. */
     public static void wear(ServerPlayer player, int where) {
-        player.setData(SoulAttachments.SQUAD_BADGES, where & ALL);
+        // While the squad it goes with has no capes, the player does not know of one it wears with another, and it is kept.
+        boolean capes = Optional.ofNullable(Squads.flownBy(player)).filter(squad -> SquadPrize.CAPE.isOpen(squad.stars())).isPresent();
+        player.setData(SoulAttachments.SQUAD_BADGES, (capes ? where : where & ~CAPE | player.getData(SoulAttachments.SQUAD_BADGES) & CAPE) & ALL);
         look(player);
     }
 

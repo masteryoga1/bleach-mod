@@ -11,6 +11,7 @@ import io.github.masteryoga1.bleach.festival.Fireworks;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.ArrayList;
@@ -679,6 +680,7 @@ public final class Tournament implements Duel.Match {
         }
         if (wins > 0) {
             Milestones.grant(soul, Milestones.TOURNAMENT);
+            SquadStars.earn(soul, champion ? SquadStars.CHAMPION : 1);
         }
         if (prize.getBoolean(TOGETHER)) {
             Milestones.grant(soul, Milestones.TOURNAMENT_FRIENDS);

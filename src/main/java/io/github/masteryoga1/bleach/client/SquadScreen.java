@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.squad.FlagStyle;
 import io.github.masteryoga1.bleach.squad.Squad;
 import io.github.masteryoga1.bleach.squad.SquadFlag;
 import io.github.masteryoga1.bleach.squad.SquadLook;
@@ -98,6 +99,11 @@ public final class SquadScreen extends Screen {
         return board == null ? draft : mine() ? board.own().orElse(draft) : board.flies().map(Squad::look).orElse(draft);
     }
 
+    /** How its flag is done up. One that rests is seen plain. */
+    private FlagStyle style() {
+        return board == null || board.flies().isEmpty() || mine() && !flies() ? FlagStyle.PLAIN : board.flies().get().style();
+    }
+
     // ---- Where things are ----
 
     private int panelWidth() {
@@ -170,7 +176,16 @@ public final class SquadScreen extends Screen {
             cheer = button(row++, "cheer", GREEN, () -> BleachNetwork.requestSquadAct(Act.CHEER));
         }
         if (board != null && board.flies().isPresent() && (!mine || made)) {
-            button(row++, "badges", WHITE, () -> minecraft.setScreen(new BadgeScreen(this)));
+            Button badges = button(row, "badges", WHITE, () -> minecraft.setScreen(new BadgeScreen(this)));
+            if (!mine || flies()) {
+                // The stars of the squad the player goes with share the row.
+                int half = (buttonsWidth() - GAP) / 2;
+                badges.setWidth(half);
+                Button extras = button(row, "extras", GOLD, () -> minecraft.setScreen(new StyleScreen(this)));
+                extras.setRectangle(half, BUTTON, buttonsLeft() + buttonsWidth() - half, extras.getY());
+                extras.setMessage(Component.translatable("screen.bleach.squad.extras", board.flies().get().stars()));
+            }
+            row++;
         }
         if (board != null && board.flies().isPresent() && !flies()) {
             button(row++, own ? "theirs" : board.own().isPresent() ? "own" : "own.new", WHITE, () -> {
@@ -323,11 +338,25 @@ public final class SquadScreen extends Screen {
             return;
         }
         int x = flagLeft(), top = TOP + 2, foot = flagBottom() + 4;
-        graphics.fill(x - 4, top, x - 1, foot, POLE);
-        graphics.fill(x - 4, top, x - 3, foot, POLE_LIT);
-        graphics.fill(x - 5, top - 2, x, top + 2, KNOB);
-        FlagTextures.draw(graphics, look().flag(), x, TOP + 5, dot());
-        graphics.renderOutline(x - 1, TOP + 4, flagWidth() + 2, flagBottom() - TOP - 3, 0xFF14141A);
+        FlagStyle style = style();
+        // The pole is clear of a gold edge.
+        int pole = FlagTextures.isFramed(style) ? x - dot() : x;
+        graphics.fill(pole - 4, top, pole - 1, foot, POLE);
+        graphics.fill(pole - 4, top, pole - 3, foot, POLE_LIT);
+        String[] rows = style.top().rows();
+        if (rows.length == 0) {
+            graphics.fill(pole - 5, top - 2, pole, top + 2, KNOB);
+        }
+        for (int dot = 0; dot < rows.length * 7; dot++) {
+            if (rows[dot / 7].length() > dot % 7 && rows[dot / 7].charAt(dot % 7) == '#') {
+                int dotX = pole - 3 + (dot % 7) * 2 - rows[dot / 7].length(), dotY = top + 2 + (dot / 7 - rows.length) * 2;
+                graphics.fill(dotX, dotY, dotX + 2, dotY + 2, KNOB);
+            }
+        }
+        FlagTextures.draw(graphics, look().flag(), style, x, TOP + 5, dot());
+        if (!FlagTextures.isFramed(style)) {
+            graphics.renderOutline(x - 1, TOP + 4, flagWidth() + 2, flagBottom() - TOP - 3, 0xFF14141A);
+        }
         if (!mine()) {
             PageLook.fitted(graphics, font, Component.literal(look().name()), x, flagBottom() + 8, flagWidth(), GOLD);
             board.flies().ifPresent(flies -> PageLook.fitted(graphics, font, Component.translatable("screen.bleach.squad.by", flies.by()), x, flagBottom() + 19, flagWidth(), GREY));

@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HollowKind;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.ArrayDeque;
@@ -683,6 +684,7 @@ public final class WaveArena {
         if (!gifts.isEmpty()) {
             tell(soul, ChatFormatting.AQUA, "won", ComponentUtils.formatList(gifts, Component.literal(", ")));
         }
+        SquadStars.earn(soul, worth);
         List<Integer> great = Arrays.stream(prize.getIntArray(GREAT)).boxed().toList();
         // Only now, as each has a trophy to it, which what it carries in there would not keep; and for the great ones alone, or a friend's late game would give all of them for one wave.
         for (int each = 0; each < Milestones.ARENA_TENS.size() && !great.isEmpty() && great.getLast() >= (each + 1) * ArenaWaves.STEP; each++) {
