@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.snow.SnowGround;
 import io.github.masteryoga1.bleach.snow.SnowMark;
 import io.github.masteryoga1.bleach.snow.SnowPlay;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -156,7 +157,10 @@ public final class Snowman extends Entity {
         for (int ball = 1; ball < sizes.size(); ball++) {
             sizes.set(ball, Math.max(LEAST + 0.05F, Math.min(sizes.get(ball), sizes.get(ball - 1) * SMALLER)));
         }
-        makers.addAll(other.makers);
+        if (isBall() || !Collections.disjoint(makers, other.makers)) {
+            // Who puts a head on somebody else's snowman has not made it, and can't knock it over.
+            makers.addAll(other.makers);
+        }
         setSizes(sizes);
         setDeltaMovement(Vec3.ZERO);
         other.discard();
@@ -252,9 +256,12 @@ public final class Snowman extends Entity {
             if (toSteps > 0 && distanceToSqr(toX, toY, toZ) > ASTRAY * ASTRAY) {
                 setPos(position().lerp(new Vec3(toX, toY, toZ), 0.25));
             }
-        } else if (toSteps > 0) {
-            setPos(position().lerp(new Vec3(toX, toY, toZ), 1.0 / toSteps));
-            toSteps--;
+        } else {
+            setDeltaMovement(Vec3.ZERO);
+            if (toSteps > 0) {
+                setPos(position().lerp(new Vec3(toX, toY, toZ), 1.0 / toSteps));
+                toSteps--;
+            }
         }
         Vec3 way = position().subtract(before);
         double far = way.horizontalDistance();
@@ -370,8 +377,8 @@ public final class Snowman extends Entity {
     private boolean isCold() {
         SnowGround.Fall fall = SnowGround.in(level());
         BlockPos at = blockPosition();
-        return fall != null && fall.age(level()) < SnowCourse.FALLS + SnowCourse.MELTS / 2 && fall.out(at.getX(), at.getZ()) <= SnowCourse.REACH
-                || level().getBiome(at).value().coldEnoughToSnow(at) || fall == null && SnowPlay.isSnowy(level(), getOnPos());
+        boolean town = fall != null && fall.out(at.getX(), at.getZ()) <= SnowCourse.REACH;
+        return town && fall.age(level()) < SnowCourse.FALLS + SnowCourse.MELTS / 2 || level().getBiome(at).value().coldEnoughToSnow(at) || !town && SnowPlay.isSnowy(level(), getOnPos());
     }
 
     private void melt(ServerLevel here, float share) {

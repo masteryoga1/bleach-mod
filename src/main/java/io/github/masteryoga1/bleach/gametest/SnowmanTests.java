@@ -182,6 +182,11 @@ public final class SnowmanTests {
         helper.assertTrue(man.held().isEmpty() && man.hat().is(Items.DIAMOND_HELMET) && maker.getInventory().countItem(Items.DIAMOND_HELMET) == 0, "somebody else's helmet is taken");
         maker.setShiftKeyDown(false);
 
+        // Who only puts a head on it has not made it.
+        Snowman head = ball(helper, 12.5, 12.5);
+        head.setPos(friend.position().add(0.3, 0.0, 0.0));
+        head.rolledBy(friend, head.getX(), head.getZ());
+        man.take(head);
         for (int blow = 0; blow < 5; blow++) {
             man.hurt(friend.damageSources().playerAttack(friend), 5.0F);
         }

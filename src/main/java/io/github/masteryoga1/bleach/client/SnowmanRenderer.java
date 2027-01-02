@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.entity.ArmorStandRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -47,6 +48,7 @@ public final class SnowmanRenderer extends EntityRenderer<Snowman> {
 
     private final ItemRenderer items;
     private final BlockRenderDispatcher blocks;
+    private final ArmorStandRenderer stands;
     /** Wears the hats. Made for the world it is in. */
     @Nullable
     private ArmorStand stand;
@@ -55,6 +57,14 @@ public final class SnowmanRenderer extends EntityRenderer<Snowman> {
         super(context);
         items = context.getItemRenderer();
         blocks = context.getBlockRenderDispatcher();
+        // Of the stand itself nothing is drawn, not even for who looks on and sees all that is invisible.
+        stands = new ArmorStandRenderer(context) {
+            @Override
+            @Nullable
+            protected RenderType getRenderType(ArmorStand stand, boolean visible, boolean translucent, boolean glows) {
+                return null;
+            }
+        };
     }
 
     @Override
@@ -298,7 +308,7 @@ public final class SnowmanRenderer extends EntityRenderer<Snowman> {
             float scale = size / HEAD * ROOMY;
             pose.scale(scale, scale, scale);
             pose.translate(0.0F, -HEAD_MIDDLE, 0.0F);
-            entityRenderDispatcher.getRenderer(stand).render(stand, 0.0F, partialTick, pose, buffer, light);
+            stands.render(stand, 0.0F, partialTick, pose, buffer, light);
         }
         pose.popPose();
     }
