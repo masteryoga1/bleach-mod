@@ -288,6 +288,8 @@ public final class Milestones {
     /** Won a match of a tournament, and was in one with friends; and each of its cups. Given once home (Tournament). */
     public static final String TOURNAMENT = "tournament", TOURNAMENT_FRIENDS = "tournament_friends";
     public static final List<String> TOURNAMENT_CUPS = List.of("tournament_bronze", "tournament_silver", "tournament_gold");
+    /** Played hide-and-seek to the end, and with friends; was never found, and found all; and had all the stars. Given once home (HideGame). */
+    public static final String HIDE = "hide", HIDE_FRIENDS = "hide_friends", HIDE_UNSEEN = "hide_unseen", HIDE_FOUND = "hide_found", HIDE_STARS = "hide_stars";
     /** Ran a ring race to its end, and one with others in it; a gold medal on one track, and on all. Given once home (Race). */
     public static final String RACE = "race", RACE_FRIENDS = "race_friends", RACE_GOLD = "race_gold", RACE_GOLD_ALL = "race_gold_all";
     /** Dug up a treasure; with friends in the hunt; with no help; and had all the little treasures there are (Hunts). */

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hide_found",
+  "display": {
+    "icon": {
+      "id": "bleach:trophy_hide_stars"
+    },
+    "title": {
+      "translate": "advancements.bleach.hide_stars.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hide_stars.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "hide_stars": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "hide_stars"
+      }
+    }
+  }
+}

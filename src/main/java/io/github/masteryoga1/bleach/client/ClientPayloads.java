@@ -25,6 +25,7 @@ import io.github.masteryoga1.bleach.network.PicturePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
 import io.github.masteryoga1.bleach.network.NewFishPayload;
+import io.github.masteryoga1.bleach.network.HidePagePayload;
 import io.github.masteryoga1.bleach.network.HidePayload;
 import io.github.masteryoga1.bleach.network.RacePagePayload;
 import io.github.masteryoga1.bleach.network.RacePayload;
@@ -194,6 +195,15 @@ public final class ClientPayloads {
             screen.update(payload.board());
         } else if (payload.open() && !payload.board().cards().isEmpty()) {
             Minecraft.getInstance().setScreen(new KitchenScreen(payload.board()));
+        }
+    }
+
+    /** Opens the page of hide-and-seek, or gives it how it stands, if it is still open. */
+    public static void hidePage(HidePagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof HideScreen screen) {
+            screen.update(payload.board(), payload.answer().orElse(null));
+        } else if (payload.open()) {
+            Minecraft.getInstance().setScreen(new HideScreen(payload.board()));
         }
     }
 

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hide",
+  "display": {
+    "icon": {
+      "id": "minecraft:tall_grass"
+    },
+    "title": {
+      "translate": "advancements.bleach.hide_unseen.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hide_unseen.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "hide_unseen": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "hide_unseen"
+      }
+    }
+  }
+}

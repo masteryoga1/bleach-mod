@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.hunt.HuntLand;
 import io.github.masteryoga1.bleach.hunt.Hunts;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.Pets;
+import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.race.RaceMedal;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceTrack;
@@ -31,6 +32,7 @@ import io.github.masteryoga1.bleach.soul.OwnFullbrings;
 import io.github.masteryoga1.bleach.soul.OwnHollows;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
 import io.github.masteryoga1.bleach.soul.QuincyLogic;
+import io.github.masteryoga1.bleach.soul.HideGame;
 import io.github.masteryoga1.bleach.soul.Race;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
@@ -129,6 +131,13 @@ public final class FunBook {
                 RaceRecord record = Race.record(player);
                 int gold = (int) Arrays.stream(RaceTrack.values()).filter(track -> record.medal(track) == RaceMedal.GOLD).count();
                 yield row(thing, view.has(Milestones.RACE), gold, RaceTrack.values().length, Component.translatable("guide.bleach.fun.race.gold"));
+            }
+            case HIDE -> {
+                if ("off".equals(HideGame.refusal(player))) {
+                    yield null;
+                }
+                HideRecord record = HideGame.record(player);
+                yield row(thing, view.has(Milestones.HIDE), record.stars(false) + record.stars(true), HideRecord.ALL, Component.translatable("guide.bleach.fun.hide.stars"));
             }
             case HUNT -> {
                 if (!BleachConfig.get(BleachConfig.HUNTS)) {

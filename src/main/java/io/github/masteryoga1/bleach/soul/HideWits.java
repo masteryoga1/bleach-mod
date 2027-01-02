@@ -212,6 +212,7 @@ final class HideWits {
             return;
         }
         if (part != Part.SEEK) {
+            habitAt = Math.max(habitAt, now + HideGame.START_TICKS);
             return;
         }
         Member seeker = game.members().stream().filter(Member::seeks).min(Comparator.comparingDouble(each -> each.at.distanceToSqr(self.at))).orElse(null);
@@ -320,6 +321,9 @@ final class HideWits {
         if (self.pulseAt > now) {
             pal.getNavigation().stop();
             return;
+        }
+        if (sensesAt == 0L) {
+            sensesAt = self.readyAt + random.nextInt(80);
         }
         if (now >= Math.max(self.readyAt, sensesAt)) {
             stands();

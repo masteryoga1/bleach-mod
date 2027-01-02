@@ -36,7 +36,7 @@ public final class HideHud {
     public static final ResourceLocation ID = BleachMod.id("hide"), EYES = BleachMod.id("hide_eyes");
 
     private static final int WHITE = 0xFFFFFF, GREY = 0xB8C0CC, GOLD = 0xFFD27F, GREEN = 0x7FE08A, RED = 0xFF6B6B, ORANGE = 0xFFA94D, BLUE = 0x8FD3FF, VIOLET = 0xB48CFF;
-    private static final int TOP = 6, BAR = 82, UNDER = 24;
+    private static final int TOP = 6, BAR = 82, ABOVE = 96;
     /** How long the eyes take to open once one has counted to the end, in ticks. */
     private static final float OPENS = 12.0F;
 
@@ -120,16 +120,20 @@ public final class HideHud {
         if (view.part() == Part.SEEK) {
             graphics.drawCenteredString(font, Component.translatable("hud.bleach.hide.left", view.hidden(), view.hiders()), middle, y + 11, view.hides() ? GREEN : WHITE);
         }
+        if (view.counts() && seconds > HideGame.HIDE_TICKS / 20 - 3) {
+            // The title says first what it is to do.
+            return;
+        }
         if (view.counts()) {
             big(graphics, font, Component.literal(String.valueOf(seconds)), middle, graphics.guiHeight() / 2 - 44, 5.0F, VIOLET);
             graphics.drawCenteredString(font, Component.translatable("hud.bleach.hide.no_peeking"), middle, graphics.guiHeight() / 2 + 8, GREY);
         } else if (view.hides()) {
-            power(graphics, font, middle, graphics.guiHeight() / 2 + UNDER);
+            power(graphics, font, middle, graphics.guiHeight() - ABOVE);
             if (view.part() == Part.SEEK && view.pulseAt() > now) {
                 warn(graphics, font, middle, now);
             }
         } else if (view.part() == Part.SEEK) {
-            sense(graphics, font, middle, graphics.guiHeight() / 2 + UNDER, now);
+            sense(graphics, font, middle, graphics.guiHeight() - ABOVE, now);
         }
     }
 

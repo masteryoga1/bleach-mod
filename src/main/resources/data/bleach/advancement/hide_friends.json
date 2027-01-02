@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:hide",
+  "display": {
+    "icon": {
+      "id": "minecraft:cake"
+    },
+    "title": {
+      "translate": "advancements.bleach.hide_friends.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hide_friends.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "hide_friends": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "hide_friends"
+      }
+    }
+  }
+}

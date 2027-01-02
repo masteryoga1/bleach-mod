@@ -20,7 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Arrays;
 import java.util.function.Function;
 
-/** {@code /hide}, for every player: begins a game of hide-and-seek, alone or with friends, joins one, and leaves it ({@link HideGame}). */
+/** {@code /hide}, for every player: opens the page of hide-and-seek ({@link HidePage}), or does at once what that does: begins a game of hide-and-seek, alone or with friends, joins one, and leaves it ({@link HideGame}). */
 public final class HideCommand {
     public static final String NAME = "hide";
     private static final String WORDS = "message.bleach.hide.", PLACE = "place", PLAYER = "player";
@@ -37,6 +37,10 @@ public final class HideCommand {
                     .then(Commands.literal("friends").executes(context -> start(context, wish, true))));
         }
         dispatcher.register(Commands.literal(NAME)
+                .executes(context -> {
+                    HidePage.open(context.getSource().getPlayerOrException());
+                    return 1;
+                })
                 .then(Commands.literal("start").then(place))
                 .then(Commands.literal("join").then(Commands.argument(PLAYER, EntityArgument.player()).executes(context -> {
                     ServerPlayer friend = EntityArgument.getPlayer(context, PLAYER);

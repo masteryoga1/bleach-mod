@@ -1131,6 +1131,21 @@ bwwwccccbccbcb
 ....bbbb......
 .cc..cc..cc..c
 cc.cc..cc..cc."""),
+    "hide_stars": ("deed", "", """
+......yy......
+.....yyyy.....
+..yyyyyyyyyy..
+...yyyyyyyy...
+....yyyyyy....
+...nyynnyyn...
+..nnnlnnnnnn..
+.nlnnnnnnnlnn.
+nnnkkknnkkknnn
+nnnkwknnkwknln
+nlnkkknnkkknnn
+nnnnnnlnnnnnnn
+.nnlnnnnnnlnn.
+..nnnnnnnnnn.."""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

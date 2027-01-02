@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:barrel"
+    },
+    "title": {
+      "translate": "advancements.bleach.hide.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.hide.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "hide": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "hide"
+      }
+    }
+  }
+}

@@ -1,10 +1,11 @@
 package io.github.masteryoga1.bleach.guide;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.garden.GardenPlant;
 import io.github.masteryoga1.bleach.registry.ModItems;
-import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.soul.OwnSwords;
+import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.zanpakuto.SwordDesign;
 import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
@@ -30,6 +31,7 @@ public enum FunThing {
     ARENA("arena", true, ModItems.ARCADE_MACHINE, "arcade_machine"),
     TOURNAMENT("tournament", true, () -> ModItems.TROPHIES.get(Trophy.TOURNAMENT_GOLD)),
     RACE("race", true, () -> Items.LEATHER_BOOTS),
+    HIDE("hide", true, () -> ModItems.FESTIVAL_MASKS.get(FestivalMask.FOX)),
     HUNT("treasure", true, ModItems.TREASURE_MAP, "treasure_map"),
     PET("pets", true, ModItems.TEMARI, "temari"),
     RIDE("rides", true, () -> Items.SADDLE),
