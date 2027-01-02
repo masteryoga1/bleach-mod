@@ -280,6 +280,8 @@ public final class Milestones {
     public static final String FESTIVAL_CHAMPION = "festival_champion";
     /** Came to Karakura Town while it snowed there, and hit somebody with a snowball. Granted when it happens (SnowDay, SnowPlay). */
     public static final String SNOW_DAY = "snow_day", SNOWBALL = "snowball";
+    /** Made a snowman with a face, two arms and something to wear, alone or with others. Granted as it gets the last of it (Snowman). */
+    public static final String SNOWMAN = "snowman";
     /** A mission done, all of a day's, and as many as {@link io.github.masteryoga1.bleach.soul.Missions#MASTERED}. Granted as one is. */
     public static final String MISSION = "mission", MISSION_DAY = "mission_day", MISSION_MASTER = "mission_master";
     /** Fought a practice duel with another player, and beat one. Granted when it happens (Duel). */

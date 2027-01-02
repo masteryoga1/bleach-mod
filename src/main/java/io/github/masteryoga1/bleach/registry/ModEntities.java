@@ -133,6 +133,7 @@ import io.github.masteryoga1.bleach.entity.Shawlong;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
+import io.github.masteryoga1.bleach.entity.Snowman;
 import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
 import io.github.masteryoga1.bleach.entity.SoulCopy;
@@ -1845,6 +1846,17 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(BleachMod.id("wall_picture").toString()));
+
+    /** A big ball of snow that is rolled along, or a snowman of two or three. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Snowman>> SNOWMAN =
+            ENTITY_TYPES.register("snowman", () -> EntityType.Builder
+                    .<Snowman>of(Snowman::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build(BleachMod.id("snowman").toString()));
 
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());

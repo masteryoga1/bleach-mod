@@ -191,7 +191,7 @@ public final class SnowTests {
             visitor.getCooldowns().removeCooldown(Items.SNOWBALL);
             helper.assertTrue(!SnowPlay.scoops(visitor, ground, Direction.UP), "snowballs are not thrown but picked up");
             visitor.setShiftKeyDown(true);
-            for (int more = 0; more < 5; more++) {
+            for (int more = 0; more < 3; more++) {
                 visitor.getCooldowns().removeCooldown(Items.SNOWBALL);
                 click(visitor, ground);
             }

@@ -154,7 +154,7 @@ public final class BleachNetwork {
      * 103: the page of a player's squad, and one more fun thing.
      * 107: on which town it snows, a snowball in the face, and one more fun thing.
      */
-    private static final String VERSION = "107";
+    private static final String VERSION = "108";
 
     private BleachNetwork() {
     }
@@ -252,7 +252,8 @@ public final class BleachNetwork {
                 .playToServer(AlbumActPayload.TYPE, AlbumActPayload.STREAM_CODEC, AlbumActPayload::handle)
                 .playToClient(AlbumPagePayload.TYPE, AlbumPagePayload.STREAM_CODEC, AlbumPagePayload::handle)
                 .playToServer(PrintActPayload.TYPE, PrintActPayload.STREAM_CODEC, PrintActPayload::handle)
-                .playToClient(PrintPagePayload.TYPE, PrintPagePayload.STREAM_CODEC, PrintPagePayload::handle);
+                .playToClient(PrintPagePayload.TYPE, PrintPagePayload.STREAM_CODEC, PrintPagePayload::handle)
+                .playToServer(RollPayload.TYPE, RollPayload.STREAM_CODEC, RollPayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -435,6 +436,11 @@ public final class BleachNetwork {
     /** Tells a player on which town it snows, and since when, or with null that it snows on none. */
     public static void sendSnow(ServerPlayer player, @Nullable SnowGround.Fall fall) {
         PacketDistributor.sendToPlayer(player, new SnowPayload(Optional.ofNullable(fall)));
+    }
+
+    /** Tells the server how far this client's player has rolled a big ball of snow. */
+    public static void sendRoll(int ball, double x, double z) {
+        PacketDistributor.sendToServer(new RollPayload(ball, x, z));
     }
 
     /** Puts snow in the face of a player a snowball has hit. */

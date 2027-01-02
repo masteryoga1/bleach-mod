@@ -1,18 +1,35 @@
 package io.github.masteryoga1.bleach.snow;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
+import io.github.masteryoga1.bleach.soul.Duel;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
-/** What this world remembers of its snow days: since when it snows, and the day it last began to. A world of an older build has had none. */
+/**
+ * What this world remembers of its snow days: since when it snows, the day it last began to, and whose things a snowman wore that is no
+ * more, until each is back with its owner. A world of an older build has had none.
+ */
 public final class SnowMark extends SavedData {
-    private static final String NAME = "bleach_snow", BEGAN = "Began", LAST = "Last";
+    private static final String NAME = "bleach_snow", BEGAN = "Began", LAST = "Last", OWED = "Owed", OWNER = "Owner", THINGS = "Things";
     private static final SavedData.Factory<SnowMark> FACTORY = new SavedData.Factory<>(SnowMark::new, SnowMark::load, null);
     /** Never, for a time and for a day. */
     static final long NEVER = Long.MIN_VALUE;
 
     private long began = NEVER, last = NEVER;
+    private final Map<UUID, List<ItemStack>> owed = new HashMap<>();
 
     public static SnowMark get(ServerLevel overworld) {
         return overworld.getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -23,6 +40,12 @@ public final class SnowMark extends SavedData {
         SnowMark mark = new SnowMark();
         mark.began = tag.contains(BEGAN) ? tag.getLong(BEGAN) : NEVER;
         mark.last = tag.contains(LAST) ? tag.getLong(LAST) : NEVER;
+        for (Tag each : tag.getList(OWED, Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) each;
+            for (Tag thing : one.getList(THINGS, Tag.TAG_COMPOUND)) {
+                ItemStack.parse(registries, thing).ifPresent(stack -> mark.owed.computeIfAbsent(one.getUUID(OWNER), owner -> new ArrayList<>()).add(stack));
+            }
+        }
         return mark;
     }
 
@@ -33,6 +56,18 @@ public final class SnowMark extends SavedData {
         }
         if (last != NEVER) {
             tag.putLong(LAST, last);
+        }
+        if (!owed.isEmpty()) {
+            ListTag all = new ListTag();
+            owed.forEach((owner, stacks) -> {
+                ListTag things = new ListTag();
+                stacks.forEach(stack -> things.add(stack.save(registries)));
+                CompoundTag one = new CompoundTag();
+                one.putUUID(OWNER, owner);
+                one.put(THINGS, things);
+                all.add(one);
+            });
+            tag.put(OWED, all);
         }
         return tag;
     }
@@ -60,6 +95,35 @@ public final class SnowMark extends SavedData {
     public void end() {
         began = NEVER;
         setDirty();
+    }
+
+    // ---- What snowmen wore ----
+
+    /** This is to go back to that player, as soon as there is a way. */
+    public void owe(UUID owner, ItemStack stack) {
+        owed.computeIfAbsent(owner, one -> new ArrayList<>()).add(stack.copy());
+        setDirty();
+    }
+
+    /** How many things this player still gets. For tests. */
+    public int owes(UUID owner) {
+        return owed.getOrDefault(owner, List.of()).size();
+    }
+
+    /** Gives all who are here what is theirs: nobody who is dead, or whose bag is not its own just now. Public for tests. */
+    public void deliver(MinecraftServer server) {
+        if (owed.isEmpty()) {
+            return;
+        }
+        for (UUID owner : List.copyOf(owed.keySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(owner);
+            if (player != null && player.isAlive() && !player.isSpectator() && !Duel.isGuest(player)) {
+                List<ItemStack> stacks = owed.remove(owner);
+                setDirty();
+                stacks.forEach(stack -> player.getInventory().placeItemBackInInventory(stack));
+                player.sendSystemMessage(Component.translatable("message.bleach.snowman.back").withStyle(ChatFormatting.AQUA));
+            }
+        }
     }
 
     /** It never snowed. For tests. */
