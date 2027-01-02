@@ -148,6 +148,7 @@ public final class FunBook {
                         here == null ? null : Component.translatable("guide.bleach.fun.fish.here", here.title())) : null;
             }
             case EMOTE -> row(thing, view.has(Milestones.EMOTE), 0, 0);
+            case CAMERA -> BleachConfig.get(BleachConfig.CAMERA) ? row(thing, view.has(Milestones.PICTURE), 0, 0) : null;
             case SWORD -> {
                 String not = OwnSwords.refusal(player, view.data(), player.level().getGameTime());
                 if ("off".equals(not)) {

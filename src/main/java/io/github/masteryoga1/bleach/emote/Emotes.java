@@ -109,7 +109,8 @@ public final class Emotes {
         }
     }
 
-    private static boolean sees(ServerPlayer player, ServerPlayer other) {
+    /** Whether this player has the other before its eyes as far as spirits and the unseen go, which most of the living don't. */
+    public static boolean sees(ServerPlayer player, ServerPlayer other) {
         return (!SoulLogic.isSpirit(other) || SoulLogic.seesSpirits(player)) && !other.isInvisibleTo(player);
     }
 

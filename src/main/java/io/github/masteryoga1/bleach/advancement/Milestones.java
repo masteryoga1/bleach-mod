@@ -294,6 +294,8 @@ public final class Milestones {
     public static final String HUNT = "hunt", HUNT_FRIENDS = "hunt_friends", HUNT_CLEVER = "hunt_clever", HUNT_ALL = "hunt_all";
     /** Struck a pose or danced, and danced with another. Granted when it happens (Emotes). */
     public static final String EMOTE = "emote", DANCE_FRIENDS = "dance_friends";
+    /** A picture taken with a camera, and one with another player close by. */
+    public static final String PICTURE = "picture", PICTURE_FRIENDS = "picture_friends";
     /** Those that are won where a player has all it came with back afterwards, and where it wins no other. */
     public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS);
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */

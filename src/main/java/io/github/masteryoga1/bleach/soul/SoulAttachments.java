@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import com.mojang.serialization.Codec;
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.camera.Album;
 import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
@@ -230,6 +231,9 @@ public final class SoulAttachments {
 
     /** Server side only: when the player last asked for one, in the server's own ticks. Never saved. */
     public static final Supplier<AttachmentType<Integer>> EMOTE_ASKED = ATTACHMENT_TYPES.register("emote_asked", () -> AttachmentType.builder(() -> -100).build());
+
+    /** Server side only: what the player's camera and album have asked for lately. Never saved. */
+    public static final Supplier<AttachmentType<Album.Asked>> PICTURES_ASKED = ATTACHMENT_TYPES.register("pictures_asked", () -> AttachmentType.builder(Album.Asked::new).build());
 
     /** Reishi footing: whether the player stands on hardened reishi, and at what height. Never saved. */
     public static final Supplier<AttachmentType<FootingState>> FOOTING = ATTACHMENT_TYPES.register("footing",

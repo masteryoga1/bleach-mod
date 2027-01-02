@@ -424,6 +424,8 @@ public final class ModSounds {
             FESTIVAL_MUSIC = variable("festival.music");
     /** A clack on each beat until the music to a dance sets in. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DANCE_COUNT = variable("dance.count");
+    /** A camera: it clicks, and it counts down to that. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAMERA_CLICK = variable("camera.click"), CAMERA_COUNT = variable("camera.count");
     /** What is danced to: each bar of each tune, to be played one after the other. */
     public static final Map<Tune, List<DeferredHolder<SoundEvent, SoundEvent>>> DANCE_MUSIC = Arrays.stream(Tune.values())
             .collect(Collectors.toUnmodifiableMap(tune -> tune, tune -> IntStream.range(0, Tune.BARS).mapToObj(bar -> variable(tune.key(bar))).toList()));

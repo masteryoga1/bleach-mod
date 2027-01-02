@@ -51,6 +51,8 @@ public final class BleachConfig {
     public static final ModConfigSpec.DoubleValue RIDE_MINUTES, RIDE_SPEED;
     public static final ModConfigSpec.IntValue RIDE_REST;
     public static final ModConfigSpec.BooleanValue FISHING;
+    public static final ModConfigSpec.BooleanValue CAMERA;
+    public static final ModConfigSpec.IntValue ALBUM_PICTURES, WORLD_PICTURES;
     public static final ModConfigSpec.DoubleValue FISHING_WAIT;
     public static final ModConfigSpec.DoubleValue MEAL_MINUTES;
     public static final ModConfigSpec SPEC;
@@ -6360,6 +6362,18 @@ public final class BleachConfig {
         FISHING_WAIT = builder
                 .comment("How long one waits for a bite: 1 is some nine seconds, 2 nearly twice as long.")
                 .defineInRange("wait", 1.0, 0.1, 20.0);
+        builder.pop();
+
+        builder.push("camera");
+        CAMERA = builder
+                .comment("Whether players may take pictures with a camera. Off, no new ones are taken, and those there are stay.")
+                .define("enabled", true);
+        ALBUM_PICTURES = builder
+                .comment("How many pictures one player's album holds. Each takes up to 24 KB of the world's folder, mostly some 18.")
+                .defineInRange("album_pictures", 40, 1, 500);
+        WORLD_PICTURES = builder
+                .comment("How many pictures there may be in all albums of a world together: 1000 take some 20 MB.")
+                .defineInRange("world_pictures", 1000, 1, 100_000);
         builder.pop();
 
         builder.push("rides");

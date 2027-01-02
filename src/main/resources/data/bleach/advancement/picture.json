@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "bleach:camera"
+    },
+    "title": {
+      "translate": "advancements.bleach.picture.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.picture.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "picture": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "picture"
+      }
+    }
+  }
+}

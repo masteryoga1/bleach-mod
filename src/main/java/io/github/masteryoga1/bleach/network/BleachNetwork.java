@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.network;
 
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.Outfits;
+import io.github.masteryoga1.bleach.camera.AlbumPage;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.entity.DialogueView;
@@ -137,7 +138,7 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      */
-    private static final String VERSION = "98";
+    private static final String VERSION = "99";
 
     private BleachNetwork() {
     }
@@ -213,7 +214,14 @@ public final class BleachNetwork {
                 .playToServer(EmoteJoinPayload.TYPE, EmoteJoinPayload.STREAM_CODEC, EmoteJoinPayload::handle)
                 .playToClient(EmotePayload.TYPE, EmotePayload.STREAM_CODEC, EmotePayload::handle)
                 .playToClient(BowOutPayload.TYPE, BowOutPayload.STREAM_CODEC, BowOutPayload::handle)
-                .playToClient(OpenEmotesPayload.TYPE, OpenEmotesPayload.STREAM_CODEC, OpenEmotesPayload::handle);
+                .playToClient(OpenEmotesPayload.TYPE, OpenEmotesPayload.STREAM_CODEC, OpenEmotesPayload::handle)
+                .playToClient(OpenCameraPayload.TYPE, OpenCameraPayload.STREAM_CODEC, OpenCameraPayload::handle)
+                .playToServer(CameraSoundPayload.TYPE, CameraSoundPayload.STREAM_CODEC, CameraSoundPayload::handle)
+                .playToServer(PictureTakePayload.TYPE, PictureTakePayload.STREAM_CODEC, PictureTakePayload::handle)
+                .playToServer(PictureWantPayload.TYPE, PictureWantPayload.STREAM_CODEC, PictureWantPayload::handle)
+                .playToClient(PicturePayload.TYPE, PicturePayload.STREAM_CODEC, PicturePayload::handle)
+                .playToServer(AlbumActPayload.TYPE, AlbumActPayload.STREAM_CODEC, AlbumActPayload::handle)
+                .playToClient(AlbumPagePayload.TYPE, AlbumPagePayload.STREAM_CODEC, AlbumPagePayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -392,6 +400,41 @@ public final class BleachNetwork {
     /** Opens a player's page of poses and dances. */
     public static void openEmotes(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, OpenEmotesPayload.INSTANCE);
+    }
+
+    /** Has this player look through its camera. */
+    public static void openCamera(ServerPlayer player, int have, int most) {
+        PacketDistributor.sendToPlayer(player, new OpenCameraPayload(have, most));
+    }
+
+    /** Tells the server that the camera clicks, or, above 0, that it counts down and is at this. */
+    public static void tellCamera(int count) {
+        PacketDistributor.sendToServer(new CameraSoundPayload(count));
+    }
+
+    /** Asks the server to keep this picture, which {@link io.github.masteryoga1.bleach.camera.PictureCode} has written, under this name. */
+    public static void requestPictureKept(byte[] picture, String name) {
+        PacketDistributor.sendToServer(new PictureTakePayload(picture, name));
+    }
+
+    /** Asks for what this picture shows. */
+    public static void requestPicture(UUID picture) {
+        PacketDistributor.sendToServer(new PictureWantPayload(picture));
+    }
+
+    /** Sends a player what this picture shows; no bytes if there is no such picture. */
+    public static void sendPicture(ServerPlayer player, UUID picture, byte[] bytes) {
+        PacketDistributor.sendToPlayer(player, new PicturePayload(picture, bytes));
+    }
+
+    /** Asks for something in the album, for this picture. */
+    public static void requestAlbumAct(AlbumPage.Act act, UUID picture) {
+        PacketDistributor.sendToServer(new AlbumActPayload(act, picture));
+    }
+
+    /** Sends a player its album, and opens it there if asked to. */
+    public static void sendAlbum(ServerPlayer player, AlbumPage.Board board, boolean opens) {
+        PacketDistributor.sendToPlayer(player, new AlbumPagePayload(board, opens));
     }
 
     /** Sends a player the looks it has kept, for the page of the closet here, which it opens or not. */

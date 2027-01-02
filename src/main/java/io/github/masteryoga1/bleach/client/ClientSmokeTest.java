@@ -1465,6 +1465,37 @@ public final class ClientSmokeTest {
             // Pressing jump again while falling, through the real key, asks for footing.
             case 386 -> minecraft.options.keyJump.setDown(true);
             case 388 -> minecraft.options.keyJump.setDown(false);
+            // Meanwhile it takes a picture of itself up there, in a pose.
+            case 430 -> command(minecraft, "item replace entity @s weapon.mainhand with bleach:camera");
+            case 434 -> minecraft.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+            case 440 -> {
+                expect(minecraft, minecraft.screen instanceof CameraScreen && CameraView.isUp() && minecraft.options.hideGui, "the camera is not before the player's eye");
+                if (minecraft.screen instanceof CameraScreen page) {
+                    CameraView.setSelf(true);
+                    page.strike(Optional.of(Emote.VICTORY));
+                }
+            }
+            case 448 -> {
+                expect(minecraft, CameraView.isSelf() && ClientEmotes.of(player) == Emote.VICTORY, "the player is not posing for its picture");
+                shot(minecraft, "camera");
+                if (minecraft.screen instanceof CameraScreen page) {
+                    page.press();
+                }
+            }
+            case 454 -> {
+                expect(minecraft, minecraft.screen instanceof PictureScreen, "no picture came of it");
+                shot(minecraft, "picture");
+                if (minecraft.screen instanceof PictureScreen page) {
+                    page.keep();
+                }
+            }
+            case 464 -> {
+                expect(minecraft, minecraft.screen instanceof AlbumScreen page && page.board().photos().size() == 1 && page.shown() != null && PictureBook.ready(page.shown().id()).isPresent(), "the picture is not in the album, or the album does not show it");
+                expect(minecraft, !CameraView.isUp() && !minecraft.options.hideGui && ClientEmotes.of(player) == null, "the camera is still up");
+                shot(minecraft, "album");
+                minecraft.setScreen(null);
+                command(minecraft, "item replace entity @s weapon.mainhand with air");
+            }
             case 470 -> {
                 // One of the tournament's masked fighters before the player, and the page of the cups. The world is still peaceful, so it says that none can begin.
                 command(minecraft, "execute rotated ~ 0 run summon bleach:cup_fighter ^ ^ ^4 {NoAI:1b,Rotation:[180f,0f],Contender:" + Contender.VESPER.ordinal() + "}");

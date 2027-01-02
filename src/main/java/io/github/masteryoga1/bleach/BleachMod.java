@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach;
 import com.mojang.logging.LogUtils;
 import io.github.masteryoga1.bleach.advancement.BleachTriggers;
 import io.github.masteryoga1.bleach.block.RakedSandBlock;
+import io.github.masteryoga1.bleach.camera.Album;
 import io.github.masteryoga1.bleach.command.BleachCommand;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.config.SettingsFile;
@@ -80,6 +81,7 @@ public final class BleachMod {
         BossLedger.register(NeoForge.EVENT_BUS);
         Harribel.register(NeoForge.EVENT_BUS);
         Emotes.register(NeoForge.EVENT_BUS);
+        Album.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(BleachCommand::register);
         NeoForge.EVENT_BUS.addListener(RakedSandBlock::onTool);
     }

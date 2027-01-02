@@ -35,6 +35,7 @@ public enum FunThing {
     RIDE("rides", true, () -> Items.SADDLE),
     FISH("fish", true, ModItems.SPIRIT_ROD, "spirit_rod", "fish_tank"),
     EMOTE("emote", true, () -> Items.JUKEBOX),
+    CAMERA("album", true, ModItems.CAMERA, "camera"),
     SWORD("", false, ModItems.ASAUCHI),
     HOLLOW("", true, ModItems.MASK_FRAGMENT),
     BOW("", true, ModItems.QUINCY_CROSS),
