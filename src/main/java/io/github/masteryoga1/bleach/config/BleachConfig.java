@@ -25,7 +25,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue RACES, HUNTS;
     public static final ModConfigSpec.IntValue HUNT_PAY, HUNT_CLEVER_PAY, HUNTS_A_DAY;
     public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
-    public static final ModConfigSpec.DoubleValue TOURNAMENT_BLOW, TOURNAMENT_BODY;
+    public static final ModConfigSpec.BooleanValue TOURNAMENT;
+    public static final ModConfigSpec.IntValue TOURNAMENT_SECONDS, TOURNAMENT_PAY;
+    public static final ModConfigSpec.DoubleValue TOURNAMENT_BLOW, TOURNAMENT_BODY, TOURNAMENT_GROWTH;
     public static final ModConfigSpec.BooleanValue OVER_ARMOUR;
     public static final ModConfigSpec.IntValue ARENA_REST_SECONDS, ARENA_WAVE_SECONDS;
     public static final ModConfigSpec.DoubleValue ARENA_BODY, ARENA_HARM, ARENA_REIRYOKU_BACK, ARENA_GROWTH, ARENA_GROWTH_MOST, ARENA_PAY;
@@ -1425,6 +1427,13 @@ public final class BleachConfig {
         builder.pop();
 
         builder.push("tournament");
+        TOURNAMENT = builder
+                .comment("Whether players may hold tournaments (/tournament), alone or with friends: eight fight one on one until one of them is the champion,"
+                        + " nobody is hurt for real, and all have what they came with back afterwards.")
+                .define("enabled", true);
+        TOURNAMENT_SECONDS = builder
+                .comment("How long a match lasts at most, in seconds. Then the one with more of its bar left wins it.")
+                .defineInRange("match_seconds", 120, 10, 1_200);
         TOURNAMENT_BLOW = builder
                 .comment("The share of a player's bar that a plain blow of one of the tournament's computer fighters takes, in a silver cup's first round;"
                         + " what they tell beforehand takes up to twice as much. Half of it is the most that armour turns away.")
@@ -1432,6 +1441,13 @@ public final class BleachConfig {
         TOURNAMENT_BODY = builder
                 .comment("How many times longer than a player's the bar of a computer fighter lasts there.")
                 .defineInRange("fighter_health", 1.5, 0.05, 100.0);
+        TOURNAMENT_GROWTH = builder
+                .comment("The share of its maximum reiryoku that a champion of the bronze cup grows by, once a day and for a cup it wins for the first time;"
+                        + " twice that for silver, three times for gold.")
+                .defineInRange("growth_share", 0.01, 0.0, 1.0);
+        TOURNAMENT_PAY = builder
+                .comment("Emeralds it has then, and twice and three times as many. A Hollow has none, as it has no use for any.")
+                .defineInRange("emeralds", 6, 0, 64);
         builder.pop();
 
         builder.push("race");

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:tournament",
+  "display": {
+    "icon": {
+      "id": "minecraft:white_banner"
+    },
+    "title": {
+      "translate": "advancements.bleach.tournament_friends.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.tournament_friends.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "tournament_friends": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "tournament_friends"
+      }
+    }
+  }
+}

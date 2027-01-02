@@ -166,6 +166,11 @@ public final class SoulAttachments {
             () -> AttachmentType.builder(() -> ArenaRecord.NONE)
                     .serialize(ArenaRecord.CODEC, record -> !record.equals(ArenaRecord.NONE)).copyOnDeath().build());
 
+    /** What a player has done in tournaments ({@link Tournament}). Kept through death. */
+    public static final Supplier<AttachmentType<TournamentRecord>> TOURNAMENTS = ATTACHMENT_TYPES.register("tournaments",
+            () -> AttachmentType.builder(() -> TournamentRecord.NONE)
+                    .serialize(TournamentRecord.CODEC, record -> !record.equals(TournamentRecord.NONE)).copyOnDeath().build());
+
     /** How fast a player has been through the rings of each race track ({@link Race}). Kept through death. */
     public static final Supplier<AttachmentType<RaceRecord>> RACES = ATTACHMENT_TYPES.register("races",
             () -> AttachmentType.builder(() -> RaceRecord.NONE)

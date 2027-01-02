@@ -285,6 +285,9 @@ public final class Milestones {
     public static final String ARENA = "arena", ARENA_FRIENDS = "arena_friends";
     /** Its tenth wave, its twentieth and its thirtieth, given once home. */
     public static final List<String> ARENA_TENS = List.of("arena_ten", "arena_twenty", "arena_thirty");
+    /** Won a match of a tournament, and was in one with friends; and each of its cups. Given once home (Tournament). */
+    public static final String TOURNAMENT = "tournament", TOURNAMENT_FRIENDS = "tournament_friends";
+    public static final List<String> TOURNAMENT_CUPS = List.of("tournament_bronze", "tournament_silver", "tournament_gold");
     /** Ran a ring race to its end, and one with others in it; a gold medal on one track, and on all. Given once home (Race). */
     public static final String RACE = "race", RACE_FRIENDS = "race_friends", RACE_GOLD = "race_gold", RACE_GOLD_ALL = "race_gold_all";
     /** Dug up a treasure; with friends in the hunt; with no help; and had all the little treasures there are (Hunts). */

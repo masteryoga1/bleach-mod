@@ -307,14 +307,26 @@ public final class Duel {
             return false;
         }
         soul.setData(SoulAttachments.TRAVEL, soul.getData(SoulAttachments.TRAVEL).withGame(from));
+        whole(soul, as.apply(SoulLogic.get(soul)));
+        return true;
+    }
+
+    /** Makes it whole, with this for its soul. */
+    private static void whole(ServerPlayer soul, SoulData as) {
         soul.removeAllEffects();
         soul.setAbsorptionAmount(0.0F);
-        soul.setData(SoulAttachments.SOUL, as.apply(SoulLogic.get(soul)));
+        soul.setData(SoulAttachments.SOUL, as);
         SoulEvents.refresh(soul);
         soul.getFoodData().setFoodLevel(20);
         soul.getFoodData().setSaturation(5.0F);
         soul.setHealth(soul.getMaxHealth());
-        return true;
+        soul.clearFire();
+        soul.setTicksFrozen(0);
+    }
+
+    /** Makes one that is on a stage already as it was when it came, whole and rested, with all that was in its bag then: for its next match. */
+    static void anew(ServerPlayer soul) {
+        whole(soul, rested(noted(soul, soul.getData(SoulAttachments.BEFORE_DUEL))));
     }
 
     // ---- Its ticks ----
@@ -549,7 +561,7 @@ public final class Duel {
         soul.closeContainer();
     }
 
-    /** What a player in the Hollow arena or in races has won so far, which it is given once all else is put back ({@link WaveArena#pay}, {@link Race#pay}): written on by who asks. */
+    /** What a player in the Hollow arena, in races or in a tournament has won so far, which it is given once all else is put back ({@link WaveArena#pay}, {@link Race#pay}, {@link Tournament#pay}): written on by who asks. */
     static CompoundTag prize(ServerPlayer soul) {
         CompoundTag note = soul.getData(SoulAttachments.BEFORE_DUEL);
         if (!note.contains(PRIZE, Tag.TAG_COMPOUND)) {
@@ -558,12 +570,8 @@ public final class Duel {
         return note.getCompound(PRIZE);
     }
 
-    /** Puts back all that was noted down of this player, and gives it what it learnt or won; whether anything was. */
-    static boolean putBack(ServerPlayer soul) {
-        if (!isGuest(soul)) {
-            return false;
-        }
-        CompoundTag note = soul.getData(SoulAttachments.BEFORE_DUEL);
+    /** Gives this player the bag that was noted down, in place of all it has on it, and says what soul was: all it still did with its own is over. */
+    private static SoulData noted(ServerPlayer soul, CompoundTag note) {
         SoulData played = SoulLogic.get(soul);
         calm(soul, played, soul.level().getGameTime());
         SoulData back = SoulData.CODEC.parse(ops(soul), note.get(SOUL)).resultOrPartial(why -> BleachMod.LOGGER.error("A soul was noted down wrongly before a duel: {}", why))
@@ -574,8 +582,18 @@ public final class Duel {
         }
         back.setHollow(back.hollow().withPowers(back.hollow().powers().withPack(played.hollow().powers().pack())));
         strip(soul);
-        soul.removeAllEffects();
         soul.getInventory().load(note.getList(BAG, Tag.TAG_COMPOUND));
+        return back;
+    }
+
+    /** Puts back all that was noted down of this player, and gives it what it learnt or won; whether anything was. */
+    static boolean putBack(ServerPlayer soul) {
+        if (!isGuest(soul)) {
+            return false;
+        }
+        CompoundTag note = soul.getData(SoulAttachments.BEFORE_DUEL);
+        SoulData back = noted(soul, note);
+        soul.removeAllEffects();
         shoulder(soul, note.getCompound(LEFT_SHOULDER), note.getCompound(RIGHT_SHOULDER));
         soul.setData(SoulAttachments.SOUL, back);
         SoulEvents.refresh(soul);
@@ -605,6 +623,7 @@ public final class Duel {
         if (note.contains(PRIZE, Tag.TAG_COMPOUND)) {
             WaveArena.pay(soul, back, note.getCompound(PRIZE));
             Race.pay(soul, back, note.getCompound(PRIZE));
+            Tournament.pay(soul, back, note.getCompound(PRIZE));
         }
         return true;
     }
@@ -618,6 +637,7 @@ public final class Duel {
             lost(soul, true);
             WaveArena.leaves(soul);
             Race.leaves(soul);
+            Tournament.leaves(soul);
             putBack(soul);
         }
     }
@@ -735,6 +755,7 @@ public final class Duel {
             lost(soul, true);
             WaveArena.leaves(soul);
             Race.leaves(soul);
+            Tournament.leaves(soul);
         }
     }
 

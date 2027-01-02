@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
@@ -57,6 +58,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(BleachMod.MODID)
 @PrefixGameTestTemplate(false)
 public final class HuntTests {
+    /** By itself: while it lasts the test's own world stands in for Hueco Mundo, for all who look it up. */
+    private static final String SANDS_HERE = "hunt_sands_here";
+
     private HuntTests() {
     }
 
@@ -275,8 +279,14 @@ public final class HuntTests {
         }).thenIdle(70).thenExecute(() -> helper.assertTrue(hunt.mark() == null, "the empty chest still stands there")).thenSucceed();
     }
 
+    /** Hueco Mundo is itself again once {@link #friendsShareAHunt} is over, however it went: every test after it would look for it in the test's own world. */
+    @AfterBatch(batch = SANDS_HERE)
+    public static void sandsAreWhereTheyWere(ServerLevel level) {
+        BleachWorlds.standIn(BleachWorlds.HUECO_MUNDO, null);
+    }
+
     /** With friends: who was called may come, all see the same, each has its own treasure, and who does not come to the chest has it later. */
-    @GameTest(template = "field", skyAccess = true, timeoutTicks = 400)
+    @GameTest(template = "field", batch = SANDS_HERE, skyAccess = true, timeoutTicks = 400)
     public static void friendsShareAHunt(GameTestHelper helper) {
         ServerPlayer first = soul(helper, 3.5, 3.5, SoulState.SHINIGAMI), second = soul(helper, 6.5, 3.5, SoulState.HOLLOW), third = soul(helper, 8.5, 3.5, SoulState.SHINIGAMI);
         FriendsTests.team(helper, first, second, third);

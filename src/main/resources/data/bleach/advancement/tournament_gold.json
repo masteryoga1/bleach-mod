@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:tournament_silver",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.bleach.tournament_gold.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.tournament_gold.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "tournament_gold": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "tournament_gold"
+      }
+    }
+  }
+}

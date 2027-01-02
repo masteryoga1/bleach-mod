@@ -387,6 +387,7 @@ public final class BleachCommand {
         FishCommand.register(event.getDispatcher());
         ArenaCommand.register(event.getDispatcher());
         RaceCommand.register(event.getDispatcher());
+        TournamentCommand.register(event.getDispatcher());
         TreasureCommand.register(event.getDispatcher());
         FestivalCommand.register(event.getDispatcher());
         EmoteCommand.register(event.getDispatcher());
