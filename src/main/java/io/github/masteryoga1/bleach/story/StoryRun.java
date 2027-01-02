@@ -326,10 +326,10 @@ public final class StoryRun {
         return cast.stream().filter(each -> each instanceof StoryThing thing && thing.kind() == kind && thing.index() == index && !thing.isBurst() && !each.isRemoved()).map(StoryThing.class::cast).findFirst().orElse(null);
     }
 
-    /** What only stands there, if it does. */
+    /** One that stands there, found or not. */
     @Nullable
-    StoryThing stands(StoryThing.Kind kind) {
-        return cast.stream().filter(each -> each instanceof StoryThing thing && thing.kind() == kind && !each.isRemoved()).map(StoryThing.class::cast).findFirst().orElse(null);
+    StoryThing stands(StoryThing.Kind kind, int index) {
+        return cast.stream().filter(each -> each instanceof StoryThing thing && thing.kind() == kind && thing.index() == index && !each.isRemoved()).map(StoryThing.class::cast).findFirst().orElse(null);
     }
 
     /** The foes that are still there to fight. */
@@ -411,10 +411,20 @@ public final class StoryRun {
             if (door != null && (!far || door.level() != player.level() || door.distanceToSqr(player) > LEFT * LEFT)) {
                 door.burst();
                 doors.remove(soul);
-            } else if (door == null && far && free(player) && player.onGround() && offered.add(soul)) {
+            } else if (door == null && far && player.onGround() && !offered.contains(soul) && Stories.hindrance(player) == null) {
+                offered.add(soul);
                 door(player, level, goal);
             }
         }
+    }
+
+    /** No door stays open for this one, or for anybody where it is null. */
+    void shuts(@Nullable UUID soul) {
+        doors.forEach((whose, door) -> {
+            if (soul == null || soul.equals(whose)) {
+                door.burst();
+            }
+        });
     }
 
     private void door(ServerPlayer player, ServerLevel level, BlockPos goal) {
@@ -426,13 +436,17 @@ public final class StoryRun {
         Stories.sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7F);
     }
 
-    /** Another door for this one, who let the first go; whether it needs one. */
-    boolean calls(ServerPlayer player) {
+    /** Whether this one needs a door to come to where it goes on. */
+    boolean isFar(ServerPlayer player) {
         ServerLevel level = level(player.server, chapter);
         BlockPos goal = level == null ? null : goal(level);
-        if (goal == null || walks(player, level, goal)) {
-            return false;
-        }
+        return goal != null && !walks(player, level, goal);
+    }
+
+    /** Another door for this one, who let the first go and {@link #isFar}. */
+    void calls(ServerPlayer player) {
+        ServerLevel level = level(player.server, chapter);
+        BlockPos goal = goal(level);
         StoryThing door = doors.remove(player.getUUID());
         if (door != null) {
             door.discard();
@@ -440,7 +454,6 @@ public final class StoryRun {
         offered.add(player.getUUID());
         away.remove(player.getUUID());
         door(player, level, goal);
-        return true;
     }
 
     /** No door comes to this one by itself now. */

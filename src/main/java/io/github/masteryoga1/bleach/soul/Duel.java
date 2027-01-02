@@ -195,7 +195,7 @@ public final class Duel {
 
     /** Why this player may not be taken onto a stage of players' now, whatever for, in the same words. */
     @Nullable
-    static String hindrance(ServerPlayer soul) {
+    public static String hindrance(ServerPlayer soul) {
         SoulData data = SoulLogic.get(soul);
         return !XcutionGame.plays(soul) ? "watching"
                 : isGuest(soul) || Bout.of(soul) != null || Bout.busy(soul, data) != null || HollowPack.ALONE.contains(soul.level().dimension()) ? "busy"

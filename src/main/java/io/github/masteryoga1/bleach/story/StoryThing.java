@@ -65,7 +65,7 @@ public final class StoryThing extends Entity implements StoryPart {
 
     @Nullable
     private StoryRun run;
-    /** Whose way home this is, where it is a door that leads there. */
+    /** Whose door this is, where it is one. */
     @Nullable
     private UUID owner;
     /** How long ago it was found. */
@@ -89,9 +89,10 @@ public final class StoryThing extends Entity implements StoryPart {
         return thing;
     }
 
-    /** A door before this player, that leads to where its story goes on. */
+    /** A door before this player, that leads to where its story goes on; only it can see it, and its friends have their own. */
     static StoryThing door(ServerLevel level, StoryRun run, BlockPos at, ServerPlayer before) {
         StoryThing door = of(level, run, Kind.DOOR, 0, at);
+        door.owner = before.getUUID();
         door.turnTo(before);
         return door;
     }
@@ -219,7 +220,7 @@ public final class StoryThing extends Entity implements StoryPart {
 
     /** Whoever has it before the eyes and walks into it goes through. */
     private void leads() {
-        if (owner != null && (tickCount > HOME_TICKS || level().getPlayerByUUID(owner) == null)) {
+        if (owner == null || leadsHome() && tickCount > HOME_TICKS || level().getPlayerByUUID(owner) == null || run != null && !run.has(owner)) {
             burst();
         } else if (tickCount > OPENS) {
             for (ServerPlayer player : level().getEntitiesOfClass(ServerPlayer.class, getBoundingBox().deflate(0.2), this::broadcastToPlayer)) {
@@ -261,7 +262,7 @@ public final class StoryThing extends Entity implements StoryPart {
 
     @Override
     public boolean broadcastToPlayer(ServerPlayer player) {
-        return run != null ? run.has(player.getUUID()) : player.getUUID().equals(owner);
+        return owner != null ? player.getUUID().equals(owner) : run != null && run.has(player.getUUID());
     }
 
     // ---- A hand on it ----

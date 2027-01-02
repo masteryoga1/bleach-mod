@@ -47,6 +47,16 @@ final class FindScene extends Scene {
         for (int thing = 0; thing < spots.size(); thing++) {
             BlockPos at = found(run, thing) ? null : at(run, level, thing);
             StoryThing there = run.thing(kind, thing);
+            if (kind == StoryThing.Kind.LAMP && found(run, thing) && run.stands(kind, thing) == null) {
+                // One that is lit goes on shining, also for who comes back to it.
+                BlockPos lit = at(run, level, thing);
+                if (lit != null && run.stands(level, lit, here)) {
+                    StoryThing lamp = StoryThing.of(level, run, kind, thing, run.settle(level, key() + "." + thing, lit));
+                    lamp.burst();
+                    run.enter(level, lamp);
+                }
+                continue;
+            }
             if (there != null) {
                 // Whoever walks into it has found it as well.
                 if (!there.isTired()) {

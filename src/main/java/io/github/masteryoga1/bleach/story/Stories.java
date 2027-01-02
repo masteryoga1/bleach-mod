@@ -7,12 +7,14 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HuntPay;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.TravelEvents;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.squad.SquadCheer;
 import io.github.masteryoga1.bleach.squad.SquadStars;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,6 +44,7 @@ import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -145,7 +148,12 @@ public final class Stories extends SavedData {
     public static Component begin(ServerPlayer player, Chapter chapter) {
         Stories all = get(player.server);
         StoryRun run = all.run(player.getUUID());
-        if (enabled() && run != null && !run.quiet && StoryRun.free(player) && run.calls(player)) {
+        if (enabled() && run != null && !run.quiet && run.isFar(player)) {
+            String not = hindrance(player);
+            if (not != null) {
+                return words("not." + not);
+            }
+            run.calls(player);
             return null;
         }
         String not = !enabled() ? "off" : run != null && !run.quiet ? "already" : !StoryRun.free(player) ? "busy" : !record(player).opens(chapter) ? "before" : all.nowhere(player.server, chapter) ? "no_town" : null;
@@ -295,6 +303,7 @@ public final class Stories extends SavedData {
         if (run == null) {
             return words("not.none");
         }
+        run.shuts(player.getUUID());
         run.members.remove(player.getUUID());
         run.told.remove(player.getUUID());
         run.clear();
@@ -313,10 +322,22 @@ public final class Stories extends SavedData {
 
     // ---- The dream doors ----
 
+    /** Worlds that keep whoever is in them: no dream door is a way out of them, nor back into them. */
+    private static final Set<ResourceKey<Level>> KEEP = Set.of(BleachWorlds.HELL, BleachWorlds.DANGAI, BleachWorlds.SCHATTEN_BEREICH, BleachWorlds.REIOKYU, BleachWorlds.WAHRWELT, BleachWorlds.DIGITAL_SPACE);
+
+    /** Why no dream door takes this player away now, as the end of the words' key, or null when one may: it is no way out of a fight. */
+    @Nullable
+    static String hindrance(ServerPlayer player) {
+        String not = Duel.hindrance(player);
+        return !StoryRun.free(player) ? "busy" : KEEP.contains(player.level().dimension()) ? "kept" : player.isPassenger() || player.isVehicle() ? "riding"
+                // To whoever only builds or stands on something odd it comes all the same.
+                : "watching".equals(not) || "unsteady".equals(not) ? null : not;
+    }
+
     /** Opens a door for this player to where it stood before a dream door first took it elsewhere; why not, or null. */
     @Nullable
     public static Component home(ServerPlayer player) {
-        String not = !StoryRun.free(player) ? "busy" : record(player).home().isEmpty() ? "no_home" : null;
+        String not = record(player).home().isEmpty() ? "no_home" : hindrance(player);
         if (not != null) {
             return words("not." + not);
         }
@@ -330,7 +351,11 @@ public final class Stories extends SavedData {
 
     /** This player has walked into this door. */
     static void through(ServerPlayer player, StoryThing door) {
-        if (!StoryRun.free(player)) {
+        String not = hindrance(player);
+        if (!enabled() && !door.leadsHome() || not != null) {
+            if (not != null) {
+                player.displayClientMessage(words("not." + not), true);
+            }
             return;
         }
         GlobalPos left = GlobalPos.of(player.level().dimension(), player.blockPosition());
@@ -343,11 +368,19 @@ public final class Stories extends SavedData {
             if (goesHome(player, record.home())) {
                 player.setData(SoulAttachments.STORY, record(player).withHome(Optional.empty()));
             }
-        } else if (door.run() != null && door.run().takes(player) && (record.home().isEmpty() || left.dimension() == Level.OVERWORLD)) {
-            player.setData(SoulAttachments.STORY, record(player).withHome(Optional.of(left)));
+        } else if (door.run() != null && door.run().takes(player)) {
+            player.setData(SoulAttachments.STORY, record(player).withHome(record.home().isEmpty() || left.dimension() == Level.OVERWORLD ? Optional.of(left) : record.home()));
         }
         door.burst();
         sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F);
+    }
+
+    /** Whoever comes back to its home's world some other way needs no door there any more. */
+    @SubscribeEvent
+    public static void onTravelled(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && record(player).home().filter(home -> home.dimension() == event.getTo()).isPresent()) {
+            player.setData(SoulAttachments.STORY, record(player).withHome(Optional.empty()));
+        }
     }
 
     private static boolean goesHome(ServerPlayer player, Optional<GlobalPos> home) {
@@ -518,6 +551,7 @@ public final class Stories extends SavedData {
             runs.stream().filter(run -> run.quiet).toList().forEach(this::end);
             runs.forEach(run -> {
                 run.clear();
+                run.shuts(null);
                 run.each(server, each -> {
                     if (run.told.remove(each.getUUID()) != null) {
                         BleachNetwork.sendStory(each, null);

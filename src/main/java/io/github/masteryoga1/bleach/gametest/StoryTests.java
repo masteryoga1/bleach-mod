@@ -277,7 +277,8 @@ public final class StoryTests {
     @GameTest(template = "field", batch = HuntTests.SANDS_HERE, skyAccess = true, timeoutTicks = 900)
     public static void dreamDoorsLeadThereAndHome(GameTestHelper helper) {
         BleachWorlds.standIn(BleachWorlds.SOUL_SOCIETY, helper.getLevel().dimension());
-        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.HUMAN), other = soul(helper, 8.5, 3.5, SoulState.HUMAN);
+        ServerPlayer player = soul(helper, 5.5, 4.5, SoulState.HUMAN), other = soul(helper, 8.5, 3.5, SoulState.HUMAN), mate = soul(helper, 2.5, 3.5, SoulState.HUMAN);
+        FriendsTests.team(helper, player, mate);
         helper.assertTrue("not.no_home".equals(key(Stories.home(player))), "there is a way home for who never left");
         Vec3 from = player.position();
         // Beside all the tests: they are laid out towards the east.
@@ -289,10 +290,18 @@ public final class StoryTests {
             GateTests.patiently(helper, door != null && door.tickCount > StoryThing.OPENS, "no door comes");
         }).thenExecute(() -> {
             StoryThing door = door(helper, player, false);
-            helper.assertTrue(door.broadcastToPlayer(player) && !door.broadcastToPlayer(other) && door(helper, other, false) == null, "a stranger sees the door");
+            helper.assertTrue(run.has(mate.getUUID()) && door.broadcastToPlayer(player) && !door.broadcastToPlayer(mate) && !door.broadcastToPlayer(other) && door(helper, other, false) == null, "the door is not for the one it came for alone");
             other.moveTo(door.position());
+            mate.moveTo(door.position());
         }).thenIdle(5).thenExecute(() -> {
-            helper.assertTrue(other.position().closerThan(from, 20.0), "a stranger went through the door");
+            helper.assertTrue(other.position().closerThan(from, 20.0) && mate.position().closerThan(from, 20.0), "a friend or a stranger went through the door");
+            Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
+            player.setLastHurtByMob(zombie);
+            player.moveTo(door(helper, player, false).position());
+            helper.assertTrue("not.danger".equals(key(Stories.begin(player))), "the door is a way out of a fight");
+        }).thenIdle(5).thenExecute(() -> {
+            helper.assertTrue(player.position().closerThan(from, 20.0), "it went through the door in the middle of a fight");
+            player.setLastHurtByMob(null);
             player.moveTo(door(helper, player, false).position());
         }).thenWaitUntil(() -> GateTests.patiently(helper, player.blockPosition().closerThan(far, 12.0), "the door leads to " + player.position())).thenWaitUntil(() -> GateTests.patiently(helper, figure(run, StoryFace.ITO) != null, "nobody is there")).thenExecute(() -> {
             helper.assertTrue(Stories.record(player).home().filter(home -> home.pos().closerThan(BlockPos.containing(from), 12.0)).isPresent(), "it forgot where it came from: " + Stories.record(player));
@@ -306,6 +315,7 @@ public final class StoryTests {
             Stories.begin(player);
             helper.assertTrue(door(helper, player, false) != null, "no door comes to who asks for one");
             Stories.leave(player);
+            helper.assertTrue(run.names().size() == 1, "its friend left as well");
         }).thenIdle(StoryThing.BURSTS + 5).thenExecute(() -> helper.assertTrue(door(helper, player, false) == null, "the door stays though the story is left")).thenSucceed();
     }
 
@@ -350,6 +360,8 @@ public final class StoryTests {
         helper.startSequence().thenWaitUntil(() -> GateTests.patiently(helper, !run.foes().isEmpty(), "no bad dream comes")).thenIdle(FriendsTests.HURTS_FROM).thenExecute(() -> {
             zombie.setTarget(player);
             helper.assertTrue(Stories.near(player) && zombie.getTarget() == null, "a zombie comes at it in the middle of the story");
+            // It may be burning in the sun just now, and then a blow as small as that does nothing.
+            zombie.invulnerableTime = 0;
             zombie.hurt(player.damageSources().playerAttack(player), 1.0F);
             zombie.setTarget(player);
             helper.assertTrue(zombie.getTarget() == player, "it may hit a zombie for nothing");

@@ -93,7 +93,7 @@ final class TalkScene extends Scene {
         } else if (run.figure(who) == null) {
             StoryFolk folk = StoryFolk.of(level, run, who, at, here.getFirst());
             run.enter(level, folk);
-            if (beside != null && run.stands(beside) == null) {
+            if (beside != null && run.stands(beside, 0) == null) {
                 // To its right, and a little before it.
                 StoryThing thing = StoryThing.of(level, run, beside, 0, at);
                 Vec3 by = thing.position().add(Vec3.directionFromRotation(0.0F, folk.getYRot() + 62.0F).scale(1.3));
