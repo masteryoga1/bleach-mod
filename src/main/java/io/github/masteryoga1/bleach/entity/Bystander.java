@@ -81,7 +81,12 @@ public abstract class Bystander extends Mob {
     /** Only {@code /kill} and the void reach her. */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return isRemoved() || !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD);
+        return spared(this, source);
+    }
+
+    /** The same, for others like her. */
+    static boolean spared(Entity one, DamageSource source) {
+        return one.isRemoved() || !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD);
     }
 
     /** No creature takes her for a foe. */

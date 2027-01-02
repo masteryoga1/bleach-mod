@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
+import io.github.masteryoga1.bleach.entity.HidePal;
 import io.github.masteryoga1.bleach.festival.FestivalMask;
 import io.github.masteryoga1.bleach.hide.HidePlace;
 import io.github.masteryoga1.bleach.hide.HideView;
@@ -28,6 +29,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +41,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -186,6 +189,7 @@ public final class HideTests {
             helper.assertTrue(HidePage.start(one, place, HideWish.SEEK, true) == null && HidePage.join(two, one) == null && HidePage.join(three, one) == null, "no game: " + HideGame.refusal(one));
             helper.assertTrue(HidePage.start(other, place, HideWish.SEEK, false) != null && !Duel.isGuest(other) && HidePage.start(one, HidePlace.STORE, HideWish.HIDE, false) != null, "two games on one playground");
             helper.assertTrue(two.level().dimension() == BleachWorlds.DIGITAL_SPACE && two.getInventory().countItem(Items.APPLE) == 0 && SoulLogic.get(two).state() == SoulState.HUMAN && HideGame.of(two).names().size() == 3, "they are " + HideGame.of(two).names());
+            HideGame.of(one).sets(1, 0);
             helper.assertTrue(HideGame.go(two), "it does not begin");
         }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts")).thenExecute(() -> {
             HideGame game = HideGame.of(one);
@@ -230,16 +234,18 @@ public final class HideTests {
     }
 
     /** How far off one is felt: who holds its power in is not, until it is out of breath; and who is still hidden at the end has won. */
-    @GameTest(template = "field", timeoutTicks = 1200)
+    @GameTest(template = "field", timeoutTicks = 3000)
     public static void powerHeldInIsHardlyFelt(GameTestHelper helper) {
         ServerPlayer one = soul(helper, 1.5, SoulState.HUMAN), two = soul(helper, 3.5, SoulState.SHINIGAMI);
         FriendsTests.team(helper, one, two);
         HidePlace place = HidePlace.GARDEN;
         Vec3 away = place.den().add(0.0, 0.0, 12.0);
-        helper.startSequence().thenExecute(() -> {
-            helper.assertTrue(HidePage.start(one, place, HideWish.HIDE, true) == null && HidePage.join(two, one) == null && HideGame.go(one), "no game");
+        // Another test may play there.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(HidePage.start(two, place, HideWish.SEEK, true) == null, "no game")).thenExecute(() -> {
+            helper.assertTrue(HidePage.join(one, two) == null && HideGame.go(one), "it can't join");
+            HideGame.of(one).sets(1, 0);
         }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts")).thenExecute(() -> {
-            helper.assertTrue(HideGame.of(one).role(two) == Role.SEEKER, "who wants to hide seeks");
+            helper.assertTrue(HideGame.of(one).role(two) == Role.SEEKER, "who wants to seek hides");
             Sensing.onKey(two, true);
             HideGame.of(one).endsIn(1);
         }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.SEEK, "it counts on")).thenExecute(() -> to(one, away)).thenExecuteAfter(1, () -> {
@@ -271,5 +277,87 @@ public final class HideTests {
             helper.assertTrue(HideGame.of(one).part() == Part.OVER && HideGame.of(one).hidden() == 1 && Race.isThere(one), "its time is not up");
             HideGame.of(one).endsIn(1);
         }).thenExecuteAfter(4, () -> helper.assertTrue(HideGame.of(one) == null && HideGame.of(two) == null && !Duel.isGuest(one) && !Duel.isGuest(two) && one.level() == helper.getLevel(), "they are not home")).thenSucceed();
+    }
+
+    // ---- With those the computer plays ----
+
+    private static List<HidePal> pals(HideGame game) {
+        return game.bodies().stream().filter(HidePal.class::isInstance).map(HidePal.class::cast).toList();
+    }
+
+    /** One hides with four that the computer plays from a fifth, which counts, finds its way and finds who stands before it; and all of them are gone with the game. */
+    @GameTest(template = "field", timeoutTicks = 3000)
+    public static void oneHidesFromTheComputer(GameTestHelper helper) {
+        ServerPlayer one = soul(helper, 4.5, SoulState.HUMAN);
+        HidePlace place = HidePlace.STORE;
+        List<HidePal> pals = new ArrayList<>();
+        helper.startSequence().thenExecute(() -> {
+            helper.assertTrue(HidePage.start(one, place, HideWish.HIDE, false) == null && HideGame.go(one), "no game");
+            HideGame.of(one).sets(3, HideGame.HIDERS);
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts")).thenExecuteAfter(1, () -> {
+            HideGame game = HideGame.of(one);
+            pals.addAll(pals(game));
+            helper.assertTrue(pals.size() == 5 && game.hidden() == 5 && game.role(one) == Role.HIDER && pals.stream().map(HidePal::who).distinct().count() == 5, "they are " + game.names());
+            helper.assertTrue(pals.stream().filter(pal -> game.role(pal) == Role.SEEKER && pal.position().distanceTo(place.den()) < 0.5 && pal.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FESTIVAL_MASKS.get(FestivalMask.FOX).get())).count() == 1, "none of them seeks");
+        }).thenWaitUntil(() -> {
+            // Long before they are sought all have found a place, each its own.
+            HideGame game = HideGame.of(one);
+            List<HidePal> hiding = pals.stream().filter(pal -> game.role(pal) == Role.HIDER).toList();
+            for (HidePal pal : hiding) {
+                helper.assertTrue(place.spots().stream().anyMatch(spot -> spot.at().distanceTo(pal.position()) < 0.1), pal.who() + " is still at " + pal.position().subtract(place.den()));
+                helper.assertTrue(hiding.stream().noneMatch(other -> other != pal && other.position().distanceTo(pal.position()) < 1.0), "two in one place");
+            }
+        }).thenExecute(() -> {
+            helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "they are late");
+            to(one, place.den().add(0.0, 0.0, 6.0));
+            HideGame.of(one).endsIn(1);
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.SEEK && HideGame.of(one).role(one) == Role.HELPER, "who stands before it is not found")).thenExecute(() -> {
+            HideGame game = HideGame.of(one);
+            helper.assertTrue(game.part() == Part.SEEK && game.hidden() <= 4 && one.getHealth() == one.getMaxHealth(), "how it stands: " + game.hidden());
+            // It helps now: any that hide, and it is a game to the end.
+            pals.stream().filter(pal -> game.role(pal) == Role.HIDER).toList().forEach(pal -> {
+                helper.assertTrue(game.part() == Part.SEEK, "it is over too soon");
+                one.attack(pal);
+            });
+            helper.assertTrue(game.part() == Part.OVER && game.hidden() == 0 && HideGame.again(one), "the last is not found");
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(pals.stream().allMatch(Entity::isRemoved) && HideGame.of(one).bodies().size() == 1 && HideGame.go(one), "those of the last game stand about");
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.HIDE, "nobody counts again")).thenExecute(() -> {
+            pals.clear();
+            pals.addAll(pals(HideGame.of(one)));
+            helper.assertTrue(pals.size() == 5 && HideGame.of(one).role(one) == Role.HIDER && XcutionGame.leave(one), "they are " + pals);
+        }).thenExecuteAfter(2, () -> helper.assertTrue(pals.stream().allMatch(Entity::isRemoved) && !Duel.isGuest(one) && one.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "they play on without it")).thenSucceed();
+    }
+
+    /** One seeks five: they are there, out of sight of the den, warned of it as it feels for them, and found one by one. */
+    @GameTest(template = "field", timeoutTicks = 3000)
+    public static void oneSeeksTheComputers(GameTestHelper helper) {
+        ServerPlayer one = soul(helper, 4.5, SoulState.HOLLOW);
+        HidePlace place = HidePlace.GARDEN;
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(HidePage.start(one, place, HideWish.SEEK, false) == null, "no game")).thenExecute(() -> {
+            helper.assertTrue(HideGame.go(one), "it does not begin");
+            HideGame.of(one).sets(3, HideGame.HIDERS);
+        }).thenWaitUntil(() -> helper.assertTrue(HideGame.of(one).part() == Part.SEEK, "it counts on")).thenExecuteAfter(2, () -> {
+            HideGame game = HideGame.of(one);
+            List<HidePal> pals = pals(game);
+            helper.assertTrue(pals.size() == 5 && game.hidden() == 5 && game.role(one) == Role.SEEKER, "they are " + game.names());
+            for (HidePal pal : pals) {
+                helper.assertTrue(place.spots().stream().anyMatch(spot -> spot.at().distanceTo(pal.position()) < 0.1) && !game.inSight(one, pal), pal.who() + " stands at " + pal.position().subtract(place.den()));
+            }
+            Sensing.onKey(one, true);
+        }).thenWaitUntil(() -> helper.assertTrue(pals(HideGame.of(one)).stream().anyMatch(pal -> pal.isCrouching() && pal.getBbHeight() < 1.65F && HideGame.of(one).reach(pal) < HideGame.STILL), "none of them holds its power in")).thenExecute(() -> {
+            HideGame game = HideGame.of(one);
+            HidePal first = pals(game).getFirst();
+            first.hurt(one.damageSources().playerAttack(one), 5.0F);
+            helper.assertTrue(first.getHealth() == first.getMaxHealth() && game.hidden() == 5, "it is hurt");
+            one.attack(first);
+            helper.assertTrue(game.hidden() == 4 && game.role(first) == Role.HELPER && first.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "it is not found");
+            pals(game).getLast().discard();
+        }).thenExecuteAfter(2, () -> {
+            HideGame game = HideGame.of(one);
+            helper.assertTrue(game.hidden() == 3 && game.part() == Part.SEEK, "one that is gone still plays: " + game.hidden());
+            pals(game).forEach(one::attack);
+            helper.assertTrue(game.part() == Part.OVER && game.hidden() == 0 && XcutionGame.leave(one), "they are not all found");
+        }).thenSucceed();
     }
 }
