@@ -1466,12 +1466,13 @@ public final class ClientSmokeTest {
             case 386 -> minecraft.options.keyJump.setDown(true);
             case 388 -> minecraft.options.keyJump.setDown(false);
             case 470 -> {
-                // One of the tournament's masked fighters before the player, and the page of the cups.
+                // One of the tournament's masked fighters before the player, and the page of the cups. The world is still peaceful, so it says that none can begin.
                 command(minecraft, "execute rotated ~ 0 run summon bleach:cup_fighter ^ ^ ^4 {NoAI:1b,Rotation:[180f,0f],Contender:" + Contender.VESPER.ordinal() + "}");
                 command(minecraft, "tournament");
             }
             case 490 -> {
-                expect(minecraft, minecraft.screen instanceof TournamentScreen page && page.board().lanes().size() == Cup.values().length && page.aloneButton(Cup.BRONZE).active && !page.aloneButton(Cup.GOLD).active, "the tournament's page never came");
+                expect(minecraft, minecraft.screen instanceof TournamentScreen page && page.board().lanes().size() == Cup.values().length && page.board().lane(Cup.BRONZE).open()
+                        && page.aloneButton(Cup.BRONZE).active == page.board().not().isEmpty() && !page.aloneButton(Cup.GOLD).active, "the tournament's page never came");
                 shot(minecraft, "tournament");
                 minecraft.setScreen(null);
                 Bracket bracket = Bracket.draw(List.of(new Bracket.Entry(null, null, player.getGameProfile().getName())), Cup.SILVER.contenders(), player.getRandom());
