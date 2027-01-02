@@ -94,6 +94,11 @@ public final class SnowDay {
         return mark.on() ? (int) Math.clamp(overworld.getGameTime() - mark.began(), 0L, SnowCourse.END) : -1;
     }
 
+    /** Whether it has begun to snow on this very day, and so can't again. */
+    public static boolean had(ServerLevel overworld) {
+        return SnowMark.get(overworld).last() == day(overworld.getDayTime());
+    }
+
     /**
      * Whether it snows by itself on this day: on one day of every so many, which nobody can tell beforehand, and never on a day whose
      * evening has a festival, unless each has.
@@ -221,7 +226,7 @@ public final class SnowDay {
         ServerLevel overworld = caller.server.overworld();
         BlockPos corner = KarakuraTown.corner(overworld);
         String not = corner == null ? "no_town" : on(overworld) ? "already" : TownTrouble.active() != null ? "trouble"
-                : SnowMark.get(overworld).last() == day(overworld.getDayTime()) ? "today" : null;
+                : had(overworld) ? "today" : null;
         if (not != null) {
             return Component.translatable("message.bleach.snow." + not);
         }

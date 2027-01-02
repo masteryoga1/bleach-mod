@@ -18,6 +18,7 @@ import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenCameraPayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
+import io.github.masteryoga1.bleach.network.SnowPagePayload;
 import io.github.masteryoga1.bleach.network.SnowPayload;
 import io.github.masteryoga1.bleach.network.SwordOfferPayload;
 import io.github.masteryoga1.bleach.network.OwnDesignAnswerPayload;
@@ -227,6 +228,15 @@ public final class ClientPayloads {
             screen.update(payload.board(), payload.answer().orElse(null));
         } else if (payload.open()) {
             Minecraft.getInstance().setScreen(new HideScreen(payload.board()));
+        }
+    }
+
+    /** Opens the page of snow days, or gives it how it stands, if it is still open. */
+    public static void snowPage(SnowPagePayload payload) {
+        if (Minecraft.getInstance().screen instanceof SnowScreen screen) {
+            screen.update(payload.board(), payload.answer().orElse(null));
+        } else if (payload.open()) {
+            Minecraft.getInstance().setScreen(new SnowScreen(payload.board()));
         }
     }
 

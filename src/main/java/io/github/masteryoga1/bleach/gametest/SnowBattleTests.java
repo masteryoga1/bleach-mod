@@ -9,10 +9,12 @@ import io.github.masteryoga1.bleach.snow.SnowBattle;
 import io.github.masteryoga1.bleach.snow.SnowCourse;
 import io.github.masteryoga1.bleach.snow.SnowDay;
 import io.github.masteryoga1.bleach.snow.SnowMark;
+import io.github.masteryoga1.bleach.snow.SnowPage;
 import io.github.masteryoga1.bleach.snow.SnowPitch;
 import io.github.masteryoga1.bleach.snow.SnowSide;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
+import io.netty.buffer.Unpooled;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
@@ -22,12 +24,14 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -72,6 +76,46 @@ public final class SnowBattleTests {
         List<String> missing = Stream.concat(Stream.of("red", "blue", "click", "calls", "joins", "starts", "go", "go.sub", "is_on", "full", "more_snow", "melts", "not_now", "come_back", "left", "won", "lost", "draw", "hits", "prize", "no_forts")
                 .map("message.bleach.snow_battle."::concat), Stream.of("entity.bleach.snow_fort", "entity.bleach.snow_kid")).filter(key -> !Language.getInstance().has(key)).toList();
         helper.assertTrue(missing.isEmpty(), "no words for " + missing);
+        helper.succeed();
+    }
+
+    @AfterBatch(batch = "snow_page")
+    public static void leaveNoPage(ServerLevel level) {
+        SnowDay.end(level);
+        SnowMark.get(level).forget();
+        KarakuraTown.found(level, null);
+    }
+
+    /** The page says when it snows and who is best, a Snow Doll out of the bag has it snow once a day, and it reaches the client as it is. */
+    @GameTest(template = "field", batch = "snow_page")
+    public static void thePageTellsAll(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(8.5, 2.0, 8.5)), other = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(7.5, 2.0, 8.5));
+        SnowPage.Board none = SnowPage.of(player);
+        helper.assertTrue(none.when().town().isEmpty() && none.when().age() < 0 && none.best() == 0 && none.won() == 0 && none.rides().isEmpty() && none.winners().isEmpty(), "a new world has " + none);
+        player.getInventory().setItem(20, new ItemStack(ModItems.SNOW_DOLL.get(), 2));
+        helper.assertTrue(SnowPage.call(player) != null && SnowPage.call(other) != null && player.getInventory().countItem(ModItems.SNOW_DOLL.get()) == 2, "it snows without a town, or a doll is lost over it");
+        KarakuraTown.found(level, helper.absolutePos(BlockPos.ZERO).offset(4000, 0, 4000));
+        helper.assertTrue(SnowPage.call(other) != null && !SnowDay.on(level), "it snows without a doll");
+        helper.assertTrue(SnowPage.of(player).when().doll() && !SnowPage.of(other).when().doll(), "the doll in the bag is not seen");
+        helper.assertTrue(SnowPage.call(player) == null && SnowDay.on(level) && player.getInventory().countItem(ModItems.SNOW_DOLL.get()) == 1, "the doll does nothing");
+        helper.assertTrue(SnowPage.call(player) != null && player.getInventory().countItem(ModItems.SNOW_DOLL.get()) == 1, "a second doll is lost");
+        SnowMark mark = SnowMark.get(level);
+        mark.rode(player, 300);
+        mark.rode(other, 280);
+        mark.wins(player);
+        mark.wins(player);
+        mark.wins(other);
+        SnowPage.Board board = SnowPage.of(player);
+        helper.assertTrue(board.when().age() >= 0 && board.when().town().isPresent() && board.best() == 300 && board.won() == 2, "it says " + board);
+        helper.assertTrue(board.rides().size() == 2 && !board.rides().getFirst().own() && board.rides().getFirst().much() == 280 && board.rides().getLast().own() && board.winners().getFirst().own() && board.winners().getFirst().much() == 2
+                && board.winners().getFirst().name().equals(player.getScoreboardName()), "the best are " + board);
+        RegistryFriendlyByteBuf sent = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+        SnowPage.Board.STREAM_CODEC.encode(sent, board);
+        SnowPage.Board read = SnowPage.Board.STREAM_CODEC.decode(sent);
+        helper.assertTrue(read.equals(board) && sent.readableBytes() == 0, "a client hears of " + read);
+        SnowDay.end(level);
+        helper.assertTrue(!none.when().had() && SnowPage.of(player).when().had() && SnowPage.call(player) != null, "it snows twice on one day");
         helper.succeed();
     }
 

@@ -157,7 +157,23 @@ public final class SnowMark extends SavedData {
         return rides.values().stream().sorted(Comparator.comparingInt(Ride::took)).toList();
     }
 
+    /** This player's best time down the hill, or 0. */
+    public int best(ServerPlayer rider) {
+        Ride ride = rides.get(rider.getUUID());
+        return ride == null ? 0 : ride.took();
+    }
+
+    /** So many of the best times down the hill, for the page of whoever this is. */
+    List<SnowPage.Line> fastest(int many, UUID own) {
+        return rides.entrySet().stream().sorted(Comparator.comparingInt(ride -> ride.getValue().took())).limit(many).map(ride -> new SnowPage.Line(ride.getValue().name(), ride.getValue().took(), ride.getKey().equals(own))).toList();
+    }
+
     // ---- Snowball fights ----
+
+    /** So many of those who have won most, for the page of whoever this is. */
+    List<SnowPage.Line> winners(int many, UUID own) {
+        return won.entrySet().stream().sorted(Comparator.comparingInt(wins -> -wins.getValue().many())).limit(many).map(wins -> new SnowPage.Line(wins.getValue().name(), wins.getValue().many(), wins.getKey().equals(own))).toList();
+    }
 
     /** This player has won one: whether it is the first on this snow day. */
     public boolean wins(ServerPlayer winner) {

@@ -43,7 +43,7 @@ public enum FunThing {
     BOW("", true, ModItems.QUINCY_CROSS),
     FULLBRING("", true, () -> Items.CLOCK),
     FESTIVAL("festival", false, ModItems.RED_FESTIVAL_LANTERN, "festival_poster", "firework_tube", "firework_shell_star", "sparkler"),
-    SNOW("snow", false, () -> Items.SNOWBALL, "snow_doll"),
+    SNOW("snow", true, () -> Items.SNOWBALL, "snow_doll"),
     COOK("", false, ModItems.STOVE, "stove", "fridge", "counter"),
     GARDEN("", false, () -> ModItems.GARDEN_CROPS.get(GardenPlant.STRAWBERRY), "rice", "daikon", "edamame", "strawberry", "tea_leaves", "watering_can", "maple_sapling", "ginkgo_sapling", "wisteria_sapling", "koi_bucket", "pink_lotus", "red_bridge", "stone_lantern", "bamboo_fountain", "stepping_stone", "raked_sand", "pine_bonsai"),
     CLOSET("", false, ModItems.CLOSET, "closet", "tailoring_table"),
