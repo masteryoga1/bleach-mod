@@ -1146,6 +1146,21 @@ nlnkkknnkkknnn
 nnnnnnlnnnnnnn
 .nnlnnnnnnlnn.
 ..nnnnnnnnnn.."""),
+    "squad_stars": ("deed", "", """
+.y............
+yyy...........
+.y............
+.tyyyyyyyyyyyy
+.trrrrryrrrrry
+.trrrryyyrrry.
+.tryyyyyyyyry.
+.trryyyyyyry..
+.trryyryyyry..
+.trryrrryyrry.
+.trrrrrrrrrrry
+.tyyyyyyyyyyyy
+.t............
+.t............"""),
 }
 
 # Each group's stand: its stone or wood, its rim, its plate and what is cut into that.

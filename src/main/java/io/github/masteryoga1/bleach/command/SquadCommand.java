@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.command;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.masteryoga1.bleach.squad.Squad;
@@ -9,11 +10,14 @@ import io.github.masteryoga1.bleach.squad.SquadCheer;
 import io.github.masteryoga1.bleach.squad.SquadFlag;
 import io.github.masteryoga1.bleach.squad.SquadLook;
 import io.github.masteryoga1.bleach.squad.SquadPage;
+import io.github.masteryoga1.bleach.squad.SquadPrize;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.squad.Squads;
 import java.util.Collection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -55,7 +59,7 @@ public final class SquadCommand {
         return 1;
     }
 
-    /** Which squads there are, and a way to be rid of one. */
+    /** Which squads there are, and ways to be rid of one and to give one stars. */
     static LiteralArgumentBuilder<CommandSourceStack> squads() {
         return Commands.literal("squads")
                 .executes(context -> {
@@ -65,7 +69,21 @@ public final class SquadCommand {
                     return all.size();
                 })
                 .then(Commands.literal("remove").then(Commands.argument("players", GameProfileArgument.gameProfile())
-                        .executes(context -> remove(context.getSource(), GameProfileArgument.getGameProfiles(context, "players")))));
+                        .executes(context -> remove(context.getSource(), GameProfileArgument.getGameProfiles(context, "players")))))
+                .then(Commands.literal("stars").then(Commands.argument("player", EntityArgument.player()).then(Commands.argument("stars", IntegerArgumentType.integer(1, SquadPrize.CROWN.stars()))
+                        .executes(context -> stars(context.getSource(), EntityArgument.getPlayer(context, "player"), IntegerArgumentType.getInteger(context, "stars"))))));
+    }
+
+    /** Gives the squad this player goes with so many stars, as if it had won them. */
+    private static int stars(CommandSourceStack source, ServerPlayer player, int stars) {
+        if (Squads.flownBy(player) == null) {
+            source.sendFailure(Component.translatable("commands.bleach.squads.none"));
+            return 0;
+        }
+        SquadStars.earn(player, stars);
+        int now = Squads.flownBy(player).stars();
+        source.sendSuccess(() -> Component.translatable("commands.bleach.squads.stars", Squads.flownBy(player).look().name(), now), true);
+        return now;
     }
 
     private static int remove(CommandSourceStack source, Collection<GameProfile> players) {

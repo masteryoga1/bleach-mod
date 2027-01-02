@@ -11,11 +11,16 @@ import io.github.masteryoga1.bleach.network.SquadPagePayload;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.Mission;
+import io.github.masteryoga1.bleach.soul.Missions;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
+import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.squad.FlagCanvas;
 import io.github.masteryoga1.bleach.squad.FlagPattern;
 import io.github.masteryoga1.bleach.squad.FlagStamp;
+import io.github.masteryoga1.bleach.squad.FlagStyle;
 import io.github.masteryoga1.bleach.squad.Squad;
 import io.github.masteryoga1.bleach.squad.SquadCheer;
 import io.github.masteryoga1.bleach.squad.SquadFlag;
@@ -23,8 +28,11 @@ import io.github.masteryoga1.bleach.squad.SquadFlags;
 import io.github.masteryoga1.bleach.squad.SquadLook;
 import io.github.masteryoga1.bleach.squad.SquadMark;
 import io.github.masteryoga1.bleach.squad.SquadPage;
+import io.github.masteryoga1.bleach.squad.SquadPrize;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.squad.Squads;
 import io.netty.buffer.Unpooled;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -225,6 +233,72 @@ public final class SquadTests {
         helper.assertTrue(two.getData(SoulAttachments.SQUAD_WORN).squad().isEmpty() && two.getData(SoulAttachments.SQUAD_WORN).where() == (Badges.BACK | Badges.ARM), "who left wears " + two.getData(SoulAttachments.SQUAD_WORN));
         KidoTests.withConfig(BleachConfig.SQUADS, false, () -> helper.assertTrue(Badges.of(one).squad().isEmpty(), "badges while squads are off"));
         Squads.get(one.server).remove(one.getUUID());
+        helper.succeed();
+    }
+
+    /** What friends win goes to the one squad they go with, opens one thing after the other, and is kept through a new flag and a save. */
+    @GameTest(template = "empty")
+    public static void starsOpenTheExtras(GameTestHelper helper) {
+        ServerPlayer one = FriendsTests.soul(helper, 4.5, 4.5), two = FriendsTests.soul(helper, 6.5, 4.5);
+        Squads squads = Squads.get(one.server);
+        FlagStyle all = new FlagStyle(FlagStyle.Cut.TAIL, FlagStyle.Top.CROWN, true, true);
+        SquadStars.earn(one, 5);
+        helper.assertTrue(squads.of(one.getUUID()) == null, "stars for no squad");
+        SquadPage.make(one, look("Stars", 8));
+        SquadPage.style(one, all);
+        helper.assertTrue(squads.of(one.getUUID()).style().equals(FlagStyle.PLAIN), "extras with no stars: " + squads.of(one.getUUID()).style());
+        FriendsTests.team(helper, one, two);
+        // A mission counts for one of them, and is done by the other.
+        two.setData(SoulAttachments.SOUL, ShinigamiTests.soul(SoulState.HOLLOW, 900.0F));
+        helper.assertTrue(Arrays.stream(Mission.values()).anyMatch(each -> Missions.give(two, SoulLogic.get(two), each)), "no mission for it");
+        helper.assertTrue(Missions.finish(two, SoulLogic.get(two)) && squads.of(one.getUUID()).stars() == 1, "a mission gave " + squads.of(one.getUUID()).stars());
+        Milestones.grant(two, Milestones.MENOS_GRANDE);
+        SquadStars.earn(two, 1);
+        SquadPage.style(two, all);
+        helper.assertTrue(squads.of(one.getUUID()).stars() == 3 && squads.of(two.getUUID()) == null && squads.of(one.getUUID()).style().equals(FlagStyle.PLAIN), "two friends won " + squads.of(one.getUUID()));
+        SquadPage.style(one, all);
+        helper.assertTrue(squads.of(one.getUUID()).style().equals(new FlagStyle(FlagStyle.Cut.TAIL, FlagStyle.Top.BALL, false, false)), "three stars open " + squads.of(one.getUUID()).style());
+        Badges.wear(two, Badges.CAPE);
+        helper.assertTrue(!Badges.of(two).on(Badges.CAPE), "a cape for three stars");
+        SquadStars.earn(two, SquadPrize.CAPE.stars() - 3);
+        Badges.wear(two, Badges.CAPE);
+        helper.assertTrue(Badges.of(two).on(Badges.CAPE) && !Milestones.has(two, Milestones.SQUAD_STARS), "no cape for " + squads.of(one.getUUID()).stars());
+        SquadStars.earn(one, SquadPrize.CROWN.stars() - SquadPrize.CAPE.stars());
+        helper.assertTrue(Milestones.has(one, Milestones.SQUAD_STARS) && Milestones.has(two, Milestones.SQUAD_STARS) && SquadPrize.next(squads.of(one.getUUID()).stars()) == null, "all the stars and no trophy for both");
+        SquadPage.style(one, all);
+        SquadPage.make(one, look("More Stars", 9));
+        Squad now = squads.of(one.getUUID());
+        helper.assertTrue(now.style().equals(all) && now.stars() == SquadPrize.CROWN.stars() && now.look().name().equals("More Stars"), "a new flag left " + now);
+        Tag saved = Squad.CODEC.encodeStart(NbtOps.INSTANCE, now).getOrThrow();
+        helper.assertTrue(Squad.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().equals(now), "a save changed it");
+        ((CompoundTag) saved).remove("stars");
+        ((CompoundTag) saved).remove("style");
+        helper.assertTrue(Squad.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().equals(new Squad(now.owner(), now.by(), now.look())), "one from before there were stars is lost");
+        KidoTests.withConfig(BleachConfig.SQUADS, false, () -> SquadStars.earn(one, 1));
+        helper.assertTrue(squads.of(one.getUUID()).stars() == now.stars(), "stars while squads are off");
+        squads.remove(one.getUUID());
+        SquadPage.make(one, look("Fresh", 3));
+        Badges.wear(two, Badges.ARM);
+        helper.assertTrue(Badges.of(two).where() == Badges.ARM && two.getData(SoulAttachments.SQUAD_BADGES) == (Badges.ARM | Badges.CAPE), "the cape of another squad was forgotten");
+        squads.remove(one.getUUID());
+        helper.succeed();
+    }
+
+    /** Each thing can be put on and taken off again, needs just what its prize says, and no cut takes more than the end of the cloth. */
+    @GameTest(template = "empty")
+    public static void everyExtraGoesOnAndOff(GameTestHelper helper) {
+        for (SquadPrize prize : SquadPrize.values()) {
+            FlagStyle on = FlagStyle.PLAIN.with(prize);
+            helper.assertTrue(prize == SquadPrize.CAPE || on.has(prize) && on.with(prize).equals(FlagStyle.PLAIN) && on.allowed(prize.stars()).equals(on) && on.allowed(prize.stars() - 1).equals(FlagStyle.PLAIN), "wrong: " + prize);
+        }
+        helper.assertTrue(SquadStars.ofBoss(Milestones.YAMMY) == SquadStars.BOSS && SquadStars.ofBoss(Milestones.INVASION) == SquadStars.BOSS && SquadStars.ofBoss(Milestones.SQUAD_STARS) == 0, "what a boss is worth");
+        for (FlagStyle.Cut cut : FlagStyle.Cut.values()) {
+            for (int y = 0; y < SquadFlag.HIGH; y++) {
+                for (int x = 0; x < SquadFlag.WIDE - 10; x++) {
+                    helper.assertTrue(cut.has(x, y), cut + " has no dot at " + x + ", " + y);
+                }
+            }
+        }
         helper.succeed();
     }
 

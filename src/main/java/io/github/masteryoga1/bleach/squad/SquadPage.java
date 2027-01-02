@@ -111,6 +111,13 @@ public final class SquadPage {
         BleachNetwork.sendSquadPage(player, of(player, enabled() ? put(player, look) : words("off")), false);
     }
 
+    /** Gives the flag of this player's own squad this style, as far as the squad has the stars for it. Every client is told of it as of a new flag. */
+    public static void style(ServerPlayer player, FlagStyle style) {
+        if (enabled()) {
+            Squads.get(player.server).style(player.getUUID(), style);
+        }
+    }
+
     /** The same without the page; returns what is to be told of it. */
     public static Component put(ServerPlayer player, SquadLook look) {
         Squads squads = Squads.get(player.server);

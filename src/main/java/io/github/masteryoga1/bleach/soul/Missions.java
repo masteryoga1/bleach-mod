@@ -12,6 +12,7 @@ import io.github.masteryoga1.bleach.soul.Mission.Brings;
 import io.github.masteryoga1.bleach.soul.Mission.Deed;
 import io.github.masteryoga1.bleach.soul.Mission.Side;
 import io.github.masteryoga1.bleach.soul.MissionRecord.Offer;
+import io.github.masteryoga1.bleach.squad.SquadStars;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import io.github.masteryoga1.bleach.world.VisoredWarehouse;
@@ -560,6 +561,7 @@ public final class Missions {
         if (side != null && BleachConfig.get(BleachConfig.MISSION_GIFTS)) {
             gift(player, data, side, worth);
         }
+        SquadStars.earn(player, 1);
     }
 
     /** Hands that over, as {@link #gifts} says. */

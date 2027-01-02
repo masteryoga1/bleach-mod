@@ -5,9 +5,10 @@ import io.github.masteryoga1.bleach.block.SquadFlagBlock;
 import io.github.masteryoga1.bleach.item.SquadFlagItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.squad.FlagStyle;
 import io.github.masteryoga1.bleach.squad.Squad;
-import io.github.masteryoga1.bleach.squad.SquadFlag;
 import io.github.masteryoga1.bleach.squad.SquadMark;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -58,11 +59,11 @@ final class SquadFlagItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** One that is nobody's yet shows the player's own, as it will be that once the player has it. */
-    private static SquadFlag painted(ItemStack stack) {
+    @Nullable
+    private static Squad squad(ItemStack stack) {
         SquadMark mark = stack.get(ModComponents.SQUAD);
         Minecraft minecraft = Minecraft.getInstance();
-        Squad squad = mark != null ? SquadBook.look(mark.owner()) : minecraft.player != null ? SquadBook.flies(minecraft.player.getUUID()) : null;
-        return squad == null ? SquadFlag.PLAIN : squad.look().flag();
+        return mark != null ? SquadBook.look(mark.owner()) : minecraft.player != null ? SquadBook.flies(minecraft.player.getUUID()) : null;
     }
 
     @Override
@@ -77,11 +78,14 @@ final class SquadFlagItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (held) {
             // The hand is at the middle, a little above the pole's lower end.
             float time = minecraft.level == null ? 0.0F : minecraft.level.getGameTime() % 24000L + minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+            HeldFlags.up(pose, context);
             pose.translate(0.5F, giant ? 0.0F : 0.1F, 0.5F);
-            new FlagCloth(pose.last(), buffers, light, overlay).standing(painted(stack), giant ? 3.4F : 2.1F, giant ? 0.14F : 0.09F, giant ? 2.4F : 1.25F, time, giant);
+            new FlagCloth(pose.last(), buffers, light, overlay).standing(squad(stack), giant ? 3.4F : 2.1F, giant ? 0.14F : 0.09F, giant ? 2.4F : 1.25F, time, giant);
         } else {
             pose.translate(giant ? 0.07F : 0.16F, 0.0F, 0.5F);
-            new FlagCloth(pose.last(), buffers, light, overlay).standing(painted(stack), 1.0F, giant ? 0.09F : 0.06F, giant ? 0.9F : 0.72F, 0.0F, giant);
+            Squad squad = squad(stack);
+            // What is on its top is to be in the picture too.
+            new FlagCloth(pose.last(), buffers, light, overlay).standing(squad, squad == null || squad.style().top() == FlagStyle.Top.BALL ? 1.0F : 0.88F, giant ? 0.09F : 0.06F, giant ? 0.9F : 0.72F, 0.0F, giant);
         }
         pose.popPose();
     }
