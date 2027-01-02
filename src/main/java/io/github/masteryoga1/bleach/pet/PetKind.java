@@ -44,7 +44,9 @@ public enum PetKind implements StringRepresentable {
     /** A sparrow with a star on its breast. Reiryoku comes back faster beside it. */
     SPARROW(Gait.FLY, Items.WHEAT_SEEDS, SoundEvents.PARROT_AMBIENT, SoundEvents.PARROT_AMBIENT, 1.9F, List.of("Twinkle", "Piyo", "Chun", "Dart", "Skye")),
     /** A toad of black rock with fire in it. It swallows flames. */
-    TOAD(Gait.HOP, Items.COAL, SoundEvents.FROG_AMBIENT, SoundEvents.FROG_EAT, 0.8F, List.of("Ember", "Kero", "Cinder", "Sumi", "Hibana"));
+    TOAD(Gait.HOP, Items.COAL, SoundEvents.FROG_AMBIENT, SoundEvents.FROG_EAT, 0.8F, List.of("Ember", "Kero", "Cinder", "Sumi", "Hibana")),
+    /** Mugi the baku, out of the story adventure ({@link io.github.masteryoga1.bleach.story.Chapter}): a friend only of who has been through it. It eats bad dreams. */
+    BAKU(Gait.WALK, Items.MELON_SLICE, SoundEvents.SNIFFER_IDLE, SoundEvents.SNIFFER_HAPPY, 1.8F, List.of("Mugi", "Nemu", "Yume"));
 
     /** How one gets about: on its feet, in hops, through the air and down again to rest, or never touching the ground. */
     public enum Gait {
@@ -142,6 +144,11 @@ public enum PetKind implements StringRepresentable {
         return names;
     }
 
+    /** Whether wild ones of it are about somewhere. */
+    public boolean roams() {
+        return this != BAKU;
+    }
+
     /**
      * Whether one may be met at this place now. Not every soul finds a way into Soul Society or Hell, so those two kinds live in
      * a second place as well, where each can go.
@@ -155,6 +162,7 @@ public enum PetKind implements StringRepresentable {
             case FOX -> world == BleachWorlds.SOUL_SOCIETY || world == Level.OVERWORLD && level.getBiome(place).is(BiomeTags.SPAWNS_SNOW_FOXES);
             case PUP -> world == BleachWorlds.HUECO_MUNDO;
             case TOAD -> world == BleachWorlds.HELL || world == Level.NETHER;
+            case BAKU -> false;
         };
     }
 }

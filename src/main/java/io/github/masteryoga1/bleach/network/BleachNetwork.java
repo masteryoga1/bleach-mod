@@ -164,8 +164,9 @@ public final class BleachNetwork {
      * 112: the story adventure.
      * 113: dream doors, yarn, lamps and the end of a chapter in it.
      * 114: its page, and one more fun thing.
+     * 115: one more pet and one more trophy.
      */
-    private static final String VERSION = "114";
+    private static final String VERSION = "115";
 
     private BleachNetwork() {
     }

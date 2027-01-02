@@ -7,10 +7,13 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.HuntPay;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
+import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.TravelEvents;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.squad.SquadCheer;
@@ -302,14 +305,15 @@ public final class Stories extends SavedData {
         all.setDirty();
         List<ServerPlayer> friends = Friends.mates(player);
         List<ServerPlayer> others = (Friends.get(player.server).team(player.getUUID()).isEmpty() ? player.server.getPlayerList().getPlayers() : friends).stream().filter(each -> !run.has(each.getUUID())).toList();
+        if (others.isEmpty()) {
+            return words("not.alone");
+        }
         long now = player.server.getTickCount();
         Long before = all.asked.get(player.getUUID());
         if (before != null && now - before < ASK_AGAIN_TICKS) {
             return words("not.asked");
         }
-        if (!others.isEmpty()) {
-            all.asked.put(player.getUUID(), now);
-        }
+        all.asked.put(player.getUUID(), now);
         for (ServerPlayer each : others) {
             each.sendSystemMessage(words("calls", player.getDisplayName(), run.chapter().title()).withStyle(ChatFormatting.LIGHT_PURPLE).append(" ").append(click("click.join", "join " + player.getGameProfile().getName())));
             sound(each, SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2F);
@@ -532,14 +536,19 @@ public final class Stories extends SavedData {
         Chapter chapter = run.chapter();
         for (UUID soul : List.copyOf(run.members.keySet())) {
             ServerPlayer player = server.getPlayerList().getPlayer(soul);
-            if (player == null) {
+            // What is given to the dead, or to who plays in a bag that is not its own, would be lost.
+            boolean there = player != null && StoryRun.free(player);
+            if (!there) {
                 all.owed.computeIfAbsent(soul, one -> new HashSet<>()).add(chapter.key());
-            } else {
+            }
+            if (player != null) {
                 BleachNetwork.sendStory(player, null);
                 all.called.add(soul);
                 all.rests(player);
                 title(player, words("done", chapter.number()), chapter.title());
-                ends(player, chapter);
+                if (there) {
+                    ends(player, chapter);
+                }
             }
         }
         // They wave a little while, and are gone.
@@ -571,6 +580,14 @@ public final class Stories extends SavedData {
         ItemHandlerHelper.giveItemToPlayer(player, jar);
         gifts.addFirst(words("paid", named));
         player.sendSystemMessage(words("paid", named).withStyle(ChatFormatting.GREEN));
+        if (chapter == StoryRecord.LAST && Pets.enabled() && Pets.befriend(player, PetKind.BAKU, null)) {
+            // They know each other well by now.
+            Pets.setHearts(player, PetKind.BAKU, Pets.HELPS);
+            gifts.add(words("mugi"));
+            if (!SoulLogic.seesSpirits(player)) {
+                player.sendSystemMessage(words("mugi.later").withStyle(ChatFormatting.GRAY));
+            }
+        }
         Milestones.grant(player, Milestones.story(chapter));
         Component next = record(player).next() == null ? words("more") : words("next", click("click.next", "start"));
         player.sendSystemMessage(next.copy().withStyle(ChatFormatting.GRAY));
@@ -600,6 +617,9 @@ public final class Stories extends SavedData {
     }
 
     private void tick(MinecraftServer server) {
+        if (!owed.isEmpty() && server.getTickCount() % SECOND_TICKS == 0) {
+            List.copyOf(owed.keySet()).stream().map(server.getPlayerList()::getPlayer).filter(player -> player != null).forEach(this::pays);
+        }
         if (!enabled()) {
             // Nothing of it is there, but where each was is kept for when it is turned on again.
             runs.stream().filter(run -> run.quiet).toList().forEach(this::end);
@@ -735,11 +755,16 @@ public final class Stories extends SavedData {
             Stories all = get(player.server);
             all.runs.forEach(run -> run.told.remove(player.getUUID()));
             all.called.remove(player.getUUID());
-            Set<String> due = all.owed.remove(player.getUUID());
-            if (due != null) {
-                all.setDirty();
-                due.stream().map(Chapter::of).filter(chapter -> chapter != null).sorted().forEach(chapter -> ends(player, chapter));
-            }
+            all.pays(player);
+        }
+    }
+
+    /** Gives this player what it is due of chapters that ended without it, as soon as it can hold it. */
+    private void pays(ServerPlayer player) {
+        Set<String> due = StoryRun.free(player) ? owed.remove(player.getUUID()) : null;
+        if (due != null) {
+            setDirty();
+            due.stream().map(Chapter::of).filter(chapter -> chapter != null).sorted().forEach(chapter -> ends(player, chapter));
         }
     }
 

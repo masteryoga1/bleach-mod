@@ -38,8 +38,8 @@ public final class StoryScreen extends Screen {
     @Nullable
     private Component answer;
     private int ticks, answeredAt;
-    /** Whether a chapter was asked for: once it goes on the page is gone, as the world is where it is played. */
-    private boolean begins;
+    /** Whether a chapter was asked for, or the way home: once it is there the page is gone, as it is out in the world. */
+    private boolean begins, homes;
     private final Button[] plays = new Button[Chapter.values().length], joins = new Button[StoryPage.MATES];
     private Button friends, stop, home;
 
@@ -63,7 +63,7 @@ public final class StoryScreen extends Screen {
             answeredAt = ticks;
             begins = false;
         }
-        if (begins && board.now().isPresent() && minecraft != null) {
+        if (begins && (homes || board.now().isPresent()) && minecraft != null) {
             minecraft.setScreen(null);
             return;
         }
@@ -134,6 +134,7 @@ public final class StoryScreen extends Screen {
 
     private void begin(StoryPage.Act act, Chapter chapter, UUID friend) {
         begins = true;
+        homes = act == StoryPage.Act.HOME;
         answer = null;
         BleachNetwork.requestStoryAct(act, chapter.ordinal(), friend);
     }

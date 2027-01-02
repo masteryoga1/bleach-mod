@@ -5,6 +5,9 @@ import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.TownLook;
 import io.github.masteryoga1.bleach.hunt.HuntPlace;
+import io.github.masteryoga1.bleach.pet.Pet;
+import io.github.masteryoga1.bleach.pet.PetKind;
+import io.github.masteryoga1.bleach.pet.Pets;
 import io.github.masteryoga1.bleach.registry.ModBlocks;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
@@ -22,6 +25,8 @@ import io.github.masteryoga1.bleach.story.StoryPage;
 import io.github.masteryoga1.bleach.story.StoryRecord;
 import io.github.masteryoga1.bleach.story.StoryRun;
 import io.github.masteryoga1.bleach.story.StoryThing;
+import io.github.masteryoga1.bleach.trophy.Trophies;
+import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -356,7 +361,11 @@ public final class StoryTests {
         sequence = talked(sequence, helper, run, player, StoryFace.ASAHI, 2);
         sequence = talked(sequence, helper, run, player, StoryFace.ITO, 3);
         talked(sequence, helper, run, player, StoryFace.NAO, 4).thenWaitUntil(() -> helper.assertTrue(Stories.of(player) == null, "it is not over")).thenExecute(() ->
-                helper.assertTrue(Stories.record(player).has(Chapter.OWL) && Chapter.OWL.after() == null && stranger.getHealth() == stranger.getMaxHealth(), "it is not noted down, or a stranger was hurt")).thenSucceed();
+                helper.assertTrue(Stories.record(player).has(Chapter.OWL) && Chapter.OWL.after() == null && stranger.getHealth() == stranger.getMaxHealth(), "it is not noted down, or a stranger was hurt")).thenExecute(() -> {
+            Pet mugi = Pets.record(player).pet(PetKind.BAKU);
+            helper.assertTrue(mugi != null && "Mugi".equals(mugi.name()) && mugi.hearts() == Pets.HELPS && Pets.record(player).company() == PetKind.BAKU && Pets.record(stranger).kinds().isEmpty(), "Mugi goes with the wrong ones: " + mugi);
+            helper.assertTrue(Trophies.isWon(player, Trophy.STORY_OWL) && player.getInventory().countItem(ModItems.DREAM_JARS.get(DreamJar.VIOLET).get()) == 1, "it has no trophy, or no jar");
+        }).thenSucceed();
     }
 
     /** What falls out of his wings hits who stays under it, and nobody who steps out of the red light. */

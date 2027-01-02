@@ -7,7 +7,7 @@ import math
 from hollows import BACK, BOTTOM, FRONT, LEFT, RIGHT, TOP, corner, cover, fur, noise, sheet
 from ornaments import as_block, box, dump, model
 from paint import Canvas, cloud as cloud_noise, mix, pick, scatter, tones
-from pets import BLACK, BLUSH, SHINE, draw
+from pets import BLACK, BLUSH, SHINE, both, dim, draw, ribbon
 
 NIGHT = tones("2b2450", "3a3168", "4b4184", "5f54a0", "776cba", "948ad0")
 CREAM = tones("b9a78c", "d6c6a8", "ebdfc6", "f7f0de", "fffaf0", "ffffff")
@@ -22,7 +22,7 @@ TRUNK, TRUNK_TIP, EAR, TUSK = (22, 0, 2, 3, 2), (22, 5, 2, 2, 2), (30, 0, 2, 2, 
 LEG, TAIL, TUFT = (26, 11, 2, 3, 2), (26, 16, 1, 1, 3), (26, 20, 2, 2, 2)
 
 
-def mugi():
+def mugi(shut=False):
     """Night blue before and behind, cream about the middle as a tapir is, stars on its back, and round pink cheeks."""
     night, cream = fur(NIGHT, 61, 0.22), fur(CREAM, 62, 0.14)
     c = sheet(64, 32)
@@ -51,12 +51,28 @@ def mugi():
     cover(c, TAIL, night)
     cover(c, TUFT, lambda s: pick(PUFF, s.light + 0.3))
     # Two great eyes, a star on its brow, and cheeks.
-    for row, text in enumerate(["kkk", "wkk", "kkk", "vvv"]):
-        draw(c, HEAD, FRONT, [".%s....%s." % (text, text)], {"k": BLACK, "w": SHINE, "v": NIGHT[5]}, 3 + row)
+    for row, text in enumerate(["...", "...", "l.l", ".l."] if shut else ["kkk", "wkk", "kkk", "vvv"]):
+        draw(c, HEAD, FRONT, [".%s....%s." % (text, text)], {"k": BLACK, "w": SHINE, "v": NIGHT[5], "l": BLACK}, 3 + row)
     draw(c, HEAD, FRONT, ["bb........bb", "b..........b"], {"b": BLUSH}, 7)
     draw(c, HEAD, FRONT, [".....ss.....", "....ssss....", ".....ss....."], {"s": STAR}, 0)
     draw(c, HEAD, TOP, ["..s.........", "............", ".........s..", "............", "....s......."], {"s": STAR}, 2)
     draw(c, BODY, TOP, ["..s.........", "............", ".........s.."], {"s": STAR}, 10)
+    return c
+
+
+def mugi_pet(shut):
+    """The same as a pet, with a ribbon for the game to tint."""
+    c = mugi(shut)
+    ribbon(c)
+    return c
+
+
+def mugi_glow():
+    """Its stars, a little alight."""
+    c, star = sheet(64, 32), dim(STAR, 0.55)
+    draw(c, HEAD, FRONT, [".....ss.....", "....ssss....", ".....ss....."], {"s": star}, 0)
+    draw(c, HEAD, TOP, ["..s.........", "............", ".........s..", "............", "....s......."], {"s": star}, 2)
+    draw(c, BODY, TOP, ["..s.........", "............", ".........s.."], {"s": star}, 10)
     return c
 
 
@@ -589,6 +605,7 @@ for _name in JARS:
     FILES["blockstates/%s_dream_jar.json" % _name] = lambda name=_name: dump({"variants": {"": {"model": "bleach:block/%s_dream_jar" % name}}})
 
 TEXTURES = {
+    **both("baku", mugi_pet), "entity/pet/baku_glow.png": mugi_glow,
     "block/dream_jar_glass.png": jar_glass,
     "block/dream_jar_cork.png": jar_cork,
     "block/dream_jar_ribbons.png": jar_ribbons,

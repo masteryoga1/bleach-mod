@@ -22,14 +22,19 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 
 /**
  * What a little spirit does for its friend, from its second heart and more at its last, while it is along and has eaten: small
@@ -56,6 +61,8 @@ public final class PetHelp {
     private static final int QUIET = 300;
     /** How long after a creature's last blow the toad lets the flames be: a fight's fire is the fight's. */
     private static final int FIGHT = 100;
+    /** For how long the two hearts of a good dream are there. */
+    private static final int DREAMT_TICKS = 6000;
     /** Whose bag a thing fell out of at a death: on the item itself. */
     private static final String FELL_FROM = "bleach:fell_from";
 
@@ -92,7 +99,7 @@ public final class PetHelp {
                     player.setRemainingFireTicks(best ? 0 : Math.min(player.getRemainingFireTicks(), 20));
                 }
             }
-            case CAT, SPARROW -> {
+            case CAT, SPARROW, BAKU -> {
             }
         }
     }
@@ -180,6 +187,38 @@ public final class PetHelp {
             if (help > 0) {
                 event.setDamageMultiplier(event.getDamageMultiplier() * (help > 1 ? SOFTER : SOFT));
             }
+        }
+    }
+
+    /** No phantom comes for the friend of a baku, and none that is there already goes for it. */
+    @SubscribeEvent
+    static void onPhantoms(PlayerSpawnPhantomsEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && from(player, PetKind.BAKU) > 0) {
+            event.setResult(PlayerSpawnPhantomsEvent.Result.DENY);
+        }
+    }
+
+    @SubscribeEvent
+    static void onTarget(LivingChangeTargetEvent event) {
+        if (event.getEntity() instanceof Phantom && event.getNewAboutToBeSetTarget() instanceof ServerPlayer player && from(player, PetKind.BAKU) > 0) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** It watches over its friend's sleep, so that monsters near by are no reason to stay awake. */
+    @SubscribeEvent
+    static void onLieDown(CanPlayerSleepEvent event) {
+        if (event.getProblem() == Player.BedSleepingProblem.NOT_SAFE && from(event.getEntity(), PetKind.BAKU) > 0) {
+            event.setProblem(null);
+        }
+    }
+
+    /** Whoever has slept a night through beside its best friend has had good dreams. Only as the night is over the whole world is not told of each one that wakes. */
+    @SubscribeEvent
+    static void onWakeUp(PlayerWakeUpEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !event.wakeImmediately() && !event.updateLevel() && from(player, PetKind.BAKU) > 1) {
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, DREAMT_TICKS, 0, true, false, true));
+            Pets.say(player, Pets.words("dreamt", Pets.called(Pets.record(player).pet(PetKind.BAKU))).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
     }
 

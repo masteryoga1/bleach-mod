@@ -40,7 +40,7 @@ public enum Trophy implements StringRepresentable {
     KARAKURA_STORIES(Group.DEED), REGARDED(Group.DEED), MISSION_MASTER(Group.DEED), PET_BEST(Group.DEED),
     PET_ALL(Group.DEED), COOK_ALL(Group.DEED), FESTIVAL_CHAMPION(Group.DEED), RACE_GOLD_ALL(Group.DEED), GARDEN_ALL(Group.DEED), HUNT_ALL(Group.DEED),
     RIDE_BEST(Group.DEED), RIDE_ALL(Group.DEED), FISH_ALL(Group.DEED), HIDE_STARS(Group.DEED),
-    TOURNAMENT_BRONZE(Group.MATCH), TOURNAMENT_SILVER(Group.MATCH), TOURNAMENT_GOLD(Group.MATCH), SQUAD_STARS(Group.DEED);
+    TOURNAMENT_BRONZE(Group.MATCH), TOURNAMENT_SILVER(Group.MATCH), TOURNAMENT_GOLD(Group.MATCH), SQUAD_STARS(Group.DEED), STORY_OWL(Group.DEED);
 
     /** What it stands among on the page, and the stand it is on. */
     public enum Group {

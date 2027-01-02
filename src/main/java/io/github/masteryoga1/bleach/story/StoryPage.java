@@ -117,6 +117,6 @@ public final class StoryPage {
     /** Asks its friends along, and says so, as nothing else on the page would show it. */
     private static Component called(ServerPlayer player) {
         Component not = Stories.call(player);
-        return not != null ? not : player.server.getPlayerCount() > 1 ? Stories.words("called").withStyle(ChatFormatting.GREEN) : Stories.words("not.alone");
+        return not != null ? not : Stories.words("called").withStyle(ChatFormatting.GREEN);
     }
 }

@@ -22,9 +22,12 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
+import io.github.masteryoga1.bleach.story.Chapter;
+import io.github.masteryoga1.bleach.story.Stories;
 import io.netty.buffer.Unpooled;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -42,7 +45,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Phantom;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +65,9 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
@@ -517,6 +526,43 @@ public final class PetTests {
         helper.assertTrue(Pets.bodyOf(player) == null, "one that is no friend came");
         PetPage.act(player, PetPage.Act.CALL, PetKind.TOAD, "");
         helper.assertTrue(Pets.bodyOf(player) != null, "it does not come along");
+        helper.succeed();
+    }
+
+    /** The baku out of the story lives nowhere, keeps phantoms off its friend and watches over its sleep; and is no second one while the story is played. */
+    @GameTest(template = "field", skyAccess = true)
+    public static void theBakuEatsBadDreams(GameTestHelper helper) {
+        ServerPlayer player = FriendsTests.soul(helper, 4.5, 4.5), other = FriendsTests.soul(helper, 8.5, 4.5);
+        helper.assertTrue(!PetKind.BAKU.roams() && Stream.of(PetKind.values()).filter(kind -> !kind.roams()).count() == 1 && !PetKind.BAKU.livesIn(helper.getLevel(), player.blockPosition()), "a baku runs about wild");
+        along(helper, player, PetKind.BAKU, 1);
+        helper.assertTrue("Mugi".equals(pet(player, PetKind.BAKU).name()), "it is called " + pet(player, PetKind.BAKU).name());
+        for (int hearts : new int[] {1, 2, Pet.MOST_HEARTS}) {
+            Pets.setHearts(player, PetKind.BAKU, hearts);
+            boolean helps = hearts >= Pets.HELPS;
+            PlayerSpawnPhantomsEvent phantoms = NeoForge.EVENT_BUS.post(new PlayerSpawnPhantomsEvent(player, 2));
+            helper.assertTrue((phantoms.getResult() == PlayerSpawnPhantomsEvent.Result.DENY) == helps, "with " + hearts + " hearts phantoms are " + phantoms.getResult());
+            Phantom phantom = helper.spawn(EntityType.PHANTOM, new BlockPos(2, 6, 2));
+            phantom.setTarget(player);
+            helper.assertTrue((phantom.getTarget() == null) == helps, "with " + hearts + " hearts a phantom goes for " + phantom.getTarget());
+            phantom.setTarget(other);
+            helper.assertTrue(phantom.getTarget() == other, "it keeps phantoms off anybody");
+            phantom.discard();
+            for (Player.BedSleepingProblem problem : Player.BedSleepingProblem.values()) {
+                CanPlayerSleepEvent lies = NeoForge.EVENT_BUS.post(new CanPlayerSleepEvent(player, player.blockPosition(), problem));
+                helper.assertTrue((lies.getProblem() == null) == (helps && problem == Player.BedSleepingProblem.NOT_SAFE), "with " + hearts + " hearts " + problem + " is " + lies.getProblem());
+            }
+            // Out of bed by itself, and then as the night is over.
+            NeoForge.EVENT_BUS.post(new PlayerWakeUpEvent(player, false, true));
+            helper.assertTrue(!player.hasEffect(MobEffects.ABSORPTION), "half a night is enough");
+            NeoForge.EVENT_BUS.post(new PlayerWakeUpEvent(player, false, false));
+            helper.assertTrue(player.hasEffect(MobEffects.ABSORPTION) == (hearts == Pet.MOST_HEARTS), "with " + hearts + " hearts a night gives " + player.getActiveEffects());
+        }
+        Stories.begin(player, Chapter.TOWN, Map.of());
+        Pets.look(player);
+        helper.assertTrue(Pets.bodyOf(player) == null && Pets.call(player, PetKind.BAKU) != null, "there are two of it in the story");
+        Stories.leave(player);
+        Pets.look(player);
+        helper.assertTrue(Pets.bodyOf(player) != null, "it does not come back from the story");
         helper.succeed();
     }
 
