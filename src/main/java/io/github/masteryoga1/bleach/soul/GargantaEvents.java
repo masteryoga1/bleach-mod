@@ -334,11 +334,13 @@ public final class GargantaEvents {
         if (landing == null) {
             return false;
         }
+        WoundedShinigami wounded = !woundedAlreadyHere && woundedMayCome(level, player, data)
+                ? ShinigamiEvents.spawnWoundedFor(player, data, now) : null;
         String message = null;
         long openAt;
         if (woundedAlreadyHere) {
             openAt = now + HollowLogic.FIRST_HOLLOW_WOUNDED_DELAY;
-        } else if (woundedMayCome(level, player, data) && ShinigamiEvents.spawnWoundedFor(player, data, now) != null) {
+        } else if (wounded != null) {
             message = "message.bleach.first_hollow.wounded";
             openAt = now + HollowLogic.FIRST_HOLLOW_WOUNDED_DELAY;
         } else {
@@ -354,6 +356,9 @@ public final class GargantaEvents {
         data.setHunt(data.hunt().withLastArrivalAt(now));
         if (message != null) {
             player.sendSystemMessage(Component.translatable(message).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
+        if (wounded != null) {
+            ShinigamiEvents.tellOf(player, wounded);
         }
         return true;
     }

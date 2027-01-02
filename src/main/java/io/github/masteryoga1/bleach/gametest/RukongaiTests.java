@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.soul.TravelRecord;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.Rukongai;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -474,6 +475,21 @@ public final class RukongaiTests {
                     "seed 5's retry " + i + " is " + column(retry.x(), retry.z()) + ", not " + column(HOKUTAN[i][0],
                             HOKUTAN[i][1]) + " in District 3 of the West");
         }
+
+        RandomSource near = RandomSource.create(7L);
+        int[] landed = new int[BleachConfig.KONSO_MAX_DISTRICT.getDefault()];
+        KidoTests.withConfig(BleachConfig.KONSO_MAX_DISTRICT, landed.length, () -> {
+            for (int i = 0; i < 1000; i++) {
+                Rukongai.Draw each = RukongaiEvents.landing(near);
+                helper.assertTrue(each.district() <= landed.length && Rukongai.district(each.x(), each.z()) == each.district()
+                        && Rukongai.region(each.x(), each.z()) == each.region(), "a soul was sent to " + each);
+                landed[each.district() - 1]++;
+            }
+        });
+        helper.assertTrue(landed.length == 10 && Arrays.stream(landed).allMatch(souls -> souls > 40), "of 1000 souls, so many woke in each district: "
+                + Arrays.toString(landed));
+        KidoTests.withConfig(BleachConfig.KONSO_MAX_DISTRICT, SeireiteiPlan.DISTRICTS, () -> helper.assertTrue(
+                west33.equals(RukongaiEvents.landing(RandomSource.create(7L))), "a server that sends souls anywhere does not"));
 
         helper.assertTrue(BleachConfig.KONSO_INNER_BIAS.getDefault() == 2.0
                         && BleachConfig.KONSO_SENDS_TO.getDefault() == KonsoTarget.RUKONGAI

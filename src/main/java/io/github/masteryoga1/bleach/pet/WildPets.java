@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.pet;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SpiritPet;
+import io.github.masteryoga1.bleach.guide.FirstSteps;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.soul.ShinigamiLogic;
 import io.github.masteryoga1.bleach.soul.SpawnSpots;
@@ -29,13 +30,16 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class WildPets {
     private static final int LOOK_TICKS = 100;
     private static final double MINUTE = 1200.0;
-    /** How many times as often one comes to a soul that has no such friend yet. */
+    /** How many times as often one comes to a soul that has no such friend yet, until it has heard of them at length. */
     private static final double FOR_THE_LONELY = 3.0;
     /** How near the soul one shows itself, how far over or under it, and how long after it came into the game at the least. */
     private static final double NEAREST = 8.0, FURTHEST = 16.0;
     private static final int RISE = 5, TRIES = 12, SETTLED = 600;
     /** How near another wild one keeps the next away, and how near others are told of one. */
     private static final double APART = 64.0, TOLD = 32.0;
+
+    /** What {@link FirstSteps} knows them by. */
+    private static final String HEARD = "pet";
 
     private WildPets() {
     }
@@ -47,7 +51,7 @@ public final class WildPets {
             return;
         }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (player.tickCount >= SETTLED && player.getRandom().nextDouble() < chance(player)) {
+            if (player.tickCount >= SETTLED && FirstSteps.played(player, FirstSteps.PETS) && player.getRandom().nextDouble() < chance(player)) {
                 come(player);
             }
         }
@@ -56,7 +60,7 @@ public final class WildPets {
     /** The chance that one comes to this soul at one look. */
     public static double chance(ServerPlayer player) {
         double minutes = BleachConfig.get(BleachConfig.PET_MINUTES);
-        return minutes <= 0.0 ? 0.0 : Math.min(1.0, LOOK_TICKS / (minutes * MINUTE) * (Pets.record(player).kinds().isEmpty() ? FOR_THE_LONELY : 1.0));
+        return minutes <= 0.0 ? 0.0 : Math.min(1.0, LOOK_TICKS / (minutes * MINUTE) * (Pets.record(player).kinds().isEmpty() && !FirstSteps.heard(player, HEARD) ? FOR_THE_LONELY : 1.0));
     }
 
     /** The kinds that live where this soul is, now, and that it has no friend of. */
@@ -88,7 +92,7 @@ public final class WildPets {
 
     private static void tell(ServerPlayer soul, PetKind kind, Vec3 spot) {
         Component where = Component.translatable(ShinigamiLogic.compassKey(spot.x - soul.getX(), spot.z - soul.getZ()));
-        if (Pets.record(soul).kinds().isEmpty()) {
+        if (Pets.record(soul).kinds().isEmpty() && FirstSteps.atLength(soul, HEARD)) {
             soul.sendSystemMessage(Pets.words("near", kind.title(), where, kind.snack().getDescription()).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else {
             Pets.say(soul, Pets.words("near.again", kind.title(), where).withStyle(ChatFormatting.LIGHT_PURPLE));

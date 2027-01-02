@@ -596,18 +596,18 @@ public final class SoulStatsScreen extends Screen {
             return lessonsLine(null, data, left, y + (2 + arts.size()) * line, line);
         }
         QuincyProgress quincy = data.quincy();
-        graphics.drawString(font, Component.translatable("screen.bleach.soul.quincy", bloodline.displayName(),
+        PageLook.fitted(graphics, font, Component.translatable("screen.bleach.soul.quincy", bloodline.displayName(),
                 Math.round(QuincyLogic.reishi(data)), Math.round(QuincyLogic.maxReishi(data)),
-                QuincyLogic.activeBlut(data).displayName()), left, y, REISHI);
+                QuincyLogic.activeBlut(data).displayName()), left, y, PANEL_WIDTH, REISHI);
         y += line;
         Component density = Component.translatable(
                 QuincyLogic.densityKey(QuincyLogic.placeDensity(player.level(), player.position())));
-        graphics.drawString(font, Component.translatable("screen.bleach.soul.quincy.poison",
+        PageLook.fitted(graphics, font, Component.translatable("screen.bleach.soul.quincy.poison",
                 Math.round(quincy.poison()), quincy.destroyed(), density),
-                left, y, quincy.poison() >= QuincyLogic.POISON_BLOCK ? POISONED : GREY);
+                left, y, PANEL_WIDTH, quincy.poison() >= QuincyLogic.POISON_BLOCK ? POISONED : GREY);
         y += line;
         for (Component art : arts) {
-            graphics.drawString(font, art, left, y, GREY);
+            PageLook.fitted(graphics, font, art, left, y, PANEL_WIDTH, GREY);
             y += line;
         }
         return lessonsLine(graphics, data, left, y, line);
