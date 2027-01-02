@@ -287,9 +287,14 @@ public final class TravelEvents {
      * waits for it who comes out there soon.
      */
     public static void makeAhead(@Nullable ServerLevel world, Vec3 at) {
+        makeAhead(world, at, AHEAD_CHUNKS);
+    }
+
+    /** The same for the land so many chunks each way and no more, where several places may be wanted or one only might be: each chunk is work. */
+    static void makeAhead(@Nullable ServerLevel world, Vec3 at, int chunks) {
         if (world != null) {
             BlockPos spot = BlockPos.containing(at);
-            world.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(spot), AHEAD_CHUNKS, spot);
+            world.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(spot), chunks, spot);
         }
     }
 

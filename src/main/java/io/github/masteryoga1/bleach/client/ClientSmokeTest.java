@@ -6096,7 +6096,8 @@ public final class ClientSmokeTest {
      * spirit a slow server has not yet brought out or taken away, and of the trial's, the Tenshintai's, the Vasto
      * Lorde's, Runuganga's, each table beat's ({@link #windowWaits}) and Grimmjow's arts', for its blades, the doll and the
      * bosses likewise, and for the seat in the Gotei 13, given and given up, the officer and the Captain-Commander, come,
-     * answering and gone, his witnesses, come and gone, and the badge and the haori, on and off. Past
+     * answering and gone, his witnesses, come and gone, and the badge and the haori, on and off; and before the checks of the
+     * games' pages ({@link #pageLate}). Past
      * {@link #SERVER_WAIT_TICKS} it goes on, and the check fails as before.
      */
     private static boolean waitsForServer(Minecraft minecraft, LocalPlayer player) {
@@ -6296,8 +6297,26 @@ public final class ClientSmokeTest {
                 && !NamedEspadaRenderer.raisedIn(grimmjowFacing)
                 || ticksInWorld == LINE_UP_AT + 57 && !windowsPassed.contains(LINE_UP_AT + 43) && !grimmjowLoosed()
                 || ticksInWorld == LINE_UP_AT + 58 && !windowsPassed.contains(LINE_UP_AT + 54)
-                && !grimmjowRaked(minecraft);
+                && !grimmjowRaked(minecraft)
+                || pageLate(minecraft);
         return late && ++serverWaitTicks <= SERVER_WAIT_TICKS;
+    }
+
+    /**
+     * Whether a page of a game, or one asked for right after it, should be open at the next tick and is not. Such a page has land made,
+     * which a small machine feels, and after a long frame the client makes up for several ticks at once, in which no answer can come.
+     */
+    private static boolean pageLate(Minecraft minecraft) {
+        return switch (ticksInWorld + 1) {
+            case 268 -> !(minecraft.screen instanceof ArenaScreen);
+            case 272 -> !(minecraft.screen instanceof RaceScreen);
+            case 276 -> !(minecraft.screen instanceof HuntScreen);
+            case 280 -> !(minecraft.screen instanceof RideScreen);
+            case 480 -> !(minecraft.screen instanceof HideScreen);
+            case 484 -> !(minecraft.screen instanceof SquadScreen);
+            case 496 -> !(minecraft.screen instanceof TournamentScreen);
+            default -> false;
+        };
     }
 
     /** Whether every one of the Sternritter has been drawn in its Vollständig. */

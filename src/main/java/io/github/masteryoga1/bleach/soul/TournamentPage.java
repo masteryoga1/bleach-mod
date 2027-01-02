@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.GameStage;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,8 +18,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** The tournaments' page, off the page of fun things and with {@code /tournament}: each cup, who has won it in this world, and the ways in. The server's side of it. */
 public final class TournamentPage {
@@ -102,14 +106,27 @@ public final class TournamentPage {
 
     /** Opens the page for this player. */
     public static void open(ServerPlayer player) {
+        makeAhead(player);
         BleachNetwork.sendTournamentPage(player, of(player), true, null);
+    }
+
+    /** Has the stage the next one would be fought on made while this one looks at the page, or all in the world stand still as it begins. */
+    private static void makeAhead(ServerPlayer player) {
+        ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
+        GameStage stage = Tournament.free(games);
+        if (stage != null) {
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()), 2);
+        }
     }
 
     /** Does what a player's page asks for, and sends the page back as it stands then, unless the player is off to a tournament. */
     public static void act(ServerPlayer player, Act act, Cup cup, UUID friend) {
         ServerPlayer mate = act == Act.JOIN ? player.server.getPlayerList().getPlayer(friend) : null;
         Component not = switch (act) {
-            case LOOK -> null;
+            case LOOK -> {
+                makeAhead(player);
+                yield null;
+            }
             case ALONE, FRIENDS -> start(player, cup, act == Act.FRIENDS);
             case JOIN -> mate == null ? words("gone") : join(player, mate);
             case STOP -> stop(player);

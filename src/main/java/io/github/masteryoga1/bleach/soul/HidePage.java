@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.hide.HideView;
 import io.github.masteryoga1.bleach.hide.HideWish;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,8 +14,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -95,14 +98,26 @@ public final class HidePage {
 
     /** Opens the page for this player. */
     public static void open(ServerPlayer player) {
+        makeAhead(player);
         BleachNetwork.sendHidePage(player, of(player), true, null);
+    }
+
+    /** Has the land of each place to play in made while this one looks at the page, or all in the world stand still as it begins. */
+    private static void makeAhead(ServerPlayer player) {
+        ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
+        for (HidePlace place : HidePlace.values()) {
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(place.middle()), 1);
+        }
     }
 
     /** Does what a player's page asks for, and sends the page back as it stands then, unless the player is off to a game. */
     public static void act(ServerPlayer player, Act act, HidePlace place, HideWish wish, UUID friend) {
         ServerPlayer mate = act == Act.JOIN ? player.server.getPlayerList().getPlayer(friend) : null;
         Component not = switch (act) {
-            case LOOK -> null;
+            case LOOK -> {
+                makeAhead(player);
+                yield null;
+            }
             case ALONE, FRIENDS -> start(player, place, wish, act == Act.FRIENDS);
             case JOIN -> mate == null ? words("gone") : join(player, mate);
             case STOP -> stop(player);

@@ -15,6 +15,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * The festival's things, put together of boxes out of one sheet of patches ({@code textures/entity/festival.png}): each in its own
@@ -60,7 +62,7 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
         poseStack.mulPose(Axis.YP.rotationDegrees(-prop.getYRot()));
         // A stall is lit by the lanterns on it.
         int light = prop.thing().stall() ? LightTexture.pack(Math.max(LightTexture.block(packedLight), 12), LightTexture.sky(packedLight)) : packedLight;
-        Pen pen = new Pen(buffer.getBuffer(RenderType.entityCutoutNoCull(SHEET)), poseStack, light);
+        Pen pen = new Pen(buffer.getBuffer(RenderType.entityCutoutNoCull(SHEET)), poseStack, light, true);
         float time = prop.level().getGameTime() % 72000L + partialTick;
         switch (prop.thing()) {
             case FOOD -> {
@@ -308,8 +310,19 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
         }
     }
 
-    /** Puts boxes down where its pose is, a pixel of a patch for a sixteenth of a block, over and over where a box is longer than a patch. */
-    record Pen(VertexConsumer out, PoseStack pose, int light) {
+    /**
+     * Puts boxes down where its pose is, a pixel of a patch for a sixteenth of a block, over and over where a box is longer than a patch.
+     * One that is {@code seen} by an eye at the pose's own zero, as all in the world is, leaves out the sides that are turned away from it:
+     * they lie behind the others, as no patch lets anything through.
+     */
+    record Pen(VertexConsumer out, PoseStack pose, int light, boolean seen) {
+        /** How far from the pose's zero the eye may be, in blocks: a walker's bobs a little. */
+        private static final float BOBS = 0.2F;
+
+        Pen(VertexConsumer out, PoseStack pose, int light) {
+            this(out, pose, light, false);
+        }
+
         void push() {
             pose.pushPose();
         }
@@ -348,27 +361,53 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
         }
 
         private void box(float x0, float y0, float z0, float x1, float y1, float z1, Patch patch, int colour, int light, boolean whole) {
-            side(x0, y0, z1, x1 - x0, 0, 0, 0, y1 - y0, 0, 0, 0, 1, patch, colour, light, whole);
-            side(x1, y0, z0, x0 - x1, 0, 0, 0, y1 - y0, 0, 0, 0, -1, patch, colour, light, whole);
-            side(x1, y0, z1, 0, 0, z0 - z1, 0, y1 - y0, 0, 1, 0, 0, patch, colour, light, whole);
-            side(x0, y0, z0, 0, 0, z1 - z0, 0, y1 - y0, 0, -1, 0, 0, patch, colour, light, whole);
-            side(x0, y1, z1, x1 - x0, 0, 0, 0, 0, z0 - z1, 0, 1, 0, patch, colour, light, whole);
-            side(x0, y0, z0, x1 - x0, 0, 0, 0, 0, z1 - z0, 0, -1, 0, patch, colour, light, whole);
+            Vector3f eye = seen ? eye() : null;
+            float bobs = seen ? BOBS / pose.last().pose().getScale(new Vector3f()).x : 0.0F;
+            // From within a box all of it is seen.
+            boolean all = eye == null || eye.x > x0 - bobs && eye.x < x1 + bobs && eye.y > y0 - bobs && eye.y < y1 + bobs && eye.z > z0 - bobs && eye.z < z1 + bobs;
+            if (all || eye.z > z1 - bobs) {
+                side(x0, y0, z1, x1 - x0, 0, 0, 0, y1 - y0, 0, 0, 0, 1, patch, colour, light, whole);
+            }
+            if (all || eye.z < z0 + bobs) {
+                side(x1, y0, z0, x0 - x1, 0, 0, 0, y1 - y0, 0, 0, 0, -1, patch, colour, light, whole);
+            }
+            if (all || eye.x > x1 - bobs) {
+                side(x1, y0, z1, 0, 0, z0 - z1, 0, y1 - y0, 0, 1, 0, 0, patch, colour, light, whole);
+            }
+            if (all || eye.x < x0 + bobs) {
+                side(x0, y0, z0, 0, 0, z1 - z0, 0, y1 - y0, 0, -1, 0, 0, patch, colour, light, whole);
+            }
+            if (all || eye.y > y1 - bobs) {
+                side(x0, y1, z1, x1 - x0, 0, 0, 0, 0, z0 - z1, 0, 1, 0, patch, colour, light, whole);
+            }
+            if (all || eye.y < y0 + bobs) {
+                side(x0, y0, z0, x1 - x0, 0, 0, 0, 0, z1 - z0, 0, -1, 0, patch, colour, light, whole);
+            }
+        }
+
+        /** Where the pose's zero is in its own terms, as it only turns, moves and grows alike every way. */
+        private Vector3f eye() {
+            Matrix4f to = pose.last().pose();
+            float size = -(to.m00() * to.m00() + to.m01() * to.m01() + to.m02() * to.m02());
+            return new Vector3f((to.m00() * to.m30() + to.m01() * to.m31() + to.m02() * to.m32()) / size, (to.m10() * to.m30() + to.m11() * to.m31() + to.m12() * to.m32()) / size,
+                    (to.m20() * to.m30() + to.m21() * to.m31() + to.m22() * to.m32()) / size);
         }
 
         /** One side from its lower left corner, by the two ways it goes from there. */
         private void side(float x, float y, float z, float ax, float ay, float az, float bx, float by, float bz, int nx, int ny, int nz, Patch patch, int colour, int light, boolean whole) {
             float wide = Math.abs(ax + ay + az), high = Math.abs(bx + by + bz);
             int across = whole ? 1 : Math.max(1, Mth.ceil(wide - 1.0E-3F)), up = whole ? 1 : Math.max(1, Mth.ceil(high - 1.0E-3F));
+            Matrix4f to = pose.last().pose();
+            Vector3f way = pose.last().transformNormal(nx, ny, nz, new Vector3f());
             for (int i = 0; i < across; i++) {
                 float a0 = i / (wide <= 1.0F || whole ? 1.0F : wide), a1 = across == 1 ? 1.0F : Math.min(1.0F, (i + 1) / wide), u = whole ? 16.0F : Math.max(0.5F, (a1 - a0) * wide * 16.0F);
                 for (int j = 0; j < up; j++) {
                     float b0 = j / (high <= 1.0F || whole ? 1.0F : high), b1 = up == 1 ? 1.0F : Math.min(1.0F, (j + 1) / high), v = whole ? 16.0F : Math.max(0.5F, (b1 - b0) * high * 16.0F);
                     float u0 = patch.left() / SIDE, u1 = (patch.left() + u) / SIDE, v1 = (patch.top() + 16.0F) / SIDE, v0 = (patch.top() + 16.0F - v) / SIDE;
-                    corner(x + ax * a0 + bx * b0, y + ay * a0 + by * b0, z + az * a0 + bz * b0, u0, v1, nx, ny, nz, colour, light);
-                    corner(x + ax * a1 + bx * b0, y + ay * a1 + by * b0, z + az * a1 + bz * b0, u1, v1, nx, ny, nz, colour, light);
-                    corner(x + ax * a1 + bx * b1, y + ay * a1 + by * b1, z + az * a1 + bz * b1, u1, v0, nx, ny, nz, colour, light);
-                    corner(x + ax * a0 + bx * b1, y + ay * a0 + by * b1, z + az * a0 + bz * b1, u0, v0, nx, ny, nz, colour, light);
+                    corner(to, x + ax * a0 + bx * b0, y + ay * a0 + by * b0, z + az * a0 + bz * b0, u0, v1, way, colour, light);
+                    corner(to, x + ax * a1 + bx * b0, y + ay * a1 + by * b0, z + az * a1 + bz * b0, u1, v1, way, colour, light);
+                    corner(to, x + ax * a1 + bx * b1, y + ay * a1 + by * b1, z + az * a1 + bz * b1, u1, v0, way, colour, light);
+                    corner(to, x + ax * a0 + bx * b1, y + ay * a0 + by * b1, z + az * a0 + bz * b1, u0, v0, way, colour, light);
                 }
             }
         }
@@ -378,28 +417,32 @@ public final class FestivalPropRenderer extends EntityRenderer<FestivalProp> {
             box(x - wide * 0.5F, y, z - 0.05F, x + wide * 0.5F, y + high, z - 0.005F, Patch.WOOD, WHITE);
             float u0 = which % 4 * 32 / SIDE, v0 = (32 + which / 4 * 16) / SIDE, u1 = u0 + 32 / SIDE, v1 = v0 + 16 / SIDE;
             int bright = LightTexture.pack(13, 15);
-            corner(x - wide * 0.5F, y, z, u0, v1, 0, 0, 1, WHITE, bright);
-            corner(x + wide * 0.5F, y, z, u1, v1, 0, 0, 1, WHITE, bright);
-            corner(x + wide * 0.5F, y + high, z, u1, v0, 0, 0, 1, WHITE, bright);
-            corner(x - wide * 0.5F, y + high, z, u0, v0, 0, 0, 1, WHITE, bright);
+            Matrix4f to = pose.last().pose();
+            Vector3f way = pose.last().transformNormal(0, 0, 1, new Vector3f());
+            corner(to, x - wide * 0.5F, y, z, u0, v1, way, WHITE, bright);
+            corner(to, x + wide * 0.5F, y, z, u1, v1, way, WHITE, bright);
+            corner(to, x + wide * 0.5F, y + high, z, u1, v0, way, WHITE, bright);
+            corner(to, x - wide * 0.5F, y + high, z, u0, v0, way, WHITE, bright);
         }
 
         /** A round skin of eight corners across local z, here. */
         void skin(float round, float z) {
-            int way = z > 0.0F ? 1 : -1;
+            Matrix4f to = pose.last().pose();
+            Vector3f way = pose.last().transformNormal(0, 0, z > 0.0F ? 1 : -1, new Vector3f());
             float left = Patch.SKIN.left() + 8.0F, top = Patch.SKIN.top() + 8.0F;
             for (int i = 0; i < 8; i += 2) {
-                corner(0.0F, 0.0F, z, left / SIDE, top / SIDE, 0, 0, way, WHITE, light);
+                corner(to, 0.0F, 0.0F, z, left / SIDE, top / SIDE, way, WHITE, light);
                 for (int j = 0; j < 3; j++) {
                     float turn = Mth.PI / 8.0F + Mth.PI / 4.0F * (i + j);
-                    corner(round * Mth.cos(turn), round * Mth.sin(turn), z, (left + 7.9F * Mth.cos(turn)) / SIDE, (top - 7.9F * Mth.sin(turn)) / SIDE, 0, 0, way, WHITE, light);
+                    corner(to, round * Mth.cos(turn), round * Mth.sin(turn), z, (left + 7.9F * Mth.cos(turn)) / SIDE, (top - 7.9F * Mth.sin(turn)) / SIDE, way, WHITE, light);
                 }
             }
         }
 
-        private void corner(float x, float y, float z, float u, float v, int nx, int ny, int nz, int colour, int light) {
-            PoseStack.Pose last = pose.last();
-            out.addVertex(last, x, y, z).setColor(colour).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(last, nx, ny, nz);
+        /** All of a corner at once, which is a good deal quicker than part by part; there are tens of thousands of them in a picture. */
+        private void corner(Matrix4f to, float x, float y, float z, float u, float v, Vector3f way, int colour, int light) {
+            out.addVertex(to.m00() * x + to.m10() * y + to.m20() * z + to.m30(), to.m01() * x + to.m11() * y + to.m21() * z + to.m31(), to.m02() * x + to.m12() * y + to.m22() * z + to.m32(),
+                    colour, u, v, OverlayTexture.NO_OVERLAY, light, way.x, way.y, way.z);
         }
     }
 }

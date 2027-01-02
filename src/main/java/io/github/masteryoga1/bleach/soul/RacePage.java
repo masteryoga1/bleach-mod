@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceScores;
 import io.github.masteryoga1.bleach.race.RaceTrack;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 
@@ -106,14 +108,26 @@ public final class RacePage {
 
     /** Opens the page for this player. */
     public static void open(ServerPlayer player) {
+        makeAhead(player);
         BleachNetwork.sendRacePage(player, of(player), true, null);
+    }
+
+    /** Has the land where each track starts made while this one looks at the page, or all in the world stand still as it begins. */
+    private static void makeAhead(ServerPlayer player) {
+        ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
+        for (RaceTrack track : RaceTrack.values()) {
+            TravelEvents.makeAhead(games, track.start(0), 1);
+        }
     }
 
     /** Does what a player's page asks for, and sends the page back as it stands then, unless the player is off to a race. */
     public static void act(ServerPlayer player, Act act, RaceTrack track, UUID friend) {
         ServerPlayer mate = act == Act.JOIN ? player.server.getPlayerList().getPlayer(friend) : null;
         Component not = switch (act) {
-            case LOOK -> null;
+            case LOOK -> {
+                makeAhead(player);
+                yield null;
+            }
             case ALONE, FRIENDS -> start(player, track, act == Act.FRIENDS);
             case JOIN -> mate == null ? words("gone") : join(player, mate);
             case STOP -> stop(player);
