@@ -133,7 +133,7 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      */
-    private static final String VERSION = "94";
+    private static final String VERSION = "95";
 
     private BleachNetwork() {
     }
@@ -204,6 +204,7 @@ public final class BleachNetwork {
                 .playToServer(EmoteActPayload.TYPE, EmoteActPayload.STREAM_CODEC, EmoteActPayload::handle)
                 .playToServer(EmoteJoinPayload.TYPE, EmoteJoinPayload.STREAM_CODEC, EmoteJoinPayload::handle)
                 .playToClient(EmotePayload.TYPE, EmotePayload.STREAM_CODEC, EmotePayload::handle)
+                .playToClient(BowOutPayload.TYPE, BowOutPayload.STREAM_CODEC, BowOutPayload::handle)
                 .playToClient(OpenEmotesPayload.TYPE, OpenEmotesPayload.STREAM_CODEC, OpenEmotesPayload::handle);
     }
 
@@ -343,6 +344,11 @@ public final class BleachNetwork {
     /** Tells all who see this player, and itself, what pose it strikes now or what it dances, or that it has stopped. */
     public static void broadcastEmote(ServerPlayer player, Optional<Emote> emote) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new EmotePayload(player.getId(), emote, player.level().getGameTime()));
+    }
+
+    /** Tells all who see this Quincy, and itself, that it holds its own bow drawn for so many ticks. */
+    public static void broadcastBowOut(ServerPlayer player, int ticks) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new BowOutPayload(player.getId(), ticks));
     }
 
     /** Tells one player what another does, when it starts seeing it. */

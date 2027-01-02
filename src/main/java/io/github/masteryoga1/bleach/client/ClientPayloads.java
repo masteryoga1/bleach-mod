@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.ArenaPagePayload;
 import io.github.masteryoga1.bleach.network.ClosetPagePayload;
+import io.github.masteryoga1.bleach.network.BowOutPayload;
 import io.github.masteryoga1.bleach.network.EmotePayload;
 import io.github.masteryoga1.bleach.network.FireworkPayload;
 import io.github.masteryoga1.bleach.network.FishPagePayload;
@@ -238,6 +239,11 @@ public final class ClientPayloads {
         if (Minecraft.getInstance().level instanceof ClientLevel level && level.getEntity(payload.entityId()) instanceof Player player) {
             ClientEmotes.set(player, payload.emote(), payload.since());
         }
+    }
+
+    /** A Quincy in sight draws the bow it made itself, or this client's own does. */
+    public static void bowOut(BowOutPayload payload) {
+        OwnBowArt.out(payload.entityId(), payload.ticks());
     }
 
     /** Opens the page of poses and dances. */

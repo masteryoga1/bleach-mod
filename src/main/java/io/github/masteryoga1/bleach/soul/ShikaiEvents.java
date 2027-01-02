@@ -137,6 +137,7 @@ public final class ShikaiEvents {
             Cloud.end(data, event.getEntity().level().getGameTime(), Cloud.REST_TICKS);
             data.net = null;
             data.ring = null;
+            OwnMove.end(event.getEntity(), data);
             data.own = null;
             data.solidAt = null;
         });
@@ -174,6 +175,10 @@ public final class ShikaiEvents {
             } else if (key != ZanpakutoKey.TECHNIQUE_RELEASE && key != ZanpakutoKey.TECHNIQUE_CANCEL) {
                 SoulForm.shuts(player);
             }
+            return;
+        }
+        // With a Cross in hand the key is for a bow of its Quincy's own making.
+        if (key == ZanpakutoKey.TECHNIQUE_PRESS && BowArts.onKey(player, data)) {
             return;
         }
         // A Fullbringer's release comes first, unless its zanpakutō is in hand (see FullbringEvents.onKey).

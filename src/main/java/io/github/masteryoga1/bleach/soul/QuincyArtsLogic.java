@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.item.SeeleSchneiderItem;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyStage;
 import io.github.masteryoga1.bleach.quincy.Schrift;
@@ -36,6 +37,8 @@ public final class QuincyArtsLogic {
     public static final int LOOK_SEALED = 128;
     /** From this bit on: which letter it bears, one more than its ordinal, in Vollständig only. */
     private static final int LOOK_LETTER_SHIFT = 8;
+    /** From this bit on, two of them: how its bow is drawn ({@link BowDesign.Draw}). */
+    private static final int LOOK_DRAW_SHIFT = 16;
 
     // ---- Timings and shapes ----
 
@@ -192,6 +195,11 @@ public final class QuincyArtsLogic {
 
     /** Ticks to a full draw: half a second in Letzt Stil, less as Ginrei Kojaku, two seconds in the unmastered glove. */
     public static int drawTicks(SoulData data) {
+        return BowArts.draw(data).ticks(plainDrawTicks(data));
+    }
+
+    /** The same of a bow that its soul did not make up itself ({@link BowArts}). */
+    static int plainDrawTicks(SoulData data) {
         return switch (stage(data)) {
             case LETZT_STIL -> Math.max(1, BleachConfig.get(BleachConfig.LETZT_DRAW_TICKS));
             case RESTORED -> Math.max(1, BleachConfig.get(BleachConfig.GINREI_DRAW_TICKS));
@@ -203,6 +211,10 @@ public final class QuincyArtsLogic {
 
     /** The same choice as {@link #drawTicks}, made from another player's look bits, for drawing their bow. */
     public static int drawTicksForLook(int look) {
+        return BowDesign.Draw.values()[look >> LOOK_DRAW_SHIFT & 3].ticks(plainDrawTicksForLook(look));
+    }
+
+    private static int plainDrawTicksForLook(int look) {
         if ((look & LOOK_LETZT) != 0) {
             return Math.max(1, BleachConfig.get(BleachConfig.LETZT_DRAW_TICKS));
         }
@@ -749,13 +761,13 @@ public final class QuincyArtsLogic {
         if (arts.forms().haloBroken()) {
             look |= LOOK_HALO_BROKEN;
         }
-        return look;
+        return look | BowArts.draw(data).ordinal() << LOOK_DRAW_SHIFT;
     }
 
     /** The letter in whose colour the wings of a soul that looks so shine, or null. */
     @Nullable
     public static Schrift letterOf(int look) {
-        int letter = look >> LOOK_LETTER_SHIFT;
+        int letter = look >> LOOK_LETTER_SHIFT & 0xFF;
         return letter > 0 && letter <= Schrift.values().length ? Schrift.values()[letter - 1] : null;
     }
 

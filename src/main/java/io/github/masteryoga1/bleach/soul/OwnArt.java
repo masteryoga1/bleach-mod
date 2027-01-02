@@ -69,7 +69,8 @@ public final class OwnArt implements SpiritArt {
     private static final int DASH_TICKS = 8;
 
     /** How much of a blow from before him a wall lets through, how wide it is, in degrees, and the ticks it stands. */
-    private static final float WALL_LETS = 0.5F, WALL_ARC = 160.0F;
+    private static final float WALL_LETS = 0.5F;
+    static final float WALL_ARC = 160.0F;
     private static final int WALL_TICKS = 80;
     private static final double LEAP_UP = 1.0, LEAP_ON = 0.9, LANDS = 3.0;
     /** Ticks a leap lasts at the least, or the ground he leaves would count as the one he lands on; and at the most. */
@@ -101,9 +102,12 @@ public final class OwnArt implements SpiritArt {
     static final class Out {
         /** Until when at most he comes down from his leap, in which a fall does him no harm, whatever is in his hand by then. */
         private long leapsUntil = SoulData.NEVER;
-        private long wallUntil = SoulData.NEVER, mistUntil = SoulData.NEVER, touchesAt = SoulData.NEVER, healsAt = SoulData.NEVER;
+        long wallUntil = SoulData.NEVER;
+        private long mistUntil = SoulData.NEVER, touchesAt = SoulData.NEVER, healsAt = SoulData.NEVER;
         @Nullable
         private Trap trap;
+        /** No arrow off its own bow leaves its element before this game time ({@link BowArts}). */
+        long brandsAt = SoulData.NEVER;
         private final Map<LivingEntity, Burn> burns = new HashMap<>();
         /** In Bankai: when a storm strikes next, and the little blades on their way. */
         long stormsAt = SoulData.NEVER;
@@ -457,7 +461,9 @@ public final class OwnArt implements SpiritArt {
         SwordDesign design = design(wielder, data);
         boolean wields = wielder.isAlive() && data.isShikaiActive();
         if (!wields) {
-            out.wallUntil = SoulData.NEVER;
+            if (!(data.going instanceof OwnMove)) { // That of its own bow stands without a blade.
+                out.wallUntil = SoulData.NEVER;
+            }
             out.trap = null;
         } else if (now < out.wallUntil && now % 4 == 0) {
             Vec3 middle = wielder.getBoundingBox().getCenter();

@@ -227,6 +227,9 @@ public final class KeyBook {
         // One that is a Shinigami too holds its Cross for a Quincy's arts.
         boolean both = ShinigamiLogic.hasShinigamiPower(data) || ShinigamiLogic.isStudent(data);
         add("bow", "key.use", Press.HOLD, QuincyLogic.isAwakened(data));
+        if (QuincyLogic.isAwakened(data)) {
+            add("own_bow", TECHNIQUE, Press.ONCE, data.quincy().bow().isPresent());
+        }
         add(QuincyLogic.blutUnlocked(data, BlutMode.ARTERIE) ? "blut_both" : "blut", BLUT, Press.ONCE, QuincyLogic.blutUnlocked(data, BlutMode.VENE));
         add(both ? "hirenkyaku_cross" : "hirenkyaku", STEP, Press.ONCE, QuincyLogic.knowsHirenkyaku(data));
         if (!both) {

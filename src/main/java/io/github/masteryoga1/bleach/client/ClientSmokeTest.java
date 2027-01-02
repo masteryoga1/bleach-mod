@@ -1696,7 +1696,7 @@ public final class ClientSmokeTest {
             case 1685 -> BleachNetwork.requestQuincyKey(QuincyKey.BLUT_OFF);
             case 1690 -> minecraft.setScreen(new SoulStatsScreen());
             case 1695 -> shot(minecraft, "stats_quincy");
-            // A bow of its own, made on its page, drawn in the glove's first shot and let go again after it.
+            // A bow of its own, made on its page, its move done into the sky, drawn in the glove's first shot and let go again after it.
             case 1697 -> minecraft.setScreen(new OwnBowScreen(null));
             case 1700 -> {
                 expect(minecraft, minecraft.screen instanceof OwnBowScreen, "the page of one's own bow did not open");
@@ -1716,7 +1716,15 @@ public final class ClientSmokeTest {
                     expect(minecraft, page.design().look().bow() == ClosetScreen.COLOURS[15], "the bow took no colour");
                 }
             }
-            case 1710 -> minecraft.setScreen(null);
+            case 1710 -> {
+                minecraft.setScreen(null);
+                look(minecraft, player.getEyePosition().add(0.0, 10.0, -10.0));
+            }
+            case 1713 -> BleachNetwork.requestZanpakutoKey(ZanpakutoKey.TECHNIQUE_PRESS);
+            case 1724 -> {
+                expect(minecraft, OwnBowArt.drew(OWN_BOW.look()), "the bow was not in the hand that did its move");
+                shot(minecraft, "own_bow_move");
+            }
             // The arts past the third tier, still facing north with the Cross in hand.
             case 1730 -> {
                 command(minecraft, "bleach quincy @s glove mastered");

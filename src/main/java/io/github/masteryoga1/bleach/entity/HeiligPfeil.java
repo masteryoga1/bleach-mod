@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.registry.PowerTint;
+import io.github.masteryoga1.bleach.soul.BowArts;
 import io.github.masteryoga1.bleach.soul.KidoWard;
 import io.github.masteryoga1.bleach.soul.OwnBows;
 import io.github.masteryoga1.bleach.soul.PowerLooks;
@@ -21,6 +22,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -81,9 +83,14 @@ public class HeiligPfeil extends AbstractArrow {
 
     private static final EntityDataAccessor<Float> DATA_CHARGE =
             SynchedEntityData.defineId(HeiligPfeil.class, EntityDataSerializers.FLOAT);
-    /** The RGB colour of an arrow off a bow that its shooter made up itself, and above it which arrow that is, from 1 on; or 0. */
+    /**
+     * The RGB colour of an arrow off a bow that its shooter made up itself, and above it which arrow that is, from 1 on, in four bits,
+     * whether it glances off walls, and whether it is a great one; or 0.
+     */
     private static final EntityDataAccessor<Integer> DATA_OWN =
             SynchedEntityData.defineId(HeiligPfeil.class, EntityDataSerializers.INT);
+
+    private static final int OWN_GLANCES = 1 << 28, OWN_GREAT = 1 << 29;
 
     /** The life of an arrow that was never launched; {@link #launch} sets the configured one. */
     private static final int DEFAULT_LIFE_TICKS = 30;
@@ -118,6 +125,13 @@ public class HeiligPfeil extends AbstractArrow {
      * ahead; cleared when the arrow is turned back, since it then no longer flies that way.
      */
     private boolean metCreature;
+    /** What it has with it off a bow of its shooter's own making, or null. Server only. */
+    @Nullable
+    private BowArts.Load load;
+    /** How many walls it has glanced off, and how it flies on off the one it met this tick, or null. */
+    private int glanced;
+    @Nullable
+    private Vec3 glancesOn;
     /** Where this tick's flight started, and how far it was to go. */
     private Vec3 flightFrom = Vec3.ZERO;
     private Vec3 flightStep = Vec3.ZERO;
@@ -137,8 +151,15 @@ public class HeiligPfeil extends AbstractArrow {
      */
     public static HeiligPfeil launch(Level level, LivingEntity owner, Vec3 from, Vec3 direction, float charge,
                                      float damage, int pierce, float speed, float inaccuracy) {
+        return launch(level, owner, from, direction, charge, damage, pierce, speed, inaccuracy, arrow -> { });
+    }
+
+    /** The same, with something done to the arrow before anyone sees it. */
+    public static HeiligPfeil launch(Level level, LivingEntity owner, Vec3 from, Vec3 direction, float charge,
+                                     float damage, int pierce, float speed, float inaccuracy, Consumer<HeiligPfeil> readies) {
         HeiligPfeil arrow = aim(new HeiligPfeil(ModEntities.HEILIG_PFEIL.get(), level), owner, from, direction, charge,
                 damage, pierce, speed, inaccuracy);
+        readies.accept(arrow);
         level.addFreshEntity(arrow);
         return arrow;
     }
@@ -151,10 +172,17 @@ public class HeiligPfeil extends AbstractArrow {
      */
     public static HeiligPfeil launchVolley(Level level, LivingEntity owner, Vec3 from, Vec3 direction, float damage,
                                            float speed, float inaccuracy, int lifeTicks) {
+        return launchVolley(level, owner, from, direction, damage, speed, inaccuracy, lifeTicks, arrow -> { });
+    }
+
+    /** The same, with something done to the arrow before anyone sees it. */
+    public static HeiligPfeil launchVolley(Level level, LivingEntity owner, Vec3 from, Vec3 direction, float damage,
+                                           float speed, float inaccuracy, int lifeTicks, Consumer<HeiligPfeil> readies) {
         HeiligPfeil arrow = aim(new HeiligPfeil(ModEntities.HEILIG_PFEIL.get(), level), owner, from, direction,
                 VOLLEY_CHARGE, damage, 0, speed, inaccuracy);
         arrow.lifeTicks = lifeTicks;
         arrow.volley = true;
+        readies.accept(arrow);
         level.addFreshEntity(arrow);
         return arrow;
     }
@@ -228,8 +256,25 @@ public class HeiligPfeil extends AbstractArrow {
     /** Which arrow it is off a bow of its shooter's own making, or null off any other. */
     @Nullable
     public BowDesign.Arrow ownArrow() {
-        int which = (entityData.get(DATA_OWN) >>> 24) - 1;
+        int which = (entityData.get(DATA_OWN) >> 24 & 15) - 1;
         return which < 0 || which >= BowDesign.Arrow.values().length ? null : BowDesign.Arrow.values()[which];
+    }
+
+    /** This goes with it, off a bow of its shooter's own making. */
+    public void bears(BowArts.Load with) {
+        load = with;
+        if (with.glances()) {
+            entityData.set(DATA_OWN, entityData.get(DATA_OWN) | OWN_GLANCES);
+        }
+    }
+
+    /** It is a great one, to look at. */
+    public void grow() {
+        entityData.set(DATA_OWN, entityData.get(DATA_OWN) | OWN_GREAT);
+    }
+
+    public boolean isGreat() {
+        return (entityData.get(DATA_OWN) & OWN_GREAT) != 0;
     }
 
     /** What it glows in. */
@@ -345,11 +390,19 @@ public class HeiligPfeil extends AbstractArrow {
                 }
             }
             TheWind.steer(this);
+            if (load != null) {
+                load.steer(this);
+            }
         }
         flightFrom = position();
         flightStep = getDeltaMovement();
         metCreature = false;
         super.tick();
+        if (glancesOn != null) {
+            setDeltaMovement(glancesOn);
+            glancesOn = null;
+            hasImpulse = true;
+        }
         if (level().isClientSide() || isRemoved()) {
             return;
         }
@@ -619,7 +672,7 @@ public class HeiligPfeil extends AbstractArrow {
             // Judged before the blow, as vanilla judges a shield raised towards the shot while the arrow reads as
             // unpierceable, or a Kidō shield (see KidoWard#covers): a shield the blow breaks is no longer raised.
             blocking = target.isDamageSourceBlocked(source) || KidoWard.covers(target, source);
-            hurt = entity.hurt(source, QuincyLogic.damageAgainst(damage, target));
+            hurt = entity.hurt(source, QuincyLogic.damageAgainst(load == null ? damage : load.harm(damage, at), target));
         } finally {
             hurting = false;
         }
@@ -630,6 +683,9 @@ public class HeiligPfeil extends AbstractArrow {
         if (hurt) {
             QuincyEvents.onArrowLanded(owner, target, mask);
             burst(at);
+            if (load != null) {
+                load.struck(this, target, at);
+            }
         }
         if (hurt || blocking) {
             if (!hurt || pierceLeft <= 0) {
@@ -703,8 +759,24 @@ public class HeiligPfeil extends AbstractArrow {
         state.onProjectileHit(level(), state, result, this);
         if (!level().isClientSide()) {
             burst(result.getLocation());
+        }
+        if ((entityData.get(DATA_OWN) & OWN_GLANCES) != 0 && glanced < BowArts.GLANCES) {
+            glance(result);
+        } else if (!level().isClientSide()) {
+            if (load != null) {
+                load.met(this, result.getLocation());
+            }
             discard();
         }
+    }
+
+    /** It flies on off this wall, as light off a mirror, from the next tick: for the rest of this one it stays at it. On both sides. */
+    private void glance(BlockHitResult wall) {
+        glanced++;
+        Vec3 out = Vec3.atLowerCornerOf(wall.getDirection().getNormal()), way = getDeltaMovement();
+        glancesOn = way.subtract(out.scale(2.0 * way.dot(out)));
+        setPos(wall.getLocation().add(out.scale(0.05)));
+        setDeltaMovement(Vec3.ZERO);
     }
 
     /** Comes undone where it met a block that undoes reiryoku: the fizzle, and it is gone. Server side. */

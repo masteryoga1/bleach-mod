@@ -215,6 +215,7 @@ public final class QuincyEvents {
      */
     public static void resetQuincy(ServerPlayer player) {
         QuincyArtsEvents.endAll(player, SoulLogic.get(player));
+        OwnMove.end(player, SoulLogic.get(player));
         SoulData data = SoulLogic.get(player);
         QuincyRansotengai.closeTrial(player, data);
         QuincyArts ended = QuincyArtsLogic.arts(data);
@@ -236,6 +237,7 @@ public final class QuincyEvents {
      */
     public static void tick(ServerPlayer player, SoulData data, boolean meditating) {
         QuincyArtsEvents.tick(player, data, player.level().getGameTime());
+        OwnMove.tick(player, data, player.level().getGameTime());
         QuincyProgress quincy = data.quincy();
         if (!QuincyLogic.isAwakened(data) && quincy.blut() == BlutMode.OFF && quincy.poison() <= 0.0F
                 && data.poisonStage == 0) {
@@ -439,7 +441,7 @@ public final class QuincyEvents {
         }
         float power = QuincyArtsLogic.drawPower(ticksDrawn, QuincyArtsLogic.drawTicks(data));
         if (QuincyLogic.canUsePowers(data)) {
-            float paid = QuincyLogic.payForShot(data, power);
+            float paid = QuincyLogic.payForShot(data, power, BowArts.drawn(data));
             if (paid < 0.0F) {
                 tell(player, Component.translatable("message.bleach.heilig_bogen.too_weak"));
                 playToHolder(player, ModSounds.QUINCY_CROSS_FIZZLE.get(), 0.6F, 1.0F);
@@ -510,8 +512,13 @@ public final class QuincyEvents {
         float damage = QuincyLogic.arrowDamage(data, power);
         float speed = QuincyLogic.shotSpeed(power) * QuincyArtsLogic.shotSpeedMultiplier(data);
         float inaccuracy = QuincyLogic.shotInaccuracy(power);
-        HeiligPfeil.launch(level, player, from, direction, power, damage,
-                QuincyLogic.pierceFor(data, power) + QuincyArtsLogic.extraPierce(data, power), speed, inaccuracy);
+        int pierce = QuincyLogic.pierceFor(data, power) + QuincyArtsLogic.extraPierce(data, power);
+        float own = BowArts.loose(player, data, power, from, direction, damage, pierce, speed, inaccuracy);
+        if (own >= 0.0F) {
+            damage = own;
+        } else {
+            HeiligPfeil.launch(level, player, from, direction, power, damage, pierce, speed, inaccuracy);
+        }
         SpiritSenses.play(player, ModSounds.HEILIG_PFEIL_FIRE.get(), SoundSource.PLAYERS, 1.0F, 0.9F + 0.3F * power, false);
         player.awardStat(Stats.ITEM_USED.get(ModItems.QUINCY_CROSS.get()));
         QuincyArtsEvents.afterFire(player, data, power, from, direction, damage, speed, inaccuracy);
