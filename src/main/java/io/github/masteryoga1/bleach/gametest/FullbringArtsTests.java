@@ -258,6 +258,8 @@ public final class FullbringArtsTests {
         OwnMove.tick(player, data, now(helper));
         helper.assertTrue(!OwnMove.goesOn(data) && !FullbringArts.press(player, data, now(helper)) && SchriftTests.said(player).equals("message.bleach.own_fullbring.sealed"),
                 "asleep it is told " + SchriftTests.said(player));
+        press(player);
+        helper.assertTrue(SchriftTests.said(player).equals("message.bleach.own_fullbring.sealed"), "asleep its key tells it " + SchriftTests.said(player));
         ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
         boots.set(ModComponents.FULLBRING_BOND.get(), FullbringLogic.bond(boots).orElseThrow().withReleased(true));
         ShareTests.beats(player, Person.MOE);

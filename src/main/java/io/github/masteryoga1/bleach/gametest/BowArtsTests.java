@@ -333,7 +333,7 @@ public final class BowArtsTests {
         return on.getMaxHealth() - on.getHealth();
     }
 
-    /** The Technique key is its own with the Cross in hand alone, and it does nothing, for nothing, bound, sealed away or without reishi. */
+    /** The Technique key is its own with the Cross in hand alone, and it does nothing, for nothing, bound, sealed away or without reishi. Without the Cross it is told to take it. */
     @GameTest(template = "field")
     public static void theKeyCallsOnItsMove(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper, GameType.SURVIVAL, SPOT);
@@ -349,7 +349,7 @@ public final class BowArtsTests {
         helper.assertTrue(line(data, helper).filter(KeyBook.Line::now).isPresent(), "its keys do not tell of it");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         ShikaiEvents.onKey(player, ZanpakutoKey.TECHNIQUE_PRESS);
-        helper.assertTrue(QuincyLogic.reishi(data) == full && !SchriftTests.said(player).startsWith("message.bleach.own_bow"), "without its Cross it is told " + SchriftTests.said(player));
+        helper.assertTrue(QuincyLogic.reishi(data) == full && SchriftTests.said(player).equals("message.bleach.own_bow.cross"), "without its Cross it is told " + SchriftTests.said(player));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.QUINCY_CROSS.get()));
         player.addEffect(new MobEffectInstance(ModEffects.BAKUDO_BOUND, 100));
         ShikaiEvents.onKey(player, ZanpakutoKey.TECHNIQUE_PRESS);
