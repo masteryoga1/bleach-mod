@@ -106,6 +106,7 @@ import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.GintoSpell;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.registry.BleachTags;
@@ -419,6 +420,7 @@ public final class ClientSmokeTest {
     /** How far the Arrancar's Sonído must carry the player: further than a first Shunpo goes. */
     private static final double SONIDO_MIN_DISTANCE = 8.0;
     /** What the page of one's own Hollow is given to make. */
+    private static final BowDesign OWN_BOW = BowDesign.PLAIN.with(BowDesign.Shape.WING).with(BowDesign.Charm.CROSS).with(BowDesign.Arrow.STAR).in(0xE8EDF4, 0xFF6AB0, 0xFFD24A);
     private static final HollowDesign OWN_HOLLOW = HollowDesign.PLAIN.with(HollowDesign.Mask.DRAGON).with(HollowDesign.Horns.DEER).with(HollowDesign.Marks.FLAMES)
             .with(HollowDesign.Hide.SCALES).with(HollowDesign.Back.WINGS);
     /** The masks' time worn that {@code bleach visored @s train 600} gives: ten minutes, the masked Cero's gate. */
@@ -1694,6 +1696,26 @@ public final class ClientSmokeTest {
             case 1685 -> BleachNetwork.requestQuincyKey(QuincyKey.BLUT_OFF);
             case 1690 -> minecraft.setScreen(new SoulStatsScreen());
             case 1695 -> shot(minecraft, "stats_quincy");
+            // A bow of its own, made on its page, drawn in the glove's first shot and let go again after it.
+            case 1697 -> minecraft.setScreen(new OwnBowScreen(null));
+            case 1700 -> {
+                expect(minecraft, minecraft.screen instanceof OwnBowScreen, "the page of one's own bow did not open");
+                if (minecraft.screen instanceof OwnBowScreen page) {
+                    page.draw(OWN_BOW);
+                    page.open(1);
+                    page.resize(minecraft, page.width, page.height); // While nobody writes in its box.
+                    page.make();
+                }
+            }
+            case 1706 -> {
+                expect(minecraft, soul.quincy().bow().equals(Optional.of(OWN_BOW)), "the bow made on its page never came back: " + soul.quincy().bow());
+                shot(minecraft, "own_bow");
+                if (minecraft.screen instanceof OwnBowScreen page) {
+                    page.open(3);
+                    page.pick(15);
+                    expect(minecraft, page.design().look().bow() == ClosetScreen.COLOURS[15], "the bow took no colour");
+                }
+            }
             case 1710 -> minecraft.setScreen(null);
             // The arts past the third tier, still facing north with the Cross in hand.
             case 1730 -> {
@@ -1705,7 +1727,17 @@ public final class ClientSmokeTest {
             // A full draw in the mastered glove, into the sky again, looses two flank arrows beside the shot.
             case 1752 -> look(minecraft, player.getEyePosition().add(0.0, 10.0, -10.0));
             case 1754 -> minecraft.options.keyUse.setDown(true);
+            case 1776 -> {
+                expect(minecraft, OwnBowArt.drew(OWN_BOW.look()), "a bow of its own is not the one that is drawn");
+                shot(minecraft, "own_bow_drawn");
+            }
             case 1778 -> minecraft.options.keyUse.setDown(false);
+            case 1783 -> {
+                HeiligPfeil own = nearest(minecraft, HeiligPfeil.class, 48.0, arrow -> arrow.ownArrow() == OWN_BOW.look().arrow());
+                expect(minecraft, own != null, "its arrows are not its own");
+                BleachNetwork.requestOwnBow(Optional.empty());
+            }
+            case 1789 -> expect(minecraft, soul.quincy().bow().isEmpty(), "its own bow was not let go");
             // Two taps of the Quincy Form key, well within three seconds, tear the glove. They are
             // more than the server's five-tick debounce apart, with room for a slow tick between.
             case 1790, 1806 -> BleachNetwork.requestQuincyKey(QuincyKey.FORM);

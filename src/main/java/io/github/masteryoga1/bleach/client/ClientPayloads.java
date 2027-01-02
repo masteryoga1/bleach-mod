@@ -15,7 +15,7 @@ import io.github.masteryoga1.bleach.network.MissionPagePayload;
 import io.github.masteryoga1.bleach.network.OpenDialoguePayload;
 import io.github.masteryoga1.bleach.network.OpenJinzenPayload;
 import io.github.masteryoga1.bleach.network.SwordOfferPayload;
-import io.github.masteryoga1.bleach.network.OwnHollowAnswerPayload;
+import io.github.masteryoga1.bleach.network.OwnDesignAnswerPayload;
 import io.github.masteryoga1.bleach.network.PetPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPagePayload;
 import io.github.masteryoga1.bleach.network.HuntPayload;
@@ -155,9 +155,9 @@ public final class ClientPayloads {
         }
     }
 
-    /** Whether the Hollow that was made up is the soul's now, for its page, if it is still open. */
-    public static void ownHollow(OwnHollowAnswerPayload payload) {
-        if (Minecraft.getInstance().screen instanceof OwnHollowScreen screen) {
+    /** Whether what was made up is the soul's now, for the page that asked, if it is still open. */
+    public static void ownDesign(OwnDesignAnswerPayload payload) {
+        if (Minecraft.getInstance().screen instanceof DesignScreen<?> screen && screen.page.equals(payload.page())) {
             screen.answer(payload.no(), payload.made());
         }
     }

@@ -14,7 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Client to server: what this player made its Hollow up as, or none, to look as it did at first; {@link OwnHollowAnswerPayload} answers. */
+/** Client to server: what this player made its Hollow up as, or none, to look as it did at first; {@link OwnDesignAnswerPayload} answers. */
 public record OwnHollowPayload(Optional<HollowDesign> design) implements CustomPacketPayload {
     public static final Type<OwnHollowPayload> TYPE = new Type<>(BleachMod.id("own_hollow"));
     public static final StreamCodec<ByteBuf, OwnHollowPayload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.optional(HollowDesign.STREAM_CODEC),
@@ -32,7 +32,7 @@ public record OwnHollowPayload(Optional<HollowDesign> design) implements CustomP
             if (no == null && payload.design.isPresent()) {
                 Milestones.grant(player, Milestones.OWN_HOLLOW);
             }
-            BleachNetwork.answerOwnHollow(player, Optional.ofNullable(no).map(why -> OwnHollows.told(why, data, player.level().getGameTime())), payload.design.isPresent());
+            BleachNetwork.answerOwnDesign(player, OwnDesignAnswerPayload.HOLLOW, Optional.ofNullable(no).map(why -> OwnHollows.told(why, data, player.level().getGameTime())), payload.design.isPresent());
         }
     }
 }

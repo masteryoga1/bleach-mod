@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:quincy",
+  "display": {
+    "icon": {
+      "id": "bleach:quincy_cross"
+    },
+    "title": {
+      "translate": "advancements.bleach.own_bow.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.own_bow.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "own_bow": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "own_bow"
+      }
+    }
+  }
+}

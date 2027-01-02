@@ -332,6 +332,10 @@ public final class MissionTests {
         // Each of Karakura's people is somebody, those with a name too.
         for (EntityType<? extends LivingEntity> somebody : List.of(ModEntities.KARAKURA_FOLK.get(), ModEntities.KARAKURA_CITIZEN.get())) {
             LivingEntity saved = helper.spawn(somebody, HERE.add(3.0, 0.0, 0.0));
+            // Once in a long while nobody was found here: this says whether it came at all, and whether the land it stands on was awake.
+            helper.assertTrue(player.serverLevel().getEntity(saved.getUUID()) == saved && saved.isAlive(), "the " + somebody.getDescriptionId()
+                    + " is not there: added " + saved.isAddedToLevel() + ", removed as " + saved.getRemovalReason() + ", at " + saved.position() + ", awake "
+                    + player.serverLevel().isPositionEntityTicking(saved.blockPosition()) + ", the player's " + player.serverLevel().isPositionEntityTicking(player.blockPosition()));
             fells(helper, player, Mission.GUARD, HollowKind.SPIDER, near, hand, true);
             saved.discard();
         }

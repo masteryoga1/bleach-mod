@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.guide.FunThing;
 import io.github.masteryoga1.bleach.guide.GuideEvents;
 import io.github.masteryoga1.bleach.network.FunPagePayload;
 import io.github.masteryoga1.bleach.soul.MenosBody;
+import io.github.masteryoga1.bleach.soul.QuincyLogic;
 import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulState;
 import io.netty.buffer.Unpooled;
@@ -44,11 +45,11 @@ public final class FunTests {
         GuideTests.souls().forEach((who, soul) -> {
             player.setData(SoulAttachments.SOUL, soul);
             List<FunBook.Row> rows = FunBook.page(player);
-            // A Hollow wears no clothes; all else is there for everybody.
+            // A Hollow wears no clothes, and a bow is for who has the blood; all else is there for everybody.
             long foggy = rows.stream().filter(row -> row.notes().stream().anyMatch(note -> GuideTests.key(note).equals("guide.bleach.fun.fog"))).count();
             helper.assertTrue(foggy == (MenosBody.mindless(player) ? 4 : 0), who + " is told of a foggy head " + foggy + " times");
             fogs[0] += foggy > 0 ? 1 : 0;
-            int all = FunThing.values().length - (soul.state() == SoulState.HOLLOW ? 1 : 0);
+            int all = FunThing.values().length - (soul.state() == SoulState.HOLLOW ? 1 : 0) - (QuincyLogic.isAwakened(soul) || QuincyLogic.isLatent(soul) ? 0 : 1);
             helper.assertTrue(rows.size() == all, who + " has " + rows.size() + " fun things, not " + all);
             for (FunBook.Row row : rows) {
                 List<Component> words = new ArrayList<>(row.notes());

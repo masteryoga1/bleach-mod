@@ -15,6 +15,7 @@ import io.github.masteryoga1.bleach.guide.GuideRow;
 import io.github.masteryoga1.bleach.pet.PetKind;
 import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
 import io.github.masteryoga1.bleach.hunt.Curio;
 import io.github.masteryoga1.bleach.hunt.HuntPage;
@@ -132,7 +133,7 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      */
-    private static final String VERSION = "93";
+    private static final String VERSION = "94";
 
     private BleachNetwork() {
     }
@@ -177,7 +178,8 @@ public final class BleachNetwork {
                 .playToServer(RideActPayload.TYPE, RideActPayload.STREAM_CODEC, RideActPayload::handle)
                 .playToClient(RidePagePayload.TYPE, RidePagePayload.STREAM_CODEC, RidePagePayload::handle)
                 .playToServer(OwnHollowPayload.TYPE, OwnHollowPayload.STREAM_CODEC, OwnHollowPayload::handle)
-                .playToClient(OwnHollowAnswerPayload.TYPE, OwnHollowAnswerPayload.STREAM_CODEC, OwnHollowAnswerPayload::handle)
+                .playToServer(OwnBowPayload.TYPE, OwnBowPayload.STREAM_CODEC, OwnBowPayload::handle)
+                .playToClient(OwnDesignAnswerPayload.TYPE, OwnDesignAnswerPayload.STREAM_CODEC, OwnDesignAnswerPayload::handle)
                 .playToServer(FishLookPayload.TYPE, FishLookPayload.STREAM_CODEC, FishLookPayload::handle)
                 .playToClient(FishPagePayload.TYPE, FishPagePayload.STREAM_CODEC, FishPagePayload::handle)
                 .playToClient(NewFishPayload.TYPE, NewFishPayload.STREAM_CODEC, NewFishPayload::handle)
@@ -418,9 +420,14 @@ public final class BleachNetwork {
         PacketDistributor.sendToServer(new OwnHollowPayload(design));
     }
 
-    /** Tells a player whether it has the Hollow it made up, and why not. */
-    static void answerOwnHollow(ServerPlayer player, Optional<Component> no, boolean made) {
-        PacketDistributor.sendToPlayer(player, new OwnHollowAnswerPayload(no, made));
+    /** The same of its spirit bow. */
+    public static void requestOwnBow(Optional<BowDesign> design) {
+        PacketDistributor.sendToServer(new OwnBowPayload(design));
+    }
+
+    /** Tells a player whether it has what it made up on this page, and why not. */
+    static void answerOwnDesign(ServerPlayer player, String page, Optional<Component> no, boolean made) {
+        PacketDistributor.sendToPlayer(player, new OwnDesignAnswerPayload(page, no, made));
     }
 
     /** Sends a player its fish book as it stands, and opens it there if it is to. */

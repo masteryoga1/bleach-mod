@@ -166,6 +166,12 @@ public class SeeleSchneiderPfeil extends HeiligPfeil {
         return DAMAGE_TYPE;
     }
 
+    /** It is a blade laid on the string. */
+    @Override
+    protected boolean isOffTheBow() {
+        return false;
+    }
+
     @Override
     protected boolean sticks() {
         return true;

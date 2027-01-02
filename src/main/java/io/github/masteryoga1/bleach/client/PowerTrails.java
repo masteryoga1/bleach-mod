@@ -84,7 +84,7 @@ final class PowerTrails {
     /** What an arrow of reishi sheds: a spark each tick, which drifts after it. */
     private static void spark(HeiligPfeil arrow, RandomSource random) {
         Vec3 on = arrow.getDeltaMovement(), at = arrow.position().subtract(on.scale(random.nextDouble()));
-        arrow.level().addParticle(PowerTint.REISHI.spark(0.35F + 0.25F * arrow.charge(), 5 + random.nextInt(5)), at.x, at.y, at.z,
+        arrow.level().addParticle(arrow.tint().spark(0.35F + 0.25F * arrow.charge(), 5 + random.nextInt(5)), at.x, at.y, at.z,
                 on.x * 0.08 + random.nextGaussian() * 0.025, on.y * 0.08 + random.nextGaussian() * 0.025,
                 on.z * 0.08 + random.nextGaussian() * 0.025);
     }

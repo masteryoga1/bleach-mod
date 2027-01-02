@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.masteryoga1.bleach.quincy.Bloodline;
 import io.github.masteryoga1.bleach.quincy.BlutMode;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
+import java.util.Optional;
 
 /**
  * A soul's Quincy blood and what it has made of it: whether the blood runs in it at all, whether
@@ -27,10 +29,11 @@ import io.github.masteryoga1.bleach.quincy.BlutMode;
  * @param arts      the Sanrei Glove, Letzt Stil and what follows it, Gintō and the restored forms
  * @param teaching  what a Quincy Elder has taught the soul: lessons and Ransōtengai
  * @param schrift   the letter the emperor's blood carved into the soul, if any
+ * @param bow       the bow the soul made up itself, if it did ({@link OwnBows})
  */
 public record QuincyProgress(Bloodline bloodline, boolean decided, int training, float reishi,
                              float poison, BlutMode blut, int destroyed, boolean tornApart, QuincyArts arts,
-                             QuincyTeaching teaching, SchriftRecord schrift) {
+                             QuincyTeaching teaching, SchriftRecord schrift, Optional<BowDesign> bow) {
     public static final float MAX_POISON = 100.0F;
 
     public static final QuincyProgress NONE = new QuincyProgress(Bloodline.NONE, false, 0, 0.0F, 0.0F, BlutMode.OFF,
@@ -38,7 +41,7 @@ public record QuincyProgress(Bloodline bloodline, boolean decided, int training,
 
     // Every field is read leniently, so one bad value falls back to its default on its own. A save
     // from before the arts has no "arts" and reads with none, and one from before the Elder has no
-    // "teaching". Eleven of the builder's sixteen fields.
+    // "teaching". Twelve of the builder's sixteen fields.
     public static final Codec<QuincyProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Bloodline.CODEC.lenientOptionalFieldOf("bloodline", Bloodline.NONE).forGetter(QuincyProgress::bloodline),
             Codec.BOOL.lenientOptionalFieldOf("decided", false).forGetter(QuincyProgress::decided),
@@ -50,7 +53,8 @@ public record QuincyProgress(Bloodline bloodline, boolean decided, int training,
             Codec.BOOL.lenientOptionalFieldOf("torn_apart", false).forGetter(QuincyProgress::tornApart),
             QuincyArts.CODEC.lenientOptionalFieldOf("arts", QuincyArts.NONE).forGetter(QuincyProgress::arts),
             QuincyTeaching.CODEC.lenientOptionalFieldOf("teaching", QuincyTeaching.NONE).forGetter(QuincyProgress::teaching),
-            SchriftRecord.CODEC.lenientOptionalFieldOf("schrift", SchriftRecord.NONE).forGetter(QuincyProgress::schrift)
+            SchriftRecord.CODEC.lenientOptionalFieldOf("schrift", SchriftRecord.NONE).forGetter(QuincyProgress::schrift),
+            BowDesign.CODEC.lenientOptionalFieldOf("bow").forGetter(QuincyProgress::bow)
     ).apply(instance, QuincyProgress::new));
 
     /**
@@ -69,10 +73,10 @@ public record QuincyProgress(Bloodline bloodline, boolean decided, int training,
         poison = Float.isFinite(poison) && poison > 0.0F ? Math.min(poison, MAX_POISON) : 0.0F;
     }
 
-    /** Progress with no letter. */
+    /** Progress with no letter and no bow of its own making. */
     public QuincyProgress(Bloodline bloodline, boolean decided, int training, float reishi, float poison, BlutMode blut,
                           int destroyed, boolean tornApart, QuincyArts arts, QuincyTeaching teaching) {
-        this(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, SchriftRecord.NONE);
+        this(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, SchriftRecord.NONE, Optional.empty());
     }
 
     /** Progress from before the Elder (step 4b), with nothing taught yet. */
@@ -88,46 +92,50 @@ public record QuincyProgress(Bloodline bloodline, boolean decided, int training,
     }
 
     public QuincyProgress withBloodline(Bloodline value) {
-        return new QuincyProgress(value, decided, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, schrift);
+        return new QuincyProgress(value, decided, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withDecided(boolean value) {
-        return new QuincyProgress(bloodline, value, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, schrift);
+        return new QuincyProgress(bloodline, value, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withTraining(int value) {
-        return new QuincyProgress(bloodline, decided, value, reishi, poison, blut, destroyed, tornApart, arts, teaching, schrift);
+        return new QuincyProgress(bloodline, decided, value, reishi, poison, blut, destroyed, tornApart, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withReishi(float value) {
-        return new QuincyProgress(bloodline, decided, training, value, poison, blut, destroyed, tornApart, arts, teaching, schrift);
+        return new QuincyProgress(bloodline, decided, training, value, poison, blut, destroyed, tornApart, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withPoison(float value) {
-        return new QuincyProgress(bloodline, decided, training, reishi, value, blut, destroyed, tornApart, arts, teaching, schrift);
+        return new QuincyProgress(bloodline, decided, training, reishi, value, blut, destroyed, tornApart, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withBlut(BlutMode value) {
-        return new QuincyProgress(bloodline, decided, training, reishi, poison, value, destroyed, tornApart, arts, teaching, schrift);
+        return new QuincyProgress(bloodline, decided, training, reishi, poison, value, destroyed, tornApart, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withDestroyed(int value) {
-        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, value, tornApart, arts, teaching, schrift);
+        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, value, tornApart, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withTornApart(boolean value) {
-        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, value, arts, teaching, schrift);
+        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, value, arts, teaching, schrift, bow);
     }
 
     public QuincyProgress withArts(QuincyArts value) {
-        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, value, teaching, schrift);
+        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, value, teaching, schrift, bow);
     }
 
     public QuincyProgress withTeaching(QuincyTeaching value) {
-        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, arts, value, schrift);
+        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, arts, value, schrift, bow);
     }
 
     public QuincyProgress withSchrift(SchriftRecord value) {
-        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, value);
+        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, value, bow);
+    }
+
+    public QuincyProgress withBow(Optional<BowDesign> value) {
+        return new QuincyProgress(bloodline, decided, training, reishi, poison, blut, destroyed, tornApart, arts, teaching, schrift, value);
     }
 }

@@ -141,6 +141,7 @@ public final class BleachClient {
         modEventBus.addListener(BleachClient::registerScreens);
         modEventBus.addListener(BleachClient::registerRenderers);
         modEventBus.addListener(BambooFountainRenderer::onModels);
+        OwnBowArt.register(modEventBus);
         modEventBus.addListener(BleachModelLayers::register);
         modEventBus.addListener(HuecoMundoEffects::register);
         modEventBus.addListener(HellEffects::register);
@@ -164,7 +165,7 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RaceHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> OwnHollowScreen.forget());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DesignScreen.forget());
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onLeave);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onNewBody);
         NeoForge.EVENT_BUS.addListener(ClientEmotes::onTick);

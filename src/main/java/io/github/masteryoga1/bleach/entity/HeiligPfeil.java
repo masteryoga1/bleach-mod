@@ -2,10 +2,12 @@ package io.github.masteryoga1.bleach.entity;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.config.BleachConfig;
+import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.registry.PowerTint;
 import io.github.masteryoga1.bleach.soul.KidoWard;
+import io.github.masteryoga1.bleach.soul.OwnBows;
 import io.github.masteryoga1.bleach.soul.PowerLooks;
 import io.github.masteryoga1.bleach.soul.QuincyArtsEvents;
 import io.github.masteryoga1.bleach.soul.QuincyArtsLogic;
@@ -79,6 +81,9 @@ public class HeiligPfeil extends AbstractArrow {
 
     private static final EntityDataAccessor<Float> DATA_CHARGE =
             SynchedEntityData.defineId(HeiligPfeil.class, EntityDataSerializers.FLOAT);
+    /** The RGB colour of an arrow off a bow that its shooter made up itself, and above it which arrow that is, from 1 on; or 0. */
+    private static final EntityDataAccessor<Integer> DATA_OWN =
+            SynchedEntityData.defineId(HeiligPfeil.class, EntityDataSerializers.INT);
 
     /** The life of an arrow that was never launched; {@link #launch} sets the configured one. */
     private static final int DEFAULT_LIFE_TICKS = 30;
@@ -167,6 +172,9 @@ public class HeiligPfeil extends AbstractArrow {
         base.pickup = Pickup.DISALLOWED;
         base.setPos(from);
         base.entityData.set(DATA_CHARGE, Mth.clamp(charge, 0.0F, 1.0F));
+        if (owner instanceof Player && base.isOffTheBow()) {
+            OwnBows.look(SoulLogic.get(owner)).ifPresent(look -> base.entityData.set(DATA_OWN, look.arrow().ordinal() + 1 << 24 | look.light()));
+        }
         base.damage = damage;
         base.pierceLeft = Math.max(0, pierce);
         base.lifeTicks = BleachConfig.get(BleachConfig.PFEIL_LIFE_TICKS);
@@ -217,6 +225,19 @@ public class HeiligPfeil extends AbstractArrow {
         return entityData.get(DATA_CHARGE);
     }
 
+    /** Which arrow it is off a bow of its shooter's own making, or null off any other. */
+    @Nullable
+    public BowDesign.Arrow ownArrow() {
+        int which = (entityData.get(DATA_OWN) >>> 24) - 1;
+        return which < 0 || which >= BowDesign.Arrow.values().length ? null : BowDesign.Arrow.values()[which];
+    }
+
+    /** What it glows in. */
+    public PowerTint tint() {
+        int own = entityData.get(DATA_OWN);
+        return own == 0 ? PowerTint.REISHI : PowerTint.of(own & 0xFFFFFF);
+    }
+
     /** The damage of each hit, before Hollows take their extra share. Only the server knows it. */
     public float damage() {
         return damage;
@@ -235,6 +256,11 @@ public class HeiligPfeil extends AbstractArrow {
     /** What its hits deal: a volley's lands through the hurt cooldown. */
     protected ResourceKey<DamageType> damageType() {
         return volley ? VOLLEY_DAMAGE_TYPE : DAMAGE_TYPE;
+    }
+
+    /** Whether it is an arrow that the bow made, and so looks as that bow's arrows do. */
+    protected boolean isOffTheBow() {
+        return true;
     }
 
     /** Whether it sticks into the block it meets, as a vanilla arrow does, rather than bursting on it. */
@@ -266,6 +292,7 @@ public class HeiligPfeil extends AbstractArrow {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_CHARGE, 0.0F);
+        builder.define(DATA_OWN, 0);
     }
 
     /**
@@ -696,7 +723,7 @@ public class HeiligPfeil extends AbstractArrow {
     /** A burst of reishi and the strike's sound, for those who can see spirits. Server side. */
     private void burst(Vec3 at) {
         if (level() instanceof ServerLevel serverLevel) {
-            PowerLooks.blast(serverLevel, at, PowerTint.REISHI, BURST + BURST_PER_CHARGE * charge());
+            PowerLooks.blast(serverLevel, at, tint(), BURST + BURST_PER_CHARGE * charge());
             SpiritSenses.play(serverLevel, at.x, at.y, at.z, ModSounds.HEILIG_PFEIL_HIT.get(), SoundSource.PLAYERS,
                     1.0F, 1.0F + (random.nextFloat() - 0.5F) * 0.2F, false);
         }
