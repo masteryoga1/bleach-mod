@@ -211,10 +211,16 @@ public final class Tournament implements Duel.Match {
                 : !SoulLogic.hasSoul(soul) || !SoulLogic.isAware(SoulLogic.get(soul)) ? "blind" : Duel.hindrance(soul);
     }
 
+    /** The stage the next one is fought on, or null while there is none. */
+    @Nullable
+    static GameStage free(@Nullable ServerLevel level) {
+        return level == null ? null : GameStage.CUPS.stream().filter(each -> !taken(level, each)).findFirst().orElse(null);
+    }
+
     /** Begins one for this cup for this one, whom nothing hinders ({@link #refusal}), and calls its friends to it, or not; false if no stage has room for it, and it is as it was. */
     public static boolean begin(ServerPlayer soul, Cup cup, boolean friends) {
         ServerLevel level = BleachWorlds.level(soul.server, BleachWorlds.DIGITAL_SPACE);
-        GameStage stage = level == null ? null : GameStage.CUPS.stream().filter(each -> !taken(level, each)).findFirst().orElse(null);
+        GameStage stage = free(level);
         if (stage == null) {
             return false;
         }

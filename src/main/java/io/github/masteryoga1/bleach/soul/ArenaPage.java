@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.GameStage;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,8 +16,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** The Hollow arena's page, on its machine and with {@code /arena}: how far a player has come, the world's best, and the ways in. The server's side of it. */
 public final class ArenaPage {
@@ -96,8 +100,13 @@ public final class ArenaPage {
                 Optional.ofNullable(not == null ? null : words("not." + not)));
     }
 
-    /** Opens the page for this player. */
+    /** Opens the page for this player. The stage it would play on is made by the time it has chosen. */
     public static void open(ServerPlayer player) {
+        ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
+        GameStage stage = WaveArena.free(games);
+        if (stage != null) {
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()));
+        }
         BleachNetwork.sendArena(player, of(player), true, null);
     }
 

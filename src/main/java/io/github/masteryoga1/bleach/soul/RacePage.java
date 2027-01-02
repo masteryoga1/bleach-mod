@@ -5,6 +5,7 @@ import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.race.RaceScores;
 import io.github.masteryoga1.bleach.race.RaceTrack;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 
@@ -104,8 +106,12 @@ public final class RacePage {
                 mates, racing, Optional.ofNullable(not == null ? null : words("not." + not)));
     }
 
-    /** Opens the page for this player. */
+    /** Opens the page for this player. Where each track starts is made by the time it has chosen one. */
     public static void open(ServerPlayer player) {
+        ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
+        for (RaceTrack track : RaceTrack.values()) {
+            TravelEvents.makeAhead(games, track.start(0));
+        }
         BleachNetwork.sendRacePage(player, of(player), true, null);
     }
 

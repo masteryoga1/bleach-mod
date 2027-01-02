@@ -2,6 +2,8 @@ package io.github.masteryoga1.bleach.soul;
 
 import io.github.masteryoga1.bleach.friends.Friends;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.GameStage;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,8 +18,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** The tournaments' page, off the page of fun things and with {@code /tournament}: each cup, who has won it in this world, and the ways in. The server's side of it. */
 public final class TournamentPage {
@@ -100,8 +104,13 @@ public final class TournamentPage {
                 mates, playing, Optional.ofNullable(not == null ? null : words("not." + not)));
     }
 
-    /** Opens the page for this player. */
+    /** Opens the page for this player. The stage it would fight on is made by the time it has chosen. */
     public static void open(ServerPlayer player) {
+        ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
+        GameStage stage = Tournament.free(games);
+        if (stage != null) {
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(stage.middle()));
+        }
         BleachNetwork.sendTournamentPage(player, of(player), true, null);
     }
 

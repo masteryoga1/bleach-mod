@@ -6,6 +6,7 @@ import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.hide.HideView;
 import io.github.masteryoga1.bleach.hide.HideWish;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,8 +14,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -93,8 +96,12 @@ public final class HidePage {
                 mates, playing, Optional.ofNullable(not == null ? null : words("not." + not)));
     }
 
-    /** Opens the page for this player. */
+    /** Opens the page for this player. Each place to play in is made by the time it has chosen. */
     public static void open(ServerPlayer player) {
+        ServerLevel games = BleachWorlds.level(player.server, BleachWorlds.DIGITAL_SPACE);
+        for (HidePlace place : HidePlace.values()) {
+            TravelEvents.makeAhead(games, Vec3.atCenterOf(place.middle()));
+        }
         BleachNetwork.sendHidePage(player, of(player), true, null);
     }
 

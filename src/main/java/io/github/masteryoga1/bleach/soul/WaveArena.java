@@ -236,10 +236,16 @@ public final class WaveArena {
         return soul.getData(SoulAttachments.ARENA);
     }
 
+    /** The stage the next one is played on, or null while there is none. */
+    @Nullable
+    static GameStage free(@Nullable ServerLevel level) {
+        return level == null ? null : GameStage.ARENAS.stream().filter(each -> !taken(level, each)).findFirst().orElse(null);
+    }
+
     /** Begins a game for this one, whom nothing hinders ({@link #refusal}), with this wave; false if no stage has room for it, and it is as it was. */
     public static boolean begin(ServerPlayer soul, int first) {
         ServerLevel level = BleachWorlds.level(soul.server, BleachWorlds.DIGITAL_SPACE);
-        GameStage stage = level == null ? null : GameStage.ARENAS.stream().filter(each -> !taken(level, each)).findFirst().orElse(null);
+        GameStage stage = free(level);
         if (stage == null) {
             return false;
         }

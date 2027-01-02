@@ -2,8 +2,15 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.entity.TownFolk.Person;
+import io.github.masteryoga1.bleach.hide.HidePlace;
+import io.github.masteryoga1.bleach.race.RaceTrack;
+import io.github.masteryoga1.bleach.soul.ArenaPage;
+import io.github.masteryoga1.bleach.soul.HidePage;
+import io.github.masteryoga1.bleach.soul.RacePage;
+import io.github.masteryoga1.bleach.soul.TournamentPage;
 import io.github.masteryoga1.bleach.soul.TravelEvents;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.GameStage;
 import io.github.masteryoga1.bleach.world.KarakuraFolk;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -89,5 +96,31 @@ public final class LandWaitTests {
         helper.assertFalse(made(digital, at), "the server waited for that land");
         helper.succeedWhen(() -> helper.assertTrue(made(digital, at) && made(digital, at.offset(32, 0, -32)),
                 "the land ahead is not made yet"));
+    }
+
+    /** Where a game is played is made while one still looks at its page, or all in the world stand still as it begins. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void whereAGameIsPlayedIsMadeWhileItsPageIsOpen(GameTestHelper helper) {
+        ServerLevel digital = helper.getLevel().getServer().getLevel(BleachWorlds.DIGITAL_SPACE);
+        ServerPlayer soul = TestPlayers.join(helper, GameType.SURVIVAL, new Vec3(1.5, 2.0, 1.5));
+        RacePage.open(soul);
+        HidePage.open(soul);
+        ArenaPage.open(soul);
+        TournamentPage.open(soul);
+        helper.succeedWhen(() -> {
+            for (RaceTrack track : RaceTrack.values()) {
+                helper.assertTrue(near(digital, BlockPos.containing(track.start(0))), "the start of " + track + " is not made yet");
+            }
+            for (HidePlace place : HidePlace.values()) {
+                helper.assertTrue(near(digital, place.middle()), place + " is not made yet");
+            }
+            helper.assertTrue(GameStage.ARENAS.stream().anyMatch(stage -> near(digital, stage.middle())), "no arena is made yet");
+            helper.assertTrue(GameStage.CUPS.stream().anyMatch(stage -> near(digital, stage.middle())), "no stage of the tournament is made yet");
+        });
+    }
+
+    /** Whether this land and that next to it is made. */
+    private static boolean near(ServerLevel level, BlockPos at) {
+        return ChunkPos.rangeClosed(new ChunkPos(at), 1).allMatch(each -> made(level, each.getWorldPosition()));
     }
 }
