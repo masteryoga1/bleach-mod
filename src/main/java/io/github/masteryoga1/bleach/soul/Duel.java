@@ -40,6 +40,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -657,7 +659,7 @@ public final class Duel {
         if (!(struck instanceof ServerPlayer || struck instanceof CupFighter) || !opposed(by, struck)) {
             return;
         }
-        event.setNewDamage(struck.getMaxHealth() * (by instanceof CupFighter fighter ? dealt(fighter, event.getOriginalDamage(), event.getNewDamage())
+        event.setNewDamage(struck.getMaxHealth() * (by instanceof CupFighter fighter ? dealt(fighter, event.getSource(), event.getOriginalDamage(), event.getNewDamage())
                 : of(struck).takes(struck, event.getNewDamage()) / (struck instanceof CupFighter fighter ? (float) fighter.toughness() : 1.0F)));
     }
 
@@ -666,9 +668,18 @@ public final class Duel {
      * is, whoever it fights, so that it is no easier for an old soul in its armour than for a young one. What one wears turns away
      * half of it at the most, but what stops all of a blow stops it.
      */
-    private static float dealt(CupFighter fighter, float blow, float left) {
-        float spared = blow <= 0.0F ? 0.0F : Mth.clamp(left / blow, 0.0F, 1.0F);
-        return spared <= 0.0F ? 0.0F : (float) (BleachConfig.get(BleachConfig.TOURNAMENT_BLOW) * fighter.strength() * blow / CupFighter.BLOW * (1.0F + spared) / 2.0);
+    private static float dealt(CupFighter fighter, DamageSource of, float blow, float left) {
+        float spared = blow <= 0.0F ? 0.0F : Mth.clamp(left / blow, 0.0F, 1.0F), meant = of.scalesWithDifficulty() ? meant(blow, fighter.level().getDifficulty()) : blow;
+        return spared <= 0.0F ? 0.0F : (float) (BleachConfig.get(BleachConfig.TOURNAMENT_BLOW) * fighter.strength() * meant / CupFighter.BLOW * (1.0F + spared) / 2.0);
+    }
+
+    /** How strong a blow on a player was meant to be, before the world's difficulty had its say: a cup is as hard in every world. */
+    public static float meant(float blow, Difficulty difficulty) {
+        return switch (difficulty) {
+            case EASY -> Math.max(blow, 2.0F * blow - 2.0F);
+            case HARD -> blow * 2.0F / 3.0F;
+            default -> blow;
+        };
     }
 
     /**

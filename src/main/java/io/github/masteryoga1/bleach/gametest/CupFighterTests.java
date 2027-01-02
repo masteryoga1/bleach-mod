@@ -18,9 +18,12 @@ import java.util.stream.IntStream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -88,6 +91,29 @@ public final class CupFighterTests {
                 BlockState on = stage.at(x, 1, z);
                 helper.assertTrue(on.isAir() && !stage.at(x, 0, z).isAir() && !stage.at(x, 0, z).is(Blocks.BARRIER), "on the floor at " + x + ", " + z + ": " + on);
             }
+        }
+        helper.succeed();
+    }
+
+    /** What the world's difficulty does to a blow on a player is taken back, whatever it is. */
+    @GameTest(template = "empty")
+    public static void aCupIsAsHardInEveryWorld(GameTestHelper helper) {
+        ServerPlayer soul = FriendsTests.soul(helper, 0.5, 0.5);
+        CupFighter fighter = ModEntities.CUP_FIGHTER.get().create(helper.getLevel());
+        DamageSource blow = soul.damageSources().mobAttack(fighter);
+        MinecraftServer server = helper.getLevel().getServer();
+        Difficulty before = helper.getLevel().getDifficulty();
+        helper.assertTrue(blow.scalesWithDifficulty(), "it is the same in every world already");
+        try {
+            for (Difficulty each : List.of(Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD)) {
+                server.setDifficulty(each, true);
+                for (float harm : new float[] {1.0F, 2.0F, 8.0F, 17.5F}) {
+                    float there = blow.type().scaling().getScalingFunction().scaleDamage(blow, soul, harm, each);
+                    helper.assertTrue(Math.abs(Duel.meant(there, each) - harm) < 0.01F, each + " makes " + there + " of " + harm + ", taken for " + Duel.meant(there, each));
+                }
+            }
+        } finally {
+            server.setDifficulty(before, true);
         }
         helper.succeed();
     }
