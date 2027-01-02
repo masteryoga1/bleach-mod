@@ -131,7 +131,12 @@ public final class OwnHollowScreen extends DesignScreen<HollowDesign> {
             }
             case POWER -> {
                 heading(graphics, "element", FIRST_Y);
-                heading(graphics, "move", MOVES_Y);
+                Component key = BleachClient.ADVANCED_ART_KEY.getTranslatedKeyMessage();
+                if (soul().filter(VisoredLogic::isVisored).isPresent()) {
+                    heading(graphics, "move.masked", MOVES_Y, minecraft.options.keyShift.getTranslatedKeyMessage(), key);
+                } else {
+                    heading(graphics, "move", MOVES_Y, key);
+                }
                 yield MOVES_Y + 11 + 2 * (BUTTON + GAP) + 2;
             }
             default -> {

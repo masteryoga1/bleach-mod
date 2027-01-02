@@ -528,8 +528,8 @@ abstract class DesignScreen<D> extends Screen {
         return FIRST_Y + 72;
     }
 
-    final void heading(GuiGraphics graphics, String what, int y) {
-        PageLook.heading(graphics, font, words(what), left() + RIGHT_X, top() + y, RIGHT, WHITE);
+    final void heading(GuiGraphics graphics, String what, int y, Object... with) {
+        PageLook.heading(graphics, font, words(what, with), left() + RIGHT_X, top() + y, RIGHT, WHITE);
     }
 
     /** Its name below the frame, in this colour, and a line of words under that. */

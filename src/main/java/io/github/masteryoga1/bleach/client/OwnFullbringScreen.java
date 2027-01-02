@@ -98,7 +98,7 @@ public final class OwnFullbringScreen extends DesignScreen<FullbringDesign> {
     int headings(GuiGraphics graphics, String tab) {
         if (tab.equals(POWER)) {
             heading(graphics, "element", FIRST_Y);
-            heading(graphics, "move", SECOND_ROWS_Y);
+            heading(graphics, "move", SECOND_ROWS_Y, ZanpakutoKeys.TECHNIQUE.getTranslatedKeyMessage());
             return SECOND_ROWS_Y + 11 + 2 * (BUTTON + GAP) + 2;
         }
         heading(graphics, tab.equals(BOOTS) ? "boots" : "form", FIRST_Y);
