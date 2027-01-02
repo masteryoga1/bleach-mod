@@ -164,6 +164,7 @@ import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
 import io.github.masteryoga1.bleach.entity.VisoredMember;
+import io.github.masteryoga1.bleach.entity.WallPicture;
 import io.github.masteryoga1.bleach.entity.Wonderweiss;
 import io.github.masteryoga1.bleach.entity.WoundedShinigami;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
@@ -1821,6 +1822,15 @@ public final class ModEntities {
                     .clientTrackingRange(6)
                     .updateInterval(20)
                     .build(BleachMod.id("hunt_mark").toString()));
+
+    /** A printed picture that hangs on a wall. */
+    public static final DeferredHolder<EntityType<?>, EntityType<WallPicture>> WALL_PICTURE =
+            ENTITY_TYPES.register("wall_picture", () -> EntityType.Builder
+                    .<WallPicture>of(WallPicture::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build(BleachMod.id("wall_picture").toString()));
 
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());

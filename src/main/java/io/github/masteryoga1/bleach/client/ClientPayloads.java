@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.client;
 
+import io.github.masteryoga1.bleach.camera.PrintPage;
 import io.github.masteryoga1.bleach.entity.DialogueNpc;
 import io.github.masteryoga1.bleach.network.AlbumPagePayload;
 import io.github.masteryoga1.bleach.network.ArenaPagePayload;
@@ -279,6 +280,16 @@ public final class ClientPayloads {
     /** What a picture shows that was asked for. */
     public static void picture(PicturePayload payload) {
         PictureBook.put(payload.picture(), payload.bytes());
+    }
+
+    /** Opens the page of a printed picture, or gives it how it stands, if it is open. */
+    public static void print(PrintPage.Board board) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen instanceof PrintScreen screen) {
+            screen.update(board);
+        } else if (minecraft.screen == null) {
+            minecraft.setScreen(new PrintScreen(board));
+        }
     }
 
     /** Opens the player's album, or gives it how it stands, if it is open; the page of a picture just taken is told if it can't be kept. */

@@ -14,9 +14,9 @@ import net.minecraft.util.Mth;
 
 /** What goes between a player's album on its screen and the server ({@link Album}). */
 public final class AlbumPage {
-    /** What is asked for there: how things stand, or to throw this picture away. */
+    /** What is asked for there: how things stand, to throw this picture away, or to print it. */
     public enum Act {
-        LOOK, FORGET;
+        LOOK, FORGET, PRINT;
 
         public static final StreamCodec<ByteBuf, Act> STREAM_CODEC = ByteBufCodecs.idMapper(index -> values()[Mth.clamp(index, 0, values().length - 1)], Act::ordinal);
     }

@@ -250,6 +250,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /bleach festival start|finale|stop   (begins the festival by the town's river now, or its great fireworks; or sends all home)
  * /bleach mission &lt;players&gt; give &lt;mission&gt;|done|new   (sends each on a mission, ends the one it is on as done, or
  *                                    makes a new board for today)
+ * /bleach pictures   (how many pictures cameras have taken in this world)
+ * /bleach pictures remove   (the one in hand or looked at is gone, out of every album and off every wall)
+ * /bleach pictures clear &lt;players&gt;   (so is every one in the album of these, whether they are in the game or not)
  * /bleach pet &lt;players&gt; give|forget &lt;kind&gt;   (a little spirit for a friend, or no more)
  * /bleach pet &lt;players&gt; hearts &lt;kind&gt; &lt;1-5&gt;|hungry|gift|wild   (how fond one is; the one along is hungry, or has found
  *                                    something; a wild one comes)
@@ -394,6 +397,7 @@ public final class BleachCommand {
         AlbumCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(AlbumCommand.pictures())
                 .then(Commands.literal("info")
                         .executes(context -> info(context.getSource(), context.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())

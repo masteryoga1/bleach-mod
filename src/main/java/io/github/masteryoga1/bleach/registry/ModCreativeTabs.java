@@ -50,7 +50,8 @@ public final class ModCreativeTabs {
                 for (Firework kind : Firework.values()) {
                     output.accept(FireworkShellItem.of(kind, 1));
                 }
-            } else {
+            } else if (item.get() != ModItems.PICTURE.get()) {
+                // A picture is printed from an album: one without is an empty sheet.
                 output.accept(item.get());
             }
         }

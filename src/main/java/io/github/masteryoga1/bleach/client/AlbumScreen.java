@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
@@ -23,7 +24,7 @@ import org.lwjgl.glfw.GLFW;
  * away, which asks once more. Opened from the page of fun things, by {@code /album}, by a camera used as one sneaks, and after each picture that was kept.
  */
 public final class AlbumScreen extends Screen {
-    private static final int MAX_PANEL = 420, TITLE_Y = 8, TOP = 24, FOOT = 28, BUTTON = 20, GAP = 4;
+    private static final int MAX_PANEL = 420, MOST_ROW = 312, TITLE_Y = 8, TOP = 24, FOOT = 28, BUTTON = 20, GAP = 4;
     /** The least a small picture's place takes, and its name below; the white about a picture; and how high the line below all is. */
     private static final int CELL = 84, CELL_HIGH = 62, NAME = 11, BORDER = 3, LINE = 12;
     private static final int WHITE = 0xFFFFFF, GREY = 0xB0B0B0, GOLD = 0xFFD27F, RED = 0xFF8F7F, PAPER = 0xFFF6F2E8, OVER = 0xFFFFD27F;
@@ -149,10 +150,12 @@ public final class AlbumScreen extends Screen {
         int y = height - FOOT, x = width / 2 - 100;
         before = after = away = null;
         if (shown() != null) {
-            int half = (200 - GAP) / 2;
-            addRenderableWidget(Button.builder(Component.translatable("screen.bleach.album.all"), button -> show(null)).bounds(x, y, half, BUTTON).build(PageLook.Plate::new));
+            int wide = (Math.min(width - 2 * GAP, MOST_ROW) - 2 * GAP) / 3, from = width / 2 - wide * 3 / 2 - GAP;
+            addRenderableWidget(Button.builder(Component.translatable("screen.bleach.album.all"), button -> show(null)).bounds(from, y, wide, BUTTON).build(PageLook.Plate::new));
+            addRenderableWidget(Button.builder(Component.translatable("screen.bleach.album.print"), button -> print()).bounds(from + wide + GAP, y, wide, BUTTON)
+                    .tooltip(Tooltip.create(Component.translatable("screen.bleach.album.print.help"))).build(PageLook.Plate::new)).setFGColor(GOLD);
             away = addRenderableWidget(Button.builder(Component.translatable(sure ? "screen.bleach.album.sure" : "screen.bleach.album.throw_away"), button -> throwAway())
-                    .bounds(x + half + GAP, y, half, BUTTON).build(PageLook.Plate::new));
+                    .bounds(from + 2 * (wide + GAP), y, wide, BUTTON).tooltip(Tooltip.create(Component.translatable("screen.bleach.album.throw_away.help"))).build(PageLook.Plate::new));
             away.setFGColor(sure ? RED : WHITE);
         } else {
             boolean camera = holdsCamera();
@@ -176,6 +179,13 @@ public final class AlbumScreen extends Screen {
         before.visible = after.visible = pages() > 1;
         before.active = page > 0;
         after.active = page < pages() - 1;
+    }
+
+    /** Has the one that is large printed on a piece of paper. (The smoke test presses it.) */
+    public void print() {
+        if (shown != null) {
+            BleachNetwork.requestAlbumAct(AlbumPage.Act.PRINT, shown);
+        }
     }
 
     /** Asks once more, and then does it. (The smoke test presses it.) */

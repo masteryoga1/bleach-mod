@@ -77,8 +77,16 @@ final class PictureBook {
         WANTED.clear();
     }
 
-    /** What the server sent of one. It is made ready beside the game, as that takes some milliseconds. */
+    /** What the server sent of one. It is made ready beside the game, as that takes some milliseconds. No bytes, asked for or not, say that there is no such picture. */
     static void put(UUID id, byte[] bytes) {
+        if (bytes.length == 0) {
+            ASKED.remove(id);
+            LOST_ONES.add(id);
+            if (READY.containsKey(id)) {
+                Minecraft.getInstance().getTextureManager().release(READY.remove(id));
+            }
+            return;
+        }
         int from = world;
         CompletableFuture.supplyAsync(() -> PictureCode.read(bytes), Util.backgroundExecutor()).thenAcceptAsync(read -> {
             if (from == world) {

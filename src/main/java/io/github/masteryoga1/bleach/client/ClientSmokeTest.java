@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.block.StoveBlockEntity;
+import io.github.masteryoga1.bleach.camera.Print;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.ClothesLook;
 import io.github.masteryoga1.bleach.closet.Extra;
@@ -83,6 +84,7 @@ import io.github.masteryoga1.bleach.entity.TrialBlade;
 import io.github.masteryoga1.bleach.entity.Ulquiorra;
 import io.github.masteryoga1.bleach.entity.UtsusemiImage;
 import io.github.masteryoga1.bleach.entity.VastoLorde;
+import io.github.masteryoga1.bleach.entity.WallPicture;
 import io.github.masteryoga1.bleach.entity.Yammy;
 import io.github.masteryoga1.bleach.entity.ZabimaruLash;
 import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
@@ -1466,7 +1468,10 @@ public final class ClientSmokeTest {
             case 386 -> minecraft.options.keyJump.setDown(true);
             case 388 -> minecraft.options.keyJump.setDown(false);
             // Meanwhile it takes a picture of itself up there, in a pose.
-            case 430 -> command(minecraft, "item replace entity @s weapon.mainhand with bleach:camera");
+            case 430 -> {
+                command(minecraft, "item replace entity @s weapon.mainhand with bleach:camera");
+                command(minecraft, "give @s paper");
+            }
             case 434 -> minecraft.gameMode.useItem(player, InteractionHand.MAIN_HAND);
             case 440 -> {
                 expect(minecraft, minecraft.screen instanceof CameraScreen && CameraView.isUp() && minecraft.options.hideGui, "the camera is not before the player's eye");
@@ -1493,8 +1498,12 @@ public final class ClientSmokeTest {
                 expect(minecraft, minecraft.screen instanceof AlbumScreen page && page.board().photos().size() == 1 && page.shown() != null && PictureBook.ready(page.shown().id()).isPresent(), "the picture is not in the album, or the album does not show it");
                 expect(minecraft, !CameraView.isUp() && !minecraft.options.hideGui && ClientEmotes.of(player) == null, "the camera is still up");
                 shot(minecraft, "album");
-                minecraft.setScreen(null);
+                // Printed, it goes into the hand that is free then.
                 command(minecraft, "item replace entity @s weapon.mainhand with air");
+                if (minecraft.screen instanceof AlbumScreen page) {
+                    page.print();
+                }
+                minecraft.setScreen(null);
             }
             case 470 -> {
                 // One of the tournament's masked fighters before the player, and the page of the cups. The world is still peaceful, so it says that none can begin.
@@ -1516,6 +1525,27 @@ public final class ClientSmokeTest {
                 shot(minecraft, "bracket");
                 TournamentHud.set(null);
                 command(minecraft, "kill @e[type=bleach:cup_fighter]");
+            }
+            // The picture on a wall before the player, and its page.
+            case 501 -> command(minecraft, "fill ~-1 ~ ~3 ~1 ~2 ~3 stone");
+            case 503 -> {
+                expect(minecraft, Print.of(player.getMainHandItem()) != null, "no picture was printed");
+                BlockPos wall = BlockPos.containing(player.getX(), player.getY() + 1.0, player.getZ() + 3.0);
+                minecraft.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(wall).add(0.0, 0.0, -0.5), Direction.NORTH, wall, false));
+            }
+            case 506 -> {
+                subject = nearest(minecraft, WallPicture.class, 5.0, hung -> hung.size() == 2 && hung.print() != null);
+                expect(minecraft, subject != null, "the picture does not hang on the wall");
+                if (subject != null) {
+                    minecraft.gameMode.interact(player, subject, InteractionHand.MAIN_HAND);
+                }
+            }
+            case 509 -> {
+                expect(minecraft, minecraft.screen instanceof PrintScreen page && !page.board().held() && page.board().kept(), "the page of the picture on the wall never came");
+                shot(minecraft, "wall_picture");
+                command(minecraft, "kill @e[type=bleach:wall_picture]");
+                command(minecraft, "item replace entity @s weapon.mainhand with air");
+                command(minecraft, "fill ~-1 ~ ~3 ~1 ~2 ~3 air");
             }
             case 510 -> minecraft.setScreen(new SoulStatsScreen());
             // A screenshot shows the last frame drawn, so it waits a moment for the screen to be drawn.

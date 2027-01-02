@@ -143,6 +143,7 @@ public final class BleachClient {
         modEventBus.addListener(BleachClient::registerRenderers);
         modEventBus.addListener(BambooFountainRenderer::onModels);
         OwnBowArt.register(modEventBus);
+        PictureItemRenderer.register(modEventBus);
         OwnFullbringArt.register(modEventBus);
         modEventBus.addListener(BleachModelLayers::register);
         modEventBus.addListener(HuecoMundoEffects::register);
@@ -470,6 +471,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.CUP_FIGHTER.get(), CupFighterRenderer::new);
         event.registerEntityRenderer(ModEntities.FESTIVAL_PROP.get(), FestivalPropRenderer::new);
         event.registerEntityRenderer(ModEntities.HUNT_MARK.get(), HuntMarkRenderer::new);
+        event.registerEntityRenderer(ModEntities.WALL_PICTURE.get(), WallPictureRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->
                 new NelFriendRenderer(context, NelFriend.Who.NEL, BleachModelLayers.NEL, 0.25F));

@@ -30,6 +30,7 @@ import io.github.masteryoga1.bleach.item.HollowBaitItem;
 import io.github.masteryoga1.bleach.item.HotPotItem;
 import io.github.masteryoga1.bleach.item.KoiBucketItem;
 import io.github.masteryoga1.bleach.item.OkenItem;
+import io.github.masteryoga1.bleach.item.PictureItem;
 import io.github.masteryoga1.bleach.item.QuincyCrossItem;
 import io.github.masteryoga1.bleach.item.QuincyGarbItem;
 import io.github.masteryoga1.bleach.item.SanreiGloveItem;
@@ -192,6 +193,8 @@ public final class ModItems {
     public static final DeferredItem<FestivalPosterItem> FESTIVAL_POSTER = ITEMS.register("festival_poster", FestivalPosterItem::new);
     /** Takes pictures, which are kept in an album. */
     public static final DeferredItem<CameraItem> CAMERA = ITEMS.register("camera", CameraItem::new);
+    /** One of its pictures on paper, to hang on a wall. */
+    public static final DeferredItem<PictureItem> PICTURE = ITEMS.register("picture", PictureItem::new);
 
     /** The map of a treasure hunt, and the little treasures there are to find. */
     public static final DeferredItem<TreasureMapItem> TREASURE_MAP = ITEMS.register("treasure_map", TreasureMapItem::new);

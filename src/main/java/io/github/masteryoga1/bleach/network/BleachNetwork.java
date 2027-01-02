@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.network;
 import io.github.masteryoga1.bleach.closet.Closet;
 import io.github.masteryoga1.bleach.closet.Outfits;
 import io.github.masteryoga1.bleach.camera.AlbumPage;
+import io.github.masteryoga1.bleach.camera.PrintPage;
 import io.github.masteryoga1.bleach.emote.Emote;
 import io.github.masteryoga1.bleach.emote.Emotes;
 import io.github.masteryoga1.bleach.entity.DialogueView;
@@ -138,7 +139,7 @@ public final class BleachNetwork {
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
      */
-    private static final String VERSION = "99";
+    private static final String VERSION = "100";
 
     private BleachNetwork() {
     }
@@ -221,7 +222,9 @@ public final class BleachNetwork {
                 .playToServer(PictureWantPayload.TYPE, PictureWantPayload.STREAM_CODEC, PictureWantPayload::handle)
                 .playToClient(PicturePayload.TYPE, PicturePayload.STREAM_CODEC, PicturePayload::handle)
                 .playToServer(AlbumActPayload.TYPE, AlbumActPayload.STREAM_CODEC, AlbumActPayload::handle)
-                .playToClient(AlbumPagePayload.TYPE, AlbumPagePayload.STREAM_CODEC, AlbumPagePayload::handle);
+                .playToClient(AlbumPagePayload.TYPE, AlbumPagePayload.STREAM_CODEC, AlbumPagePayload::handle)
+                .playToServer(PrintActPayload.TYPE, PrintActPayload.STREAM_CODEC, PrintActPayload::handle)
+                .playToClient(PrintPagePayload.TYPE, PrintPagePayload.STREAM_CODEC, PrintPagePayload::handle);
     }
 
     /** Sends a player their own soul data and marks it as up to date. */
@@ -435,6 +438,16 @@ public final class BleachNetwork {
     /** Sends a player its album, and opens it there if asked to. */
     public static void sendAlbum(ServerPlayer player, AlbumPage.Board board, boolean opens) {
         PacketDistributor.sendToPlayer(player, new AlbumPagePayload(board, opens));
+    }
+
+    /** Sends a player the page of a printed picture, which it opens there. */
+    public static void sendPrint(ServerPlayer player, PrintPage.Board board) {
+        PacketDistributor.sendToPlayer(player, new PrintPagePayload(board));
+    }
+
+    /** Asks for something on the page of the printed picture there ({@link PrintPage.Board#where}). */
+    public static void requestPrintAct(int where, PrintPage.Act act) {
+        PacketDistributor.sendToServer(new PrintActPayload(where, act));
     }
 
     /** Sends a player the looks it has kept, for the page of the closet here, which it opens or not. */
