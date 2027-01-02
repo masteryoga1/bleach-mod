@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.client;
 
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.network.SquadWantPayload;
+import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.squad.Squad;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,16 +13,20 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /** How the squads look whose flags this client has seen. What is not known yet is asked of the server, and the server tells of each that changes. */
-final class SquadBook {
+public final class SquadBook {
     /** How long an answer is waited for before it is asked for again, in milliseconds. */
     private static final long PATIENCE = 10_000L;
     private static final Map<UUID, Optional<Squad>> KNOWN = new HashMap<>();
     private static final Map<UUID, Long> ASKED = new HashMap<>();
     private static final Set<UUID> WANTED = new LinkedHashSet<>();
+    /** What badges each player in the game wears. */
+    private static final Map<UUID, Badges.Worn> WORN = new HashMap<>();
 
     private SquadBook() {
     }
@@ -62,7 +67,30 @@ final class SquadBook {
         }
     }
 
+    static void wears(UUID player, Badges.Worn worn) {
+        WORN.put(player, worn);
+    }
+
+    /** What badges this player wears, and whose. */
+    static Badges.Worn worn(UUID player) {
+        return WORN.getOrDefault(player, Badges.Worn.NONE);
+    }
+
+    /** The squad this player goes with, or null where there is none or it is not known yet. */
+    @Nullable
+    static Squad flies(UUID player) {
+        return worn(player).squad().map(SquadBook::look).orElse(null);
+    }
+
+    /** What is written over this player's head, under its name, or null for nothing. */
+    @Nullable
+    public static Component over(UUID player) {
+        Squad squad = worn(player).on(Badges.NAME) ? flies(player) : null;
+        return squad == null ? null : Component.literal(squad.look().name()).withStyle(ChatFormatting.GOLD);
+    }
+
     static void clear() {
+        WORN.clear();
         KNOWN.clear();
         ASKED.clear();
         WANTED.clear();

@@ -156,6 +156,11 @@ public final class MenosPlayerRenderer extends LivingEntityRenderer<AbstractClie
                 poseStack.translate(0.0F, SCORE_LINE_HEIGHT, 0.0F);
             }
         }
+        Component squad = SquadBook.over(player.getUUID());
+        if (squad != null) {
+            super.renderNameTag(player, squad, poseStack, buffer, packedLight, partialTick);
+            poseStack.translate(0.0F, SCORE_LINE_HEIGHT, 0.0F);
+        }
         super.renderNameTag(player, name, poseStack, buffer, packedLight, partialTick);
         poseStack.popPose();
     }

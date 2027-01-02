@@ -61,7 +61,8 @@ final class SquadFlagItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static SquadFlag painted(ItemStack stack) {
         SquadMark mark = stack.get(ModComponents.SQUAD);
         Minecraft minecraft = Minecraft.getInstance();
-        return SquadFlagRenderer.painted(mark == null && minecraft.player != null ? new SquadMark(minecraft.player.getUUID(), "") : mark);
+        Squad squad = mark != null ? SquadBook.look(mark.owner()) : minecraft.player != null ? SquadBook.flies(minecraft.player.getUUID()) : null;
+        return squad == null ? SquadFlag.PLAIN : squad.look().flag();
     }
 
     @Override

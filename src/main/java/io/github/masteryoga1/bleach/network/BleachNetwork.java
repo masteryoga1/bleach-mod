@@ -48,6 +48,7 @@ import io.github.masteryoga1.bleach.squad.SquadPage;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.TournamentPage;
 import io.github.masteryoga1.bleach.soul.TournamentView;
+import io.github.masteryoga1.bleach.squad.Badges;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
@@ -61,6 +62,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -149,7 +151,7 @@ public final class BleachNetwork {
      * 102: the page of hide-and-seek, one more trophy and one more fun thing.
      * 103: the page of a player's squad, and one more fun thing.
      */
-    private static final String VERSION = "104";
+    private static final String VERSION = "105";
 
     private BleachNetwork() {
     }
@@ -189,6 +191,8 @@ public final class BleachNetwork {
                 .playToClient(SquadPagePayload.TYPE, SquadPagePayload.STREAM_CODEC, SquadPagePayload::handle)
                 .playToServer(SquadWantPayload.TYPE, SquadWantPayload.STREAM_CODEC, SquadWantPayload::handle)
                 .playToClient(SquadLookPayload.TYPE, SquadLookPayload.STREAM_CODEC, SquadLookPayload::handle)
+                .playToServer(SquadWearPayload.TYPE, SquadWearPayload.STREAM_CODEC, SquadWearPayload::handle)
+                .playToClient(SquadWornPayload.TYPE, SquadWornPayload.STREAM_CODEC, SquadWornPayload::handle)
                 .playToServer(FriendsActPayload.TYPE, FriendsActPayload.STREAM_CODEC, FriendsActPayload::handle)
                 .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
                 .playToServer(TrophyActPayload.TYPE, TrophyActPayload.STREAM_CODEC, TrophyActPayload::handle)
@@ -336,6 +340,21 @@ public final class BleachNetwork {
     /** Tells a player how the squad looks that this player made, or that there is none. */
     public static void sendSquadLook(ServerPlayer player, UUID owner, Optional<Squad> squad) {
         PacketDistributor.sendToPlayer(player, new SquadLookPayload(owner, squad));
+    }
+
+    /** Tells everybody in the game what badges this player wears. */
+    public static void sendSquadWorn(MinecraftServer server, UUID who, Badges.Worn worn) {
+        server.getPlayerList().getPlayers().forEach(player -> sendSquadWorn(player, who, worn));
+    }
+
+    /** Tells one player what badges another wears. */
+    public static void sendSquadWorn(ServerPlayer player, UUID who, Badges.Worn worn) {
+        PacketDistributor.sendToPlayer(player, new SquadWornPayload(who, worn));
+    }
+
+    /** Tells the server where the player wants to wear its squad's badges. */
+    public static void requestSquadWear(int where) {
+        PacketDistributor.sendToServer(new SquadWearPayload(where));
     }
 
     /** Asks the server how the squads of these players look. */

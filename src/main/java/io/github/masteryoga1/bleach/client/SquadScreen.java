@@ -29,7 +29,7 @@ import org.lwjgl.glfw.GLFW;
  * goes with a friend's sees that one, and its own on a second press. Opened from the page of fun things, from the Friends page and by {@code /squad}.
  */
 public final class SquadScreen extends Screen {
-    private static final int MAX_PANEL = 340, TITLE_Y = 9, TOP = 24, FOOT = 28, BUTTON = 20, GAP = 3, LINE = 10, FACE = 8, MEMBER = 11;
+    private static final int MAX_PANEL = 340, TITLE_Y = 9, TOP = 24, FOOT = 28, BUTTON = 20, GAP = 3, LINE = 10, FACE = 8, MEMBER = 11, ROWS = 4;
     private static final int WHITE = 0xFFFFFF, GREY = 0xA0A0A0, GOLD = 0xFFD27F, GREEN = 0x7FCF6F, POLE = 0xFF8A6238, POLE_LIT = 0xFFB98A55, KNOB = 0xFFE8C45C;
     private static final int ASK_TICKS = 20;
     /** How long what the server said stays, in milliseconds. */
@@ -52,7 +52,7 @@ public final class SquadScreen extends Screen {
     @Nullable
     private EditBox name;
     @Nullable
-    private Button named, cheer, paint;
+    private Button named, cheer, paint, friends;
 
     public SquadScreen(@Nullable Screen parent) {
         super(Component.translatable("screen.bleach.squad"));
@@ -134,7 +134,7 @@ public final class SquadScreen extends Screen {
     }
 
     private int membersTop() {
-        return Math.max(flagBottom() + 32, TOP + 4 * (BUTTON + GAP)) + 4;
+        return Math.max(flagBottom() + 32, TOP + ROWS * (BUTTON + GAP)) + 4;
     }
 
     // ---- The page ----
@@ -142,7 +142,7 @@ public final class SquadScreen extends Screen {
     @Override
     protected void init() {
         name = null;
-        named = cheer = paint = null;
+        named = cheer = paint = friends = null;
         boolean mine = mine(), made = made();
         int row = 0;
         if (board != null && mine) {
@@ -169,6 +169,9 @@ public final class SquadScreen extends Screen {
         if (board != null && board.flies().isPresent() && (!mine || flies())) {
             cheer = button(row++, "cheer", GREEN, () -> BleachNetwork.requestSquadAct(Act.CHEER));
         }
+        if (board != null && board.flies().isPresent() && (!mine || made)) {
+            button(row++, "badges", WHITE, () -> minecraft.setScreen(new BadgeScreen(this)));
+        }
         if (board != null && board.flies().isPresent() && !flies()) {
             button(row++, own ? "theirs" : board.own().isPresent() ? "own" : "own.new", WHITE, () -> {
                 keepName();
@@ -177,8 +180,8 @@ public final class SquadScreen extends Screen {
                 rebuildWidgets();
             });
         }
-        if (board != null && made && row < 4) {
-            button(row++, "friends", WHITE, () -> {
+        if (board != null && made && row < ROWS) {
+            friends = button(row, "friends", WHITE, () -> {
                 if (parent instanceof FriendsScreen) {
                     onClose();
                 } else {
@@ -187,7 +190,8 @@ public final class SquadScreen extends Screen {
             });
         }
         if (mine && made) {
-            named = button(3, "named", GOLD, this::keepName);
+            // In the same place as the way to the friends, as long as there is a new name.
+            named = button(row, "named", GOLD, this::keepName);
             typed();
         }
         addRenderableWidget(Button.builder(parent == null ? CommonComponents.GUI_DONE : CommonComponents.GUI_BACK, button -> onClose())
@@ -217,6 +221,9 @@ public final class SquadScreen extends Screen {
     private void typed() {
         if (named != null) {
             named.visible = !typedName().equals(look().name());
+            if (friends != null) {
+                friends.visible = !named.visible;
+            }
         }
     }
 
