@@ -107,7 +107,7 @@ public final class OwnBowScreen extends DesignScreen<BowDesign> {
             }
             case POWER -> {
                 heading(graphics, "element", FIRST_Y);
-                heading(graphics, "move", SECOND_ROWS_Y);
+                heading(graphics, "move", SECOND_ROWS_Y, ZanpakutoKeys.TECHNIQUE.getTranslatedKeyMessage());
                 yield SECOND_ROWS_Y + 11 + 2 * (BUTTON + GAP) + 2;
             }
             case SHOT -> {
