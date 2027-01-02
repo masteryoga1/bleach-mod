@@ -107,6 +107,7 @@ public final class FunScreen extends Screen {
             case HUNT -> new HuntScreen(this);
             case PET -> new PetScreen(this);
             case RIDE -> new RideScreen(this);
+            case SNOW -> new SnowScreen(this);
             case FISH -> new FishScreen(this);
             case EMOTE -> new EmoteScreen(this);
             case CAMERA -> new AlbumScreen(this);
@@ -116,7 +117,7 @@ public final class FunScreen extends Screen {
             case TROPHY -> new TrophyScreen(this);
             case FRIENDS -> new FriendsScreen(this);
             case SQUAD -> new SquadScreen(this);
-            case SWORD, FESTIVAL, SNOW, COOK, GARDEN, CLOSET, HOUSE -> null;
+            case SWORD, FESTIVAL, COOK, GARDEN, CLOSET, HOUSE -> null;
         };
     }
 

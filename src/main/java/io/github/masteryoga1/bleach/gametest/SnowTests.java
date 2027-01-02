@@ -107,6 +107,9 @@ public final class SnowTests {
         for (String line : List.of("begins", "welcome", "ends", "called", "no_town", "already", "trouble", "today", "not_on", "news.on", "news.melts", "news.today", "news.tomorrow", "news.days", "news.none")) {
             keys.add("message.bleach.snow." + line);
         }
+        for (String line : List.of("", ".what", ".doll", ".no_doll", ".have_doll", ".make_doll", ".when", ".where", ".no_town", ".on", ".on.one", ".melts", ".today", ".tomorrow", ".days", ".none", ".seconds", ".sled", ".sled.own", ".sled.how", ".fight", ".fight.own", ".fight.how")) {
+            keys.add("screen.bleach.snow" + line);
+        }
         List.of("start", "white", "melt", "stop").forEach(line -> keys.add("commands.bleach.snow." + line));
         List<String> missing = keys.stream().filter(key -> !Language.getInstance().has(key)).toList();
         helper.assertTrue(missing.isEmpty(), "no words for " + missing);

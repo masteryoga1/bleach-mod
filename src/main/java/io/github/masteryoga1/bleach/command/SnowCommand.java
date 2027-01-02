@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.masteryoga1.bleach.snow.SnowCourse;
 import io.github.masteryoga1.bleach.snow.SnowDay;
+import io.github.masteryoga1.bleach.snow.SnowPage;
 import io.github.masteryoga1.bleach.soul.TownTrouble;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
 import net.minecraft.commands.CommandSourceStack;
@@ -11,8 +12,9 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
-/** {@code /snow}, for every player: when it snows next. {@code /bleach snow} has operators begin a snow day, have the snow melt, or be gone at once. */
+/** {@code /snow}, for every player: opens the page of snow days ({@link SnowPage}), and says when it snows next to whoever is none. {@code /bleach snow} has operators begin a snow day, have the snow melt, or be gone at once. */
 public final class SnowCommand {
     public static final String NAME = "snow";
 
@@ -21,7 +23,12 @@ public final class SnowCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(NAME).executes(context -> {
-            context.getSource().sendSuccess(() -> SnowDay.news(context.getSource().getServer().overworld()), false);
+            ServerPlayer player = context.getSource().getPlayer();
+            if (player != null) {
+                SnowPage.open(player);
+            } else {
+                context.getSource().sendSuccess(() -> SnowDay.news(context.getSource().getServer().overworld()), false);
+            }
             return 1;
         }));
     }

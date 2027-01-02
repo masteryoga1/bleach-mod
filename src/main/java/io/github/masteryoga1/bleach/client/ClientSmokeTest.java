@@ -1515,6 +1515,11 @@ public final class ClientSmokeTest {
             case 470 -> {
                 // One of the tournament's masked fighters before the player, and the page of the cups. The world is still peaceful, so it says that none can begin.
                 command(minecraft, "execute rotated ~ 0 run summon bleach:cup_fighter ^ ^ ^4 {NoAI:1b,Rotation:[180f,0f],Contender:" + Contender.VESPER.ordinal() + "}");
+                command(minecraft, "snow");
+            }
+            case 475 -> {
+                expect(minecraft, minecraft.screen instanceof SnowScreen page && page.board() != null && !page.dollButton().active, "the page of snow days never came");
+                shot(minecraft, "snow_page");
                 command(minecraft, "hide");
             }
             case 480 -> {

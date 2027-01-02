@@ -31,6 +31,7 @@ import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.ride.RidePage;
 import io.github.masteryoga1.bleach.snow.SnowGround;
+import io.github.masteryoga1.bleach.snow.SnowPage;
 import io.github.masteryoga1.bleach.snow.SnowSide;
 import io.github.masteryoga1.bleach.soul.ArenaPage;
 import io.github.masteryoga1.bleach.soul.Cup;
@@ -156,7 +157,7 @@ public final class BleachNetwork {
      * 103: the page of a player's squad, and one more fun thing.
      * 107: on which town it snows, a snowball in the face, and one more fun thing.
      */
-    private static final String VERSION = "109";
+    private static final String VERSION = "110";
 
     private BleachNetwork() {
     }
@@ -231,6 +232,8 @@ public final class BleachNetwork {
                 .playToClient(SnowPayload.TYPE, SnowPayload.STREAM_CODEC, SnowPayload::handle)
                 .playToClient(SplatPayload.TYPE, SplatPayload.STREAM_CODEC, SplatPayload::handle)
                 .playToClient(SnowSidesPayload.TYPE, SnowSidesPayload.STREAM_CODEC, SnowSidesPayload::handle)
+                .playToServer(SnowActPayload.TYPE, SnowActPayload.STREAM_CODEC, SnowActPayload::handle)
+                .playToClient(SnowPagePayload.TYPE, SnowPagePayload.STREAM_CODEC, SnowPagePayload::handle)
                 .playToServer(HideActPayload.TYPE, HideActPayload.STREAM_CODEC, HideActPayload::handle)
                 .playToClient(HidePagePayload.TYPE, HidePagePayload.STREAM_CODEC, HidePagePayload::handle)
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
@@ -449,6 +452,16 @@ public final class BleachNetwork {
     /** Tells a player who is on which side of the snowball fight, and whether it has begun. */
     public static void sendSnowSides(ServerPlayer player, Map<UUID, SnowSide> sides, boolean begun) {
         PacketDistributor.sendToPlayer(player, new SnowSidesPayload(sides, begun));
+    }
+
+    /** Sends a player the page of snow days as it stands for it, to open or to put right, and why what it last asked for was not done. */
+    public static void sendSnowPage(ServerPlayer player, SnowPage.Board board, boolean open, @Nullable Component answer) {
+        PacketDistributor.sendToPlayer(player, new SnowPagePayload(board, open, Optional.ofNullable(answer)));
+    }
+
+    /** Tells the server what was pressed on the page of snow days. */
+    public static void requestSnowAct(SnowPage.Act act) {
+        PacketDistributor.sendToServer(new SnowActPayload(act));
     }
 
     /** Puts snow in the face of a player a snowball has hit. */
