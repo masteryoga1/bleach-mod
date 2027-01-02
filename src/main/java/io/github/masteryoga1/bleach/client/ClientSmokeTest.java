@@ -152,6 +152,8 @@ import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulKind;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.squad.SquadFlag;
+import io.github.masteryoga1.bleach.squad.SquadLook;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.TournamentView;
 import io.github.masteryoga1.bleach.soul.TravelLogic;
@@ -866,6 +868,8 @@ public final class ClientSmokeTest {
     /** What the current step acts on: the Hollow to strike, the Plus to send on, or the Quincy to talk to. */
     @Nullable
     private static Entity subject;
+    /** The flag as it was painted, to find it again on the page of the squad. */
+    private static SquadFlag painted = SquadFlag.PLAIN;
     /** How high the player stood when Vollständig's flight began. */
     private static double flightFrom;
     /**
@@ -1515,9 +1519,37 @@ public final class ClientSmokeTest {
             case 480 -> {
                 expect(minecraft, minecraft.screen instanceof HideScreen page && page.board().grounds().size() == HidePlace.values().length && page.playButton(HidePlace.STORE, HideWish.SEEK).active == page.board().not().isEmpty(), "the page of hide-and-seek never came");
                 shot(minecraft, "hide");
+                command(minecraft, "squad");
+            }
+            // A squad, made as it is offered, and its flag painted.
+            case 484 -> {
+                expect(minecraft, minecraft.screen instanceof SquadScreen page && page.board() != null && page.board().own().isEmpty(), "the squad's page never came");
+                if (minecraft.screen instanceof SquadScreen page) {
+                    page.make();
+                }
+            }
+            case 487 -> {
+                expect(minecraft, minecraft.screen instanceof SquadScreen page && page.board().own().isPresent() && page.board().flies().isPresent(), "no squad was made");
+                shot(minecraft, "squad");
+                if (minecraft.screen instanceof SquadScreen page) {
+                    page.paint();
+                }
+                if (minecraft.screen instanceof FlagScreen page) {
+                    page.take(FlagScreen.Tool.PICTURE);
+                    page.use(6, 6);
+                    painted = page.flag();
+                }
+            }
+            case 489 -> {
+                expect(minecraft, minecraft.screen instanceof FlagScreen, "the page to paint on is not there");
+                shot(minecraft, "flag");
+                minecraft.screen.onClose();
+            }
+            case 492 -> {
+                expect(minecraft, minecraft.screen instanceof SquadScreen page && page.board().own().map(SquadLook::flag).filter(painted::equals).isPresent(), "the painted flag was not kept");
                 command(minecraft, "tournament");
             }
-            case 490 -> {
+            case 496 -> {
                 expect(minecraft, minecraft.screen instanceof TournamentScreen page && page.board().lanes().size() == Cup.values().length && page.board().lane(Cup.BRONZE).open()
                         && page.aloneButton(Cup.BRONZE).active == page.board().not().isEmpty() && !page.aloneButton(Cup.GOLD).active, "the tournament's page never came");
                 shot(minecraft, "tournament");

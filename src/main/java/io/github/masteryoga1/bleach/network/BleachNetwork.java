@@ -42,6 +42,8 @@ import io.github.masteryoga1.bleach.soul.HidePage;
 import io.github.masteryoga1.bleach.soul.RacePage;
 import io.github.masteryoga1.bleach.soul.SoulAppearance;
 import io.github.masteryoga1.bleach.soul.SoulData;
+import io.github.masteryoga1.bleach.squad.SquadLook;
+import io.github.masteryoga1.bleach.squad.SquadPage;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.TournamentPage;
 import io.github.masteryoga1.bleach.soul.TournamentView;
@@ -144,8 +146,9 @@ public final class BleachNetwork {
      * 92: the page to make one up on.
      * 101: how a game of hide-and-seek stands.
      * 102: the page of hide-and-seek, one more trophy and one more fun thing.
+     * 103: the page of a player's squad, and one more fun thing.
      */
-    private static final String VERSION = "102";
+    private static final String VERSION = "103";
 
     private BleachNetwork() {
     }
@@ -180,6 +183,9 @@ public final class BleachNetwork {
                 .playToClient(GuidePayload.TYPE, GuidePayload.STREAM_CODEC, GuidePayload::handle)
                 .playToServer(FunRequestPayload.TYPE, FunRequestPayload.STREAM_CODEC, FunRequestPayload::handle)
                 .playToClient(FunPagePayload.TYPE, FunPagePayload.STREAM_CODEC, FunPagePayload::handle)
+                .playToServer(SquadActPayload.TYPE, SquadActPayload.STREAM_CODEC, SquadActPayload::handle)
+                .playToServer(SquadMakePayload.TYPE, SquadMakePayload.STREAM_CODEC, SquadMakePayload::handle)
+                .playToClient(SquadPagePayload.TYPE, SquadPagePayload.STREAM_CODEC, SquadPagePayload::handle)
                 .playToServer(FriendsActPayload.TYPE, FriendsActPayload.STREAM_CODEC, FriendsActPayload::handle)
                 .playToClient(FriendsPagePayload.TYPE, FriendsPagePayload.STREAM_CODEC, FriendsPagePayload::handle)
                 .playToServer(TrophyActPayload.TYPE, TrophyActPayload.STREAM_CODEC, TrophyActPayload::handle)
@@ -307,6 +313,21 @@ public final class BleachNetwork {
     /** Sends a player the Friends page as it stands for it, cut short past what the payload carries. */
     public static void sendFriendsPage(ServerPlayer player, List<FriendsPage.Row> rows, boolean leads) {
         PacketDistributor.sendToPlayer(player, new FriendsPagePayload(first(rows, FriendsPage.MAX_ROWS), leads));
+    }
+
+    /** Sends a player the page of its squad, and opens it there if asked to. */
+    public static void sendSquadPage(ServerPlayer player, SquadPage.Board board, boolean opens) {
+        PacketDistributor.sendToPlayer(player, new SquadPagePayload(board, opens));
+    }
+
+    /** Tells the server what was pressed on the page of the player's squad. */
+    public static void requestSquadAct(SquadPage.Act act) {
+        PacketDistributor.sendToServer(new SquadActPayload(act));
+    }
+
+    /** Tells the server the name and the flag the player gives its squad. */
+    public static void requestSquadMade(SquadLook look) {
+        PacketDistributor.sendToServer(new SquadMakePayload(look));
     }
 
     /** Tells a player how its friends in the game are. */

@@ -238,6 +238,12 @@ public final class SoulAttachments {
     /** Server side only: when the player last asked for one, in the server's own ticks. Never saved. */
     public static final Supplier<AttachmentType<Integer>> EMOTE_ASKED = ATTACHMENT_TYPES.register("emote_asked", () -> AttachmentType.builder(() -> -100).build());
 
+    /** Server side only: when the player last had its squad cheer, in the server's own ticks. Never saved. */
+    public static final Supplier<AttachmentType<Integer>> SQUAD_CHEERED = ATTACHMENT_TYPES.register("squad_cheered", () -> AttachmentType.builder(() -> -1000).build());
+
+    /** Server side only: when the player's mates were last told of a new name or flag, in the server's own ticks. Never saved. */
+    public static final Supplier<AttachmentType<Integer>> SQUAD_TOLD = ATTACHMENT_TYPES.register("squad_told", () -> AttachmentType.builder(() -> -1000).build());
+
     /** Server side only: what the player's camera and album have asked for lately. Never saved. */
     public static final Supplier<AttachmentType<Album.Asked>> PICTURES_ASKED = ATTACHMENT_TYPES.register("pictures_asked", () -> AttachmentType.builder(Album.Asked::new).build());
 

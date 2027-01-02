@@ -40,6 +40,9 @@ import io.github.masteryoga1.bleach.soul.SoulState;
 import io.github.masteryoga1.bleach.soul.Tournament;
 import io.github.masteryoga1.bleach.soul.TournamentRecord;
 import io.github.masteryoga1.bleach.soul.WaveArena;
+import io.github.masteryoga1.bleach.squad.Squad;
+import io.github.masteryoga1.bleach.squad.SquadPage;
+import io.github.masteryoga1.bleach.squad.Squads;
 import io.github.masteryoga1.bleach.trophy.Trophies;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.world.KarakuraTown;
@@ -209,6 +212,10 @@ public final class FunBook {
             case TROPHY -> row(thing, view.has(Milestones.TROPHY), (int) Arrays.stream(Trophy.values()).filter(trophy -> Trophies.isWon(player, trophy)).count(),
                     Trophy.values().length);
             case FRIENDS -> row(thing, view.has(Milestones.FRIENDS), 0, 0);
+            case SQUAD -> {
+                Squad squad = SquadPage.enabled() ? Squads.flownBy(player) : null;
+                yield SquadPage.enabled() ? row(thing, view.has(Milestones.SQUAD), 0, 0, squad == null ? null : Component.translatable("guide.bleach.fun.squad.mine", squad.look().name())) : null;
+            }
         };
     }
 
