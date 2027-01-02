@@ -51,7 +51,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class FriendsTests {
     /** By when a joined player can be hurt ({@code ServerPlayer.spawnInvulnerableTime}). */
-    private static final int HURTS_FROM = 62;
+    static final int HURTS_FROM = 62;
 
     private FriendsTests() {
     }

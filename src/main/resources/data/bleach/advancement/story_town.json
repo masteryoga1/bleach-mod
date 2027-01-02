@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:writable_book"
+    },
+    "title": {
+      "translate": "advancements.bleach.story_town.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.story_town.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "story_town": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "story_town"
+      }
+    }
+  }
+}

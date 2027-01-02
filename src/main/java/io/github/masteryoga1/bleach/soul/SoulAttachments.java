@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.hide.HideRecord;
 import io.github.masteryoga1.bleach.race.RaceRecord;
 import io.github.masteryoga1.bleach.ride.RideRecord;
 import io.github.masteryoga1.bleach.squad.Badges;
+import io.github.masteryoga1.bleach.story.StoryRecord;
 import io.github.masteryoga1.bleach.trophy.TrophyRecord;
 import java.util.List;
 import java.util.function.Supplier;
@@ -188,6 +189,11 @@ public final class SoulAttachments {
     public static final Supplier<AttachmentType<HuntRecord>> HUNTS = ATTACHMENT_TYPES.register("hunts",
             () -> AttachmentType.builder(() -> HuntRecord.NONE)
                     .serialize(HuntRecord.CODEC, record -> !record.equals(HuntRecord.NONE)).copyOnDeath().build());
+
+    /** How far a player is in the story adventure ({@code Stories}). Kept through death; never sent. */
+    public static final Supplier<AttachmentType<StoryRecord>> STORY = ATTACHMENT_TYPES.register("story",
+            () -> AttachmentType.builder(() -> StoryRecord.NONE)
+                    .serialize(StoryRecord.CODEC, record -> !record.equals(StoryRecord.NONE)).copyOnDeath().build());
 
     /** The looks a player has kept at a closet. Kept through death; only its closet's page is told. */
     public static final Supplier<AttachmentType<Outfits>> OUTFITS = ATTACHMENT_TYPES.register("outfits",

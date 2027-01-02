@@ -23,7 +23,7 @@ public final class BleachConfig {
     public static final ModConfigSpec.IntValue DUEL_LESSON_XP;
     public static final ModConfigSpec.BooleanValue ARENA;
     /** The ring races ({@link io.github.masteryoga1.bleach.soul.Race}). */
-    public static final ModConfigSpec.BooleanValue RACES, HUNTS;
+    public static final ModConfigSpec.BooleanValue RACES, HUNTS, STORY;
     public static final ModConfigSpec.IntValue HUNT_PAY, HUNT_CLEVER_PAY, HUNTS_A_DAY;
     public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
     /** Hide-and-seek ({@link io.github.masteryoga1.bleach.soul.HideGame}). */
@@ -1505,6 +1505,12 @@ public final class BleachConfig {
         HUNTS_A_DAY = builder
                 .comment("How many treasures a player has emeralds and goods from in one day of the game. Those after hold a little treasure to collect, and no more. 0 for no limit.")
                 .defineInRange("a_day", 3, 0, 1000);
+        builder.pop();
+
+        builder.push("story");
+        STORY = builder
+                .comment("Whether players may go on the story adventure (/story), alone or with friends. Nao sits by the swings of Karakura Town's playground for whoever has not been on it. Nothing is built for it.")
+                .define("enabled", true);
         builder.pop();
 
         builder.push("reiryoku");

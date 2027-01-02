@@ -24,11 +24,16 @@ final class CupFaces {
             OwnHollowArt.face(graphics, mask.look(), x, y, size, size);
             return;
         }
-        ResourceLocation skin = BleachMod.id("textures/entity/town/" + contender.look().key() + ".png");
+        draw(graphics, contender.look(), x, y, size);
+    }
+
+    /** The face of one who is drawn as the town's people are. */
+    static void draw(GuiGraphics graphics, TownLook look, int x, int y, int size) {
+        ResourceLocation skin = BleachMod.id("textures/entity/town/" + look.key() + ".png");
         part(graphics, skin, x, y, size, 8, 8, 8, 8);
         RenderSystem.enableBlend();
         part(graphics, skin, x, y, size, 40, 8, 8, 8);
-        if (contender.look().has(TownLook.Part.HAIR)) {
+        if (look.has(TownLook.Part.HAIR)) {
             // What hangs over its brow, a little wider than the face.
             part(graphics, skin, x, y, size, 73, 9, 8, 5);
         }

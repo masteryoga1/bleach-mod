@@ -401,6 +401,7 @@ public final class BleachCommand {
         EmoteCommand.register(event.getDispatcher());
         AlbumCommand.register(event.getDispatcher());
         SquadCommand.register(event.getDispatcher());
+        StoryCommand.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("bleach")
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(AlbumCommand.pictures())
@@ -525,6 +526,7 @@ public final class BleachCommand {
                 .then(Commands.literal("fish").then(fishes()))
                 .then(FestivalCommand.operators())
                 .then(SnowCommand.operators())
+                .then(StoryCommand.operators())
                 .then(Commands.literal("karakura")
                         .then(Commands.literal("where").executes(context -> karakura(context.getSource())))
                         .then(Commands.literal("build").executes(context -> buildKarakura(context.getSource())))

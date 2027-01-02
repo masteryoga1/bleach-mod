@@ -99,7 +99,7 @@ public abstract class Bystander extends Mob {
     }
 
     /** The same, for others like her. */
-    static boolean spared(Entity one, DamageSource source) {
+    public static boolean spared(Entity one, DamageSource source) {
         return one.isRemoved() || !source.is(DamageTypes.GENERIC_KILL) && !source.is(DamageTypes.FELL_OUT_OF_WORLD);
     }
 

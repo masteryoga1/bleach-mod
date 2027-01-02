@@ -53,6 +53,8 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.TournamentPage;
 import io.github.masteryoga1.bleach.soul.TournamentView;
 import io.github.masteryoga1.bleach.squad.Badges;
+import io.github.masteryoga1.bleach.story.StoryLine;
+import io.github.masteryoga1.bleach.story.StoryView;
 import io.github.masteryoga1.bleach.trophy.Trophy;
 import io.github.masteryoga1.bleach.trophy.TrophyPage;
 import io.github.masteryoga1.bleach.zanpakuto.JinzenPage;
@@ -157,8 +159,9 @@ public final class BleachNetwork {
      * 103: the page of a player's squad, and one more fun thing.
      * 107: on which town it snows, a snowball in the face, and one more fun thing.
      * 111: the fun things in another order.
+     * 112: the story adventure.
      */
-    private static final String VERSION = "111";
+    private static final String VERSION = "112";
 
     private BleachNetwork() {
     }
@@ -246,6 +249,9 @@ public final class BleachNetwork {
                 .playToClient(HuntPayload.TYPE, HuntPayload.STREAM_CODEC, HuntPayload::handle)
                 .playToServer(HuntActPayload.TYPE, HuntActPayload.STREAM_CODEC, HuntActPayload::handle)
                 .playToClient(HuntPagePayload.TYPE, HuntPagePayload.STREAM_CODEC, HuntPagePayload::handle)
+                .playToClient(StoryPayload.TYPE, StoryPayload.STREAM_CODEC, StoryPayload::handle)
+                .playToClient(StoryTalkPayload.TYPE, StoryTalkPayload.STREAM_CODEC, StoryTalkPayload::handle)
+                .playToServer(StoryReadPayload.TYPE, StoryReadPayload.STREAM_CODEC, StoryReadPayload::handle)
                 .playToServer(EmoteActPayload.TYPE, EmoteActPayload.STREAM_CODEC, EmoteActPayload::handle)
                 .playToServer(EmoteJoinPayload.TYPE, EmoteJoinPayload.STREAM_CODEC, EmoteJoinPayload::handle)
                 .playToClient(EmotePayload.TYPE, EmotePayload.STREAM_CODEC, EmotePayload::handle)
@@ -498,6 +504,21 @@ public final class BleachNetwork {
     /** Tells the server what was pressed on the page of the treasure hunts, with the friend to go along with. */
     public static void requestHuntAct(HuntPage.Act act, UUID friend) {
         PacketDistributor.sendToServer(new HuntActPayload(act, friend));
+    }
+
+    /** Tells a player what there is to do in the story adventure it is in, or with null that it is in none. */
+    public static void sendStory(ServerPlayer player, @Nullable StoryView view) {
+        PacketDistributor.sendToPlayer(player, new StoryPayload(Optional.ofNullable(view)));
+    }
+
+    /** Has somebody of the story adventure say this to a player; with no lines, that one has said enough. */
+    public static void sendStoryTalk(ServerPlayer player, int id, List<StoryLine> lines) {
+        PacketDistributor.sendToPlayer(player, new StoryTalkPayload(id, lines));
+    }
+
+    /** Tells the server that what was said under this number is read. */
+    public static void requestStoryRead(int id) {
+        PacketDistributor.sendToServer(new StoryReadPayload(id));
     }
 
     /** Tells all who see this player, and itself, what pose it strikes now or what it dances, or that it has stopped. */

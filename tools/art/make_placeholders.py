@@ -44,6 +44,7 @@ import people  # noqa: E402
 import pets  # noqa: E402
 import rides  # noqa: E402
 import snow  # noqa: E402
+import story  # noqa: E402
 import tank  # noqa: E402
 import treasure  # noqa: E402
 import trophies  # noqa: E402
@@ -11214,6 +11215,24 @@ def cup_hattie():
     return town_glasses(c, rgb(206, 166, 74), TOWN_LENS)
 
 
+def story_nao():
+    """Nao: a small girl in her pyjamas, pale blue with yellow stars, who has not slept well for days."""
+    cloth, fold = rgb(162, 196, 236), rgb(132, 168, 214)
+    c = townsperson(TOWN_LIGHT, rgb(112, 70, 48), rgb(148, 98, 66), rgb(92, 62, 44), cloth, cloth, fold, rgb(246, 176, 196), fringe=(4, 3, 3, 3, 2, 3, 3, 3, 4))
+    for u, v in ((16, 16), (0, 16), (40, 16), (16, 48), (32, 48)):
+        for x, y in ((u + 2, v + 6), (u + 6, v + 9), (u + 10, v + 5), (u + 13, v + 11), (u + 4, v + 13)):
+            if c.get(x, y)[:3] in (cloth[:3], fold[:3]):
+                c.put(x, y, rgb(255, 226, 120))
+    c.rect(23, 20, 25, 32, rgb(236, 244, 252))
+    town_skirt(c, cloth, fold, TOWN_LIGHT, 0, rgb(246, 176, 196))
+    for x, y in ((72, 48), (77, 50), (66, 49), (83, 48), (88, 51)):
+        c.put(x, y, rgb(255, 226, 120))
+    # Shadows under her eyes, for she is so tired.
+    for x in (9, 10, 13, 14):
+        c.put(x, 13, rgb(226, 186, 176))
+    return town_smile(c, rgb(198, 110, 110))
+
+
 TOWN_LOOKS = {
     "isshin": town_isshin, "yuzu": town_yuzu, "karin": town_karin, "tatsuki": town_tatsuki, "keigo": town_keigo,
     "mizuiro": town_mizuiro, "ochi": town_ochi, "ikumi": town_ikumi, "ryuken": town_ryuken, "kanonji": town_kanonji,
@@ -11240,6 +11259,7 @@ TOWN_LOOKS = {
     "barnacle": lambda: cup_hollow(rgb(52, 84, 82), rgb(72, 122, 104), rgb(38, 72, 66)),
     "vesper": lambda: cup_hollow(rgb(84, 38, 34), rgb(44, 40, 48), rgb(196, 82, 36)),
     "dot": cup_dot, "pip": cup_pip, "bruno": cup_bruno, "hattie": cup_hattie,
+    "nao": story_nao,
 }
 
 
@@ -11932,6 +11952,7 @@ TEXTURES.update(furniture.TEXTURES)
 TEXTURES.update(gui.TEXTURES)
 TEXTURES.update(hollows.TEXTURES)
 TEXTURES.update(pets.TEXTURES)
+TEXTURES.update(story.TEXTURES)
 TEXTURES.update(rides.TEXTURES)
 TEXTURES.update(fish.TEXTURES)
 TEXTURES.update(own_bow.TEXTURES)

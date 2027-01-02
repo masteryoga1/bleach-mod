@@ -182,6 +182,10 @@ import io.github.masteryoga1.bleach.entity.ZabimaruSpirit;
 import io.github.masteryoga1.bleach.entity.ZangetsuSpirit;
 import io.github.masteryoga1.bleach.entity.Zommari;
 import io.github.masteryoga1.bleach.ride.RideKind;
+import io.github.masteryoga1.bleach.story.BadDream;
+import io.github.masteryoga1.bleach.story.Mugi;
+import io.github.masteryoga1.bleach.story.StoryFolk;
+import io.github.masteryoga1.bleach.story.StoryThing;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -1907,6 +1911,53 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build(BleachMod.id("snow_kid").toString()));
 
+    /** One of the people of the story adventure, and little Mugi who goes along in it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<StoryFolk>> STORY_FOLK =
+            ENTITY_TYPES.register("story_folk", () -> EntityType.Builder
+                    .<StoryFolk>of(StoryFolk::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build(BleachMod.id("story_folk").toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Mugi>> MUGI =
+            ENTITY_TYPES.register("mugi", () -> EntityType.Builder
+                    .<Mugi>of(Mugi::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F)
+                    .eyeHeight(0.5F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("mugi").toString()));
+    /** A thing of the story adventure to put a hand on. */
+    public static final DeferredHolder<EntityType<?>, EntityType<StoryThing>> STORY_THING =
+            ENTITY_TYPES.register("story_thing", () -> EntityType.Builder
+                    .<StoryThing>of(StoryThing::new, MobCategory.MISC)
+                    .sized(1.0F, 1.4F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .build(BleachMod.id("story_thing").toString()));
+    /** A foe in it: a bad dream that got too fat. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BadDream>> BAD_DREAM =
+            ENTITY_TYPES.register("bad_dream", () -> EntityType.Builder
+                    .<BadDream>of(BadDream::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .eyeHeight(0.55F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("bad_dream").toString()));
+
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());
     }
@@ -1987,6 +2038,9 @@ public final class ModEntities {
         event.put(CUP_FIGHTER.get(), CupFighter.createAttributes().build());
         event.put(HIDE_PAL.get(), HidePal.createAttributes().build());
         event.put(SNOW_KID.get(), SnowKid.createAttributes().build());
+        event.put(STORY_FOLK.get(), StoryFolk.createAttributes().build());
+        event.put(MUGI.get(), Mugi.createAttributes().build());
+        event.put(BAD_DREAM.get(), BadDream.createAttributes().build());
         event.put(VISORED.get(), VisoredMember.createAttributes().build());
         event.put(INVADER.get(), Invader.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());

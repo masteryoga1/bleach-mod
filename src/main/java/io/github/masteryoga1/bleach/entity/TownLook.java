@@ -59,7 +59,8 @@ public enum TownLook {
     DOT(0.93, Stance.PLAIN, Part.HAIR, Part.SPIKES, Part.SKIRT),
     PIP(0.68, Stance.PLAIN, Part.HAIR),
     BRUNO(1.14, Stance.PLAIN, Part.HAIR, Part.COAT),
-    HATTIE(0.94, Stance.PLAIN, Part.HAIR, Part.LONG, Part.SKIRT, Part.GLASSES);
+    HATTIE(0.94, Stance.PLAIN, Part.HAIR, Part.LONG, Part.SKIRT, Part.GLASSES),
+    NAO(0.68, Stance.PLAIN, Part.HAIR, Part.TAIL, Part.SKIRT);
 
     /** The parts the model has beyond a player's body, each a child of the head or the body by this name. */
     public enum Part {
@@ -81,7 +82,7 @@ public enum TownLook {
     public static final List<TownLook> FESTIVE = List.of(YUKATA_MAN, YUKATA_LAD, YUKATA_WOMAN, YUKATA_GIRL, YUKATA_CHILD);
 
     /** Those who are of no town, but fight in the tournament ({@link Contender}). */
-    public static final List<TownLook> CONTENDERS = Arrays.stream(values()).filter(look -> look.ordinal() >= KAEDE.ordinal()).toList();
+    public static final List<TownLook> CONTENDERS = Arrays.stream(values()).filter(look -> look.ordinal() >= KAEDE.ordinal() && look.ordinal() <= HATTIE.ordinal()).toList();
 
     private final double size;
     private final Stance stance;

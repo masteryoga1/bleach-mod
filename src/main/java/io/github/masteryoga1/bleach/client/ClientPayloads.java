@@ -36,6 +36,8 @@ import io.github.masteryoga1.bleach.network.RacePayload;
 import io.github.masteryoga1.bleach.network.RidePagePayload;
 import io.github.masteryoga1.bleach.network.SensedPayload;
 import io.github.masteryoga1.bleach.network.SquadWornPayload;
+import io.github.masteryoga1.bleach.network.StoryPayload;
+import io.github.masteryoga1.bleach.network.StoryTalkPayload;
 import io.github.masteryoga1.bleach.network.TournamentPagePayload;
 import io.github.masteryoga1.bleach.network.TournamentPayload;
 import io.github.masteryoga1.bleach.network.TrophyPagePayload;
@@ -287,6 +289,15 @@ public final class ClientPayloads {
     public static void hunt(HuntPayload payload) {
         HuntHud.set(payload.view().orElse(null));
         payload.found().ifPresent(curio -> Minecraft.getInstance().gameRenderer.displayItemActivation(ModItems.CURIOS.get(curio).toStack()));
+    }
+
+    /** What there is to do in the story adventure, and what somebody says there. */
+    public static void story(StoryPayload payload) {
+        StoryHud.set(payload.view().orElse(null));
+    }
+
+    public static void storyTalk(StoryTalkPayload payload) {
+        StoryTalkScreen.says(payload.id(), payload.lines());
     }
 
     /** Opens the page of the treasure hunts, or gives it how it stands, if it is still open. */
