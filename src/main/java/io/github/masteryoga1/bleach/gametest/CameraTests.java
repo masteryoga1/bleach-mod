@@ -37,6 +37,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -228,10 +230,39 @@ public final class CameraTests {
             rested(taker);
             Album.take(taker, view(3), "");
             helper.assertTrue(store.count(taker.getUUID()) == 3, "with room again it takes none");
+            // Its match may begin, or it may fall, before it has kept what its camera saw.
+            rested(taker);
+            Album.sound(taker, 3);
+            taker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            Album.take(taker, view(4), "");
+            helper.assertTrue(store.count(taker.getUUID()) == 3, "a camera that only counted down took a picture");
+            rested(taker);
+            taker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAMERA.get()));
+            Album.sound(taker, 1);
+            Album.sound(taker, 0);
+            taker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            taker.setHealth(0.0F);
+            Album.take(taker, view(4), "");
+            taker.setHealth(20.0F);
+            helper.assertTrue(store.count(taker.getUUID()) == 4, "what the camera saw is lost with the camera, or with its holder");
+            // And it may be another already, back from the dead.
+            rested(taker);
+            taker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAMERA.get()));
+            Album.sound(taker, 0);
+            NeoForge.EVENT_BUS.post(new PlayerEvent.Clone(other, taker, true));
+            Album.take(other, view(5), "");
+            helper.assertTrue(store.count(other.getUUID()) == 1, "what the camera saw is lost when its holder wakes again");
         } finally {
             clear(store, taker, other);
         }
-        helper.succeed();
+        other.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.runAfterDelay(40, () -> {
+            Album.take(other, view(6), "");
+            int more = store.count(other.getUUID());
+            clear(store, other);
+            helper.assertTrue(more == 0, "one click gave two pictures");
+            helper.succeed();
+        });
     }
 
     /** One may throw away only what is in one's own album; and what two have stays until both have thrown it away. */

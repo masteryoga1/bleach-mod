@@ -47,7 +47,7 @@ final class DanceCamera {
 
     /** Once a tick; out is whether the camera was sent out for it. */
     static void tick(Minecraft minecraft, LocalPlayer player, boolean out, List<AbstractClientPlayer> others) {
-        if (!out || minecraft.options.getCameraType() != CameraType.THIRD_PERSON_FRONT) {
+        if (!out || CameraView.isUp() || minecraft.options.getCameraType() != CameraType.THIRD_PERSON_FRONT) {
             on = false;
             return;
         }

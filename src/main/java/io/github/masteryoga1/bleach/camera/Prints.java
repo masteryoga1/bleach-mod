@@ -4,6 +4,7 @@ import io.github.masteryoga1.bleach.entity.WallPicture;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModItems;
+import io.github.masteryoga1.bleach.soul.Duel;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -42,6 +43,10 @@ public final class Prints {
         PictureStore store = PictureStore.get(player.server);
         if (!store.has(player.getUUID(), id)) {
             return Component.translatable("message.bleach.camera.gone");
+        }
+        // It would be taken from it again, with all else it did not come with.
+        if (Duel.isGuest(player)) {
+            return words("at_home");
         }
         if (!player.hasInfiniteMaterials()) {
             int paper = player.getInventory().findSlotMatchingItem(new ItemStack(Items.PAPER));

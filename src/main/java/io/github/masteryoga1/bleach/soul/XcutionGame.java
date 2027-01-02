@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.SparringShinigami;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.entity.XcutionMember.Person;
+import io.github.masteryoga1.bleach.item.PictureItem;
 import io.github.masteryoga1.bleach.registry.ModEffects;
 import io.github.masteryoga1.bleach.registry.ModEntities;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
@@ -31,11 +32,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ArmorStandItem;
+import net.minecraft.world.item.BoatItem;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -392,8 +398,29 @@ public final class XcutionGame {
 
     @SubscribeEvent
     static void onUse(PlayerInteractEvent.RightClickItem event) {
-        if (event.getItemStack().getItem() instanceof BucketItem && fixed(event.getLevel(), event.getEntity())) {
+        Item item = event.getItemStack().getItem();
+        if ((item instanceof BucketItem || item instanceof BoatItem) && fixed(event.getLevel(), event.getEntity())) {
             event.setCanceled(true);
+            if (item instanceof BoatItem) {
+                notHere(event.getEntity());
+            }
+        }
+    }
+
+    private static void notHere(Player soul) {
+        if (soul instanceof ServerPlayer) {
+            soul.displayClientMessage(Component.translatable("message.bleach.picture.not_here"), true);
+        }
+    }
+
+    /** Nor does anybody put up there what would not come home with it. */
+    @SubscribeEvent
+    static void onHang(PlayerInteractEvent.RightClickBlock event) {
+        Item item = event.getItemStack().getItem();
+        if ((item instanceof PictureItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem) && fixed(event.getLevel(), event.getEntity())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+            notHere(event.getEntity());
         }
     }
 

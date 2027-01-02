@@ -2,12 +2,22 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.camera.Album;
+import io.github.masteryoga1.bleach.camera.AlbumPage;
+import io.github.masteryoga1.bleach.camera.Photo;
+import io.github.masteryoga1.bleach.camera.Picture;
+import io.github.masteryoga1.bleach.camera.PictureCode;
+import io.github.masteryoga1.bleach.camera.PictureStore;
 import io.github.masteryoga1.bleach.config.BleachConfig;
 import io.github.masteryoga1.bleach.entity.Contender;
 import io.github.masteryoga1.bleach.entity.CupFighter;
+import io.github.masteryoga1.bleach.friends.DuelCommand;
+import io.github.masteryoga1.bleach.friends.Friends;
+import io.github.masteryoga1.bleach.registry.ModItems;
 import io.github.masteryoga1.bleach.soul.Bracket;
 import io.github.masteryoga1.bleach.soul.Cup;
 import io.github.masteryoga1.bleach.soul.Duel;
+import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Tournament;
 import io.github.masteryoga1.bleach.soul.TournamentChampions;
@@ -25,6 +35,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
@@ -32,13 +44,20 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
@@ -224,6 +243,65 @@ public final class TournamentTests {
         }).thenSucceed();
     }
 
+    private static boolean told(ServerPlayer soul, String last) {
+        return TestPlayers.chat(soul).stream().anyMatch(line -> line.getContents() instanceof TranslatableContents words && words.getKey().equals("message.bleach.tournament." + last));
+    }
+
+    /** Lets its reiatsu out, far more of it than all others have, for as long as it takes to weigh on whoever is near. */
+    private static void released(ServerPlayer soul) {
+        SoulData data = SoulLogic.get(soul);
+        float most = data.maxReiryoku();
+        data.setMaxReiryoku(1_000_000.0F);
+        data.setReiryoku(1_000_000.0F);
+        data.setReiatsuReleased(true);
+        int ticks = soul.tickCount;
+        soul.tickCount = ticks - ticks % 20;
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(soul));
+        soul.tickCount = ticks;
+        data.setReiatsuReleased(false);
+        data.setMaxReiryoku(most);
+        data.setReiryoku(most);
+    }
+
+    /** What one in the stands lets out reaches neither who fights nor who waits, whether it is of their team or not. */
+    private static void whoLooksOnHarmsNobody(GameTestHelper helper, ServerPlayer looksOn, ServerPlayer fights, ServerPlayer waits) {
+        Friends friends = Friends.get(looksOn.server);
+        friends.leave(looksOn.getUUID());
+        Vec3 from = looksOn.position();
+        for (ServerPlayer near : List.of(waits, fights)) {
+            looksOn.setPos(near.position().add(3.0, 0.0, 0.0));
+            FriendsTests.withPvp(helper, () -> released(looksOn));
+        }
+        looksOn.setPos(from);
+        helper.assertTrue(friends.join(fights.getUUID(), "first", looksOn.getUUID(), "friend"), "it is not of their team again");
+        helper.assertFalse(fights.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "its reiatsu reaches who fights");
+        helper.assertFalse(waits.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "its reiatsu reaches who waits");
+    }
+
+    /** It may take a picture there, which counts; but what it printed or hung there would not come home with it, so it does neither. */
+    private static void whoLooksOnTakesPictures(GameTestHelper helper, ServerPlayer looksOn) {
+        PictureStore store = PictureStore.get(looksOn.server);
+        looksOn.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAMERA.get()));
+        looksOn.getInventory().add(new ItemStack(Items.PAPER, 2));
+        try {
+            Album.take(looksOn, PictureCode.write(new Picture(false, new int[Picture.LONG * Picture.SHORT])), "The final");
+            List<Photo> album = store.album(looksOn.getUUID());
+            helper.assertTrue(album.size() == 1 && DangaiTests.earned(looksOn, Milestones.PICTURE), "a picture of the fight does not count");
+            Album.act(looksOn, AlbumPage.Act.PRINT, album.getFirst().id());
+            helper.assertTrue(looksOn.getInventory().countItem(Items.PAPER) == 2 && looksOn.getInventory().countItem(ModItems.PICTURE.get()) == 0, "it printed what it can't take home");
+        } finally {
+            store.album(looksOn.getUUID()).forEach(photo -> store.remove(photo.id()));
+        }
+        for (Item item : List.of(ModItems.PICTURE.get(), Items.PAINTING, Items.ITEM_FRAME, Items.ARMOR_STAND)) {
+            looksOn.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+            BlockPos floor = looksOn.blockPosition().below();
+            helper.assertTrue(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(looksOn, InteractionHand.MAIN_HAND, floor, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false))).isCanceled(),
+                    item + " can be put up where it is lost");
+        }
+        looksOn.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_BOAT));
+        helper.assertTrue(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(looksOn, InteractionHand.MAIN_HAND)).isCanceled(), "a boat can be left there");
+    }
+
     /** With friends: who is out looks on, who comes late does too, whoever meets one that left goes on, and when no player is left to fight it ends by itself. */
     @GameTest(template = "field", timeoutTicks = 2400, batch = BATCH)
     public static void withFriends(GameTestHelper helper) {
@@ -248,8 +326,12 @@ public final class TournamentTests {
             late.teleportTo(middle.x, middle.y, middle.z);
         }).thenExecuteAfter(2, () -> {
             helper.assertTrue(!Tournament.of(late).stage().inRing(late.position()), "who looks on stands in the ring");
+        }).thenWaitUntil(() -> helper.assertTrue(Duel.of(one.getUUID().equals(sat[0]) ? two : one).running(), "the count is not over")).thenExecute(() -> {
             ServerPlayer fights = one.getUUID().equals(sat[0]) ? two : one;
-            helper.assertTrue(Duel.lost(fights, false) && Tournament.of(fights) != null && Tournament.record(fights).wins() == 0, "the one who is beaten is gone");
+            whoLooksOnHarmsNobody(helper, late, fights, one.getUUID().equals(sat[0]) ? one : two);
+            whoLooksOnTakesPictures(helper, late);
+            helper.assertTrue(DuelCommand.stop(fights) && Tournament.of(fights) != null && Tournament.record(fights).wins() == 0, "the one who gives up is gone");
+            helper.assertTrue(told(late, "beat") && !told(late, "walks") && told(fights, "out.chat"), "who gives up is told of as one that is gone");
             // The other goes home before its turn: nobody is left to fight.
             ServerPlayer sits = one.getUUID().equals(sat[0]) ? one : two;
             helper.assertTrue(TournamentPage.stop(sits) == null && !Duel.isGuest(sits) && Tournament.of(sits) == null && sits.level() == helper.getLevel(), "it can't go home");
@@ -281,7 +363,9 @@ public final class TournamentTests {
                     helper.assertTrue(Tournament.of(one).match() == Bracket.MATCHES - 1 && Tournament.record(one).wins() == 2 && Tournament.record(two).wins() == 2, "they meet in match " + Tournament.of(one).match());
                     one.hurt(two.damageSources().playerAttack(two), 10.0F);
                     helper.assertTrue(one.getHealth() < one.getMaxHealth() && one.getHealth() > one.getMaxHealth() * 0.5F, "friends of one team do not fight");
-                    helper.assertTrue(TournamentPage.stop(one) == null, "one can't leave");
+                    released(two);
+                    helper.assertTrue(one.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the reiatsu of the one it fights does not weigh on it");
+                    helper.assertTrue(TournamentPage.stop(one) == null && told(two, "walks") && !told(one, "out.chat"), "one can't leave, or is told to stay and watch as it is gone");
                 }).thenWaitUntil(() -> helper.assertTrue(Tournament.of(two).phase() == Tournament.Phase.CHEER, "no champion")).thenExecute(() -> {
                     helper.assertTrue(two.getUUID().equals(Tournament.of(two).bracket().champion().soul()) && Tournament.record(two).won(Cup.BRONZE) == 1 && Tournament.record(one).won(Cup.BRONZE) == 0, "who is champion");
                     XcutionGame.leave(two);

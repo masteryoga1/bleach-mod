@@ -3,6 +3,7 @@ package io.github.masteryoga1.bleach.friends;
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.soul.Duel;
+import io.github.masteryoga1.bleach.soul.Tournament;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -105,9 +106,9 @@ public final class DuelCommand {
         return false;
     }
 
-    /** Gives the duel up that this player is in. */
-    private static boolean stop(ServerPlayer soul) {
-        if (Duel.lost(soul, true)) {
+    /** Gives the duel up that this player is in. One that gives up a match of a tournament is beaten, but still there. */
+    public static boolean stop(ServerPlayer soul) {
+        if (Duel.lost(soul, Tournament.of(soul) == null)) {
             return true;
         }
         tell(soul, ChatFormatting.RED, "none");

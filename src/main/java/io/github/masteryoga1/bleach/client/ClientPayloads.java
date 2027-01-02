@@ -296,8 +296,11 @@ public final class ClientPayloads {
     public static void album(AlbumPagePayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         CameraView.know(payload.board().photos().size(), payload.board().most());
+        boolean told = CameraView.tellLeft(payload.board());
         if (minecraft.screen instanceof AlbumScreen screen) {
             screen.update(payload.board());
+        } else if (told) {
+            return;
         } else if (payload.opens()) {
             if (minecraft.screen instanceof PictureScreen screen) {
                 payload.board().shown().ifPresent(screen::kept);

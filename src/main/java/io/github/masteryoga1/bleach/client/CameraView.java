@@ -2,12 +2,14 @@ package io.github.masteryoga1.bleach.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.masteryoga1.bleach.camera.AlbumPage;
 import io.github.masteryoga1.bleach.camera.Picture;
 import io.github.masteryoga1.bleach.item.CameraItem;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import java.util.Optional;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -68,6 +70,9 @@ public final class CameraView {
     @Nullable
     private static Component said;
     private static int saidFor;
+    /** A picture that was sent to be kept as its page was taken away, until the server has said how that went, or null. */
+    @Nullable
+    private static byte[] left;
 
     private CameraView() {
     }
@@ -131,6 +136,7 @@ public final class CameraView {
         }
         have = 0;
         most = Integer.MAX_VALUE;
+        left = null;
         PictureBook.clear();
     }
 
@@ -215,6 +221,34 @@ public final class CameraView {
     @Nullable
     static Component said() {
         return said;
+    }
+
+    // ---- A picture whose page is gone ----
+
+    /** Has this picture kept, whose player had no time to. */
+    static void keepLeft(byte[] picture, String name) {
+        awaitLeft(picture);
+        BleachNetwork.requestPictureKept(picture, name);
+    }
+
+    /** This one was sent just before its page went. */
+    static void awaitLeft(byte[] picture) {
+        left = picture;
+    }
+
+    /** Tells in the chat how it went with such a picture, if that is what the server answers; whether it was. No page opens over what its player does now. */
+    static boolean tellLeft(AlbumPage.Board board) {
+        byte[] picture = left;
+        if (picture == null || board.shown().isEmpty() && board.said().isEmpty()) {
+            return false;
+        }
+        left = null;
+        board.shown().ifPresent(id -> PictureBook.have(id, picture));
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            player.displayClientMessage(board.said().orElseGet(() -> Component.translatable("message.bleach.camera.kept_for_you")).copy().withStyle(ChatFormatting.AQUA), false);
+        }
+        return true;
     }
 
     // ---- What is seen ----

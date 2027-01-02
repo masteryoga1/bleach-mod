@@ -296,8 +296,8 @@ public final class Milestones {
     public static final String EMOTE = "emote", DANCE_FRIENDS = "dance_friends";
     /** A picture taken with a camera, and one with another player close by. */
     public static final String PICTURE = "picture", PICTURE_FRIENDS = "picture_friends", PICTURE_WALL = "picture_wall";
-    /** Those that are won where a player has all it came with back afterwards, and where it wins no other. */
-    public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS);
+    /** Those that are won where a player has all it came with back afterwards, and where it wins no other. A picture stays in its album. */
+    public static final Set<String> OF_THE_STAGES = Set.of(DUEL, DUEL_WON, ARENA, ARENA_FRIENDS, PICTURE, PICTURE_FRIENDS);
     /** Came to Karakura Town, and kept its people safe from Hollows. Granted when it happens (KarakuraEvents, TownTrouble). */
     public static final String KARAKURA = "karakura", KARAKURA_GUARD = "karakura_guard", KARAKURA_STORIES = "karakura_stories";
     /** Talked with one of Xcution. Granted when it happens (XcutionMember). */
