@@ -22,6 +22,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -40,7 +41,11 @@ public final class StoryThing extends Entity implements StoryPart {
         /** Granny Ito's spinning wheel, only to look at. */
         WHEEL(1.0F, 1.2F, 0),
         /** A dream door: whoever walks into it is where its story goes on, or home again. */
-        DOOR(1.5F, 2.7F, 0);
+        DOOR(1.5F, 2.7F, 0),
+        /** The owl's nest of a hundred pillows, only to look at. */
+        NEST(5.0F, 1.0F, 0),
+        /** A great feather that comes down where a red ring is, and hurts whoever still stands there. */
+        FEATHER(1.0F, 1.5F, 0);
 
         private final EntityDimensions size;
         private final int hops;
@@ -48,6 +53,11 @@ public final class StoryThing extends Entity implements StoryPart {
         Kind(float wide, float high, int hops) {
             this.size = EntityDimensions.fixed(wide, high);
             this.hops = hops;
+        }
+
+        /** Whether it only stands there, and no hand is put on it. */
+        boolean isDecor() {
+            return this == WHEEL || this == NEST;
         }
     }
 
@@ -62,12 +72,20 @@ public final class StoryThing extends Entity implements StoryPart {
     /** How long a door takes to open, and how long one home stands open, in ticks. */
     public static final int OPENS = 12;
     private static final int HOME_TICKS = 90 * 20;
+    /** How long a feather takes to come down, how long it sticks there, how far about it one is hit, and what it takes of a player's whole health. */
+    public static final int FALLS = 28;
+    private static final int STICKS = 14;
+    public static final float WIDE = 1.6F;
+    private static final float FEATHER_SHARE = 0.1F;
 
     @Nullable
     private StoryRun run;
     /** Whose door this is, where it is one. */
     @Nullable
     private UUID owner;
+    /** Out of whose wing it fell. */
+    @Nullable
+    private LivingEntity by;
     /** How long ago it was found. */
     private int burst, over;
     /** How often it has hopped, how far it is with a hop, and from where to where. */
@@ -87,6 +105,27 @@ public final class StoryThing extends Entity implements StoryPart {
         thing.moveTo(at.getBottomCenter());
         thing.lay = thing.position();
         return thing;
+    }
+
+    /** One of his feathers, that comes down here. */
+    public static StoryThing feather(ServerLevel level, StoryRun run, Vec3 at, LivingEntity by) {
+        StoryThing feather = of(level, run, Kind.FEATHER, level.random.nextInt(8), BlockPos.containing(at));
+        feather.moveTo(at);
+        feather.by = by;
+        return feather;
+    }
+
+    /** It is down: whoever is under it is hit. */
+    private void comesDown() {
+        playTo(SoundEvents.TRIDENT_HIT_GROUND, 1.4F);
+        if (by == null || by.isRemoved()) {
+            return;
+        }
+        for (ServerPlayer each : run.here((ServerLevel) level())) {
+            if (!run.rests(each) && Mth.square(each.getX() - getX()) + Mth.square(each.getZ() - getZ()) < WIDE * WIDE && Math.abs(each.getY() - getY()) < 2.5) {
+                Stories.strike(by, each, FEATHER_SHARE);
+            }
+        }
     }
 
     /** A door before this player, that leads to where its story goes on; only it can see it, and its friends have their own. */
@@ -239,12 +278,18 @@ public final class StoryThing extends Entity implements StoryPart {
         if (!level().isClientSide) {
             over = owner == null && (run == null || run.over) ? over + 1 : 0;
             // What only stands there is gone together with the people.
-            if (burst > BURSTS && kind != Kind.LAMP || over > (kind == Kind.LAMP || kind == Kind.WHEEL ? STAYS_TICKS : STRAY_TICKS)) {
+            if (burst > BURSTS && kind != Kind.LAMP || over > (kind == Kind.LAMP || kind.isDecor() ? STAYS_TICKS : STRAY_TICKS)) {
                 discard();
             } else if (kind == Kind.DOOR && !isBurst()) {
                 leads();
             } else if (kind == Kind.YARN && !isBurst() && run != null) {
                 hops();
+            } else if (kind == Kind.FEATHER && !isBurst() && run != null) {
+                if (tickCount == FALLS) {
+                    comesDown();
+                } else if (tickCount > FALLS + STICKS) {
+                    burst();
+                }
             }
         } else if (kind == Kind.DOOR) {
             if (random.nextInt(3) > 0) {
@@ -255,7 +300,7 @@ public final class StoryThing extends Entity implements StoryPart {
             if (isBurst() && random.nextInt(8) == 0) {
                 level().addParticle(ParticleTypes.END_ROD, getRandomX(0.4), getY() + 1.2 + random.nextDouble() * 0.5, getRandomZ(0.4), 0.0, 0.02, 0.0);
             }
-        } else if (kind != Kind.WHEEL && (isBurst() || random.nextInt(4) == 0)) {
+        } else if (!kind.isDecor() && kind != Kind.FEATHER && (isBurst() || random.nextInt(4) == 0)) {
             level().addParticle(ParticleTypes.END_ROD, getX() + (random.nextDouble() - 0.5) * 0.9, getY() + 0.4 + random.nextDouble() * 0.9, getZ() + (random.nextDouble() - 0.5) * 0.9, 0.0, isBurst() ? 0.15 : 0.02, 0.0);
         }
     }
@@ -269,7 +314,7 @@ public final class StoryThing extends Entity implements StoryPart {
 
     @Override
     public boolean isPickable() {
-        return !isRemoved() && !isBurst() && kind() != Kind.WHEEL;
+        return !isRemoved() && !isBurst() && !kind().isDecor() && kind() != Kind.FEATHER;
     }
 
     @Override

@@ -87,6 +87,9 @@ public final class Stories extends SavedData {
     private static final double WITH = 40.0;
     /** How long friends are left alone once they have been asked along, and how long one is dizzy. */
     private static final int ASK_AGAIN_TICKS = 15 * SECOND_TICKS, DIZZY_TICKS = 7 * SECOND_TICKS;
+    /** How long, and how far about, nothing comes at one who is done at a place. */
+    private static final int REST_TICKS = 180 * SECOND_TICKS;
+    private static final double RESTS = 40.0;
     /** What a chapter is worth the first time. */
     private static final int EMERALDS = 6, POINTS = 40, STARS = 1;
 
@@ -96,6 +99,12 @@ public final class Stories extends SavedData {
     private final Map<UUID, Long> asked = new HashMap<>();
     /** Those Nao has called to since they came. */
     private final Set<UUID> called = new HashSet<>();
+
+    /** Where and till when somebody is let be. */
+    private record Rest(ResourceKey<Level> level, BlockPos at, long till) {
+    }
+
+    private final Map<UUID, Rest> rests = new HashMap<>();
 
     public static Stories get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Stories::new, Stories::load, null), NAME);
@@ -129,9 +138,19 @@ public final class Stories extends SavedData {
 
     /** Whether this player is where its adventure is going on: nothing that fights may come to it there by itself. */
     public static boolean near(ServerPlayer player) {
+        if (!enabled()) {
+            return false;
+        }
         StoryRun run = of(player);
-        BlockPos at = run == null || !run.calm() || !enabled() ? null : run.place(player.serverLevel());
-        return at != null && at.distSqr(player.blockPosition()) < Mth.square(run.chapter().calm());
+        BlockPos at = run == null || !run.calm() ? null : run.place(player.serverLevel());
+        Rest rest = get(player.server).rests.get(player.getUUID());
+        return at != null && at.distSqr(player.blockPosition()) < Mth.square(run.chapter().calm())
+                || rest != null && rest.level == player.level().dimension() && rest.till > player.server.overworld().getGameTime() && rest.at.distSqr(player.blockPosition()) < RESTS * RESTS;
+    }
+
+    /** What this one had to do here is done: nothing comes at it for a while, so that it can look about, and take the door. */
+    void rests(ServerPlayer player) {
+        rests.put(player.getUUID(), new Rest(player.level().dimension(), player.blockPosition(), player.server.overworld().getGameTime() + REST_TICKS));
     }
 
     // ---- Beginning one ----
@@ -413,7 +432,7 @@ public final class Stories extends SavedData {
         if (!begins && part instanceof StoryFigure figure && scene.aim(run, player) != figure) {
             // Whoever has nothing new to say tells once more what there is to do.
             figure.talks();
-            run.say(player, List.of(new StoryLine(figure.face(), scene.words(""))), false);
+            run.say(player, List.of(new StoryLine(figure.face(), scene.tells(run))), false);
             return;
         }
         scene.touched(run, player, one);
@@ -491,6 +510,7 @@ public final class Stories extends SavedData {
             } else {
                 BleachNetwork.sendStory(player, null);
                 all.called.add(soul);
+                all.rests(player);
                 title(player, words("done", chapter.number()), chapter.title());
                 ends(player, chapter);
             }

@@ -963,6 +963,33 @@ def taiko_rim(b):
     return mix(0.25, (0.8, crack(b, 0.12, b.about(1700.0), 0.009)), (0.6, sine(np.full(int(0.2 * RATE), b.about(620.0))) * fall(0.2, 0.014)))
 
 
+def owl_hoot(b):
+    """A giant owl: one short call and a long one that sinks, soft as blown over a great bottle, with the breath in it."""
+    low = b.about(168.0)
+
+    def called(seconds, *points):
+        t = times(seconds)
+        pitch = glide(seconds, *points) * (1.0 + 0.008 * np.sin(2 * np.pi * 7.0 * t))
+        loud = line(seconds, (0.0, 0.0), (0.06, 1.0), (seconds * 0.7, 0.85), (seconds, 0.0))
+        tone = sine(pitch) + 0.3 * sine(pitch * 2.0) + 0.14 * sine(pitch * 3.0)
+        return mix(seconds, (1.0, tone * loud), (0.3, even(band(b.noise(seconds), low * 3.0, 0.8)) * loud))
+
+    return echoed(b, mix(1.5, (0.8, called(0.3, (0.0, low * 0.92), (0.1, low * 1.08), (0.3, low))),
+                         (1.0, called(1.0, (0.0, low * 0.95), (0.14, low * 1.12), (0.6, low), (1.0, low * 0.8)), 0.42)), 1.1, 0.3, 1800.0)
+
+
+def owl_snore(b):
+    """He breathes in with a rattle, and out with a small whistle."""
+    t = times(0.9)
+    rattle = 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(line(0.9, (0.0, 20.0), (0.9, 29.0))) / RATE)
+    loud = line(0.9, (0.0, 0.0), (0.5, 0.8), (0.8, 1.0), (0.9, 0.0))
+    into = even(under(saw(np.full(len(t), b.about(74.0)), 0.8), 620.0)) * rattle * loud
+    breath = even(band(b.noise(0.9), [(0.0, 380.0), (0.9, 620.0)], 0.7)) * loud
+    out = sine(glide(0.9, (0.0, b.about(620.0)), (0.9, 430.0))) * line(0.9, (0.0, 0.0), (0.2, 1.0), (0.9, 0.0))
+    puff = even(band(b.noise(0.9), 900.0, 1.0)) * line(0.9, (0.0, 0.0), (0.15, 1.0), (0.9, 0.0))
+    return echoed(b, mix(2.2, (1.0, into), (0.4, breath), (0.16, out, 1.15), (0.35, puff, 1.15)), 0.5, 0.15, 2200.0)
+
+
 def festival_don(b):
     return echoed(b, taiko(b), 0.7, 0.25, 900.0)
 
@@ -1215,6 +1242,8 @@ SOUNDS = {
     "festival/ka": (festival_ka, 2, -20.0),
     "festival/music": (festival_music, 2, -21.0),
     "ride/whistle": (ride_whistle, 2, -20.0),
+    "story/owl_hoot": (owl_hoot, 2, -15.0),
+    "story/owl_snore": (owl_snore, 2, -21.0),
     "camera/click": (camera_click, 2, -21.0),
     "camera/count": (camera_count, 1, -23.0),
     "dance/disco": (dance_disco, 4, -21.0),

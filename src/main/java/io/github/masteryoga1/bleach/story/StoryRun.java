@@ -9,6 +9,7 @@ import io.github.masteryoga1.bleach.soul.Duel;
 import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.TravelEvents;
 import io.github.masteryoga1.bleach.world.BleachWorlds;
+import io.github.masteryoga1.bleach.world.HuecoMundoPlan;
 import io.github.masteryoga1.bleach.world.SeireiteiPlan;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -23,6 +24,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +32,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,6 +54,8 @@ public final class StoryRun {
     private static final int AWAY_LOOKS = 120;
     /** From how far one is not meant to walk, how many steps before one a door opens, how far from it one has left it behind, and how near to the goal one arrives. */
     private static final double WALKS = 280.0, DOOR_STEPS = 4.0, LEFT = 24.0;
+    /** About how high the sand of Hueco Mundo lies, and how far down one is under it. */
+    private static final int SANDS_Y = HuecoMundoPlan.LEVEL_Y, UNDER = 24;
     private static final int ARRIVES = 6;
     /** For how long at most nothing harms whoever reads, in ticks; and for how long at one scene nothing comes at them, in looks. */
     private static final int SHELTER_TICKS = 45 * 20, CALM_LOOKS = 10 * 60 * 4;
@@ -190,7 +196,11 @@ public final class StoryRun {
                 // Somebody has told what it is about: now comes its name, as in a film.
                 here(level).forEach(each -> Stories.title(each, Stories.words("chapter", chapter.number()), chapter.title()));
             }
+            ResourceKey<Level> before = scene().world();
             lead(at + 1);
+            if (scene().world() != before) {
+                here(level).forEach(Stories.get(level.getServer())::rests);
+            }
             Stories.changed(level.getServer());
         } else {
             Stories.finish(level.getServer(), this);
@@ -213,7 +223,7 @@ public final class StoryRun {
             // Whoever had something to say stays a while; what there was to find or to beat does not.
             if (each instanceof BadDream foe) {
                 foe.fade();
-            } else if (each instanceof StoryThing thing && thing.kind() != StoryThing.Kind.WHEEL) {
+            } else if (each instanceof StoryThing thing && !thing.kind().isDecor()) {
                 thing.burst();
             }
         }
@@ -305,13 +315,31 @@ public final class StoryRun {
         return settled;
     }
 
+    /**
+     * A place on the sand of Hueco Mundo. Where its chapter begins there is chosen once: a little farther out than one of them who is
+     * there already, or else anywhere outside Las Noches; and from there it goes on away from Las Noches.
+     */
+    BlockPos sand(ServerLevel level, int on, int left) {
+        BlockPos begins = spots.get(chapter.key() + ".begins");
+        if (begins == null) {
+            ServerPlayer there = members.keySet().stream().map(level.getServer().getPlayerList()::getPlayer).filter(each -> each != null && each.level() == level && each.position().horizontalDistance() > HuecoMundoPlan.ARRIVAL_RADIUS && each.getY() > SANDS_Y - UNDER).findFirst().orElse(null);
+            double angle = there == null ? level.random.nextDouble() * Mth.TWO_PI : Math.atan2(there.getZ(), there.getX());
+            double far = there == null ? HuecoMundoPlan.ARRIVAL_RADIUS + 120.0 + level.random.nextInt(260) : there.position().horizontalDistance() + 40.0;
+            begins = BlockPos.containing(Math.cos(angle) * far, SANDS_Y, Math.sin(angle) * far);
+            spots.put(chapter.key() + ".begins", begins);
+            Stories.changed(level.getServer());
+        }
+        Vec3 way = new Vec3(begins.getX(), 0.0, begins.getZ()).normalize();
+        return Spot.ground(level, Mth.floor(begins.getX() + 0.5 + way.x * on + way.z * left), Mth.floor(begins.getZ() + 0.5 + way.z * on - way.x * left), begins.getY());
+    }
+
     /** Whether somebody is so near to this that it has to be there, and it can. */
     boolean stands(ServerLevel level, BlockPos at, List<ServerPlayer> here) {
         return here.stream().anyMatch(each -> each.blockPosition().distSqr(at) < Scene.NEAR * Scene.NEAR) && level.isPositionEntityTicking(at);
     }
 
     /** Puts this there. */
-    void enter(ServerLevel level, Entity one) {
+    public void enter(ServerLevel level, Entity one) {
         cast.add(one);
         level.addFreshEntity(one);
     }
@@ -330,6 +358,11 @@ public final class StoryRun {
     @Nullable
     StoryThing stands(StoryThing.Kind kind, int index) {
         return cast.stream().filter(each -> each instanceof StoryThing thing && thing.kind() == kind && thing.index() == index && !each.isRemoved()).map(StoryThing.class::cast).findFirst().orElse(null);
+    }
+
+    @Nullable
+    public Nemurazu owl() {
+        return cast.stream().filter(each -> each instanceof Nemurazu && !each.isRemoved()).map(Nemurazu.class::cast).findFirst().orElse(null);
     }
 
     /** The foes that are still there to fight. */
@@ -372,7 +405,7 @@ public final class StoryRun {
     /** Where whoever comes from afar is taken: where it goes on now, or where it was before. */
     @Nullable
     BlockPos goal(ServerLevel level) {
-        for (int scene = at; scene >= 0; scene--) {
+        for (int scene = at; scene >= 0 && chapter.scenes().get(scene).world() == scene().world(); scene--) {
             BlockPos place = chapter.scenes().get(scene).where(this, level);
             if (place != null) {
                 return place;
@@ -438,14 +471,14 @@ public final class StoryRun {
 
     /** Whether this one needs a door to come to where it goes on. */
     boolean isFar(ServerPlayer player) {
-        ServerLevel level = level(player.server, chapter);
+        ServerLevel level = level(player.server);
         BlockPos goal = level == null ? null : goal(level);
         return goal != null && !walks(player, level, goal);
     }
 
     /** Another door for this one, who let the first go and {@link #isFar}. */
     void calls(ServerPlayer player) {
-        ServerLevel level = level(player.server, chapter);
+        ServerLevel level = level(player.server);
         BlockPos goal = goal(level);
         StoryThing door = doors.remove(player.getUUID());
         if (door != null) {
@@ -478,16 +511,20 @@ public final class StoryRun {
     }
 
     private static boolean sees(ServerLevel level, ServerPlayer player, BlockPos at) {
-        return SpiritClip.clip(level, new ClipContext(player.getEyePosition(), at.getBottomCenter().add(0.0, 1.0, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).block().getType() == HitResult.Type.MISS;
+        return level.getEntitiesOfClass(StoryFolk.class, new AABB(player.position(), at.getBottomCenter()).inflate(0.7, 1.0, 0.7), one -> one.broadcastToPlayer(player)).isEmpty()
+                && SpiritClip.clip(level, new ClipContext(player.getEyePosition(), at.getBottomCenter().add(0.0, 1.0, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).block().getType() == HitResult.Type.MISS;
     }
 
     /** Takes this one to where it goes on; whether it came there. */
     boolean takes(ServerPlayer player) {
-        ServerLevel level = level(player.server, chapter);
+        ServerLevel level = level(player.server);
         BlockPos goal = level == null ? null : goal(level);
         if (goal == null) {
             return false;
         }
+        // Only now is it known how high the land is there.
+        level.getChunk(goal.getX() >> 4, goal.getZ() >> 4);
+        goal = goal(level);
         Vec3 spot = null;
         for (int side = 0; side < 5 && spot == null; side++) {
             // A few steps off, so that one sees who waits there; or else right there.
@@ -513,6 +550,16 @@ public final class StoryRun {
 
     private static boolean clear(ServerLevel level, ServerPlayer player, BlockPos from, BlockPos to) {
         return SpiritClip.clip(level, new ClipContext(from.getBottomCenter().add(0.0, 1.5, 0.0), to.getBottomCenter().add(0.0, 1.5, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).block().getType() == HitResult.Type.MISS;
+    }
+
+    /** What nobody of them is near to any more is gone. */
+    private void leaves(MinecraftServer server) {
+        List<Entity> all = cast();
+        for (Entity each : all) {
+            if (members.keySet().stream().map(server.getPlayerList()::getPlayer).noneMatch(one -> one != null && free(one) && one.level() == each.level() && one.distanceToSqr(each) < Scene.GONE * Scene.GONE)) {
+                each.discard();
+            }
+        }
     }
 
     /** All of it gone, to be made anew. */
@@ -613,13 +660,20 @@ public final class StoryRun {
         return BleachWorlds.level(server, chapter.world());
     }
 
+    /** The world it goes on in now. */
+    @Nullable
+    private ServerLevel level(MinecraftServer server) {
+        return BleachWorlds.level(server, scene().world());
+    }
+
     void tick(MinecraftServer server) {
-        ServerLevel level = level(server, chapter);
+        ServerLevel level = level(server);
         List<ServerPlayer> here = level == null ? List.of() : here(level);
         cast.removeIf(Entity::isRemoved);
         doors(server, level);
         if (here.isEmpty()) {
-            clear();
+            // It goes on in another world, or all are away: who is still near sees nobody vanish.
+            leaves(server);
             talk = null;
             return;
         }
@@ -653,7 +707,7 @@ public final class StoryRun {
                 mugi(level, here.getFirst().position());
                 mugi.moveTo(mugi.beside(here.getFirst()));
             }
-            mugi.follows(scene() instanceof FightScene);
+            mugi.follows(scene().fights());
         }
         scene().tick(this, level, here);
     }
@@ -664,9 +718,9 @@ public final class StoryRun {
         if (quiet || !free(player)) {
             return null;
         }
-        ServerLevel level = level(player.server, chapter);
+        ServerLevel level = level(player.server);
         StoryThing door = doors.get(player.getUUID());
-        String world = chapter.world().location().getPath();
+        String world = scene().world().location().getPath();
         if (door != null && !door.isRemoved()) {
             away.remove(player.getUUID());
             return new StoryView(chapter.title(), Stories.words(player.level() == level ? "door.near" : "door." + world), 0, 0, door.getId(), door.blockPosition());
@@ -680,7 +734,7 @@ public final class StoryRun {
         Entity aim = scene.aim(this, player);
         // Mugi moves about: where it is need not be told anew with each step.
         BlockPos at = aim instanceof Mugi ? null : scene.where(this, player);
-        return new StoryView(chapter.title(), scene.words(""), scene.done(this), scene.of(this), aim == null ? -1 : aim.getId(), at == null ? StoryView.NOWHERE : at);
+        return new StoryView(chapter.title(), scene.tells(this), scene.done(this), scene.of(this), aim == null ? -1 : aim.getId(), at == null ? StoryView.NOWHERE : at);
     }
 
     /** Whether nothing else comes at those who play this scene. */
@@ -691,6 +745,6 @@ public final class StoryRun {
     /** Where the scene is now, or null. */
     @Nullable
     BlockPos place(ServerLevel level) {
-        return level == level(level.getServer(), chapter) ? scene().where(this, level) : null;
+        return level == level(level.getServer()) ? scene().where(this, level) : null;
     }
 }

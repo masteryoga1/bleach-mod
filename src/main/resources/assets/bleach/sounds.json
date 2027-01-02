@@ -2698,6 +2698,20 @@
       "minecraft:step/snow4"
     ]
   },
+  "story.owl_hoot": {
+    "subtitle": "subtitles.bleach.story.owl_hoot",
+    "sounds": [
+      "bleach:story/owl_hoot1",
+      "bleach:story/owl_hoot2"
+    ]
+  },
+  "story.owl_snore": {
+    "subtitle": "subtitles.bleach.story.owl_snore",
+    "sounds": [
+      "bleach:story/owl_snore1",
+      "bleach:story/owl_snore2"
+    ]
+  },
   "camera.click": {
     "subtitle": "subtitles.bleach.camera.click",
     "sounds": [

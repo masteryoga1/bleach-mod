@@ -184,6 +184,7 @@ import io.github.masteryoga1.bleach.entity.Zommari;
 import io.github.masteryoga1.bleach.ride.RideKind;
 import io.github.masteryoga1.bleach.story.BadDream;
 import io.github.masteryoga1.bleach.story.Mugi;
+import io.github.masteryoga1.bleach.story.Nemurazu;
 import io.github.masteryoga1.bleach.story.StoryFolk;
 import io.github.masteryoga1.bleach.story.StoryThing;
 import java.util.ArrayList;
@@ -1958,6 +1959,19 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build(BleachMod.id("bad_dream").toString()));
 
+    /** The giant owl who has not slept for a hundred years. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Nemurazu>> NEMURAZU =
+            ENTITY_TYPES.register("nemurazu", () -> EntityType.Builder
+                    .<Nemurazu>of(Nemurazu::new, MobCategory.MISC)
+                    .sized(3.0F, 4.2F)
+                    .eyeHeight(3.3F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(BleachMod.id("nemurazu").toString()));
+
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());
     }
@@ -2041,6 +2055,7 @@ public final class ModEntities {
         event.put(STORY_FOLK.get(), StoryFolk.createAttributes().build());
         event.put(MUGI.get(), Mugi.createAttributes().build());
         event.put(BAD_DREAM.get(), BadDream.createAttributes().build());
+        event.put(NEMURAZU.get(), Nemurazu.createAttributes().build());
         event.put(VISORED.get(), VisoredMember.createAttributes().build());
         event.put(INVADER.get(), Invader.createAttributes().build());
         event.put(QUINCY_ELDER.get(), QuincyNpc.createAttributes().build());

@@ -507,6 +507,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.MUGI.get(), MugiRenderer::new);
         event.registerEntityRenderer(ModEntities.STORY_THING.get(), StoryThingRenderer::new);
         event.registerEntityRenderer(ModEntities.BAD_DREAM.get(), BadDreamRenderer::new);
+        event.registerEntityRenderer(ModEntities.NEMURAZU.get(), NemurazuRenderer::new);
         event.registerEntityRenderer(ModEntities.WALL_PICTURE.get(), WallPictureRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->

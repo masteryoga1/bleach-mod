@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancements.bleach.story_owl.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.story_owl.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "story_owl": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "story_owl"
+      }
+    }
+  }
+}

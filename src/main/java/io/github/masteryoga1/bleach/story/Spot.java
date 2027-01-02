@@ -16,12 +16,22 @@ public interface Spot {
 
     /** The ground there, wherever it lies; where the land is not made yet, about as high as Seireitei. */
     static Spot on(int x, int z) {
-        return (run, level) -> new BlockPos(x, level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null ? SeireiteiPlan.PLATEAU_Y : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        return (run, level) -> ground(level, x, z, SeireiteiPlan.PLATEAU_Y);
+    }
+
+    /** The ground in this column, or so high where the land is not made yet. */
+    static BlockPos ground(ServerLevel level, int x, int z, int orElse) {
+        return new BlockPos(x, level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null ? orElse : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
     }
 
     /** In the streets of Seireitei, which are all of one height. */
     static Spot street(int x, int z) {
         return (run, level) -> new BlockPos(x, SeireiteiPlan.PLATEAU_Y, z);
+    }
+
+    /** Out on the sand of Hueco Mundo, so far on from where the chapter begins there and so far to the left of that way ({@link StoryRun#sand}). */
+    static Spot sand(int on, int left) {
+        return (run, level) -> run.sand(level, on, left);
     }
 
     /** A place that the treasure hunts know too. */

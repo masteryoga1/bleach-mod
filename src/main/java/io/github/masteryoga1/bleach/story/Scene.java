@@ -5,10 +5,12 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 
 /** One thing to do in a {@link Chapter}. It holds nothing of those who play it: how far they are stands in their {@link StoryRun}. */
 public abstract class Scene {
@@ -17,6 +19,9 @@ public abstract class Scene {
 
     Chapter chapter;
     private final String key;
+    /** Where it is played, if not where its chapter is. */
+    @Nullable
+    private ResourceKey<Level> world;
 
     Scene(String key) {
         this.key = key;
@@ -29,6 +34,26 @@ public abstract class Scene {
     /** What is to be done, in words; or with more behind its name, something that is said there. */
     MutableComponent words(String more, Object... about) {
         return Component.translatable("story.bleach." + chapter.key() + "." + key + more, about);
+    }
+
+    /** What is to be done right now. */
+    public MutableComponent tells(StoryRun run) {
+        return words("");
+    }
+
+    /** It is played in this world, and not in that of its chapter. */
+    Scene in(ResourceKey<Level> world) {
+        this.world = world;
+        return this;
+    }
+
+    public final ResourceKey<Level> world() {
+        return world == null ? chapter.world() : world;
+    }
+
+    /** Whether they fight in it, and Mugi keeps out of the way. */
+    boolean fights() {
+        return false;
     }
 
     /** Where it is now, or null where that is nowhere. */

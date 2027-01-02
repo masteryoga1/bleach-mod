@@ -13,19 +13,23 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What there is to find in the story adventure: a marble with a dream in it, which shines and floats up and down, balls of yarn and
  * night lamps; and Granny Ito's wheel and the dream doors ({@link StoryThingModels}).
  */
 public final class StoryThingRenderer extends EntityRenderer<StoryThing> {
-    private static final ResourceLocation DREAM = of("dream"), YARN = of("yarn"), LAMP = of("lamp"), LAMP_LIT = of("lamp_lit"), WHEEL = of("wheel"), DOOR = of("door"), SKY = of("sky"), SKY_HOME = of("sky_home"), STARS = of("stars");
+    private static final ResourceLocation DREAM = of("dream"), YARN = of("yarn"), LAMP = of("lamp"), LAMP_LIT = of("lamp_lit"), WHEEL = of("wheel"), DOOR = of("door"), SKY = of("sky"), SKY_HOME = of("sky_home"), STARS = of("stars"), PILLOW = of("pillow"), FEATHER = of("feather");
     /** What colour each one is, by its number. */
     private static final int[] DREAMS = {0xFFC4EC, 0xFFEB9E, 0xA8E8FF, 0xD2F8B0, 0xE0C8FF}, YARNS = {0xFF94BC, 0x86C4FF, 0xFFCE62};
     private static final int BRIGHT = 0xF000F0, WHITE = 0xFFFFFF;
+    /** The nest's pillows: how many, and what colours they come in. */
+    private static final int PILLOWS = 32;
+    private static final int[] CLOTHS = {0xFFFFFF, 0xFFC9DC, 0xBFE0FF, 0xFFF0B8, 0xD0F0C8, 0xDCCBFF, 0xFFD8B0};
     private static final float YARN_SIZE = 1.55F;
 
-    private final ModelPart yarn, lamp, wheel, door;
+    private final ModelPart yarn, lamp, wheel, door, pillow, feather;
 
     public StoryThingRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -33,6 +37,8 @@ public final class StoryThingRenderer extends EntityRenderer<StoryThing> {
         lamp = context.bakeLayer(BleachModelLayers.STORY_LAMP);
         wheel = context.bakeLayer(BleachModelLayers.STORY_WHEEL);
         door = context.bakeLayer(BleachModelLayers.STORY_DOOR);
+        pillow = context.bakeLayer(BleachModelLayers.STORY_PILLOW);
+        feather = context.bakeLayer(BleachModelLayers.STORY_FEATHER);
     }
 
     private static ResourceLocation of(String name) {
@@ -50,7 +56,7 @@ public final class StoryThingRenderer extends EntityRenderer<StoryThing> {
             case YARN -> 0.35F;
             case LAMP -> 0.4F;
             case WHEEL -> 0.5F;
-            case DREAM, DOOR -> 0.0F;
+            case DREAM, DOOR, NEST, FEATHER -> 0.0F;
         };
     }
 
@@ -60,6 +66,10 @@ public final class StoryThingRenderer extends EntityRenderer<StoryThing> {
         pose.pushPose();
         if (thing.kind() == StoryThing.Kind.DREAM) {
             dream(thing, time, left, pose, buffer);
+        } else if (thing.kind() == StoryThing.Kind.FEATHER) {
+            feather(thing, partialTick, time, left, pose, buffer, light);
+        } else if (thing.kind() == StoryThing.Kind.NEST) {
+            nest(pose, buffer, light);
         } else {
             pose.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, thing.yRotO, thing.getYRot())));
             // As a mob's model: upside down, its feet at 24.
@@ -92,6 +102,39 @@ public final class StoryThingRenderer extends EntityRenderer<StoryThing> {
             pose.mulPose(Axis.ZP.rotation(Mth.sin(time * 0.05F) * 0.3F));
             pose.scale(size, size, size);
             quad(buffer.getBuffer(RenderType.entityTranslucent(DREAM)), pose.last(), DREAMS[Math.floorMod(thing.index(), DREAMS.length)], 1.0F, -0.5F, 0.5F, 0.5F, -0.5F, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F);
+        }
+    }
+
+    /** It comes down turning about itself, in the middle of a red ring that fills, and sticks there. */
+    private void feather(StoryThing thing, float partialTick, float time, float left, PoseStack pose, MultiBufferSource buffer, int light) {
+        float down = Mth.clamp(time / StoryThing.FALLS, 0.0F, 1.0F);
+        if (down < 1.0F) {
+            Vec3 here = thing.getPosition(partialTick);
+            VertexConsumer red = buffer.getBuffer(SandMarks.LIGHT);
+            SandMarks.ring(pose, red, thing.level(), here, here, StoryThing.WIDE - 0.25F, StoryThing.WIDE, SandMarks.beat(time, 0.9F));
+            SandMarks.ring(pose, red, thing.level(), here, here, 0.0F, (StoryThing.WIDE - 0.25F) * down, 0.35F);
+        }
+        pose.translate(0.0F, (1.0F - down) * 9.0F - 0.1F, 0.0F);
+        pose.mulPose(Axis.YP.rotation(thing.index() * 0.8F + (1.0F - down) * 7.0F));
+        pose.mulPose(Axis.ZP.rotation(0.22F + (1.0F - down) * 0.25F * Mth.sin(time * 0.5F)));
+        pose.scale(-1.15F * left, -1.15F * left, 1.15F * left);
+        feather.render(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(FEATHER)), light, OverlayTexture.NO_OVERLAY);
+    }
+
+    /** Two rings of pillows one on the other and some in the middle, all of them in soft colours. */
+    private void nest(PoseStack pose, MultiBufferSource buffer, int light) {
+        VertexConsumer cloth = buffer.getBuffer(RenderType.entityCutoutNoCull(PILLOW));
+        for (int i = 0; i < PILLOWS; i++) {
+            int ring = i < 15 ? 0 : i < 27 ? 1 : 2, first = ring == 0 ? 0 : ring == 1 ? 15 : 27, many = ring == 0 ? 15 : ring == 1 ? 12 : PILLOWS - 27;
+            float angle = (i - first) * Mth.TWO_PI / many + ring * 0.2F, far = ring == 0 ? 2.45F : ring == 1 ? 2.2F : 1.0F, odd = Mth.sin(i * 12.9898F) * 43.7585F;
+            odd -= Mth.floor(odd);
+            pose.pushPose();
+            pose.translate(Mth.cos(angle) * far, ring == 1 ? 0.3F : 0.02F, Mth.sin(angle) * far);
+            pose.mulPose(Axis.YP.rotation(-angle + Mth.HALF_PI + (odd - 0.5F) * 0.7F));
+            pose.mulPose(Axis.XP.rotation((ring == 1 ? -0.25F : ring == 0 ? 0.12F : 0.0F) + (odd - 0.5F) * 0.25F));
+            pose.scale(-1.3F, -1.3F, 1.3F);
+            pillow.render(pose, cloth, light, OverlayTexture.NO_OVERLAY, 0xFF000000 | CLOTHS[(int) (odd * 97.0F) % CLOTHS.length]);
+            pose.popPose();
         }
     }
 

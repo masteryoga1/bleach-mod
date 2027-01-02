@@ -1,9 +1,10 @@
 """The story adventure (see story/Chapter): little Mugi the baku and the cloud it lies on, its face for the talking box, the bad dreams
-with what shines of them, the marble with a dream in it, the yarn, the night lamps, the spinning wheel and the dream doors. Bodies are drawn two pixels to the model's one (MugiModel, BadDreamModel).
+with what shines of them, the marble with a dream in it, the yarn, the night lamps, the spinning wheel, the dream doors, and the giant owl with his feathers and
+the pillows of his nest. Bodies are drawn two pixels to the model's one (MugiModel, BadDreamModel).
 """
 import math
 
-from hollows import BACK, BOTTOM, FRONT, LEFT, RIGHT, TOP, cover, fur, noise, sheet
+from hollows import BACK, BOTTOM, FRONT, LEFT, RIGHT, TOP, corner, cover, fur, noise, sheet
 from paint import Canvas, cloud as cloud_noise, mix, pick, scatter, tones
 from pets import BLACK, BLUSH, SHINE, draw
 
@@ -304,7 +305,200 @@ def stars():
     return c
 
 
+PLUME = tones("14172e", "1f2444", "2c335c", "3a4373", "4c578c", "6672a6", "8793c0")
+DOWN = tones("5a5878", "77759a", "9694b6", "b3b2cf", "cfcfe4", "e6e6f4")
+BONE = tones("8f8778", "b5ac9a", "d2cab8", "e6dfcf", "f4efe3", "fdfbf5")
+AMBER = tones("b05a10", "e08a1c", "ffb52e", "ffd75e", "fff0a8")
+RINGS = (74, 52, 96, 255)
+OWL_HEAD, OWL_MASK, OWL_BODY, OWL_BEAK, OWL_TUFT = (0, 0, 16, 12, 13), (60, 0, 14, 11, 1), (0, 26, 16, 18, 14), (60, 14, 3, 4, 2), (72, 14, 3, 6, 2)
+OWL_LID, OWL_LEG, OWL_FOOT, OWL_WING, OWL_TIP, OWL_TAIL = (84, 14, 6, 6, 1), (62, 24, 3, 4, 3), (76, 24, 6, 1, 6), (0, 60, 12, 16, 2), (30, 60, 15, 14, 2), (64, 60, 10, 9, 2)
+
+
+def plumes(row, seed):
+    """Round feathers that lie over each other like tiles on a roof, each with a pale lip."""
+    def look(s):
+        line = s.y // 5
+        over = s.x + 4 * (line % 2)
+        i, j, own = over % 8, s.y % 5, 0.16 * (scatter(over // 8, line, seed) - 0.5)
+        far = math.hypot((i - 3.5) / 4.0, (j + 0.5) / 5.0)
+        edge = -0.26 if far > 1.02 else 0.2 if far > 0.78 else 0.02 - 0.05 * (i in (3, 4))
+        return pick(row, s.light + edge + own)
+    return look
+
+
+def owl_eye(c, x0, y0):
+    """One of his two great eyes, whose middle is there: amber, wide, with a ring of sleepless nights about it."""
+    for dy in range(-7, 8):
+        for dx in range(-7, 8):
+            far = math.hypot(dx + 0.5, dy + 0.5)
+            if far <= 2.6:
+                colour = BLACK
+            elif far <= 5.2:
+                colour = pick(AMBER, 0.98 - 0.15 * (far - 2.6) - 0.04 * dy)
+            elif far <= 6.0:
+                colour = (28, 20, 40, 255)
+            elif far <= 7.0 and dy > -4:
+                colour = RINGS
+            else:
+                continue
+            c.put(x0 + dx, y0 + dy, colour)
+    for dx, dy in ((-2, -3), (-1, -3), (-2, -2), (2, 2)):
+        c.put(x0 + dx, y0 + dy, SHINE)
+
+
+def nemurazu():
+    """Night blue, every feather with a pale lip; a breast of down with a Hollow's hole in it; and a mask of bone like a heart."""
+    c = sheet(128, 96)
+    plume, down = plumes(PLUME, 111), plumes(DOWN, 112)
+    for part in (OWL_HEAD, OWL_TUFT):
+        cover(c, part, plume)
+
+    def body(s):
+        if s.face == FRONT:
+            du, dv = s.u - 15.5, s.v - 13.0
+            far = math.hypot(du, dv)
+            if far < 4.6:
+                return (6, 5, 12, 255)
+            if far < 6.0:
+                return pick(BONE, 0.35 + 0.05 * (s.v % 3))
+            if abs(du) < 12.5 - 0.012 * (s.v - 20) ** 2:
+                # Bars across the down, as owls have them.
+                return pick(PLUME, 0.72) if (s.v + abs(int(du)) // 3) % 9 == 0 and s.v > 20 else down(s)
+        return plume(s)
+    cover(c, OWL_BODY, body)
+
+    def wing(s):
+        if s.face not in (FRONT, BACK):
+            return pick(PLUME, s.light)
+        # Small feathers above, and below them long ones side by side, each with two pale bars.
+        if s.v < s.h * 0.38:
+            return plume(s)
+        place = s.u % 5
+        bar = 0.3 if (s.v + s.u // 5 * 2) % 11 < 2 else 0.0
+        return pick(PLUME, s.light - 0.14 + bar + (-0.26 if place == 0 else 0.1 if place == 2 else 0.0))
+
+    def ends(s):
+        # The long feathers end in points.
+        if s.face in (FRONT, BACK) and s.v >= s.h - 1 - (2, 1, 0, 1, 2)[s.u % 5]:
+            return (0, 0, 0, 0)
+        if s.face == BOTTOM:
+            return (0, 0, 0, 0)
+        return None
+    for part in (OWL_WING, OWL_TIP, OWL_TAIL):
+        cover(c, part, wing)
+        cover(c, part, ends)
+
+    def mask(s):
+        if s.face != FRONT:
+            return pick(BONE, s.light)
+        du, dv = (s.u - 13.5) / 14.0, (s.v - 10.5) / 11.0
+        # A heart: a notch above, and narrow below.
+        if dv < -0.62 and abs(du) < 0.16 or abs(du) > 1.02 - 0.42 * max(0.0, dv) ** 2 - 0.25 * max(0.0, -dv - 0.45):
+            return plume(s)
+        return pick(BONE, 0.82 - 0.16 * dv - 0.22 * abs(du) + 0.14 * (noise(s, 4, 113) - 0.5))
+    cover(c, OWL_MASK, mask)
+    x, y = corner(OWL_MASK, FRONT)
+    owl_eye(c, x + 7, y + 9)
+    owl_eye(c, x + 21, y + 9)
+    for dx, dy in ((13, 1), (14, 2), (13, 3), (13, 4), (12, 5), (13, 6), (4, 19), (5, 18), (5, 17), (6, 17), (23, 18), (22, 17), (22, 16)):
+        c.put(x + dx, y + dy, (92, 82, 78, 255))
+    # Two marks of red, as a Hollow's mask has them.
+    for dx in (2, 24):
+        for dy in range(15, 19):
+            c.put(x + dx, y + dy, (178, 44, 52, 255))
+            c.put(x + dx + 1, y + dy, (206, 66, 66, 255))
+    cover(c, OWL_BEAK, lambda s: pick(AMBER, s.light - 0.1))
+    cover(c, OWL_LID, lambda s: (30, 22, 44, 255) if s.face == FRONT and s.v >= s.h - 2 else pick(DOWN, s.light - 0.18 + 0.1 * (noise(s, 3, 114) - 0.5)))
+    cover(c, OWL_LEG, lambda s: pick(DOWN, s.light))
+    cover(c, OWL_FOOT, lambda s: (40, 34, 52, 255) if s.face == TOP and s.v >= s.h - 3 and s.u % 4 != 0 else pick(AMBER, s.light - 0.25) if s.u % 4 else (70, 44, 24, 255))
+    return c
+
+
+def nemurazu_eyes():
+    """What shines of him: his eyes."""
+    c = sheet(128, 96)
+    x0, y0 = corner(OWL_MASK, FRONT)
+    for middle in (7, 21):
+        for dy in range(-6, 7):
+            for dx in range(-6, 7):
+                far = math.hypot(dx + 0.5, dy + 0.5)
+                if 2.6 < far <= 5.2:
+                    c.put(x0 + middle + dx, y0 + 9 + dy, mix((0, 0, 0, 255), pick(AMBER, 0.9 - 0.15 * (far - 2.6)), 0.75))
+    return c
+
+
+def nemurazu_face():
+    """His face for the talking box, 24 wide: his eyes all but shut, for he only speaks as he falls asleep."""
+    c = Canvas(24, 24)
+    for y in range(24):
+        for x in range(24):
+            c.put(x, y, mix((24, 26, 60, 255), (70, 66, 120, 255), y / 23.0))
+    for x, y in ((2, 3), (21, 2), (20, 9), (3, 14)):
+        c.put(x, y, (255, 244, 200, 255))
+    for y in range(24):
+        for x in range(24):
+            dx, dy = (x + 0.5 - 12) / 11.0, (y + 0.5 - 14) / 10.5
+            if dx * dx + dy * dy <= 1.0:
+                c.put(x, y, pick(PLUME, 0.5 - 0.2 * dy + 0.14 * (scatter(x, y, 115) - 0.5)))
+            mx, my = (x + 0.5 - 12) / 9.0, (y + 0.5 - 14.5) / 7.6
+            if mx * mx + my * my <= 1.0 and not (my < -0.6 and abs(mx) < 0.2):
+                c.put(x, y, pick(BONE, 0.85 - 0.2 * my))
+    for side in (-1, 1):
+        for step in range(5):
+            x = 12 + side * (6 + step // 2) - (1 if side > 0 else 0)
+            c.put(x, 7 - step, PLUME[3])
+            c.put(x + side, 7 - step, PLUME[4])
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                if dx * dx + dy * dy <= 10:
+                    x, y = 12 + side * 4 + dx - (1 if side > 0 else 0), 13 + dy
+                    c.put(x, y, AMBER[3] if dy == 1 else DOWN[2] if dy < 1 else RINGS)
+                    if dy == 0:
+                        c.put(x, y, (30, 22, 44, 255))
+    for x, y, colour in ((11, 16, AMBER[2]), (12, 16, AMBER[3]), (11, 17, AMBER[1]), (12, 17, AMBER[2]), (11, 18, AMBER[0]), (12, 18, AMBER[1])):
+        c.put(x, y, colour)
+    return c
+
+
+PILLOW_EDGE, PILLOW_MIDDLE = (0, 0, 14, 3, 10), (0, 14, 11, 5, 7)
+
+
+def pillow():
+    """White linen with a seam, two stripes and soft folds. The game gives it its colour."""
+    c = sheet(64, 32)
+
+    def linen(s):
+        fold = 0.16 * (noise(s, 6, 116) - 0.5)
+        if s.face in (TOP, BOTTOM) and s.v in (5, 6, s.h - 7, s.h - 6):
+            return pick(YARN, s.light + fold + 0.05)
+        return pick(YARN, s.light + 0.3 + fold - (0.3 if s.face not in (TOP, BOTTOM) and s.v == s.h // 2 else 0.0))
+    cover(c, PILLOW_EDGE, linen)
+    cover(c, PILLOW_MIDDLE, linen)
+    return c
+
+
+def feather():
+    """One of the owl's long feathers, flat at (0, 0), its point down, and the quill at (18, 0)."""
+    c = sheet(32, 32)
+    for y in range(52):
+        for x in range(16):
+            dx = x - 7.5
+            # Broad above its middle, a point below, and a nick here and there.
+            wide = 7.6 * math.sqrt(max(0.0, 1.0 - ((y - 20) / (21.0 if y < 20 else 32.0)) ** 2))
+            if abs(dx) > wide or (y * 7 + (3 if dx > 0 else 0)) % 41 < 2 and abs(dx) > wide * 0.45:
+                continue
+            bar = 0.3 if (y + int(abs(dx)) // 2) % 12 < 3 else 0.0
+            c.put(x, y, pick(PLUME, 0.5 + bar - 0.03 * abs(dx) + 0.1 * ((y - int(abs(dx))) % 2)))
+    cover(c, (18, 0, 1, 27, 1), lambda s: pick(BONE, s.light + 0.2))
+    return c
+
+
 TEXTURES = {
+    "entity/story/nemurazu.png": nemurazu,
+    "entity/story/nemurazu_eyes.png": nemurazu_eyes,
+    "entity/story/pillow.png": pillow,
+    "entity/story/feather.png": feather,
+    "gui/story/nemurazu.png": nemurazu_face,
     "entity/story/yarn.png": yarn,
     "entity/story/lamp.png": lamp(False),
     "entity/story/lamp_lit.png": lamp(True),

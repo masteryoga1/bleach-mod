@@ -427,6 +427,7 @@ public final class ModSounds {
     /** A clack on each beat until the music to a dance sets in. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DANCE_COUNT = variable("dance.count");
     /** A camera: it clicks, and it counts down to that. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> OWL_HOOT = variable("story.owl_hoot"), OWL_SNORE = variable("story.owl_snore");
     public static final DeferredHolder<SoundEvent, SoundEvent> CAMERA_CLICK = variable("camera.click"), CAMERA_COUNT = variable("camera.count");
     /** What is danced to: each bar of each tune, to be played one after the other. */
     public static final Map<Tune, List<DeferredHolder<SoundEvent, SoundEvent>>> DANCE_MUSIC = Arrays.stream(Tune.values())
