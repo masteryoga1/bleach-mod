@@ -137,6 +137,7 @@ public final class SnowTests {
             level.setBlockAndUpdate(over, Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(ground.above(), Blocks.SHORT_GRASS.defaultBlockState());
             helper.assertTrue(SnowGround.lies(level, ground), "grass keeps it off");
+            helper.assertTrue(!SnowGround.holds(level, ground.above(), Blocks.SHORT_GRASS.defaultBlockState()) && SnowGround.lets(level, ground.above(), Blocks.TALL_GRASS.defaultBlockState()), "it lies on the grass's tips");
             level.setBlockAndUpdate(ground.above(), Blocks.RED_CARPET.defaultBlockState());
             helper.assertTrue(!SnowGround.lies(level, ground), "it lies under a rug");
             level.setBlockAndUpdate(ground.above(), Blocks.AIR.defaultBlockState());
@@ -181,6 +182,9 @@ public final class SnowTests {
             helper.assertTrue(visitor.getMainHandItem().isEmpty(), "there is snow to take before any lies");
             SnowDay.skipTo(level, SnowCourse.COVERED);
             helper.assertTrue(!SnowPlay.scoops(visitor, ground.east(), Direction.UP), "a hand on a workbench takes snow");
+            visitor.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+            helper.assertTrue(!SnowPlay.scoops(visitor, ground, Direction.UP), "a torch in the other hand can't be set down in the snow");
+            visitor.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             click(visitor, ground);
             helper.assertTrue(visitor.getMainHandItem().is(Items.SNOWBALL) && visitor.getMainHandItem().getCount() == SnowPlay.SCOOP, "a bare hand has " + visitor.getMainHandItem());
             helper.assertTrue(!SnowPlay.scoops(visitor, ground, Direction.UP), "a hand still held down goes on");
@@ -257,9 +261,13 @@ public final class SnowTests {
                     "it is hurt, or does not throw back, or nobody saw");
         });
         helper.runAfterDelay(200, () -> {
+            child.pelted(thrower);
             forget(level);
+        });
+        helper.runAfterDelay(205, () -> {
             helper.assertTrue(back[0] >= 1, "it threw " + back[0] + " back");
             helper.assertTrue(thrower.getHealth() == thrower.getMaxHealth(), "a snowball hurts");
+            helper.assertTrue(!child.throwsSnow(), "it goes on when the snow is gone");
             helper.succeed();
         });
     }

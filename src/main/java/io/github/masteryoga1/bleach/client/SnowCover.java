@@ -296,16 +296,19 @@ public final class SnowCover {
                     for (Direction side : SIDES) {
                         int next = side.getAxis() == Direction.Axis.X ? x + side.getStepX() : x, beyond = side.getAxis() == Direction.Axis.Z ? z + side.getStepZ() : z;
                         boolean alongX = side.getAxis() == Direction.Axis.Z;
-                        float from = alongX ? west : north, to = alongX ? east : south;
+                        float from = alongX ? west : north, to = alongX ? east : south, border = switch (side) {
+                            case NORTH -> north;
+                            case SOUTH -> south;
+                            case WEST -> west;
+                            default -> east;
+                        };
                         if (next >= 0 && next < wide && beyond >= 0 && beyond < long_) {
                             if (heights[next][beyond] < height) {
-                                side(side, from, to, switch (side) {
-                                    case NORTH -> north;
-                                    case SOUTH -> south;
-                                    case WEST -> west;
-                                    default -> east;
-                                }, height, height + deep);
+                                side(side, from, to, border, height, height + deep);
                             }
+                        } else if (border > 0.001F && border < 0.999F) {
+                            // The block itself ends before the next column does.
+                            side(side, from, to, border, height, height + deep);
                         } else {
                             edge(at, side, from, to, height, deep);
                         }
@@ -348,9 +351,12 @@ public final class SnowCover {
 
         /** An upright strip of it on this side, from one height up to another. The game would draw so low a one almost black, so it has its own shade. */
         private void side(Direction side, float from, float to, float border, float low, float high) {
+            if (low < 1.0F && high > 1.0F) {
+                side(side, from, to, border, low, 1.0F);
+                low = 1.0F;
+            }
             boolean over = high > 1.0F;
             float down = over ? 1.0F : 0.0F;
-            low = Math.max(low, down);
             (over ? edgesAbove : edgesWithin).add(quad(side, snow, box(side, from, to, border, low - down, high - down), 1.0F - (high - low), 1.0F, EDGE, false));
         }
 

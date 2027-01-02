@@ -1,6 +1,7 @@
 package io.github.masteryoga1.bleach.snow;
 
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.entity.Bystander;
 import io.github.masteryoga1.bleach.entity.Citizen;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModSounds;
@@ -14,10 +15,12 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Snowball;
@@ -109,11 +112,14 @@ public final class SnowPlay {
         }
     }
 
-    /** Whether this player's hand on this block takes snow from it: a bare one, or one that crouches for more. Asked on both sides. Public for tests. */
+    /**
+     * Whether this player's hand on this block takes snow from it: a bare one, or one that crouches for more. Who has something in the
+     * other hand may want to use that, and crouches to take snow. Asked on both sides. Public for tests.
+     */
     public static boolean scoops(Player player, BlockPos at, Direction face) {
         ItemStack held = player.getMainHandItem();
-        boolean more = held.is(Items.SNOWBALL) && player.isSecondaryUseActive();
-        return (held.isEmpty() || more) && face != Direction.DOWN && !player.isSpectator() && !player.getCooldowns().isOnCooldown(Items.SNOWBALL) && !Duel.isGuest(player)
+        boolean more = held.is(Items.SNOWBALL) && player.isSecondaryUseActive(), bare = held.isEmpty() && (player.getOffhandItem().isEmpty() || player.isSecondaryUseActive());
+        return (bare || more) && face != Direction.DOWN && !player.isSpectator() && !player.getCooldowns().isOnCooldown(Items.SNOWBALL) && !Duel.isGuest(player)
                 && (more || !ANSWERS.get(player.level().getBlockState(at).getBlock().getClass())) && isSnowy(player.level(), at);
     }
 
@@ -142,16 +148,37 @@ public final class SnowPlay {
                 Milestones.grant(player, Milestones.SNOWBALL);
             }
         } else if (hit.getEntity() instanceof Citizen citizen && SnowDay.on(level)) {
-            // No blow to run from, only snow.
-            event.setCanceled(true);
-            puff(level, ball.position(), 12);
-            level.playSound(null, citizen, ModSounds.SNOW_SPLAT.get(), SoundSource.NEUTRAL, 1.0F, 1.2F);
-            ball.discard();
+            splash(event, ball, level, citizen);
             citizen.pelted(thrower);
             if (thrower instanceof ServerPlayer player) {
                 Milestones.grant(player, Milestones.SNOWBALL);
             }
+        } else if (hit.getEntity() instanceof Bystander bystander && thrower instanceof ServerPlayer player && SnowDay.on(level)) {
+            splash(event, ball, level, bystander);
+            bystander.pelted(player);
+            Milestones.grant(player, Milestones.SNOWBALL);
+        } else if (thrower instanceof Citizen || thrower instanceof Bystander) {
+            // A dog or a golem that is hit by mistake is not to take it amiss.
+            splash(event, ball, level, hit.getEntity());
         }
+    }
+
+    /** No blow to run from, only snow. */
+    private static void splash(ProjectileImpactEvent event, Snowball ball, ServerLevel level, Entity victim) {
+        event.setCanceled(true);
+        puff(level, ball.position(), 12);
+        level.playSound(null, victim, ModSounds.SNOW_SPLAT.get(), SoundSource.NEUTRAL, 1.0F, 1.2F);
+        ball.discard();
+    }
+
+    /** Somebody of the town throws one at somebody, and often enough it flies wide. */
+    public static void hurl(LivingEntity thrower, LivingEntity at) {
+        thrower.swing(InteractionHand.MAIN_HAND);
+        Snowball ball = new Snowball(thrower.level(), thrower);
+        double x = at.getX() - thrower.getX(), z = at.getZ() - thrower.getZ(), y = at.getY() + at.getBbHeight() * 0.7 - ball.getY();
+        ball.shoot(x, y + Math.sqrt(x * x + z * z) * 0.16, z, 1.1F, 7.0F);
+        thrower.playSound(SoundEvents.SNOWBALL_THROW, 0.6F, 0.5F + thrower.getRandom().nextFloat() * 0.3F);
+        thrower.level().addFreshEntity(ball);
     }
 
     private static void hit(Snowball ball, ServerPlayer victim, LivingEntity thrower) {

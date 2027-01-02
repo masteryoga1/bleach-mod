@@ -27,7 +27,7 @@ public final class SnowGround {
     private static volatile Fall told;
     /** How far snow falls past leaves and wires to what is under them, in blocks. */
     public static final int FALLS_PAST = 32;
-    /** Which blocks cover less than half of their place. */
+    /** Which blocks snow falls past: plants, and what covers less than half of its place. */
     private static final Map<BlockState, Boolean> THIN = new ConcurrentHashMap<>();
 
     private SnowGround() {
@@ -99,9 +99,9 @@ public final class SnowGround {
         return true;
     }
 
-    /** Whether snow falls past this block to what is under it: past the leaves of a tree, and past what is thin, as a wire, a fence or a lamp. */
+    /** Whether snow falls past this block to what is under it: past leaves, grass and flowers, and past what is thin, as a wire, a fence or a lamp. */
     public static boolean lets(BlockGetter level, BlockPos at, BlockState state) {
-        return state.isAir() || state.getFluidState().isEmpty() && (state.is(BlockTags.LEAVES) || THIN.computeIfAbsent(state, one -> thin(one.getShape(level, at))));
+        return state.isAir() || state.getFluidState().isEmpty() && (state.is(BlockTags.LEAVES) || THIN.computeIfAbsent(state, one -> one.getCollisionShape(level, at).isEmpty() || thin(one.getShape(level, at))));
     }
 
     private static boolean thin(VoxelShape shape) {
@@ -122,7 +122,7 @@ public final class SnowGround {
 
     /** Whether snow can lie on this block, if any falls on it: grass and flowers look out of it, a rug is in its way, and so is the world's own snow. */
     public static boolean holds(BlockGetter level, BlockPos at, BlockState state) {
-        if (state.isAir() || !state.getFluidState().isEmpty()) {
+        if (state.isAir() || !state.getFluidState().isEmpty() || state.getBlock() instanceof BushBlock && state.getCollisionShape(level, at).isEmpty()) {
             return false;
         }
         BlockState above = level.getBlockState(at.above());

@@ -1,5 +1,6 @@
 package io.github.masteryoga1.bleach.entity;
 
+import io.github.masteryoga1.bleach.snow.SnowPlay;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +23,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public abstract class Bystander extends Mob {
     private static final double TALK_RANGE_SQR = 64.0;
+    /** How long until the next word about snowballs, in ticks. */
+    private static final int LAUGHS = 160;
+
+    private long laughed = -LAUGHS;
 
     protected Bystander(EntityType<? extends Bystander> type, Level level) {
         super(type, level);
@@ -74,6 +79,15 @@ public abstract class Bystander extends Mob {
     protected void say(ServerPlayer to, String line) {
         to.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(),
                 Component.translatable("message.bleach." + EntityType.getKey(getType()).getPath() + "." + line)));
+    }
+
+    /** A snowball has hit her, on a snow day: one comes back at once. */
+    public void pelted(ServerPlayer thrower) {
+        SnowPlay.hurl(this, thrower);
+        if (level().getGameTime() - laughed >= LAUGHS) {
+            laughed = level().getGameTime();
+            thrower.sendSystemMessage(Component.translatable("chat.type.text", getDisplayName(), Component.translatable("message.bleach.karakura.passer.pelted." + (1 + random.nextInt(5)))));
+        }
     }
 
     // ---- She stays as she is ----

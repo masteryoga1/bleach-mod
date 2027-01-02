@@ -6,6 +6,8 @@ import io.github.masteryoga1.bleach.world.KarakuraPlan;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome.Precipitation;
 import net.minecraft.world.phys.Vec3;
@@ -72,6 +74,10 @@ public final class SnowSky {
     }
 
     static void onFog(ViewportEvent.ComputeFogColor event) {
+        // For who can hardly see it stays black.
+        if (event.getCamera().getEntity() instanceof LivingEntity eye && (eye.hasEffect(MobEffects.BLINDNESS) || eye.hasEffect(MobEffects.DARKNESS))) {
+            return;
+        }
         if (event.getCamera().getEntity() != null && event.getCamera().getEntity().level() instanceof ClientLevel level && SnowGround.in(level) != null && !event.getCamera().getBlockAtCamera().liquid()) {
             Vec3 colour = pale(level, new Vec3(event.getRed(), event.getGreen(), event.getBlue()), (float) event.getPartialTick(), 0.8F);
             event.setRed((float) colour.x);

@@ -44,7 +44,6 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -381,12 +380,17 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
                 }
                 balls = foe == null ? 0 : 1 + random.nextInt(3);
             }
-            return canContinueToUse();
+            if (!canContinueToUse()) {
+                // Whoever it was has gone: it bears no grudge.
+                balls = 0;
+                return false;
+            }
+            return true;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return balls > 0 && home == null && !staysOut && foe != null && foe.isAlive() && !foe.isSpectator() && foe.level() == level() && distanceToSqr(foe) < SEES * SEES;
+            return balls > 0 && home == null && !staysOut && level() instanceof ServerLevel town && SnowDay.on(town) && foe != null && foe.isAlive() && !foe.isSpectator() && foe.level() == level() && distanceToSqr(foe) < SEES * SEES;
         }
 
         @Override
@@ -409,29 +413,18 @@ public final class Citizen extends PathfinderMob implements TownLook.Wearer {
                 // One that cannot see whom it is after gives up in time.
                 balls--;
                 if (hasLineOfSight(foe)) {
-                    hurl(foe);
+                    SnowPlay.hurl(Citizen.this, foe);
                 }
             }
         }
 
         @Override
         public void stop() {
-            if (balls <= 0 || foe == null || !foe.isAlive()) {
-                balls = 0;
-                foe = null;
-            }
+            balls = 0;
+            foe = null;
             setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             getNavigation().stop();
         }
-    }
-
-    private void hurl(LivingEntity at) {
-        swing(InteractionHand.MAIN_HAND);
-        Snowball ball = new Snowball(level(), this);
-        double x = at.getX() - getX(), z = at.getZ() - getZ(), y = at.getY() + at.getBbHeight() * 0.7 - ball.getY();
-        ball.shoot(x, y + Math.sqrt(x * x + z * z) * 0.16, z, 1.1F, 7.0F);
-        playSound(SoundEvents.SNOWBALL_THROW, 0.6F, 0.5F + random.nextFloat() * 0.3F);
-        level().addFreshEntity(ball);
     }
 
     /** Stops by one who dances, turns to it and dances along, which the client sees to; after a while it has places to be. */
