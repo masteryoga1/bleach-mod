@@ -16,17 +16,22 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class TournamentHud {
     public static final ResourceLocation ID = BleachMod.id("tournament");
-    private static final int LEFT = 5, TOP = 5, PAD = 4, HEAD = 12, ROW = 10, APART = 3, FACE = 8, NAME = 52, GAP = 14;
+    private static final int LEFT = 5, PAD = 4, HEAD = 12, ROW = 10, APART = 3, FACE = 8, NAME = 52, GAP = 14;
     /** From its edge to where the names end, and how wide and high all of it is. */
     private static final int NAMES = PAD + FACE + 3 + NAME, WIDE = NAMES + Bracket.ROUNDS * (GAP + FACE) + PAD + 1, HIGH = HEAD + Bracket.SIZE * ROW + 3 * APART + PAD;
     private static final int SHEET = 0xA0101018, EDGE = 0xFF6E5A34, LINE = 0xFF5A5A66, OWN = 0xFF7FE08A, NOW = 0x70FFD24A, DARK = 0xB0101018;
     private static final int WHITE = 0xFFFFFF, GREY = 0x77777F, GREEN = 0x7FE08A, GOLD = 0xFFD27F;
+
+    /** Half of how wide the bars of the two who fight are, and how far down the second one ends. */
+    private static final int BARS = 91, UNDER_BARS = 40;
 
     @Nullable
     private static TournamentView view;
     @Nullable
     private static Bracket bracket;
     private static int drawn;
+    /** How far down it begins. */
+    private static int top;
 
     private TournamentHud() {
     }
@@ -47,16 +52,23 @@ public final class TournamentHud {
         bracket = now == null || now.entries().size() != Bracket.SIZE ? null : now.bracket();
     }
 
+    /** Whether it is to be seen now: what else has this corner waits for it. */
+    static boolean shows() {
+        return view != null && bracket != null && !view.fights();
+    }
+
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (view == null || bracket == null || view.fights() || minecraft.player == null || minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen()) {
+        if (!shows() || minecraft.player == null || minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen()) {
             return;
         }
         drawn++;
+        // Where the window is too narrow for both it stands under the bars of those who fight.
+        top = graphics.guiWidth() / 2 - BARS < LEFT + WIDE + 3 ? UNDER_BARS : LEFT;
         Font font = minecraft.font;
-        graphics.fill(LEFT - 1, TOP - 1, LEFT + WIDE + 1, TOP + HIGH + 1, EDGE);
-        graphics.fill(LEFT, TOP, LEFT + WIDE, TOP + HIGH, SHEET);
-        PageLook.fitted(graphics, font, view.cup().title(), LEFT + PAD, TOP + 3, WIDE - 2 * PAD, GOLD);
+        graphics.fill(LEFT - 1, top - 1, LEFT + WIDE + 1, top + HIGH + 1, EDGE);
+        graphics.fill(LEFT, top, LEFT + WIDE, top + HIGH, SHEET);
+        PageLook.fitted(graphics, font, view.cup().title(), LEFT + PAD, top + 3, WIDE - 2 * PAD, GOLD);
         for (int match = 0; match < Bracket.MATCHES; match++) {
             lines(graphics, match);
         }
@@ -112,6 +124,6 @@ public final class TournamentHud {
 
     /** How far down its middle is. */
     private static int middle(int node) {
-        return node < Bracket.SIZE ? TOP + HEAD + node * ROW + node / 2 * APART + ROW / 2 : (middle(2 * (node - Bracket.SIZE)) + middle(2 * (node - Bracket.SIZE) + 1)) / 2;
+        return node < Bracket.SIZE ? top + HEAD + node * ROW + node / 2 * APART + ROW / 2 : (middle(2 * (node - Bracket.SIZE)) + middle(2 * (node - Bracket.SIZE) + 1)) / 2;
     }
 }

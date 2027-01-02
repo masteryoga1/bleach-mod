@@ -6744,7 +6744,7 @@
   "screen.bleach.race.join": "Race %s: %s",
   "screen.bleach.race.stop": "Stop and go home",
   "screen.bleach.tournament": "The Tournament",
-  "screen.bleach.tournament.what": "Eight fighters, one winner! Win three fights to be the champion. Nobody gets hurt for real, and your things are safe.",
+  "screen.bleach.tournament.what": "Eight fighters, one winner! Win three fights to be the champion. Your things are safe.",
   "screen.bleach.tournament.won": "Won: %s",
   "screen.bleach.tournament.not_won": "Not won yet",
   "screen.bleach.tournament.champions": "Champions here",

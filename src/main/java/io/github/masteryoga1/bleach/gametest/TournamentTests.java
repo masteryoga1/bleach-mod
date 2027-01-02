@@ -232,6 +232,8 @@ public final class TournamentTests {
         UUID[] sat = new UUID[1];
         helper.startSequence().thenExecuteAfter(62, () -> {
             helper.assertTrue(TournamentPage.start(one, Cup.BRONZE, true) == null && TournamentPage.join(two, one) == null && Tournament.of(two) == Tournament.of(one) && Tournament.of(one).names().size() == 2, "they are not in it together");
+            ServerPlayer stranger = FriendsTests.soul(helper, 8.5, 2.5);
+            helper.assertTrue(TournamentPage.of(stranger).mates().isEmpty() && TournamentPage.of(late).mates().getFirst().fights(), "a team's own is shown to others, or not to the team");
             helper.assertTrue(TournamentPage.join(two, one) != null && TournamentPage.go(two) == null && TournamentPage.go(late) != null, "who begins it");
         }).thenWaitUntil(() -> helper.assertTrue(Tournament.of(one).phase() == Tournament.Phase.FIGHT, "no fight")).thenExecute(() -> {
             Tournament game = Tournament.of(one);

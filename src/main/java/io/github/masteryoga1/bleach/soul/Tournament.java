@@ -33,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -115,7 +116,8 @@ public final class Tournament implements Duel.Match {
     private final ServerLevel level;
     private final GameStage stage;
     private final Cup cup;
-    private final boolean called;
+    /** Whether all who are online were called, as whoever has no team calls them. */
+    private boolean everybody;
     private final Map<UUID, Guest> guests = new LinkedHashMap<>();
     /** Those who were called and have not come, and those who have come, whether or not they are still there. */
     private final Set<UUID> awaited = new HashSet<>(), came = new HashSet<>();
@@ -137,7 +139,6 @@ public final class Tournament implements Duel.Match {
         this.level = level;
         this.stage = stage;
         this.cup = cup;
-        this.called = called;
         until = level.getGameTime() + (called ? CALL_TICKS : COUNT_TICKS);
     }
 
@@ -186,7 +187,7 @@ public final class Tournament implements Duel.Match {
     @Nullable
     ServerPlayer host(Predicate<ServerPlayer> is) {
         List<ServerPlayer> all = guests.keySet().stream().map(this::player).filter(Objects::nonNull).toList();
-        return all.stream().filter(is).findFirst().orElse(all.isEmpty() || !called ? null : all.getFirst());
+        return all.stream().filter(is).findFirst().orElse(all.isEmpty() || !everybody ? null : all.getFirst());
     }
 
     /** The names of those who fight or are to. */
@@ -237,6 +238,7 @@ public final class Tournament implements Duel.Match {
     /** Tells its friends, or everybody where it has none, that there is to be one. */
     private void call(ServerPlayer soul) {
         List<ServerPlayer> friends = Friends.mates(soul);
+        everybody = friends.isEmpty();
         List<ServerPlayer> all = (friends.isEmpty() ? level.getServer().getPlayerList().getPlayers() : friends).stream().filter(each -> each != soul && of(each) != this).toList();
         int ticks = level.getServer().getTickCount();
         for (ServerPlayer each : all) {
@@ -629,6 +631,8 @@ public final class Tournament implements Duel.Match {
         ServerPlayer leaver = player(each);
         if (leaver != null) {
             BleachNetwork.sendTournament(leaver, null);
+            // Big words of the next match do not go home with it.
+            leaver.connection.send(new ClientboundClearTitlesPacket(true));
         }
         if (guest != null && guest.fights && phase != Phase.CHEER) {
             all(soul -> tell(soul, ChatFormatting.GRAY, "left", guest.name));
