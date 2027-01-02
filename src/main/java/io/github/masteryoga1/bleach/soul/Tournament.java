@@ -77,8 +77,8 @@ public final class Tournament implements Duel.Match {
     private static final int CALL_AGAIN_TICKS = 15 * SECOND_TICKS;
     /** How much higher than its place the stands are where the greatest body still stands on them. */
     private static final int HIGHEST_ROW = 5;
-    /** How high over the floor a rocket bursts, and how big. */
-    private static final double BURSTS = 13.0;
+    /** How high over the floor a rocket bursts at least, how far from the middle, and how big: a champion sees it without looking up. */
+    private static final double BURSTS = 7.0, ROCKETS_OUT = 15.0;
     private static final float BURST = 0.5F;
     /** Experience for a match won for the first cup, and the least a champion grows by for it. */
     private static final int WIN_POINTS = 6;
@@ -339,9 +339,6 @@ public final class Tournament implements Duel.Match {
         }
         guests.forEach((id, guest) -> {
             ServerPlayer soul = player(id);
-            if (now % SECOND_TICKS == 0) {
-                soul.getFoodData().setFoodLevel(20);
-            }
             if (!floor.contains(id) && stage.inRing(soul.position())) {
                 set(soul, place(soul, guest.seat), facing(guest.seat), 20.0F);
             }
@@ -555,7 +552,7 @@ public final class Tournament implements Duel.Match {
         } else if (champion.contender() != null) {
             fighter(champion.contender(), middle);
         }
-        show(words("champion", champion.called()).withStyle(ChatFormatting.GOLD), words("champion.under", cup.title()), CHEER_TICKS - 2 * SECOND_TICKS, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F);
+        show(words("champion").withStyle(ChatFormatting.GOLD), words("champion.under", champion.called(), cup.title()), CHEER_TICKS - 2 * SECOND_TICKS, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F);
         all(each -> tell(each, ChatFormatting.GOLD, "champion.chat", champion.title(), cup.title()));
         phase = Phase.CHEER;
         until = now + CHEER_TICKS;
@@ -564,7 +561,7 @@ public final class Tournament implements Duel.Match {
     private void rocket() {
         RandomSource random = level.getRandom();
         double turn = random.nextDouble() * Mth.TWO_PI;
-        Vec3 from = Vec3.atBottomCenterOf(stage.middle().above()).add(Math.cos(turn) * 12.0, 0.0, Math.sin(turn) * 12.0);
+        Vec3 from = Vec3.atBottomCenterOf(stage.middle().above()).add(Math.cos(turn) * ROCKETS_OUT, 0.0, Math.sin(turn) * ROCKETS_OUT);
         Firework[] kinds = Firework.values();
         Fireworks.launch(level, from, from.add(0.0, BURSTS + random.nextDouble() * 3.0, 0.0), kinds[random.nextInt(kinds.length)], 16, BURST);
     }
