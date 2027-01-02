@@ -25,6 +25,9 @@ public final class TournamentHud {
     /** Half of how wide the bars of the two who fight are, and how far down the second one ends. */
     private static final int BARS = 91, UNDER_BARS = 40;
 
+    /** Half of how wide the longest big words of a tournament are. */
+    private static final int WORDS = 190;
+
     @Nullable
     private static TournamentView view;
     @Nullable
@@ -57,9 +60,18 @@ public final class TournamentHud {
         return view != null && bracket != null && !view.fights();
     }
 
+    private static boolean isDrawn(Minecraft minecraft) {
+        return shows() && minecraft.player != null && !minecraft.options.hideGui && !minecraft.getDebugOverlay().showDebugScreen();
+    }
+
+    /** How much of the left of a screen this wide the big words have to leave free, so that who meets whom can be read beside them: nothing where there is room for both. */
+    public static int taken(int wide) {
+        return isDrawn(Minecraft.getInstance()) && wide / 2 - WORDS < LEFT + WIDE ? LEFT + WIDE : 0;
+    }
+
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!shows() || minecraft.player == null || minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen()) {
+        if (!isDrawn(minecraft)) {
             return;
         }
         drawn++;
