@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.gametest;
 
 import io.github.masteryoga1.bleach.BleachMod;
 import io.github.masteryoga1.bleach.advancement.Milestones;
+import io.github.masteryoga1.bleach.entity.NegacionLight;
 import io.github.masteryoga1.bleach.item.ZanpakutoItem;
 import io.github.masteryoga1.bleach.registry.ModComponents;
 import io.github.masteryoga1.bleach.registry.ModEffects;
@@ -40,7 +41,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -400,6 +403,36 @@ public final class OwnSwordTests {
         press(wielder(helper, of(SwordDesign.Element.THUNDER, SwordDesign.First.RING, SwordDesign.Second.WALL), 4.0), false);
         int lost = WhirlTests.lost(by);
         helper.assertTrue(lost == 18, "it lost " + lost + " to the sparks of three");
+        helper.succeed();
+    }
+
+    /**
+     * One who rides leaps off its animal, and is sent off once more as its own game has heard of that; no leap is a way out of
+     * Negación. Kills: one who pays for a leap and stays in the saddle, or stands still beside it.
+     */
+    @GameTest(template = "field")
+    public static void aLeapLeavesTheSaddle(GameTestHelper helper) {
+        SwordDesign design = of(SwordDesign.Element.STONE, SwordDesign.First.DASH, SwordDesign.Second.LEAP);
+        for (boolean second : new boolean[]{false, true}) {
+            Player rider = wielder(helper, design, 5.0);
+            Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.0, 2.0, 8.0));
+            helper.assertTrue(rider.startRiding(pig, true), "it cannot ride");
+            press(rider, second);
+            Vec3 way = rider.getDeltaMovement();
+            helper.assertTrue(!rider.isPassenger() && way.length() > 0.5, "it sits there still, and goes " + way);
+            rider.setDeltaMovement(Vec3.ZERO);
+            ShikaiEvents.mindArts(helper.getLevel(), rider, SoulLogic.get(rider), helper.getLevel().getGameTime() + 1L);
+            helper.assertTrue(rider.getDeltaMovement().equals(way), "it stands beside it");
+            rider.discard();
+            pig.discard();
+        }
+        Player held = wielder(helper, design, 5.0);
+        NegacionLight light = NegacionLight.place(helper.getLevel(), held, null);
+        helper.assertTrue(light != null && held.startRiding(light, true), "no light holds it");
+        press(held, true);
+        helper.assertTrue(held.getVehicle() == light, "it leapt out of Negación");
+        held.stopRiding();
+        light.discard();
         helper.succeed();
     }
 

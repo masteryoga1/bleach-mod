@@ -231,7 +231,7 @@ public final class FullbringArts {
         PowerTint tint = PowerTint.of(own.look().light());
         List<Player> dance = new ArrayList<>(List.of(bearer));
         if (bearer instanceof ServerPlayer soul) {
-            Friends.mates(soul).stream().filter(mate -> mate.level() == level && mate.isAlive() && !mate.isSpectator() && mate.distanceTo(bearer) <= PARTY_ROUND).forEach(dance::add);
+            Friends.mates(soul).stream().filter(mate -> !Duel.opposed(soul, mate) && mate.level() == level && mate.isAlive() && !mate.isSpectator() && mate.distanceTo(bearer) <= PARTY_ROUND).forEach(dance::add);
         }
         for (Player each : dance) {
             each.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, PARTY_TICKS, 0), bearer);

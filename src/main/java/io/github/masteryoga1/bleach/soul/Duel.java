@@ -12,8 +12,10 @@ import io.github.masteryoga1.bleach.world.BleachWorlds;
 import io.github.masteryoga1.bleach.world.GameStage;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
@@ -75,6 +77,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class Duel {
     private static final String WORDS = "message.bleach.duel.";
     private static final int SECOND_TICKS = 20, COUNT_TICKS = 5 * SECOND_TICKS, LAST_SECONDS = 5;
+    /** Ticks in which all that reaches one is a single blow to its bar: as long as a body struck by hand is spared the next blow. */
+    private static final int ONE_BLOW = 10;
     /** How far a player may fall and still be let off into a duel. */
     private static final float FALLS = 3.0F;
     /** What the note keeps of a player, by its keys. */
@@ -88,8 +92,13 @@ public final class Duel {
     private final UUID one, two;
     /** What each reads of the other over its screen. */
     private final ServerBossEvent ofOne, ofTwo;
+    /** What either was last struck by, and since when. */
+    private final Map<UUID, Struck> struck = new HashMap<>();
     private long startsAt;
     private boolean running;
+
+    private record Struck(long since, float harm) {
+    }
 
     private Duel(ServerLevel level, GameStage stage, ServerPlayer one, ServerPlayer two) {
         this.level = level;
@@ -541,8 +550,23 @@ public final class Duel {
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onDamage(LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer struck && opposed(event.getSource().getEntity(), struck)) {
-            event.setNewDamage(struck.getMaxHealth() * share(event.getNewDamage()));
+            event.setNewDamage(struck.getMaxHealth() * of(struck).takes(struck, event.getNewDamage()));
         }
+    }
+
+    /**
+     * The share of this one's bar that a blow of this much takes now: what it adds to those of the last half second. So a rain of
+     * little arrows or three claws one after the other take no more than one blow as strong as all of them.
+     */
+    private float takes(ServerPlayer on, float blow) {
+        long now = level.getGameTime();
+        Struck before = struck.get(on.getUUID());
+        if (before == null || now - before.since >= ONE_BLOW) {
+            before = new Struck(now, 0.0F);
+        }
+        float all = before.harm + Math.max(0.0F, blow);
+        struck.put(on.getUUID(), new Struck(before.since, all));
+        return share(all) - share(before.harm);
     }
 
     /**

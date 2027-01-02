@@ -1377,7 +1377,8 @@ public final class BleachConfig {
                         + " for a released Arrancar): a small blow takes the share of its bar that it would take of this. Higher makes duels longer.")
                 .defineInRange("body", 60.0, 1.0, 10_000.0);
         DUEL_MOST = builder
-                .comment("The share of a bar that no single blow in a duel goes beyond, however strong: the stronger it is, the nearer it comes.")
+                .comment("The share of a bar that no blow in a duel goes beyond, however strong: the stronger it is, the nearer it comes. All that strikes"
+                        + " within half a second is one blow, such as a rain of arrows.")
                 .defineInRange("most", 0.125, 0.01, 1.0);
         DUEL_LESSON_XP = builder
                 .comment("Hakuda and Hohō xp, of each so much, that both learn from a duel fought to its end, once a day.")
