@@ -207,6 +207,9 @@ public final class ShikaiEvents {
             }
             case TECHNIQUE_PRESS -> {
                 GatherResult result = gather(player);
+                if (result == GatherResult.NO_BLADE && (FullbringArts.sleeps(player, data) || BowArts.isAway(player, data))) {
+                    return;
+                }
                 if (result != GatherResult.GATHERING) {
                     tell(player, result.messageKey());
                 }

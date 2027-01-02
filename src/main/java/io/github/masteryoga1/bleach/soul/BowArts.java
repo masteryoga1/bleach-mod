@@ -210,6 +210,11 @@ public final class BowArts {
         return true;
     }
 
+    /** The key with no Cross in hand, and no zanpakutō to answer either: it is told to take its Cross. Returns whether it was. */
+    static boolean isAway(Player player, SoulData data) {
+        return own(data) != null && !atHand(player) && !press(player, data, player.level().getGameTime());
+    }
+
     /**
      * Calls on the move of its bow, if its power, its reishi and the last call allow it. The first check that fails is told, and
      * nothing is paid.
