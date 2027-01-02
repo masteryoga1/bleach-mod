@@ -60,7 +60,10 @@ public enum TownLook {
     PIP(0.68, Stance.PLAIN, Part.HAIR),
     BRUNO(1.14, Stance.PLAIN, Part.HAIR, Part.COAT),
     HATTIE(0.94, Stance.PLAIN, Part.HAIR, Part.LONG, Part.SKIRT, Part.GLASSES),
-    NAO(0.68, Stance.PLAIN, Part.HAIR, Part.TAIL, Part.SKIRT);
+    NAO(0.68, Stance.PLAIN, Part.HAIR, Part.TAIL, Part.SKIRT),
+    ITO(0.82, Stance.FOLDED, Part.HAIR, Part.SKIRT, Part.GLASSES),
+    TOMA(1.0, Stance.PLAIN, Part.HAIR, Part.SPIKES, Part.COAT),
+    GREY_BOY(0.66, Stance.PLAIN, Part.HAIR, Part.SPIKES);
 
     /** The parts the model has beyond a player's body, each a child of the head or the body by this name. */
     public enum Part {

@@ -80,7 +80,8 @@ final class FightScene extends Scene {
     private void won(StoryRun run, ServerLevel level) {
         if (run.bits() >= of(run)) {
             run.foes().forEach(BadDream::fade);
-            run.each(each -> Stories.sound(each, SoundEvents.PLAYER_LEVELUP, 1.3F));
+            // Mugi has eaten well, and lets them feel it.
+            run.here(level).stream().filter(each -> each.blockPosition().distSqr(where(run, level)) < GONE * GONE).forEach(Stories::comforts);
             run.next(level);
         }
     }

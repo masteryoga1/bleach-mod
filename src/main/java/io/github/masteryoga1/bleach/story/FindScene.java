@@ -46,9 +46,12 @@ final class FindScene extends Scene {
     void tick(StoryRun run, ServerLevel level, List<ServerPlayer> here) {
         for (int thing = 0; thing < spots.size(); thing++) {
             BlockPos at = found(run, thing) ? null : at(run, level, thing);
-            StoryThing there = run.thing(thing);
+            StoryThing there = run.thing(kind, thing);
             if (there != null) {
                 // Whoever walks into it has found it as well.
+                if (!there.isTired()) {
+                    continue;
+                }
                 ServerPlayer finder = here.stream().filter(each -> each.getBoundingBox().inflate(WALKS_INTO).intersects(there.getBoundingBox())).findFirst().orElse(null);
                 if (finder != null) {
                     touched(run, finder, there);
@@ -63,8 +66,8 @@ final class FindScene extends Scene {
     @Nullable
     @Override
     Entity aim(StoryRun run, ServerPlayer player) {
-        BlockPos at = where(run, player);
-        return IntStream.range(0, spots.size()).mapToObj(run::thing).filter(thing -> thing != null && at != null && thing.blockPosition().closerThan(at, 2.0)).findFirst().orElse(null);
+        // What hops about may be far from where it lay.
+        return IntStream.range(0, spots.size()).mapToObj(index -> run.thing(kind, index)).filter(thing -> thing != null).min(Comparator.comparingDouble(thing -> thing.distanceToSqr(player))).orElse(null);
     }
 
     /** Each is led to the one nearest to it. */
@@ -83,6 +86,10 @@ final class FindScene extends Scene {
     @Override
     void touched(StoryRun run, ServerPlayer by, Entity what) {
         if (!(what instanceof StoryThing thing) || thing.kind() != kind || found(run, thing.index())) {
+            return;
+        }
+        if (!thing.isTired()) {
+            thing.hop(by);
             return;
         }
         thing.burst();

@@ -354,7 +354,7 @@ public final class TravelEvents {
      * Lets this soul out of a world with a way of its own in, back to the block it came in from or, if that is unknown or
      * will not hold it, as a Garganta home; whether it was.
      */
-    static boolean letBack(ServerPlayer soul, Optional<GlobalPos> from) {
+    public static boolean letBack(ServerPlayer soul, Optional<GlobalPos> from) {
         ServerLevel back = from.map(at -> BleachWorlds.level(soul.server, at.dimension())).orElse(null);
         Vec3 spot = back == null || back == soul.level() ? null : footing(soul, back, Vec3.atBottomCenterOf(from.get().pos()));
         if (spot == null) {
@@ -383,7 +383,7 @@ public final class TravelEvents {
     }
 
     /** Carries this living soul to this spot of another world, facing so, as a way between the worlds does; whether it went. */
-    static boolean carry(ServerPlayer soul, ServerLevel to, @Nullable Vec3 spot, float yaw) {
+    public static boolean carry(ServerPlayer soul, ServerLevel to, @Nullable Vec3 spot, float yaw) {
         if (spot == null || !soul.isAlive()) {
             return false;
         }

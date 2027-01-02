@@ -59,7 +59,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class HuntTests {
     /** By itself: while it lasts the test's own world stands in for Hueco Mundo, for all who look it up. */
-    private static final String SANDS_HERE = "hunt_sands_here";
+    static final String SANDS_HERE = "hunt_sands_here";
 
     private HuntTests() {
     }
@@ -279,10 +279,11 @@ public final class HuntTests {
         }).thenIdle(70).thenExecute(() -> helper.assertTrue(hunt.mark() == null, "the empty chest still stands there")).thenSucceed();
     }
 
-    /** Hueco Mundo is itself again once {@link #friendsShareAHunt} is over, however it went: every test after it would look for it in the test's own world. */
+    /** The other worlds are themselves again once this batch is over, however it went: every test after it would look for them in the test's own world. */
     @AfterBatch(batch = SANDS_HERE)
     public static void sandsAreWhereTheyWere(ServerLevel level) {
         BleachWorlds.standIn(BleachWorlds.HUECO_MUNDO, null);
+        BleachWorlds.standIn(BleachWorlds.SOUL_SOCIETY, null);
     }
 
     /** With friends: who was called may come, all see the same, each has its own treasure, and who does not come to the chest has it later. */

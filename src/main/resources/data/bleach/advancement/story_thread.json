@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:string"
+    },
+    "title": {
+      "translate": "advancements.bleach.story_thread.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.story_thread.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "story_thread": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "story_thread"
+      }
+    }
+  }
+}

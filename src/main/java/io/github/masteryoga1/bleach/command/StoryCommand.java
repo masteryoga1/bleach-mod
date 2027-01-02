@@ -40,6 +40,7 @@ public final class StoryCommand {
                     ServerPlayer friend = EntityArgument.getPlayer(context, PLAYER);
                     return done(context, player -> Stories.join(player, friend));
                 })))
+                .then(Commands.literal("home").executes(context -> done(context, Stories::home)))
                 .then(Commands.literal("stop").executes(context -> done(context, Stories::leave))));
     }
 

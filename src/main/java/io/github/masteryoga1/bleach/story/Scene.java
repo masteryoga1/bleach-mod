@@ -75,6 +75,11 @@ public abstract class Scene {
         return true;
     }
 
+    /** Who speaks in it. */
+    List<StoryFace> faces() {
+        return List.of();
+    }
+
     /** All that may be said in it, for whoever looks whether there are words for it. */
     public List<Component> allWords() {
         return List.of(words(""));

@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:lantern"
+    },
+    "title": {
+      "translate": "advancements.bleach.story_watch.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.story_watch.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "story_watch": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "story_watch"
+      }
+    }
+  }
+}

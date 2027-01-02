@@ -53,6 +53,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.TournamentPage;
 import io.github.masteryoga1.bleach.soul.TournamentView;
 import io.github.masteryoga1.bleach.squad.Badges;
+import io.github.masteryoga1.bleach.story.StoryEnd;
 import io.github.masteryoga1.bleach.story.StoryLine;
 import io.github.masteryoga1.bleach.story.StoryView;
 import io.github.masteryoga1.bleach.trophy.Trophy;
@@ -160,8 +161,9 @@ public final class BleachNetwork {
      * 107: on which town it snows, a snowball in the face, and one more fun thing.
      * 111: the fun things in another order.
      * 112: the story adventure.
+     * 113: dream doors, yarn, lamps and the end of a chapter in it.
      */
-    private static final String VERSION = "112";
+    private static final String VERSION = "113";
 
     private BleachNetwork() {
     }
@@ -250,6 +252,7 @@ public final class BleachNetwork {
                 .playToServer(HuntActPayload.TYPE, HuntActPayload.STREAM_CODEC, HuntActPayload::handle)
                 .playToClient(HuntPagePayload.TYPE, HuntPagePayload.STREAM_CODEC, HuntPagePayload::handle)
                 .playToClient(StoryPayload.TYPE, StoryPayload.STREAM_CODEC, StoryPayload::handle)
+                .playToClient(StoryEndPayload.TYPE, StoryEndPayload.STREAM_CODEC, StoryEndPayload::handle)
                 .playToClient(StoryTalkPayload.TYPE, StoryTalkPayload.STREAM_CODEC, StoryTalkPayload::handle)
                 .playToServer(StoryReadPayload.TYPE, StoryReadPayload.STREAM_CODEC, StoryReadPayload::handle)
                 .playToServer(EmoteActPayload.TYPE, EmoteActPayload.STREAM_CODEC, EmoteActPayload::handle)
@@ -514,6 +517,11 @@ public final class BleachNetwork {
     /** Has somebody of the story adventure say this to a player; with no lines, that one has said enough. */
     public static void sendStoryTalk(ServerPlayer player, int id, List<StoryLine> lines) {
         PacketDistributor.sendToPlayer(player, new StoryTalkPayload(id, lines));
+    }
+
+    /** Tells a player that a chapter of the story adventure is over, and what it may do now. */
+    public static void sendStoryEnd(ServerPlayer player, StoryEnd end) {
+        PacketDistributor.sendToPlayer(player, new StoryEndPayload(end));
     }
 
     /** Tells the server that what was said under this number is read. */
