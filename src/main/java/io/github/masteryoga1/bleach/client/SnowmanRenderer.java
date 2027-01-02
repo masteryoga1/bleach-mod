@@ -316,7 +316,7 @@ public final class SnowmanRenderer extends EntityRenderer<Snowman> {
     // ---- A box ----
 
     /** A box with its picture a pixel for each sixteenth of a block, so that a ball that grows has more of it and no bigger one. */
-    private static void box(PoseStack pose, VertexConsumer vertices, float x0, float y0, float z0, float x1, float y1, float z1, int colour, int light) {
+    static void box(PoseStack pose, VertexConsumer vertices, float x0, float y0, float z0, float x1, float y1, float z1, int colour, int light) {
         PoseStack.Pose at = pose.last();
         float wide = Math.min(1.0F, x1 - x0), high = Math.min(1.0F, y1 - y0), long_ = Math.min(1.0F, z1 - z0);
         face(at, vertices, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0, 0, 1, wide, high, colour, light);

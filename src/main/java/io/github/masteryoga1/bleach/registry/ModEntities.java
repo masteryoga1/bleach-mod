@@ -133,6 +133,8 @@ import io.github.masteryoga1.bleach.entity.Shawlong;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
 import io.github.masteryoga1.bleach.entity.Shrieker;
 import io.github.masteryoga1.bleach.entity.ShriekerLeech;
+import io.github.masteryoga1.bleach.entity.Sled;
+import io.github.masteryoga1.bleach.entity.SnowHill;
 import io.github.masteryoga1.bleach.entity.Snowman;
 import io.github.masteryoga1.bleach.entity.Soldat;
 import io.github.masteryoga1.bleach.entity.SonidoImage;
@@ -1857,6 +1859,27 @@ public final class ModEntities {
                     .updateInterval(1)
                     .setShouldReceiveVelocityUpdates(false)
                     .build(BleachMod.id("snowman").toString()));
+
+    /** The hill for sleds by the town's river, while it snows there. */
+    public static final DeferredHolder<EntityType<?>, EntityType<SnowHill>> SNOW_HILL =
+            ENTITY_TYPES.register("snow_hill", () -> EntityType.Builder
+                    .<SnowHill>of(SnowHill::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .updateInterval(20)
+                    .build(BleachMod.id("snow_hill").toString()));
+    /** A sled for two. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Sled>> SLED =
+            ENTITY_TYPES.register("sled", () -> EntityType.Builder
+                    .<Sled>of(Sled::new, MobCategory.MISC)
+                    .sized(0.95F, 0.4F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build(BleachMod.id("sled").toString()));
 
     private static <T extends Entity> EntityType<T> townsfolk(EntityType.Builder<T> builder, String id) {
         return builder.sized(0.6F, 1.8F).eyeHeight(1.62F).noSave().clientTrackingRange(8).build(BleachMod.id(id).toString());

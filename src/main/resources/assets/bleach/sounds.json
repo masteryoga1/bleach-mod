@@ -2689,6 +2689,15 @@
       "minecraft:dig/snow4"
     ]
   },
+  "snow.glide": {
+    "subtitle": "subtitles.bleach.snow.glide",
+    "sounds": [
+      "minecraft:step/snow1",
+      "minecraft:step/snow2",
+      "minecraft:step/snow3",
+      "minecraft:step/snow4"
+    ]
+  },
   "camera.click": {
     "subtitle": "subtitles.bleach.camera.click",
     "sounds": [
