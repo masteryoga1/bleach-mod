@@ -486,6 +486,7 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.CUP_FIGHTER.get(), CupFighterRenderer::new);
         event.registerEntityRenderer(ModEntities.HIDE_PAL.get(), HidePalRenderer::new);
         event.registerEntityRenderer(ModEntities.FESTIVAL_PROP.get(), FestivalPropRenderer::new);
+        event.registerEntityRenderer(ModEntities.SNOWMAN.get(), SnowmanRenderer::new);
         event.registerEntityRenderer(ModEntities.HUNT_MARK.get(), HuntMarkRenderer::new);
         event.registerEntityRenderer(ModEntities.WALL_PICTURE.get(), WallPictureRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);

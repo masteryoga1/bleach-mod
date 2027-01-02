@@ -3,16 +3,19 @@ package io.github.masteryoga1.bleach.snow;
 import io.github.masteryoga1.bleach.advancement.Milestones;
 import io.github.masteryoga1.bleach.entity.Bystander;
 import io.github.masteryoga1.bleach.entity.Citizen;
+import io.github.masteryoga1.bleach.entity.Snowman;
 import io.github.masteryoga1.bleach.network.BleachNetwork;
 import io.github.masteryoga1.bleach.registry.ModSounds;
 import io.github.masteryoga1.bleach.soul.Duel;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -104,7 +107,7 @@ public final class SnowPlay {
     private static void onUse(PlayerInteractEvent.RightClickBlock event) {
         if (event.getHand() == InteractionHand.MAIN_HAND && scoops(event.getEntity(), event.getPos(), event.getFace())) {
             if (event.getEntity() instanceof ServerPlayer player) {
-                scoop(player, event.getHitVec().getLocation());
+                take(player, event.getHitVec().getLocation());
             }
             event.getEntity().getCooldowns().addCooldown(Items.SNOWBALL, HOLDS);
             event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
@@ -121,6 +124,23 @@ public final class SnowPlay {
         boolean more = held.is(Items.SNOWBALL) && player.isSecondaryUseActive(), bare = held.isEmpty() && (player.getOffhandItem().isEmpty() || player.isSecondaryUseActive());
         return (bare || more) && face != Direction.DOWN && !player.isSpectator() && !player.getCooldowns().isOnCooldown(Items.SNOWBALL) && !Duel.isGuest(player)
                 && (more || !ANSWERS.get(player.level().getBlockState(at).getBlock().getClass())) && isSnowy(player.level(), at);
+    }
+
+    /** Takes a handful of snow; or, with a whole stack of snowballs in the hand, packs them together into a big one to roll ({@link Snowman}). Public for tests. */
+    public static void take(ServerPlayer player, Vec3 from) {
+        ItemStack held = player.getMainHandItem();
+        if (!held.is(Items.SNOWBALL) || held.getCount() < held.getMaxStackSize()) {
+            scoop(player, from);
+            if (player.getMainHandItem().getCount() >= player.getMainHandItem().getMaxStackSize()) {
+                player.displayClientMessage(Component.translatable("message.bleach.snowman.hint").withStyle(ChatFormatting.AQUA), true);
+            }
+            return;
+        }
+        Component not = Snowman.pack(player, from);
+        if (not == null) {
+            held.consume(held.getCount(), player);
+        }
+        player.displayClientMessage((not == null ? Component.translatable("message.bleach.snowman.ball") : not.copy()).withStyle(ChatFormatting.AQUA), true);
     }
 
     /** Puts a handful of snowballs in this hand, which holds some already or nothing. Public for tests. */

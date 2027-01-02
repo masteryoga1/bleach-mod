@@ -1,0 +1,23 @@
+{
+  "parent": "bleach:snowball",
+  "display": {
+    "icon": {
+      "id": "minecraft:carved_pumpkin"
+    },
+    "title": {
+      "translate": "advancements.bleach.snowman.title"
+    },
+    "description": {
+      "translate": "advancements.bleach.snowman.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "snowman": {
+      "trigger": "bleach:soul_milestone",
+      "conditions": {
+        "milestone": "snowman"
+      }
+    }
+  }
+}

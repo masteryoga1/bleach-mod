@@ -37,6 +37,8 @@ public final class SnowDay {
     /** The last hour at which one may begin by itself, and the first day of a world that may have one. */
     public static final int LATEST = 3000, FIRST = 2;
     private static final int LOOK_TICKS = 20;
+    /** How often whatever melted snowmen wore goes back to its owners, in ticks. */
+    private static final int DELIVERS = 40;
     /** How far about the town nothing disturbs it. */
     private static final int PEACE = 48;
 
@@ -50,6 +52,9 @@ public final class SnowDay {
         bus.addListener((ServerTickEvent.Post event) -> {
             if (!(event.getServer() instanceof GameTestServer)) {
                 tick(event.getServer().overworld());
+                if (event.getServer().getTickCount() % DELIVERS == 0) {
+                    SnowMark.get(event.getServer().overworld()).deliver(event.getServer());
+                }
             }
         });
         bus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {

@@ -7,6 +7,7 @@ import io.github.masteryoga1.bleach.entity.Hollow;
 import io.github.masteryoga1.bleach.entity.HuntMark;
 import io.github.masteryoga1.bleach.entity.KisukeUrahara;
 import io.github.masteryoga1.bleach.entity.ShinigamiNpc;
+import io.github.masteryoga1.bleach.entity.Snowman;
 import io.github.masteryoga1.bleach.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -171,7 +172,7 @@ public final class HollowPlayerEvents {
 
     /** Whether even a mindless Gillian may deal with this one: those who can make it a soul again, and what is no creature but there to play with. */
     private static boolean mayDealWith(Entity target) {
-        return target instanceof ShinigamiNpc || target instanceof KisukeUrahara || target instanceof HuntMark || target instanceof FestivalProp;
+        return target instanceof ShinigamiNpc || target instanceof KisukeUrahara || target instanceof HuntMark || target instanceof FestivalProp || target instanceof Snowman;
     }
 
     /** Whether even a mindless Gillian may use this: a treasure hunt and a snowball fight are for everybody. */
