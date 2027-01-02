@@ -1,0 +1,461 @@
+package io.github.masteryoga1.bleach.story;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.masteryoga1.bleach.hunt.Hunts;
+import io.github.masteryoga1.bleach.network.BleachNetwork;
+import io.github.masteryoga1.bleach.soul.Duel;
+import io.github.masteryoga1.bleach.world.BleachWorlds;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * One story adventure that goes on, and those who are in it: the chapter and the scene they are at, and how far they are in that.
+ * {@link Stories} leads it and keeps it with the world. Whoever and whatever belongs to it is seen by them alone and never saved; it is
+ * made anew where they are.
+ */
+public final class StoryRun {
+    /** How many may be in one. */
+    public static final int MOST = 8;
+    /** How long the others may still read once one has read it all, and how long all may at most, in ticks. */
+    private static final int STILL_TICKS = 15 * 20, READS_TICKS = 150 * 20;
+    /** From how near one hears what is said to another. */
+    private static final double HEARS = 32.0;
+    /** How long it is told to whoever is in another world where it goes on, in looks of a quarter of a second. */
+    private static final int AWAY_LOOKS = 120;
+
+    /** One who is in it, by id and by the name it had. */
+    private record Member(UUID soul, String name) {
+        private static final Codec<Member> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.xmap(UUID::fromString, UUID::toString).fieldOf("soul").forGetter(Member::soul),
+                Codec.STRING.optionalFieldOf("name", "?").forGetter(Member::name)).apply(instance, Member::new));
+    }
+
+    static final Codec<StoryRun> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("chapter").forGetter(run -> run.chapter.key()),
+            Codec.INT.optionalFieldOf("scene", 0).forGetter(run -> run.at),
+            Codec.INT.optionalFieldOf("bits", 0).forGetter(run -> run.bits),
+            Codec.unboundedMap(Codec.STRING, BlockPos.CODEC).optionalFieldOf("spots", Map.of()).forGetter(run -> run.spots),
+            Member.CODEC.listOf().fieldOf("members").forGetter(run -> run.members.entrySet().stream().map(each -> new Member(each.getKey(), each.getValue())).toList()),
+            Codec.BOOL.optionalFieldOf("called", false).forGetter(run -> run.called)).apply(instance, StoryRun::new));
+
+    private Chapter chapter;
+    private int at, bits;
+    /** Where things of this chapter have come to stand. */
+    private final Map<String, BlockPos> spots = new HashMap<>();
+    final Map<UUID, String> members = new LinkedHashMap<>();
+    /** Whether others were called to it, and may come. */
+    boolean called;
+
+    // What the world need not remember.
+    /** Whether only somebody stands there who would like to be asked: nothing has begun yet. */
+    boolean quiet;
+    boolean over;
+    /** Whoever and whatever is there, but Mugi. */
+    private final List<Entity> cast = new ArrayList<>();
+    @Nullable
+    private Mugi mugi;
+    private final Set<StoryFace> met = EnumSet.noneOf(StoryFace.class);
+    final Map<UUID, StoryView> told = new HashMap<>();
+    /** Till when each is dizzy. */
+    private final Map<UUID, Long> dizzy = new HashMap<>();
+    /** For how long each has been in another world, in looks. */
+    private final Map<UUID, Integer> away = new HashMap<>();
+    long nextFoe;
+    private int talks;
+    @Nullable
+    private Talk talk;
+
+    /** Something that is being read. */
+    private static final class Talk {
+        private final int id;
+        private final Set<UUID> reads = new HashSet<>();
+        /** Whether it goes on once it is read. */
+        private final boolean leads;
+        private long till;
+        private boolean read;
+
+        private Talk(int id, boolean leads, long till) {
+            this.id = id;
+            this.leads = leads;
+            this.till = till;
+        }
+    }
+
+    StoryRun(Chapter chapter) {
+        this.chapter = chapter;
+    }
+
+    private StoryRun(String chapter, int at, int bits, Map<String, BlockPos> spots, List<Member> members, boolean called) {
+        Chapter known = Chapter.of(chapter);
+        if (known == null) {
+            throw new IllegalArgumentException("no chapter " + chapter);
+        }
+        this.chapter = known;
+        this.at = Mth.clamp(at, 0, known.scenes().size() - 1);
+        this.bits = bits;
+        this.spots.putAll(spots);
+        members.forEach(each -> this.members.put(each.soul, each.name));
+        this.called = called;
+        known.scenes().subList(0, this.at).forEach(scene -> {
+            if (scene instanceof TalkScene before) {
+                met.add(before.who());
+            }
+        });
+    }
+
+    // ---- How far it is ----
+
+    public Chapter chapter() {
+        return chapter;
+    }
+
+    public Scene scene() {
+        return chapter.scenes().get(at);
+    }
+
+    /** Which scene that is, from 0. */
+    public int at() {
+        return at;
+    }
+
+    /** What of the scene is done: which things are found, or how many foes are beaten. */
+    public int bits() {
+        return bits;
+    }
+
+    void bits(int now) {
+        bits = now;
+    }
+
+    boolean met(StoryFace who) {
+        return met.contains(who);
+    }
+
+    void meets(StoryFace who) {
+        met.add(who);
+    }
+
+    /** The scene is done. */
+    void next(ServerLevel level) {
+        if (at + 1 < chapter.scenes().size()) {
+            if (at == 0) {
+                // Somebody has told what it is about: now comes its name, as in a film.
+                here(level).forEach(each -> Stories.title(each, Stories.words("chapter", chapter.number()), chapter.title()));
+            }
+            lead(at + 1);
+            Stories.changed(level.getServer());
+        } else {
+            Stories.finish(level.getServer(), this);
+        }
+    }
+
+    /** Has it go on at this scene. Public for tests and commands. */
+    public void lead(int scene) {
+        at = Mth.clamp(scene, 0, chapter.scenes().size() - 1);
+        bits = 0;
+        for (Entity each : List.copyOf(cast)) {
+            // Whoever had something to say stays a while; what there was to find or to beat does not.
+            if (each instanceof BadDream foe) {
+                foe.fade();
+            } else if (each instanceof StoryThing thing) {
+                thing.burst();
+            }
+        }
+        for (Scene before : chapter.scenes().subList(0, at)) {
+            if (before instanceof TalkScene talked) {
+                met.add(talked.who());
+            }
+        }
+    }
+
+    /** The scene is over as if it had been played. Public for tests. */
+    public void skip(ServerLevel level) {
+        next(level);
+    }
+
+    /** Under what number somebody says something now, or 0. Public for tests. */
+    public int saying() {
+        return talk == null ? 0 : talk.id;
+    }
+
+    /** Gives this thing of the chapter its place. Public for tests. */
+    public void place(String name, BlockPos at) {
+        spots.put(chapter.key() + "." + name, at);
+    }
+
+    // ---- Who is in it ----
+
+    public boolean has(UUID soul) {
+        return members.containsKey(soul);
+    }
+
+    public int size() {
+        return Math.max(1, members.size());
+    }
+
+    public List<String> names() {
+        return List.copyOf(members.values());
+    }
+
+    /** Whether others may come to it. */
+    public boolean open() {
+        return !quiet && called && members.size() < MOST;
+    }
+
+    /** Those of it who are in this world now, alive, and not in the middle of something that lets them do nothing else. */
+    List<ServerPlayer> here(ServerLevel level) {
+        return members.keySet().stream().map(level.getServer().getPlayerList()::getPlayer).filter(each -> each != null && each.level() == level && free(each)).toList();
+    }
+
+    static boolean free(ServerPlayer player) {
+        return player.isAlive() && !player.isSpectator() && !Duel.isGuest(player);
+    }
+
+    void each(MinecraftServer server, Consumer<ServerPlayer> act) {
+        members.keySet().stream().map(server.getPlayerList()::getPlayer).filter(each -> each != null).forEach(act);
+    }
+
+    /** The same while somebody or something of it is there. */
+    void each(Consumer<ServerPlayer> act) {
+        Entity one = mugi != null ? mugi : cast.isEmpty() ? null : cast.getFirst();
+        if (one != null && one.getServer() != null) {
+            each(one.getServer(), act);
+        }
+    }
+
+    // ---- Who and what is there ----
+
+    /** Where this is, or is meant to be as long as nobody has come there ({@link #settle}). */
+    @Nullable
+    BlockPos spot(ServerLevel level, String name, Spot meant) {
+        BlockPos settled = spots.get(chapter.key() + "." + name);
+        return settled != null ? settled : meant.at(this, level);
+    }
+
+    /** Gives this its place for good: here, or as near by as there is room. */
+    BlockPos settle(ServerLevel level, String name, BlockPos meant) {
+        BlockPos settled = spots.get(chapter.key() + "." + name);
+        if (settled == null) {
+            settled = Hunts.settle(level, meant);
+            spots.put(chapter.key() + "." + name, settled);
+            Stories.changed(level.getServer());
+        }
+        return settled;
+    }
+
+    /** Whether somebody is so near to this that it has to be there, and it can. */
+    boolean stands(ServerLevel level, BlockPos at, List<ServerPlayer> here) {
+        return here.stream().anyMatch(each -> each.blockPosition().distSqr(at) < Scene.NEAR * Scene.NEAR) && level.isPositionEntityTicking(at);
+    }
+
+    /** Puts this there. */
+    void enter(ServerLevel level, Entity one) {
+        cast.add(one);
+        level.addFreshEntity(one);
+    }
+
+    @Nullable
+    StoryFolk figure(StoryFace who) {
+        return cast.stream().filter(each -> each instanceof StoryFolk folk && folk.face() == who && !each.isRemoved()).map(StoryFolk.class::cast).findFirst().orElse(null);
+    }
+
+    @Nullable
+    StoryThing thing(int index) {
+        return cast.stream().filter(each -> each instanceof StoryThing thing && thing.index() == index && !thing.isBurst() && !each.isRemoved()).map(StoryThing.class::cast).findFirst().orElse(null);
+    }
+
+    /** The foes that are still there to fight. */
+    public List<BadDream> foes() {
+        return cast.stream().filter(each -> each instanceof BadDream foe && !foe.isFading() && !each.isRemoved()).map(BadDream.class::cast).toList();
+    }
+
+    /** All that is there now, with Mugi. */
+    public List<Entity> cast() {
+        List<Entity> all = new ArrayList<>(cast);
+        if (mugi != null) {
+            all.add(mugi);
+        }
+        return all;
+    }
+
+    @Nullable
+    public Mugi mugi() {
+        return mugi != null && mugi.isRemoved() ? null : mugi;
+    }
+
+    /** Mugi waits for them here. */
+    void waits(ServerLevel level, BlockPos at) {
+        if (mugi() == null || mugi.level() != level) {
+            mugi(level, at.getBottomCenter().add(0.0, 0.6, 0.0));
+        }
+        mugi.waits(at.getBottomCenter().add(0.0, 0.6, 0.0));
+    }
+
+    private void mugi(ServerLevel level, Vec3 at) {
+        if (mugi != null) {
+            mugi.discard();
+        }
+        mugi = Mugi.of(level, this, at);
+        level.addFreshEntity(mugi);
+    }
+
+    /** All of it gone, to be made anew. */
+    void clear() {
+        cast.forEach(Entity::discard);
+        cast.clear();
+        if (mugi != null) {
+            mugi.discard();
+            mugi = null;
+        }
+    }
+
+    // ---- What is said ----
+
+    /**
+     * Has this said, to whoever asked and to all of them who are near.
+     *
+     * @param leads whether the scene goes on once it is read
+     */
+    void say(ServerPlayer by, List<StoryLine> lines, boolean leads) {
+        long now = by.server.overworld().getGameTime();
+        if (talk != null) {
+            // Who comes late still gets to read it; who has it before it reads on.
+            if (talk.reads.contains(by.getUUID()) || !leads) {
+                return;
+            }
+            talk.reads.add(by.getUUID());
+            BleachNetwork.sendStoryTalk(by, talk.id, lines);
+            return;
+        }
+        if (!leads) {
+            BleachNetwork.sendStoryTalk(by, 0, lines);
+            return;
+        }
+        talk = new Talk(++talks, true, now + READS_TICKS);
+        for (ServerPlayer each : here(by.serverLevel())) {
+            if (each == by || each.distanceToSqr(by) < HEARS * HEARS) {
+                talk.reads.add(each.getUUID());
+                BleachNetwork.sendStoryTalk(each, talk.id, lines);
+            }
+        }
+    }
+
+    /** This player has read what it was sent, or shut it. */
+    void read(ServerPlayer player, int id) {
+        if (talk == null || talk.id != id || !talk.reads.remove(player.getUUID())) {
+            return;
+        }
+        if (!talk.read) {
+            talk.read = true;
+            talk.till = Math.min(talk.till, player.server.overworld().getGameTime() + STILL_TICKS);
+        }
+    }
+
+    /** Whether this one reads now what somebody says: nothing harms it meanwhile. */
+    public boolean reads(UUID soul) {
+        return talk != null && talk.reads.contains(soul);
+    }
+
+    // ---- Those who are dizzy ----
+
+    void dizzy(ServerPlayer player, int ticks) {
+        dizzy.put(player.getUUID(), player.server.overworld().getGameTime() + ticks);
+    }
+
+    boolean isDizzy(ServerPlayer player) {
+        return dizzy.getOrDefault(player.getUUID(), 0L) > player.server.overworld().getGameTime();
+    }
+
+    /** Whether foes let it be: it reads, or is dizzy. */
+    public boolean rests(ServerPlayer player) {
+        return reads(player.getUUID()) || isDizzy(player);
+    }
+
+    // ---- As it goes on ----
+
+    @Nullable
+    static ServerLevel level(MinecraftServer server, Chapter chapter) {
+        return BleachWorlds.level(server, chapter.world());
+    }
+
+    void tick(MinecraftServer server) {
+        ServerLevel level = level(server, chapter);
+        List<ServerPlayer> here = level == null ? List.of() : here(level);
+        cast.removeIf(Entity::isRemoved);
+        if (here.isEmpty()) {
+            clear();
+            talk = null;
+            return;
+        }
+        for (Entity each : cast) {
+            if (each.level() != level || here.stream().noneMatch(one -> one.distanceToSqr(each) < Scene.GONE * Scene.GONE)) {
+                each.discard();
+            } else if (each instanceof StoryFolk folk && scene().aim(this, here.getFirst()) != folk && here.stream().noneMatch(one -> one.distanceToSqr(each) < Scene.NEAR * Scene.NEAR / 4.0)) {
+                // It has said what it had to say, and nobody looks.
+                each.discard();
+            }
+        }
+        if (mugi() != null && (mugi.level() != level || here.stream().noneMatch(one -> one.distanceToSqr(mugi) < Scene.GONE * Scene.GONE))) {
+            mugi.discard();
+        }
+        if (talk != null) {
+            talk.reads.removeIf(soul -> here.stream().noneMatch(each -> each.getUUID().equals(soul)));
+            if (!talk.reads.isEmpty() && server.overworld().getGameTime() < talk.till) {
+                return;
+            }
+            here.stream().filter(each -> talk.reads.contains(each.getUUID())).forEach(each -> BleachNetwork.sendStoryTalk(each, talk.id, List.of()));
+            talk = null;
+            scene().said(this, level);
+            return;
+        }
+        if (scene().along(this)) {
+            if (mugi() == null) {
+                mugi(level, here.getFirst().position().add(0.0, 1.5, 0.0));
+            }
+            mugi.follows(scene() instanceof FightScene);
+        }
+        scene().tick(this, level, here);
+    }
+
+    /** What this player is to read on its screen now, or null for nothing. */
+    @Nullable
+    StoryView view(ServerPlayer player) {
+        if (quiet || !free(player)) {
+            return null;
+        }
+        ServerLevel level = level(player.server, chapter);
+        if (level == null || player.level() != level) {
+            // It is told once where to go, and then left to what it does there.
+            return away.merge(player.getUUID(), 1, Integer::sum) > AWAY_LOOKS ? null : new StoryView(chapter.title(), Stories.words("elsewhere." + chapter.world().location().getPath()), 0, 0, -1, StoryView.NOWHERE);
+        }
+        away.remove(player.getUUID());
+        Scene scene = scene();
+        Entity aim = scene.aim(this, player);
+        // Mugi moves about: where it is need not be told anew with each step.
+        BlockPos at = aim instanceof Mugi ? null : scene.where(this, player);
+        return new StoryView(chapter.title(), scene.words(""), scene.done(this), scene.of(this), aim == null ? -1 : aim.getId(), at == null ? StoryView.NOWHERE : at);
+    }
+
+    /** Where the scene is now, or null. */
+    @Nullable
+    BlockPos place(ServerLevel level) {
+        return level == level(level.getServer(), chapter) ? scene().where(this, level) : null;
+    }
+}

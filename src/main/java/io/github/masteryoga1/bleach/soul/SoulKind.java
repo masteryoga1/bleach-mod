@@ -17,6 +17,7 @@ import io.github.masteryoga1.bleach.entity.WandenreichQuincy;
 import io.github.masteryoga1.bleach.entity.XcutionMember;
 import io.github.masteryoga1.bleach.registry.BleachTags;
 import io.github.masteryoga1.bleach.registry.ModEntities;
+import io.github.masteryoga1.bleach.story.StoryFoe;
 import io.netty.buffer.ByteBuf;
 import java.util.Locale;
 import java.util.function.IntFunction;
@@ -79,7 +80,7 @@ public enum SoulKind {
             return ARRANCAR;
         }
         if (target.getType().is(BleachTags.HOLLOWS) || target instanceof InnerHollow || target instanceof GrandFisherLure
-                || target instanceof Bawabawa) {
+                || target instanceof Bawabawa || target instanceof StoryFoe) {
             return HOLLOW;
         }
         if (target instanceof XcutionMember) {

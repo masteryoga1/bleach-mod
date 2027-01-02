@@ -2,6 +2,7 @@ package io.github.masteryoga1.bleach.world;
 
 import io.github.masteryoga1.bleach.festival.Festival;
 import io.github.masteryoga1.bleach.snow.SnowDay;
+import io.github.masteryoga1.bleach.story.Stories;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -13,7 +14,7 @@ public final class TownPeace {
 
     /** Whether nothing that fights may come to this soul by itself. */
     public static boolean near(ServerPlayer soul) {
-        return Festival.near(soul) || SnowDay.near(soul);
+        return Festival.near(soul) || SnowDay.near(soul) || Stories.near(soul);
     }
 
     /** Whether the living see every soul here, and run from none. */

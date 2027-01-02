@@ -46,6 +46,8 @@ public final class BleachModelLayers {
     public static final ModelLayerLocation HELL_HOOK = layer("hell_hook");
     public static final ModelLayerLocation HELL_BUTTERFLY = layer("hell_butterfly");
     public static final ModelLayerLocation KOI = layer("koi");
+    /** Of the story adventure: little Mugi, its cloud, and a bad dream. */
+    public static final ModelLayerLocation MUGI = layer("mugi"), MUGI_CLOUD = layer("mugi_cloud"), BAD_DREAM = layer("bad_dream");
     /** The little spirits, by kind (see {@link SpiritPetModel}). */
     public static final Map<PetKind, ModelLayerLocation> SPIRIT_PETS = Stream.of(PetKind.values())
             .collect(Collectors.toUnmodifiableMap(Function.identity(), kind -> layer("spirit_pet_" + kind.getSerializedName())));
@@ -233,6 +235,9 @@ public final class BleachModelLayers {
         event.registerLayerDefinition(HELL_HOOK, HellHookRenderer::createLayer);
         event.registerLayerDefinition(HELL_BUTTERFLY, HellButterflyModel::createLayer);
         event.registerLayerDefinition(KOI, KoiModel::createLayer);
+        event.registerLayerDefinition(MUGI, MugiModel::createLayer);
+        event.registerLayerDefinition(MUGI_CLOUD, MugiModel::createCloud);
+        event.registerLayerDefinition(BAD_DREAM, BadDreamModel::createLayer);
         SPIRIT_PETS.forEach((kind, layer) -> event.registerLayerDefinition(layer, () -> SpiritPetModel.createLayer(kind)));
         event.registerLayerDefinition(KONJIKI, KonjikiModel::createLayer);
         event.registerLayerDefinition(MYOO, MyooModel::createLayer);

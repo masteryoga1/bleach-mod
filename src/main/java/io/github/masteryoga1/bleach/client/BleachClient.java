@@ -172,6 +172,11 @@ public final class BleachClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HideHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> TournamentHud.set(null));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> HuntHud.set(null));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            StoryHud.set(null);
+            StoryTalkScreen.forget();
+        });
+        NeoForge.EVENT_BUS.addListener(StoryTalkScreen::onClientTick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SwordScreen.forget());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DesignScreen.forget());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
@@ -229,6 +234,7 @@ public final class BleachClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, HideHud.ID, HideHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, TournamentHud.ID, TournamentHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, HuntHud.ID, HuntHud::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, StoryHud.ID, StoryHud::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, DanceParty.ID, DanceParty::render);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, HideHud.EYES, HideHud::renderEyes);
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, JinzenOverlay.ID, JinzenOverlay::render);
@@ -495,6 +501,10 @@ public final class BleachClient {
         event.registerEntityRenderer(ModEntities.SNOW_FORT.get(), SnowFortRenderer::new);
         event.registerEntityRenderer(ModEntities.SNOW_KID.get(), SnowKidRenderer::new);
         event.registerEntityRenderer(ModEntities.HUNT_MARK.get(), HuntMarkRenderer::new);
+        event.registerEntityRenderer(ModEntities.STORY_FOLK.get(), TownRenderer::new);
+        event.registerEntityRenderer(ModEntities.MUGI.get(), MugiRenderer::new);
+        event.registerEntityRenderer(ModEntities.STORY_THING.get(), StoryThingRenderer::new);
+        event.registerEntityRenderer(ModEntities.BAD_DREAM.get(), BadDreamRenderer::new);
         event.registerEntityRenderer(ModEntities.WALL_PICTURE.get(), WallPictureRenderer::new);
         event.registerEntityRenderer(ModEntities.CALAVERA.get(), CalaveraRenderer::new);
         event.registerEntityRenderer(ModEntities.NEL.get(), context ->

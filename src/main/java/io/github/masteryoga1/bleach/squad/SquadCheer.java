@@ -79,7 +79,7 @@ public final class SquadCheer {
     }
 
     /** Whether it fights on a stage, races or is about to: nothing may lie over the middle of its screen then. */
-    private static boolean busy(ServerPlayer soul) {
+    public static boolean busy(ServerPlayer soul) {
         Race race = Race.of(soul);
         WaveArena arena = WaveArena.of(soul);
         return Duel.of(soul) != null || race != null && race.needsEyes(soul) || arena != null && arena.fights() && !arena.isDown(soul);

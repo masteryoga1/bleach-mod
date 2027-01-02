@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.ZanpakutoBond;
 import io.github.masteryoga1.bleach.squad.SquadStars;
+import io.github.masteryoga1.bleach.story.Chapter;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.advancements.AdvancementHolder;
@@ -303,6 +304,11 @@ public final class Milestones {
     public static final String RACE = "race", RACE_FRIENDS = "race_friends", RACE_GOLD = "race_gold", RACE_GOLD_ALL = "race_gold_all";
     /** Dug up a treasure; with friends in the hunt; with no help; and had all the little treasures there are (Hunts). */
     public static final String HUNT = "hunt", HUNT_FRIENDS = "hunt_friends", HUNT_CLEVER = "hunt_clever", HUNT_ALL = "hunt_all";
+    /** Has been through a chapter of the story adventure to its end, each time (Stories). */
+    public static String story(Chapter chapter) {
+        return "story_" + chapter.key();
+    }
+
     /** Struck a pose or danced, and danced with another. Granted when it happens (Emotes). */
     public static final String EMOTE = "emote", DANCE_FRIENDS = "dance_friends";
     /** A picture taken with a camera, and one with another player close by. */
