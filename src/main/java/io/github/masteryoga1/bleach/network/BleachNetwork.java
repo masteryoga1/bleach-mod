@@ -23,6 +23,7 @@ import io.github.masteryoga1.bleach.pet.PetPage;
 import io.github.masteryoga1.bleach.quincy.BloodlineChoice;
 import io.github.masteryoga1.bleach.quincy.BowDesign;
 import io.github.masteryoga1.bleach.quincy.QuincyKey;
+import io.github.masteryoga1.bleach.hide.HideView;
 import io.github.masteryoga1.bleach.race.RaceTrack;
 import io.github.masteryoga1.bleach.race.RaceView;
 import io.github.masteryoga1.bleach.ride.RideKind;
@@ -138,8 +139,9 @@ public final class BleachNetwork {
      * 89: the page to make one up on.
      * 91: how a Hollow looks that somebody made up.
      * 92: the page to make one up on.
+     * 101: how a game of hide-and-seek stands.
      */
-    private static final String VERSION = "100";
+    private static final String VERSION = "101";
 
     private BleachNetwork() {
     }
@@ -202,6 +204,7 @@ public final class BleachNetwork {
                 .playToClient(KitchenPagePayload.TYPE, KitchenPagePayload.STREAM_CODEC, KitchenPagePayload::handle)
                 .playToClient(MatesPayload.TYPE, MatesPayload.STREAM_CODEC, MatesPayload::handle)
                 .playToClient(FireworkPayload.TYPE, FireworkPayload.STREAM_CODEC, FireworkPayload::handle)
+                .playToClient(HidePayload.TYPE, HidePayload.STREAM_CODEC, HidePayload::handle)
                 .playToClient(RacePayload.TYPE, RacePayload.STREAM_CODEC, RacePayload::handle)
                 .playToServer(RaceActPayload.TYPE, RaceActPayload.STREAM_CODEC, RaceActPayload::handle)
                 .playToClient(RacePagePayload.TYPE, RacePagePayload.STREAM_CODEC, RacePagePayload::handle)
@@ -343,6 +346,11 @@ public final class BleachNetwork {
     /** Tells a player how the race it is in stands, or with null that it is in none. */
     public static void sendRace(ServerPlayer player, @Nullable RaceView view) {
         PacketDistributor.sendToPlayer(player, new RacePayload(Optional.ofNullable(view)));
+    }
+
+    /** Tells a player how the game of hide-and-seek it is in stands, or with null that it is in none. */
+    public static void sendHide(ServerPlayer player, @Nullable HideView view) {
+        PacketDistributor.sendToPlayer(player, new HidePayload(Optional.ofNullable(view)));
     }
 
     /** Sends a player the tournaments' page as it stands for it, to open or to put right, and why what it last asked for was not done. */

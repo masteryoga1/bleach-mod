@@ -25,6 +25,9 @@ public final class BleachConfig {
     public static final ModConfigSpec.BooleanValue RACES, HUNTS;
     public static final ModConfigSpec.IntValue HUNT_PAY, HUNT_CLEVER_PAY, HUNTS_A_DAY;
     public static final ModConfigSpec.IntValue RACE_LESSON_XP, RACE_PAY;
+    /** Hide-and-seek ({@link io.github.masteryoga1.bleach.soul.HideGame}). */
+    public static final ModConfigSpec.BooleanValue HIDE;
+    public static final ModConfigSpec.IntValue HIDE_SEEK_SECONDS;
     public static final ModConfigSpec.BooleanValue TOURNAMENT;
     public static final ModConfigSpec.IntValue TOURNAMENT_SECONDS, TOURNAMENT_PAY;
     public static final ModConfigSpec.DoubleValue TOURNAMENT_BLOW, TOURNAMENT_BODY, TOURNAMENT_GROWTH;
@@ -1463,6 +1466,15 @@ public final class BleachConfig {
         RACE_PAY = builder
                 .comment("Emeralds for a bronze medal; a silver one is worth twice and a gold one three times as many. Each is paid once. A Hollow gets souls instead.")
                 .defineInRange("emeralds", 2, 0, 64);
+        builder.pop();
+
+        builder.push("hide");
+        HIDE = builder
+                .comment("Whether players may play hide-and-seek (/hide), alone or with friends, on playgrounds in a world of its own, where nobody is hurt and all have what they came with back afterwards.")
+                .define("enabled", true);
+        HIDE_SEEK_SECONDS = builder
+                .comment("How long the others are sought. Who is still hidden then has won.")
+                .defineInRange("seek_seconds", 180, 30, 1200);
         builder.pop();
 
         builder.push("treasure");

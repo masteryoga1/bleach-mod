@@ -42,7 +42,8 @@ public final class Sensing {
 
     /** The Sense key went down or came up. Coming up means something to an Arrancar only, whose Pesquisa it lets go. */
     public static void onKey(Player player, boolean down) {
-        if (!SoulLogic.hasSoul(player)) {
+        // In hide-and-seek it feels for those who play, as far as each of them is loud.
+        if (!SoulLogic.hasSoul(player) || HideGame.sense(player, down)) {
             return;
         }
         SoulData data = SoulLogic.get(player);

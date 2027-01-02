@@ -397,7 +397,7 @@ public final class Race {
      * A soul like any other, in place of this one while it races: a living Human with no power and nothing learnt. It still knows where
      * its body lies and who is of its pack, as those go on without it meanwhile ({@link Duel#putBack}).
      */
-    private static SoulData plain(SoulData own) {
+    static SoulData plain(SoulData own) {
         SoulData plain = new SoulData();
         SoulLogic.initialize(plain);
         // Nobody asks it what blood it is of.
@@ -410,7 +410,7 @@ public final class Race {
     }
 
     /** Leaves it nothing but its clothes, for their looks: what is worn has no charm on it and does nothing. */
-    private static void undress(ServerPlayer soul) {
+    static void undress(ServerPlayer soul) {
         Map<EquipmentSlot, ItemStack> worn = new LinkedHashMap<>();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = soul.getItemBySlot(slot);
@@ -426,7 +426,7 @@ public final class Race {
     }
 
     /** Holds it where it stands until the start, or lets it go. */
-    private static void modify(ServerPlayer soul, boolean stands) {
+    static void modify(ServerPlayer soul, boolean stands) {
         for (AttributeInstance each : new AttributeInstance[] {soul.getAttribute(Attributes.MOVEMENT_SPEED), soul.getAttribute(Attributes.JUMP_STRENGTH)}) {
             if (each != null) {
                 each.removeModifier(STANDS);
@@ -438,7 +438,7 @@ public final class Race {
     }
 
     /** Sets it down here, at rest, looking so. */
-    private static void set(ServerPlayer soul, Vec3 spot, float yaw) {
+    static void set(ServerPlayer soul, Vec3 spot, float yaw) {
         soul.teleportTo(soul.serverLevel(), spot.x, spot.y, spot.z, yaw, 0.0F);
         soul.resetFallDistance();
         soul.connection.send(new ClientboundSetEntityMotionPacket(soul.getId(), Vec3.ZERO));
