@@ -24,6 +24,7 @@ import io.github.masteryoga1.bleach.soul.SoulAttachments;
 import io.github.masteryoga1.bleach.soul.SoulData;
 import io.github.masteryoga1.bleach.soul.SoulLogic;
 import io.github.masteryoga1.bleach.soul.SoulState;
+import io.github.masteryoga1.bleach.soul.SpiritClip;
 import io.github.masteryoga1.bleach.soul.Stat;
 import io.github.masteryoga1.bleach.soul.XcutionGame;
 import io.github.masteryoga1.bleach.squad.SquadCheer;
@@ -202,7 +203,7 @@ public final class HideTests {
                 return -64;
             }
         };
-        return there.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
+        return SpiritClip.clip(there, new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty())).block().getType() == HitResult.Type.MISS;
     }
 
     /** What the screen is told comes over whole. */
